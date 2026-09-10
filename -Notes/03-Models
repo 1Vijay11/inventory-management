@@ -1,0 +1,294 @@
+# 03 — Models
+
+Every model in `inventory/models.py`, every field, and how they connect.
+The "why" of each field matters more than the "what" — that's what future-me
+will forget.
+
+---
+
+## Relationship map
+
+```
+User (Django built-in)
+  │
+  ├── owns → Category           (M2M with Product)
+  ├── owns → SubCategory        (FK from Product)
+  ├── owns → Product            → PatternFile  (1-to-many)
+  │                             → SaleItem     (1-to-many, SET_NULL)
+  ├── owns → Market             → Sale         (1-to-many)
+  │                             → Cart         (1-to-many)
+  │                             → StockSnapshot(1-to-many)
+  │                             → MarketExpense(1-to-many)
+  │
+  Sale                          → SaleItem     (1-to-many)
+  Cart                          → CartItem     (1-to-many)
+```
+
+Every top-level model has a `user` FK. The whole app is per-user, and every
+query needs to filter by `request.user` — that's the fundamental security
+boundary.
+
+---
+
+## `Category`
+
+Free-form tags a product can belong to. Many-to-many with `Product` — a
+product can have several categories, and a category can hold many products.
+
+| Field | Type | Why it exists |
+|---|---|---|
+| `name` | CharField(100) | Display name |
+| `user` | FK → User | Categories are per-user; unique per user |
+
+**Meta:**
+- `unique_together = ('user', 'name')` — two users can both have a "Plush"
+  category, but the same user can't have two.
+- `ordering = ['name']` — default alphabetical.
+
+---
+
+## `SubCategory`
+
+Single-parent grouping (many products → one subcategory). Used for grouping
+variants of the same base item on the dashboard.
+
+| Field | Type | Why it exists |
+|---|---|---|
+| `name` | CharField(100) | Display name |
+| `user` | FK → User | Per-user, unique together with name |
+
+### Properties (computed at read time, hit the DB)
+
+- `total_value` — sum of `price × stock_quantity` across all products in
+  this subcategory (excluding discontinued).
+- `price` — the minimum price in the subcategory. Used as the "from" price
+  in listings.
+- `sku` — the minimum SKU in the group. Lets me sort subcategories by their
+  first product's SKU.
+- `total_stock` — sum of `stock_quantity` across all products in the
+  subcategory (excluding discontinued).
+- `price_display` — either a single price if all products share one, or
+  `"min - max"` if they differ. Used in the UI.
+
+> **Gotcha:** each property runs its own query. If you're rendering many
+> subcategories in a loop, that's N queries per property per subcategory.
+> Fine for this app's scale — would need `annotate()` at query time if it
+> ever grew.
+
+---
+
+## `Product`
+
+The core inventory item.
+
+| Field | Type | Why it exists |
+|---|---|---|
+| `user` | FK → User | Owner |
+| `sku` | IntegerField | User-assigned SKU, unique per user (see Meta) |
+| `name` | CharField(255) | Display name |
+| `price` | DecimalField(6,2) | Money — never use FloatField for money |
+| `stock_quantity` | IntegerField, default 0 | How many are on hand |
+| `discontinued` | BooleanField, default False | Soft "delete" — keeps history intact |
+| `image` | ImageField | Uploaded to `products/<user_id>/<sku>/image/` |
+| `description` | TextField, nullable | Free text about the item |
+| `patternDescription` | TextField, nullable | Notes about how it's made |
+| `categories` | M2M → Category | Tag-style grouping |
+| `subCategory` | FK → SubCategory, nullable | Single-parent grouping |
+
+**Constraints (DB-level CHECKs):**
+- `price >= 0`
+- `stock_quantity >= 0`
+- `sku >= 0`
+
+**Meta:**
+- `unique_together = ('user', 'sku')` — SKUs are unique per user.
+
+### Property
+
+- `total_value` — `price * stock_quantity`. Uses Python (not the DB) because
+  both fields are already on the instance.
+
+### The upload path function
+
+```python
+def product_image_path(instance, filename):
+    return f'products/{instance.user.id}/{instance.sku}/image/{filename}'
+```
+
+Every uploaded image goes to a per-user, per-SKU folder so uploads never
+collide across users.
+
+---
+
+## `PatternFile`
+
+Attached to a product — either a **file** or a **URL**, never both. Lets me
+store crochet patterns as either uploads or external links.
+
+| Field | Type | Why it exists |
+|---|---|---|
+| `product` | FK → Product, `related_name='patterns'` | Which product this belongs to |
+| `file` | FileField, nullable | Uploaded file path |
+| `url` | URLField(500), nullable | External link |
+| `name` | CharField(255) | Display name shown in UI |
+| `uploaded_at` | DateTime, auto_now_add | When it was added |
+
+### Property
+
+- `is_link` — `bool(self.url)`. Template uses this to render either a link
+  icon or a file icon.
+
+---
+
+## `Market`
+
+A single craft-market event. Only one can be `is_active=True` at a time per
+user (enforced in the view logic, not the schema).
+
+| Field | Type | Why it exists |
+|---|---|---|
+| `user` | FK → User | Owner |
+| `name` | CharField(255) | e.g., "Christmas Market 2025" |
+| `started_at` | DateTime, auto_now_add | When Market Mode started |
+| `ended_at` | DateTime, nullable | When it was finalized (null while active) |
+| `is_active` | Bool, default True | The "in progress" flag |
+| `notes` | TextField, nullable | End-of-day notes |
+
+**Meta:** `ordering = ['-started_at']` — most recent first everywhere.
+
+---
+
+## `Sale`
+
+A single transaction inside a market — one customer's purchase.
+
+| Field | Type | Why it exists |
+|---|---|---|
+| `market` | FK → Market, `related_name='sales'` | Which market this belongs to |
+| `created_at` | DateTime, auto_now_add | When the sale rang up |
+| `payment_method` | Choice: cash/card | For payment-mix analytics |
+| `subtotal` | Decimal(8,2) | Line items summed |
+| `discount_amount` | Decimal(8,2), default 0 | Any manual discount |
+| `tip_amount` | Decimal(8,2), default 0 | Tips (card only in practice) |
+| `total` | Decimal(8,2) | subtotal − discount + tip |
+| `customer_type` | Choice: child/teen/young_adult/adult | For customer-mix analytics |
+
+**Meta:** `ordering = ['-created_at']` — newest sales first.
+
+---
+
+## `SaleItem`
+
+Line items on a sale. **Uses historical snapshots** so past sales don't
+mutate when a product's name/price/SKU changes later.
+
+| Field | Type | Why it exists |
+|---|---|---|
+| `sale` | FK → Sale, `related_name='items'` | Which sale this belongs to |
+| `product` | FK → Product, nullable, **SET_NULL** | Link back to product if still exists |
+| `product_name_snapshot` | CharField(255) | Name at time of sale |
+| `product_sku_snapshot` | IntegerField | SKU at time of sale |
+| `unit_price_snapshot` | Decimal(6,2) | Price at time of sale |
+| `quantity` | IntegerField | How many units on this line |
+| `line_total` | Decimal(8,2) | Stored, not computed — snapshot the total too |
+
+### Why snapshots?
+
+If a product's price changes tomorrow, or the product is deleted, past
+sales must not change. The snapshot fields decouple the sale from the
+live product. The FK is `SET_NULL` so deleting a product leaves sale
+history intact.
+
+### Why `line_total` is stored (not a property)
+
+So aggregations across time work correctly without joining back to the
+product table for every row. `Sum('line_total')` is a simple column sum.
+
+---
+
+## `Cart`
+
+Temporary holding area for a sale being built up in Market Mode, before it
+gets checked out.
+
+| Field | Type | Why it exists |
+|---|---|---|
+| `market` | FK → Market, `related_name='cart'` | Which market's cart |
+| `user` | FK → User | Owner |
+| `created_at` | DateTime, auto_now_add | |
+
+### Property
+
+- `subtotal` — Python-side sum of every cart item's `line_total`.
+
+---
+
+## `CartItem`
+
+Live line items inside a cart. **Does not use snapshots** — it references
+the current live product (deleting mid-market would cascade, but that
+shouldn't happen).
+
+| Field | Type | Why it exists |
+|---|---|---|
+| `cart` | FK → Cart, `related_name='cart_items'` | Parent cart |
+| `product` | FK → Product | Current live product |
+| `quantity` | IntegerField, default 1 | |
+
+### Property
+
+- `line_total` — `product.price * quantity`. Live from the product.
+
+---
+
+## `StockSnapshot`
+
+Captured **once per product at market start**. Lets me compute
+"% sold at this market" by comparing against actual starting stock.
+
+| Field | Type | Why it exists |
+|---|---|---|
+| `market` | FK → Market, `related_name='stock_snapshots'` | Which market |
+| `product` | FK → Product, nullable, SET_NULL | Live product link |
+| `product_name_snapshot` | CharField(255) | Name at snapshot time |
+| `product_sku_snapshot` | IntegerField | SKU at snapshot time |
+| `stock_at_start` | IntegerField | Starting count for this market |
+
+**Meta:** `unique_together = ('market', 'product')` — one snapshot per product
+per market.
+
+### Why it exists at all
+
+Without this, "% of stock sold" is unanswerable. Current stock changes
+during the market as items sell. Snapshot at start locks in the denominator.
+
+---
+
+## `MarketExpense`
+
+Costs of running a market — table rental, gas, materials, whatever.
+
+| Field | Type | Why it exists |
+|---|---|---|
+| `market` | FK → Market, `related_name='expenses'` | Which market |
+| `description` | CharField(255) | What it was for |
+| `amount` | Decimal(8,2) | Cost |
+| `created_at` | DateTime, auto_now_add | |
+
+**Meta:** `ordering = ['created_at']` — oldest first, natural running log.
+
+Used in profit calculations: `profit = revenue - expenses`.
+
+---
+
+## Choosing `on_delete` — quick guide
+
+| Behavior | When to use |
+|---|---|
+| `CASCADE` | Child rows meaningless without parent (e.g., `CartItem` → `Cart`) |
+| `SET_NULL` | Preserve history, allow parent to disappear (e.g., `SaleItem` → `Product`) — requires `null=True` |
+| `PROTECT` | Refuse to delete the parent if children exist (not used here) |
+| `DO_NOTHING` | Let DB constraints handle it (dangerous; almost never used) |
+
+The pattern in this app: **anything with historical value uses `SET_NULL` +
+snapshots. Anything transient uses `CASCADE`.**

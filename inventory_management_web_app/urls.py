@@ -20,9 +20,9 @@ from django.conf import settings
 from django.conf.urls.static import static
 
 from inventory import urls as inventory_urls
-
+from inventory import api_url
 urlpatterns = [
     path('admin/', admin.site.urls),
     path("", include(inventory_urls)),
-
-]+ static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    path("api/", include(api_url)),              
+    ]+ static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

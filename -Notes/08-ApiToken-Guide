@@ -1,0 +1,354 @@
+# Django REST Framework — API Layer Guide for Vividly Hooked
+
+## What DRF Actually Is
+
+DRF (Django REST Framework) is a library that helps Django return **JSON instead of HTML**.
+Your existing flow:
+
+```
+Browser → URL → View → QuerySet → Template → HTML page
+```
+
+The API flow:
+
+```
+Mobile App → URL → View → QuerySet → Serializer → JSON response
+```
+
+The **only new concept** is the Serializer. Everything else — models, querysets, filters,
+aggregates, per-user scoping — stays exactly the same.
+
+---
+
+## The Three Pieces
+
+### 1. Serializer (replaces the template)
+
+A serializer says "take this model instance and turn it into a dictionary."
+It's almost identical to a Django ModelForm — you declare a Meta class with model and fields.
+
+```python
+# serializers.py
+
+from rest_framework import serializers
+from .models import Product, Category
+
+class CategorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Category
+        fields = ['id', 'name']
+
+
+class ProductSerializer(serializers.ModelSerializer):
+    # This "source" trick reads from the model's property — same as {{ product.total_value }}
+    total_value = serializers.DecimalField(
+        max_digits=10, decimal_places=2, read_only=True
+    )
+
+    # Nest related data: each product's categories come back as a list of {id, name}
+    categories = CategorySerializer(many=True, read_only=True)
+
+    # ForeignKey fields: show the name string, not just the ID
+    sub_category_name = serializers.CharField(
+        source='subCategory.name', read_only=True, default=None
+    )
+
+    class Meta:
+        model = Product
+        fields = [
+            'id', 'sku', 'name', 'price', 'stock_quantity',
+            'discontinued', 'total_value',
+            'categories', 'sub_category_name',
+        ]
+```
+
+**What's happening here:**
+
+- `serializers.ModelSerializer` reads your model's fields automatically (just like ModelForm)
+- `fields = [...]` controls exactly which fields appear in the JSON
+- `read_only=True` means "include this in output, but don't expect it in input"
+- `source='subCategory.name'` follows the FK and grabs the related object's name
+- `CategorySerializer(many=True)` nests the full category objects, not just IDs
+- `total_value` comes from your `@property` on the model — DRF reads properties too
+
+**The JSON this produces:**
+
+```json
+{
+    "id": 1,
+    "sku": 101,
+    "name": "Pink Whale",
+    "price": "6.00",
+    "stock_quantity": 15,
+    "discontinued": false,
+    "total_value": "90.00",
+    "categories": [
+        {"id": 3, "name": "Animals"},
+        {"id": 7, "name": "Small"}
+    ],
+    "sub_category_name": "Whales"
+}
+```
+
+### 2. API View (replaces render with Response)
+
+Here's your current `home_page` stripped to its core inventory listing (no filters yet):
+
+```python
+# Current view (returns HTML)
+@login_required
+def home_page(request):
+    products = Product.objects.filter(user=request.user)
+    return render(request, 'inventory/main.html', {"products": products})
+```
+
+Here's the API version:
+
+```python
+# API view (returns JSON)
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
+@api_view(['GET'])                    # only accept GET requests
+@permission_classes([IsAuthenticated]) # replaces @login_required
+def product_list(request):
+    # Step 1: same queryset, same user scoping — NOTHING changes here
+    products = Product.objects.filter(user=request.user)
+
+    # Step 2: serialize — turn the queryset into a list of dictionaries
+    serializer = ProductSerializer(products, many=True)
+
+    # Step 3: return JSON instead of rendering a template
+    return Response(serializer.data)
+```
+
+That's it. Three lines of actual logic. The queryset is identical to what you already have.
+
+**Key differences from your current views:**
+
+| Django View | API View |
+|---|---|
+| `@login_required` | `@permission_classes([IsAuthenticated])` |
+| `render(request, template, context)` | `Response(serializer.data)` |
+| Returns HTML | Returns JSON |
+| Browser reads it | Mobile app reads it |
+
+
+### 3. URL Routing (same as always, just under /api/)
+
+```python
+# api_urls.py
+from django.urls import path
+from . import api_views
+
+urlpatterns = [
+    path('products/', api_views.product_list, name='api_product_list'),
+]
+```
+
+Then in your main `urls.py`:
+
+```python
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('', include(inventory_urls)),
+    path('api/', include('inventory.api_urls')),   # <-- new
+]
+```
+
+Now `GET /api/products/` returns JSON. Your existing HTML views at `/inventory/` keep working.
+
+---
+
+## Authentication: Sessions → Tokens
+
+Your current views use `request.user` which comes from Django's session cookie.
+Mobile apps don't use cookies — they use **tokens**.
+
+DRF's TokenAuthentication works like this:
+
+1. User sends username + password to a login endpoint
+2. Django verifies credentials, creates a Token, returns it
+3. Mobile app stores the token securely
+4. Every future request includes `Authorization: Token abc123...` in the header
+5. DRF reads that header, looks up the token, sets `request.user` — same as before
+
+**Your per-user scoping (`filter(user=request.user)`) keeps working identically.**
+The user just proves who they are with a token instead of a cookie.
+
+Setup:
+
+```python
+# settings.py — add these
+INSTALLED_APPS = [
+    ...
+    'rest_framework',
+    'rest_framework.authtoken',   # creates the Token model
+]
+
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.TokenAuthentication',
+        'rest_framework.authentication.SessionAuthentication',  # keep this so browsable API works
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated',
+    ],
+}
+```
+
+Then `python manage.py migrate` to create the token table.
+
+Login endpoint:
+
+```python
+# api_views.py
+from rest_framework.authtoken.models import Token
+from django.contrib.auth import authenticate
+
+@api_view(['POST'])
+@permission_classes([])   # no auth required — this IS the login
+def api_login(request):
+    username = request.data.get('username')
+    password = request.data.get('password')
+
+    # Step 1: verify credentials using Django's built-in auth
+    user = authenticate(username=username, password=password)
+
+    if user is None:
+        return Response({'error': 'Invalid credentials'}, status=401)
+
+    # Step 2: create or fetch this user's token
+    token, created = Token.objects.get_or_create(user=user)
+
+    # Step 3: return the token — mobile app stores this
+    return Response({
+        'token': token.key,
+        'user_id': user.id,
+        'username': user.username,
+    })
+```
+
+---
+
+## How the C# Side Connects
+
+The C# model class mirrors the JSON shape:
+
+```csharp
+public class Product
+{
+    public int Id { get; set; }
+    public int Sku { get; set; }
+    public string Name { get; set; }
+    public decimal Price { get; set; }
+    public int StockQuantity { get; set; }
+    public bool Discontinued { get; set; }
+    public decimal TotalValue { get; set; }
+    public List<Category> Categories { get; set; }
+    public string? SubCategoryName { get; set; }
+}
+
+public class Category
+{
+    public int Id { get; set; }
+    public string Name { get; set; }
+}
+```
+
+The service that calls your API:
+
+```csharp
+public class ApiService
+{
+    private readonly HttpClient _http;
+    private string _token;
+
+    // Step 1: login — called once, stores the token
+    public async Task<bool> LoginAsync(string username, string password)
+    {
+        var response = await _http.PostAsJsonAsync("api/login/", new { username, password });
+        var result = await response.Content.ReadFromJsonAsync<LoginResult>();
+        _token = result.Token;
+        _http.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Token", _token);
+        return true;
+    }
+
+    // Step 2: fetch products — token is sent automatically
+    public async Task<List<Product>> GetProductsAsync()
+    {
+        return await _http.GetFromJsonAsync<List<Product>>("api/products/");
+    }
+}
+```
+
+That's the entire connection. C# calls the URL, Django does all the work, JSON comes back,
+C# deserializes it into the classes above. No business logic in C#.
+
+---
+
+## Converting Your Existing Views — The Pattern
+
+Every view you have follows this conversion pattern:
+
+**Before (HTML view):**
+```python
+@login_required
+def some_view(request):
+    data = SomeModel.objects.filter(user=request.user)
+    # ... filtering, aggregating, computing ...
+    return render(request, 'template.html', {'data': data, 'stat': computed_stat})
+```
+
+**After (API view):**
+```python
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def api_some_view(request):
+    data = SomeModel.objects.filter(user=request.user)
+    # ... same filtering, aggregating, computing ...
+    serializer = SomeSerializer(data, many=True)
+    return Response({
+        'data': serializer.data,
+        'stat': computed_stat,   # plain values go straight into the dict
+    })
+```
+
+The queryset section is copy-paste. The only line that changes is the return.
+
+---
+
+## File Structure
+
+```
+inventory/
+├── models.py          # unchanged
+├── views.py           # unchanged (keeps serving HTML for web)
+├── forms.py           # unchanged
+├── urls.py            # unchanged
+├── serializers.py     # NEW — all your serializer classes
+├── api_views.py       # NEW — all your API view functions
+├── api_urls.py        # NEW — all your /api/ URL patterns
+```
+
+Your HTML views keep working. The API is a second door into the same data.
+
+---
+
+## What Stays in Python vs What Goes to C#
+
+| Layer | Where | What |
+|---|---|---|
+| Database | PostgreSQL (Neon) | Same database, same tables |
+| Models | Django `models.py` | Unchanged |
+| Business logic | Django `api_views.py` | All querysets, filters, aggregates, computations |
+| Data shape | Django `serializers.py` | Controls what JSON looks like |
+| Auth | Django TokenAuth | Token-based instead of session-based |
+| UI rendering | C# Blazor components | Replaces Django templates |
+| API calls | C# HttpClient | Simple GET/POST, deserialize JSON |
+| Charts | Chart.js in Blazor WebView | Same JS, or Blazor chart library |
+
+**Rule of thumb:** if it touches the database or computes something, it stays in Python.
+If it displays something to the user, it moves to C#.

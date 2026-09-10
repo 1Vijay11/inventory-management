@@ -1,0 +1,444 @@
+# 04 — ORM Reference
+
+Quick reference for the Django ORM methods and helpers I use across the app.
+`aggregate()` and `annotate()` are big enough to have their own file — see
+**05-Aggregate-and-Annotate.md**.
+
+Ground rule to keep in mind everywhere:
+
+> **QuerySets are lazy.** Nothing hits the database until the QuerySet is
+> iterated, sliced by index, converted to a list, cast to bool, printed,
+> etc. Until then, you're just describing the query you'll eventually run.
+> This means chaining `filter().exclude().order_by()` costs nothing until
+> something forces evaluation.
+
+---
+
+## `filter()` — narrow down rows
+
+**Goal:** get only the rows matching a condition.
+
+**Syntax:**
+
+```python
+Model.objects.filter(field=value)
+Model.objects.filter(field__lookup=value)
+```
+
+**Simple example:**
+
+```python
+Product.objects.filter(user=request.user)
+Product.objects.filter(price__gte=10)          # price >= 10
+Product.objects.filter(name__icontains="hat")  # case-insensitive contains
+```
+
+**Common lookups:**
+
+| Lookup | Meaning |
+|---|---|
+| `exact` (default) | Equals |
+| `iexact` | Equals, case-insensitive |
+| `contains` / `icontains` | Substring (case-insensitive for `i`) |
+| `startswith` / `istartswith` | Starts with |
+| `endswith` / `iendswith` | Ends with |
+| `gt`, `gte`, `lt`, `lte` | Greater/less than (or equal) |
+| `in` | In a list — `field__in=[1,2,3]` |
+| `isnull` | `field__isnull=True` |
+| `range` | `field__range=(a, b)` |
+| `date`, `year`, `month`, `day`, `hour` | Date part matching |
+
+**Cross-relationship lookups (double underscore chain):**
+
+```python
+# Every SaleItem in this user's active market
+SaleItem.objects.filter(sale__market__user=request.user,
+                        sale__market__is_active=True)
+```
+
+Reads: `SaleItem → sale → market → user`. Each `__` is a JOIN.
+
+**What Python receives:** A `QuerySet`. Not a list — still lazy.
+
+---
+
+## `exclude()` — the inverse of `filter`
+
+**Goal:** everything *except* the rows matching a condition.
+
+```python
+Product.objects.exclude(discontinued=True)
+Product.objects.exclude(stock_quantity=0)
+```
+
+Chainable with `filter`:
+
+```python
+Product.objects.filter(user=request.user).exclude(discontinued=True)
+```
+
+---
+
+## `get()` — exactly one row
+
+**Goal:** pull a single row when you're sure it exists (and is unique).
+
+```python
+Product.objects.get(id=5)
+```
+
+**Danger:** raises `Product.DoesNotExist` if nothing matches, and
+`MultipleObjectsReturned` if more than one matches. Almost never use
+raw `.get()` in views — use `get_object_or_404()`:
+
+```python
+from django.shortcuts import get_object_or_404
+product = get_object_or_404(Product, id=product_id, user=request.user)
+```
+
+That raises a 404 response instead of a 500 crash if the row doesn't exist,
+**and** it enforces the ownership check in the same call.
+
+---
+
+## `first()` / `last()` — one or nothing
+
+```python
+Product.objects.filter(user=request.user).first()   # or None
+Product.objects.filter(user=request.user).last()    # or None
+```
+
+Never raises. Used all over the place for "get the active market if there
+is one":
+
+```python
+active = Market.objects.filter(user=request.user, is_active=True).first()
+if active:
+    return redirect('market_detail', market_id=active.id)
+```
+
+---
+
+## `exists()` — cheap boolean check
+
+**Goal:** "is there at least one row?" without pulling the row.
+
+```python
+if Product.objects.filter(user=request.user, sku=42).exists():
+    ...
+```
+
+Way cheaper than `.count() > 0` or `.first() is not None`.
+
+---
+
+## `count()` — how many rows
+
+```python
+Product.objects.filter(user=request.user).count()
+```
+
+Runs `SELECT COUNT(*)` on the DB. Doesn't pull rows.
+
+Prefer `len(queryset)` **only** if you already need the rows in memory —
+e.g., when I do `all_past = list(past_markets)` and then use both
+`len(all_past)` and iterate over `all_past` in the same view.
+
+---
+
+## `order_by()` — sorting
+
+```python
+Product.objects.order_by('name')           # A → Z
+Product.objects.order_by('-price')         # highest first
+Product.objects.order_by('subCategory__name', '-price')  # multi-column
+```
+
+- Ascending by default.
+- Prefix with `-` for descending.
+- Follows relationships with `__`.
+
+Model `Meta.ordering` sets a default so you don't have to specify.
+
+---
+
+## `values()` / `values_list()` — pull dicts / tuples instead of instances
+
+**`values()`** returns dicts:
+
+```python
+Product.objects.values('name', 'price')
+# <QuerySet [{'name': 'Kirby Luffy', 'price': Decimal('35.00')}, ...]>
+```
+
+**`values_list()`** returns tuples (or flat values):
+
+```python
+Product.objects.values_list('name', 'price')
+# [('Kirby Luffy', Decimal('35.00')), ...]
+
+Product.objects.values_list('sku', flat=True)
+# [41, 20, 33, ...]
+```
+
+**Critically for annotate:** `values()` also **groups the query**.
+
+```python
+SaleItem.objects.values('product_name_snapshot').annotate(qty=Sum('quantity'))
+```
+
+That says: **group by `product_name_snapshot`, then sum `quantity` per group.**
+Without `.values()` there, `annotate` would apply per row instead of per group.
+
+See **05-Aggregate-and-Annotate.md** for the full story.
+
+---
+
+## `Q` — OR / complex conditions
+
+**Goal:** conditions that can't be expressed as plain keyword args (mostly OR,
+NOT, or grouped AND/OR).
+
+```python
+from django.db.models import Q
+
+# name contains "hat" OR sku equals 42
+Product.objects.filter(Q(name__icontains="hat") | Q(sku=42))
+
+# NOT discontinued AND (price < 10 OR stock > 100)
+Product.objects.filter(
+    ~Q(discontinued=True) & (Q(price__lt=10) | Q(stock_quantity__gt=100))
+)
+```
+
+Operators:
+- `&` — AND
+- `|` — OR
+- `~` — NOT
+
+**Project example — filtered aggregation:**
+
+```python
+category_stats = Category.objects.filter(user=request.user).annotate(
+    total_qty=Sum(
+        'products__sale_items__quantity',
+        filter=Q(products__sale_items__sale__market=market),
+    ),
+)
+```
+
+The `filter=Q(...)` inside `Sum` restricts *which rows* get summed for each
+category, without shrinking the outer QuerySet. Categories with no matching
+sales still appear (with `total_qty=None`).
+
+---
+
+## `F` — reference another field
+
+**Goal:** compare or compute using another field's value on the same row,
+without pulling the value into Python.
+
+```python
+from django.db.models import F
+
+# Products where stock_quantity is below some kind of threshold field
+Product.objects.filter(stock_quantity__lt=F('reorder_level'))
+
+# Bump price by 10% for all rows in one query
+Product.objects.update(price=F('price') * 1.10)
+
+# Compute total_value inside an aggregate
+Product.objects.aggregate(total=Sum(F('price') * F('stock_quantity')))
+```
+
+**Project example:** on `SubCategory.total_value`:
+
+```python
+self.products.filter(user=self.user, discontinued=False).aggregate(
+    total=Sum(F('price') * F('stock_quantity'))
+)['total']
+```
+
+`F('price') * F('stock_quantity')` is a per-row expression run in SQL —
+`SUM(price * stock_quantity)`. Way better than loading every product into
+Python and multiplying.
+
+---
+
+## `Count`, `Sum`, `Min`, `Max`, `Avg` — aggregation functions
+
+Used inside `aggregate()` and `annotate()`. Full deep-dive in
+**05-Aggregate-and-Annotate.md**, but the quick reference:
+
+```python
+from django.db.models import Count, Sum, Min, Max, Avg
+
+Sale.objects.aggregate(total=Sum('total'))
+# {'total': Decimal('1234.56')}
+
+Sale.objects.aggregate(count=Count('id'))
+# {'count': 42}
+
+Product.objects.aggregate(min_p=Min('price'), max_p=Max('price'))
+# {'min_p': Decimal('3.00'), 'max_p': Decimal('80.00')}
+
+Sale.objects.aggregate(avg_total=Avg('total'))
+# {'avg_total': Decimal('29.40')}
+```
+
+`Count('id')` counts rows. `Count('field', distinct=True)` counts unique
+values.
+
+---
+
+## `Coalesce` — swap `NULL` for a default
+
+**Goal:** `Sum` of nothing returns `None`. Use `Coalesce` to make it return
+`0` (or any default) at the SQL level, so downstream template logic
+doesn't need to check for `None`.
+
+```python
+from django.db.models import Value, DecimalField
+from django.db.models.functions import Coalesce
+
+past_markets.annotate(
+    total_revenue=Coalesce(
+        Sum('sales__total'),
+        Value(0),
+        output_field=DecimalField(max_digits=10, decimal_places=2),
+    ),
+)
+```
+
+**Gotcha — output field types must match.** `Sum('sales__total')` is
+`DecimalField`, `Value(0)` defaults to `IntegerField`. Mixed types raise
+`FieldError`. Fix: pass `output_field=DecimalField(...)` explicitly.
+
+I've hit this exact bug — see **11-Lessons-Learned.md**.
+
+---
+
+## `select_related` / `prefetch_related` — kill N+1 queries
+
+**Goal:** pull related rows in the *same* query instead of one query per
+parent row.
+
+- `select_related` — for `ForeignKey` and `OneToOne` (SQL JOIN)
+- `prefetch_related` — for `ManyToMany` and reverse FKs (extra query, then
+  Python-side stitching)
+
+```python
+# Bad — one query for sales, then one query per sale for market:
+sales = Sale.objects.all()
+for s in sales:
+    print(s.market.name)   # ← extra query each iteration
+
+# Good — one query total:
+sales = Sale.objects.select_related('market')
+for s in sales:
+    print(s.market.name)
+```
+
+```python
+# For reverse FK / M2M:
+markets = Market.objects.prefetch_related('sales')
+```
+
+I haven't needed these much yet — the app's small enough that N+1 is
+tolerable. Worth remembering they exist if a page ever gets slow.
+
+---
+
+## `update()` — bulk change without touching Python
+
+```python
+Product.objects.filter(discontinued=True).update(stock_quantity=0)
+```
+
+Runs one SQL `UPDATE`. **Does not call `save()`** on any instance — no
+signals, no `auto_now`. Fine when you're setting a value directly. Not
+fine when you have `save()`-side logic that must run.
+
+---
+
+## `create()` / `get_or_create()` / `update_or_create()`
+
+```python
+Product.objects.create(user=user, sku=1, name='Foo', price=5)
+
+cart, was_created = Cart.objects.get_or_create(
+    market=market, user=user,
+)
+
+sub, _ = SubCategory.objects.update_or_create(
+    user=user, name='Amigurumi',
+    defaults={'display_order': 1},   # updated if exists, set if new
+)
+```
+
+`get_or_create` and `update_or_create` return `(instance, created_bool)`.
+
+---
+
+## `bulk_create()` — insert many rows fast
+
+```python
+StockSnapshot.objects.bulk_create([
+    StockSnapshot(market=market, product=p, stock_at_start=p.stock_quantity, ...)
+    for p in products
+])
+```
+
+One INSERT statement instead of N. Skips `save()` and signals — same
+caveats as `update()`.
+
+Used at market start to snapshot every product's stock in one shot.
+
+---
+
+## The QuerySet pipeline
+
+Reading Django ORM chains left-to-right, imagine SQL being built up:
+
+```
+SaleItem.objects
+    .filter(sale__market=market)          # WHERE
+    .values('product_sku_snapshot')       # SELECT + GROUP BY these fields
+    .annotate(qty=Sum('quantity'))        # SELECT SUM(...) AS qty
+    .order_by('-qty')                     # ORDER BY qty DESC
+    [:10]                                 # LIMIT 10
+```
+
+That's exactly the query Django sends. Once I keep this mapping in my head,
+the ORM stops feeling magical.
+
+---
+
+## Debugging tricks
+
+### See the raw SQL
+
+```python
+print(qs.query)
+```
+
+or in the shell:
+
+```python
+from django.db import connection
+print(connection.queries[-1])
+```
+
+Great when a query does something unexpected — see the actual SQL and
+work backwards.
+
+### Count queries a page runs
+
+Wrap a view in `django-debug-toolbar` (not installed here yet) or:
+
+```python
+from django.db import reset_queries, connection
+reset_queries()
+# ... run some code ...
+print(len(connection.queries))
+```

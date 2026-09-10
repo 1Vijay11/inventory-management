@@ -1,0 +1,350 @@
+# 02 — Django Flow
+
+How everything hangs together. If I've forgotten how Django works, this is the
+file to re-read first.
+
+---
+
+## The request/response lifecycle
+
+Every page in this app goes through the same journey:
+
+```
+Browser hits a URL
+        │
+        ▼
+project urls.py (inventory_management_web_app/urls.py)
+        │  matches "" → include(inventory_urls)
+        ▼
+app urls.py (inventory/urls.py)
+        │  matches specific path → maps to view function
+        ▼
+views.py — the view function runs
+        │  may query the ORM (Product.objects.filter(...)),
+        │  may check @login_required,
+        │  may handle POST forms,
+        │  builds a `context` dict
+        ▼
+render(request, 'template.html', context)
+        │
+        ▼
+Template renders with context variables
+        │
+        ▼
+HTML sent back to browser
+```
+
+Every request Django receives is routed through these layers. If the page
+breaks, work through them in order:
+
+1. Is the URL matching?
+2. Is the view running (add a `print` or check the terminal)?
+3. Is the ORM returning what I expect (shell test it)?
+4. Is the context reaching the template (`{{ context_var }}` prints nothing = it's not there)?
+
+---
+
+## The project structure
+
+```
+inventory_management_web_app/          ← project (settings, root URLs)
+├── inventory_management_web_app/
+│   ├── settings.py                    ← the config
+│   ├── urls.py                        ← the root router
+│   └── wsgi.py
+├── inventory/                         ← the app
+│   ├── models.py                      ← DB tables
+│   ├── views.py                       ← page logic
+│   ├── urls.py                        ← app-specific routes
+│   ├── forms.py                       ← form classes
+│   ├── admin.py                       ← /admin/ config
+│   ├── context_processors.py          ← makes vars available in EVERY template
+│   ├── apps.py
+│   ├── migrations/                    ← auto-generated DB change history
+│   └── templates/inventory/           ← HTML files
+├── static/                            ← CSS, JS, images (source)
+├── media/                             ← user-uploaded files (created at runtime)
+├── manage.py                          ← the CLI entry point
+├── requirements.txt                   ← Python deps
+└── .env                               ← secrets (gitignored)
+```
+
+Project vs app: the **project** is the whole site. Each **app** is a
+self-contained slice of functionality. I only have one app (`inventory`)
+and that's fine — one app can hold the entire site.
+
+---
+
+## `settings.py` — the parts that matter
+
+Quick tour of the things I actually configured:
+
+### `INSTALLED_APPS`
+
+```python
+INSTALLED_APPS = [
+    'django.contrib.admin',
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+    'inventory',                    # ← my app
+]
+```
+
+Every app has to be listed here or its models don't exist as far as Django
+is concerned.
+
+### `MIDDLEWARE`
+
+Order matters. Whitenoise sits high up to serve static files fast. The
+auth middleware attaches `request.user` on every request — that's why
+`@login_required` works and why templates can use `{{ user.username }}`.
+
+### `TEMPLATES` → `context_processors`
+
+```python
+'context_processors': [
+    'django.template.context_processors.request',
+    'django.contrib.auth.context_processors.auth',
+    'django.contrib.messages.context_processors.messages',
+    'inventory.context_processors.active_market',   # ← my own
+],
+```
+
+Context processors run on every request and inject variables into every
+template. My custom `active_market` one puts the current in-progress
+market into every page so the sidebar can show a "Return to market"
+banner.
+
+### `DATABASES`
+
+```python
+DATABASES = {
+    'default': dj_database_url.config(
+        default=os.getenv("DATABASE_URL")
+    )
+}
+```
+
+Reads from `.env`. See **07-PostgreSQL.md**.
+
+### Auth settings
+
+```python
+LOGIN_URL = 'login'                # where @login_required redirects
+LOGIN_REDIRECT_URL = 'home_page'   # where login sends you after success
+LOGOUT_REDIRECT_URL = 'login'      # where logout sends you
+```
+
+These accept URL names (from `urls.py`), not paths. Change these and the
+whole app's auth flow shifts.
+
+### `MEDIA_URL` / `MEDIA_ROOT`
+
+```python
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
+```
+
+Uploaded product images and pattern files land here. Only served in
+development — production needs a proper media host.
+
+### `MESSAGE_TAGS`
+
+```python
+MESSAGE_TAGS = { messages.ERROR: 'danger' }
+```
+
+Django's `messages.error()` uses the tag `error`, but Bootstrap alerts
+use the class `danger`. This remap makes them talk to each other.
+
+---
+
+## `urls.py` — how routing works
+
+Two levels: **project urls** and **app urls**.
+
+### Project urls (`inventory_management_web_app/urls.py`)
+
+```python
+from django.urls import path, include
+from inventory import urls as inventory_urls
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path("", include(inventory_urls)),
+] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+```
+
+- `include()` hands off to the app's urls file
+- `static(...)` at the end lets uploaded files (product images, patterns)
+  actually load in dev
+
+### App urls (`inventory/urls.py`)
+
+```python
+urlpatterns = [
+    path('', views.home_page, name='home_page'),
+    path('add-product/', views.add_product, name='add_product'),
+    path('markets/<int:market_id>/', views.market_detail, name='market_detail'),
+    ...
+]
+```
+
+- **path pattern** — what the URL looks like
+- **view** — the function to call
+- **name** — the label I use everywhere else (`{% url 'home_page' %}`,
+  `redirect('home_page')`)
+
+### Path converters
+
+- `<int:market_id>` — must be a number, passed as `int` to the view
+- `<str:name>` — any string, passed as `str`
+- `<slug:slug>` — url-friendly slug
+- Whatever I name it in the URL becomes the kwarg name in the view:
+  `def market_detail(request, market_id):`
+
+---
+
+## How to add a new page from scratch
+
+The 5-step recipe:
+
+### 1. Add the URL
+
+`inventory/urls.py`:
+
+```python
+path('my-new-page/', views.my_new_page, name='my_new_page'),
+```
+
+### 2. Add the view
+
+`inventory/views.py`:
+
+```python
+@login_required
+def my_new_page(request):
+    # Do stuff — query the DB, handle forms, etc.
+    context = {
+        'some_value': 42,
+    }
+    return render(request, 'inventory/my_new_page.html', context)
+```
+
+### 3. Add the template
+
+`inventory/templates/inventory/my_new_page.html`:
+
+```html
+{% extends "inventory/base.html" %}
+{% block content %}
+    <h1>My new page</h1>
+    <p>Some value: {{ some_value }}</p>
+{% endblock %}
+```
+
+### 4. (If it uses new models) Migrate
+
+```bash
+python manage.py makemigrations
+python manage.py migrate
+```
+
+### 5. Link to it from another page
+
+```html
+<a href="{% url 'my_new_page' %}">Go to my new page</a>
+```
+
+That's the whole loop. Every page in the app follows this.
+
+---
+
+## Views: function-based, `action` dispatch pattern
+
+I use function-based views (no CBVs). For pages that handle multiple
+form submissions, I dispatch on a hidden `action` field in the POST body:
+
+```python
+@login_required
+def some_view(request):
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+        if action == "add_thing":
+            # handle adding
+            return redirect("some_view")
+
+        if action == "delete_thing":
+            # handle deleting
+            return redirect("some_view")
+
+    # GET request — render the page
+    return render(request, "template.html", {...})
+```
+
+The template sets the action per form:
+
+```html
+<form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="add_thing">
+    ...
+</form>
+```
+
+This is the pattern I extended throughout the app. Stick with it — don't
+scatter one-form-per-view all over the place.
+
+---
+
+## Templates 101
+
+### Extending a base template
+
+```html
+{% extends "inventory/base.html" %}
+{% block content %}
+    ...
+{% endblock %}
+```
+
+`base.html` holds the layout, nav, offcanvas, etc. Every real page extends
+it and fills in `{% block content %}`.
+
+### Variables and filters
+
+```html
+{{ product.name }}
+{{ product.price|floatformat:2 }}
+{{ sale.created_at|date:"M d, Y" }}
+```
+
+### Tags I use a lot
+
+```html
+{% if x %} ... {% elif y %} ... {% else %} ... {% endif %}
+{% for item in queryset %} ... {% empty %} ... {% endfor %}
+{% url 'view_name' arg1 arg2 %}
+{% csrf_token %}
+{% widthratio value max 100 %}    ← percentage without JS
+{{ data|safe }}                    ← disable HTML escaping (JSON data islands)
+```
+
+### JSON data island pattern (avoids Django-in-JS lint errors)
+
+```html
+<script type="application/json" id="chart-data">
+{{ chart_data_json|safe }}
+</script>
+
+<script>
+    const data = JSON.parse(document.getElementById('chart-data').textContent);
+    // now `data` is a real JS object
+</script>
+```
+
+Way cleaner than embedding `{{ vars }}` in executable JS.
