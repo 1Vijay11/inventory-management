@@ -1,0 +1,263 @@
+## .gitignore for .NET MAUI Blazor Hybrid (Visual Studio / VS Code / Rider)
+
+# ---------------------------------------------------------------
+# Build output
+# ---------------------------------------------------------------
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Ll]og/
+[Ll]ogs/
+artifacts/
+publish/
+PublishScripts/
+*.publish.xml
+*.pubxml
+*.pubxml.user
+
+# ---------------------------------------------------------------
+# Visual Studio / user-specific files
+# ---------------------------------------------------------------
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.userprefs
+launchSettings.json.user
+*.rsuser
+*.DotSettings.user
+.idea/
+*.sln.iml
+
+# Visual Studio Code (keep shared settings, ignore the rest)
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+
+# Visual Studio cache / options
+*.[Cc]ache
+!?*.[Cc]ache/
+ipch/
+*.aps
+*.ncb
+*.opendb
+*.opensdf
+*.sdf
+*.cachefile
+*.VC.db
+*.VC.VC.opendb
+*.psess
+*.vsp
+*.vspx
+*.sap
+.vshistory/
+*.dbmdl
+*.dbproj.schemaview
+*.jfm
+*.pfx
+*.publishsettings
+node_modules/
+orleans.codegen.cs
+
+# ---------------------------------------------------------------
+# Tests / coverage / profiling
+# ---------------------------------------------------------------
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+*.trx
+TestResults/
+*.VisualState.xml
+TestResult.xml
+nunit-*.xml
+coverage*.json
+coverage*.xml
+coverage*.info
+*.coverage
+*.coveragexml
+.coverage
+BenchmarkDotNet.Artifacts/
+
+# ---------------------------------------------------------------
+# NuGet
+# ---------------------------------------------------------------
+*.nupkg
+*.snupkg
+**/[Pp]ackages/*
+!**/[Pp]ackages/build/
+*.nuget.props
+*.nuget.targets
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# ---------------------------------------------------------------
+# .NET / MSBuild misc
+# ---------------------------------------------------------------
+*_i.c
+*_p.c
+*_h.h
+*.ilk
+*.meta
+*.obj
+*.iobj
+*.pch
+*.pdb
+*.ipdb
+*.pgc
+*.pgd
+*.rsp
+*.sbr
+*.tlb
+*.tli
+*.tlh
+*.tmp
+*.tmp_proj
+*_wpftmp.csproj
+*.log
+*.tlog
+*.vspscc
+*.vssscc
+.builds
+*.pidb
+*.svclog
+*.scc
+msbuild.log
+msbuild.err
+msbuild.wrn
+MSBuild_Logs/
+.axoCover/*
+!.axoCover/settings.json
+
+# Roslyn / analyzers
+.roslyn/
+*.ruleset.user
+
+# Rider / ReSharper
+_ReSharper*/
+*.[Rr]e[Ss]harper
+*.DotSettings.user
+.JustCode
+_NCrunch_*
+.*crunch*.local.xml
+nCrunchTemp_*
+
+# ---------------------------------------------------------------
+# MAUI / Xamarin platform build artifacts
+# ---------------------------------------------------------------
+# Android
+*.apk
+*.aab
+*.apks
+*.ap_
+*.dex
+*.class
+local.properties
+.gradle/
+captures/
+.externalNativeBuild/
+.cxx/
+Resources/Resource.designer.cs
+Platforms/Android/Resource.designer.cs
+
+# iOS / macOS / Mac Catalyst
+*.ipa
+*.dSYM/
+*.app
+*.xcuserstate
+xcuserdata/
+DerivedData/
+*.mobileprovision
+*.p12
+*.cer
+*.certSigningRequest
+
+# Windows (WinUI / MSIX packaging)
+AppPackages/
+BundleArtifacts/
+*.appx
+*.appxbundle
+*.appxupload
+*.msix
+*.msixbundle
+*.msixupload
+*.snk
+_pkginfo.txt
+*.appxsym
+
+# Tizen
+*.tpk
+
+# ---------------------------------------------------------------
+# Blazor / web assets (generated)
+# ---------------------------------------------------------------
+wwwroot/lib/
+wwwroot/dist/
+.sass-cache/
+.webassets-cache
+**/wwwroot/css/*.min.css.map
+*.razor.g.cs
+*.razor.css.map
+*.scp.css
+*.rz.scp.css
+.angular/
+.parcel-cache/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ---------------------------------------------------------------
+# Secrets & local config (do NOT commit these)
+# ---------------------------------------------------------------
+appsettings.Development.json
+appsettings.Local.json
+appsettings.*.local.json
+secrets.json
+*.secrets.json
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+google-services.json
+GoogleService-Info.plist
+ServiceDependencies/
+*.publishproj
+
+# ---------------------------------------------------------------
+# OS / editor junk
+# ---------------------------------------------------------------
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+*~
+*.swp
+*.bak
+*.orig
+
+# ---------------------------------------------------------------
+# Python / Django backend (if the backend lives in this repo too)
+# ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+db.sqlite3
+staticfiles/
