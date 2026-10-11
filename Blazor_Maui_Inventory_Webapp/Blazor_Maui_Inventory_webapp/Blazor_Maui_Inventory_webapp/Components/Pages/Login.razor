@@ -1,0 +1,95 @@
+@page "/login"
+@layout AuthLayout
+@inject IAuthService AuthService
+@inject NavigationManager Nav
+@inject LogService LogService
+@using NLog
+
+<div class="login-page">
+    <div class="login-wrapper">
+        <div class="login-card">
+            <h1 class="login-card__title">Welcome back</h1>
+            <p class="login-card__sub">Sign in to your inventory dashboard</p>
+
+            @if (!string.IsNullOrEmpty(_error))
+            {
+                <div class="login-error">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                        <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
+                        <path d="M12 8v4M12 16h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                    @_error
+                </div>
+            }
+
+            <div class="login-form">
+                <div class="form-group">
+                    <label class="form-label" for="id_username">Username</label>
+                    <input class="form-input" type="text" id="id_username" placeholder="Enter your username"
+                           value="@_username" @oninput="OnUsernameChanged"
+                           autocapitalize="none" autocorrect="off" spellcheck="false" autofocus />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="id_password">Password</label>
+                    <input class="form-input" type="password" id="id_password" placeholder="Enter your password"
+                           value="@_password" @oninput="OnPasswordChanged"
+                           autocapitalize="none" autocorrect="off" spellcheck="false" />
+                </div>
+                <button type="button" class="form-submit login-submit" @onclick="HandleLogin" disabled="@_busy">
+                    Sign in
+                </button>
+            </div>
+
+            <p class="login-card__switch">
+                Don't have an account? <a href="/signup">Create one</a>
+            </p>
+        </div>
+
+        <p class="login-footer">&copy; 2026 JaydenBolton · Vividly Hooked</p>
+    </div>
+</div>
+
+@code {
+    private Logger? _log;
+    private string _username = "";
+    private string _password = "";
+    private string? _error;
+    private bool _busy;
+
+    protected override void OnInitialized()
+    {
+        _log = LogService.GetLogger(nameof(Login));
+    }
+
+    private void OnUsernameChanged(ChangeEventArgs e) => _username = e.Value?.ToString() ?? "";
+    private void OnPasswordChanged(ChangeEventArgs e) => _password = e.Value?.ToString() ?? "";
+
+    private async Task HandleLogin()
+    {
+        _busy = true;
+        _error = null;
+
+        try
+        {
+            var (success, errorMessage) = await AuthService.LoginAsync(_username.Trim(), _password);
+            if (success)
+            {
+                _log?.Info("Login page: sign-in succeeded, navigating away.");
+                Nav.NavigateTo("/");
+            }
+            else
+            {
+                _error = errorMessage;
+            }
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Login page: sign-in threw unexpectedly.");
+            _error = "Something went wrong. Please try again.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

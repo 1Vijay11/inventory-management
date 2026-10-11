@@ -1,0 +1,5 @@
+wwwroot\app.css
+wwwroot\Images\logo.png
+wwwroot\index.html
+C:\Users\bolto\.nuget\packages\microsoft.aspnetcore.components.webview\10.0.0\build\..\staticwebassets\blazor.webview.js
+C:\Users\bolto\.nuget\packages\microsoft.aspnetcore.components.webview\10.0.0\build\..\staticwebassets\blazor.modules.json

@@ -1,0 +1,28 @@
+# Phase A — Findings, Bugs Fixed, and Open Discussion Items
+
+*Compiled 2026-09-17, during the Phase A (local read cache) implementation pass. This is a running log of things worth revisiting later — not a plan document like `offline-caching-plan.md`, just the accumulated "things we found while building" that deserve a proper look once Phase A settles.*
+
+## Bugs found and fixed this session
+
+**Network failure was silently logging the user out.** `AppStateService.RefreshAuthAsync()` had one `try`/`catch` covering two different jobs — checking whether a token exists, and best-effort refreshing the display name via `GET me/`. A network failure on the second job threw, and the single `catch` block flipped `IsAuthenticated` to `false`, which `Routes.razor`'s navigation guard immediately acted on by bouncing to `/login` — even though the real token was untouched in `SecureTokenStore` the whole time. Fixed by splitting the two concerns: `IsAuthenticated` now depends only on "do we have a token," and a failed profile refresh just keeps the last-known username/email instead of blanking them.
+
+**`GetProductsAsync()` was being called twice in `Home.razor`'s `OnInitializedAsync`.** When the cache-first call was added, the original `Task.WhenAll(productsTask, categoriesTask, subCategoriesTask)` block — which also called `GetProductsAsync()` — never got removed. Two near-simultaneous calls meant two overlapping background cache-refreshes, both doing `DeleteAllAsync` + `InsertAllAsync` on `ProductCacheEntry` with no ordering between them — this is what produced the "two of everything" duplication bug. Fixed by removing the redundant call and letting Categories/SubCategories still load in parallel while Products reads from cache directly.
+
+**`OnProductsRefreshed` didn't re-apply the user's sort.** When a background refresh found real (different) data and replaced `_data`, the table would briefly show Django's raw row order instead of whatever the user had sorted by. Small fix: call `SortProducts(_sortKey)` inside the handler too.
+
+**Subcategory children were being silently dropped by the cache.** Root cause: earlier in this session, I read `api_views.py`/`services.py` in the Project docs and concluded the live product-list endpoint never sends a subcategory's child products, only an aggregate summary row — and built `ProductCacheEntry` on that assumption, with nowhere to put children. Confirmed via live testing (works with the backend reachable, breaks after closing the connection) that the assumption was wrong — the Project's copy of that backend code is apparently out of date relative to what's actually running. Fixed by adding a `ParentSku` field to `ProductCacheEntry` so child rows can be tagged with which subcategory group they belong to, and regrouped on read.
+**Open flag from this one:** the Project's `api_views.py`/`services.py` docs may be stale in other ways too, not just this one spot — worth a deliberate re-sync at some point rather than assuming what's in the Project matches what's actually deployed.
+
+## Still open / not yet fixed
+
+**"Sorry, there's nothing at this address" flash on cold start.** Blazor's router briefly has no route to match before `Routes.razor`'s auth-guard redirect settles, so the built-in `NotFound` message flashes before Loading takes over. Cosmetic, pre-existing (unrelated to caching), not urgent. Worth a real fix (a proper splash/loading state instead of the router's default fallback) whenever there's a good moment.
+
+**No transaction around the cache "save" (delete-all + insert-all + save stats).** Currently three separate steps with no `RunInTransactionAsync` wrapper. A crash at exactly the wrong instant could leave a half-updated cache. Self-healing on the next successful online load either way — deliberately left simple for Phase A, flagged in case it's worth closing later.
+
+## Confirmed-good ideas, not yet built
+
+**Sort products by SKU (not any internal Django id) before comparing "is this the same as cache."** User's idea, confirmed directionally correct — SKU is the stable, client-chosen key, immune to whatever internal id Django assigns a new row. Would also need the per-product category-name list sorted the same way, since that's its own unordered query on the Django side. Not yet implemented — parked until the "is this actually different" comparison logic gets revisited.
+
+## Open architecture discussion (2026-09-17)
+
+See the main conversation for full reasoning — short version: a real question about whether the backend should keep computing derived/aggregate values (sort order, the three KPI stats) that the MAUI client already re-derives itself, versus trimming the API's job down to real data + core actions only. Concrete finding that came out of it: `Home.razor` already fully bypasses Django's `TotalStockValue`/`TotalStockAmount`/`TotalUniqueItems` — two get overwritten by `RecalculateTotals()` after every stock change, and all three are display-superseded by `VisibleTotals`, which is its own independently-computed, filter-aware value. That makes `ProductListStatsCacheEntry` (the whole 4th cache table built in Phase A) a real candidate for removal — nothing in the UI reads those cached values today. Bigger, related question not yet decided: whether `product_list` should return a flat list of real products (with real category/subcategory ids) and let the MAUI client do its own grouping into the product/subcategory tree, rather than Django pre-grouping with name-only references — which would also directly resolve the "business keys vs. server-assigned ids" fragility flagged in `offline-caching-plan.md` §4.

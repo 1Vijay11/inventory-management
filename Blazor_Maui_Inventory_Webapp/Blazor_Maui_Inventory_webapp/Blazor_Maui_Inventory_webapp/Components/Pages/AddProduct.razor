@@ -1,0 +1,1049 @@
+@page "/add-product"
+@inject IProductService ProductService
+@inject ICategoryService CategoryService
+@inject ISubCategoryService SubCategoryService
+@inject LogService LogService
+@inject NavigationManager Nav
+@inject PendingPageMessage PendingMessage
+@using System.Linq
+@using NLog
+@using System.Linq
+@using NLog
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components.Forms
+
+<div class="add-products-wrapper">
+
+    <div class="dashboard-header mb-4">
+        <h1 class="dashboard-title">Add Products</h1>
+        <p class="dashboard-subtitle">Add new products manually, import from CSV, or manage categories</p>
+    </div>
+
+    <!-- Tabs -->
+    <div class="add-tabs mb-4">
+        <button type="button" class="add-tab @(_activeTab == "manual" ? "active" : "")" @onclick="ShowManualTab">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            Add Product
+        </button>
+        <button type="button" class="add-tab @(_activeTab == "csv" ? "active" : "")" @onclick="ShowCsvTab">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z" stroke="currentColor"
+                      stroke-width="2" stroke-linejoin="round" />
+                <path d="M14 2v6h6" stroke="currentColor" stroke-width="2" />
+            </svg>
+            CSV Import
+        </button>
+        <button type="button" class="add-tab @(_activeTab == "categories" ? "active" : "")" @onclick="ShowCategoriesTab">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2" />
+                <rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2" />
+                <rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2" />
+                <rect x="14" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2" />
+            </svg>
+            Categories
+        </button>
+        <button type="button" class="add-tab @(_activeTab == "subcategories" ? "active" : "")" @onclick="ShowSubcategoriesTab">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" />
+            </svg>
+            Subcategories
+        </button>
+    </div>
+
+    <!-- ── Add Product Tab ─────────────────────────── -->
+    <div class="tab-panel @(_activeTab == "manual" ? "active" : "")" id="tab-manual">
+        <div class="form-card">
+            <div class="form-card__body">
+
+                @if (!string.IsNullOrEmpty(_productSuccess))
+                {
+                    <div class="alert alert-success">@_productSuccess</div>
+                }
+                @if (!string.IsNullOrEmpty(_productError))
+                {
+                    <div class="alert alert-danger">@_productError</div>
+                }
+                <!-- § Image + Description -->
+                <div class="edit-section">
+                    <div class="edit-hero-row">
+                        <div class="edit-hero-left">
+                            <div class="edit-image-frame">
+                                <label class="edit-image__placeholder" id="addImagePlaceholder" style="@(_imageBytes is null ? "" : "display:none;")">
+                                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
+                                        <rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" stroke-width="1.5" />
+                                        <circle cx="8.5" cy="8.5" r="1.5" stroke="currentColor" stroke-width="1.5" />
+                                        <path d="M21 15l-5-5L5 21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                                    </svg>
+                                    <span>Click to add image</span>
+                                </label>
+                                @if (_imageBytes is not null)
+                                {
+                                    <img src="@_imagePreviewUrl" alt="" class="edit-image" id="addImagePreview">
+                                }
+                                <InputFile id="id_image" accept="image/*" class="edit-image__input" OnChange="OnImageSelected" />
+                            </div>
+                            @if (!string.IsNullOrEmpty(_imageError))
+                            {
+                                <p class="form-error">@_imageError</p>
+                            }
+                        </div>
+
+                        <div class="edit-hero-right">
+                            <p class="edit-section__label">Description</p>
+                            <textarea class="form-input form-textarea form-textarea--add"
+                                      placeholder="Yarn colour, hook size, time to make..." @bind="_description"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="edit-pattern-files" id="addPatternDisplay">
+                        @for (int i = 0; i < _queuedPatterns.Count; i++)
+                        {
+                            var idx = i;
+                            var p = _queuedPatterns[i];
+                            <div class="pattern-item">
+                                <div class="pattern-item__info">
+                                    @if (p.Type == "link")
+                                    {
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" class="pattern-item__icon">
+                                            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                                            <path d="M15 3h6v6M10 14L21 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                                        </svg>
+                                    }
+                                    else
+                                    {
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" class="pattern-item__icon">
+                                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                                            <path d="M14 2v6h6" stroke="currentColor" stroke-width="1.5" />
+                                        </svg>
+                                    }
+                                    <span class="pattern-item__name">@p.Name</span>
+                                </div>
+                                <button type="button" class="pattern-item__delete-btn" @onclick="() => RemoveQueuedPattern(idx)">
+                                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none">
+                                        <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                                    </svg>
+                                </button>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- § Add Pattern File / Link -->
+                <div class="edit-section edit-section--divider">
+                    <p class="edit-section__label">Pattern Files (optional)</p>
+
+                    <div class="pattern-type-toggle" style="margin-bottom: 1rem;">
+                        <button type="button" class="pattern-type-btn @(_patternType == "file" ? "active" : "")" @onclick="ShowPatternFileMode">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z"
+                                      stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                                <path d="M14 2v6h6" stroke="currentColor" stroke-width="1.5" />
+                            </svg>
+                            File
+                        </button>
+                        <button type="button" class="pattern-type-btn @(_patternType == "link" ? "active" : "")" @onclick="ShowPatternLinkMode">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+                                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                                <path d="M15 3h6v6M10 14L21 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                            Link
+                        </button>
+                        <button type="button" class="pattern-type-btn @(_patternType == "notes" ? "active" : "")" @onclick="ShowPatternNotesMode">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+                                <path d="M11 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                                <path d="M9 12h6M9 16h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                            </svg>
+                            Notes
+                        </button>
+                    </div>
+
+                    @if (_patternType == "file")
+                    {
+                        <div class="pattern-upload-row">
+                            <div class="form-group" style="margin:0; flex:1;">
+                                <label class="form-label">File name</label>
+                                <input class="form-input" type="text" @bind="_pendingPatternName" @bind:event="oninput"
+                                       placeholder="e.g. Main pattern, Size chart...">
+                                </div>
+                                <div class="form-group" style="margin:0; flex:1;">
+                                    <label class="form-label">File</label>
+                                    <InputFile class="form-input" OnChange="OnPatternFileSelected" />
+                                </div>
+                            </div>
+                        }
+                    else if (_patternType == "link")
+                        {
+                            <div class="pattern-upload-row">
+                                <div class="form-group" style="margin:0; flex:1;">
+                                    <label class="form-label">Link name</label>
+                                    <input class="form-input" type="text" @bind="_pendingLinkName" @bind:event="oninput"
+                                           placeholder="e.g. Ravelry pattern, YouTube tutorial...">
+                                    </div>
+                                    <div class="form-group" style="margin:0; flex:1;">
+                                        <label class="form-label">URL</label>
+                                        <input class="form-input" type="url" @bind="_pendingLinkUrl" @bind:event="oninput" placeholder="https://...">
+                                        </div>
+                                    </div>
+                                }
+                    else
+                                {
+                                    <div>
+                                        <textarea class="form-input form-textarea form-textarea--add"
+                                                  placeholder="Hook size, yarn weight, stitch count..."></textarea>
+                                    </div>
+                                }
+
+                                @if (_patternType != "notes")
+                                {
+                                    <button type="button" class="pattern-add-btn" @onclick="HandleAddPatternToList">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                                            <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                                        </svg>
+                                        <span>@(_patternType == "file" ? "Add file" : "Add link")</span>
+                                    </button>
+                                }
+                                @if (!string.IsNullOrEmpty(_patternQueueError))
+                                {
+                                    <p class="form-error">@_patternQueueError</p>
+                                }
+                            </div>
+                <!-- § Product Details -->
+                <div class="edit-section edit-section--divider">
+                    <p class="edit-section__label">Product Details</p>
+
+                    <div class="form-grid">
+                        <div class="form-group form-group--full">
+                            <label class="form-label" for="id_name">Product Name</label>
+                            <input class="form-input" type="text" id="id_name" placeholder="e.g. Bunny" @bind="_name" @bind:event="oninput" @onkeydown="OnProductFieldKeyDown" />
+                            @if (NameErrorDisplay is not null)
+                            {
+                                <p class="form-error">@NameErrorDisplay</p>
+                            }
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="id_sku">SKU</label>
+                            <input class="form-input" type="text" id="id_sku" autocomplete="off" placeholder="e.g. @_suggestedSku" @bind="_sku" @bind:event="oninput" @onkeydown="OnProductFieldKeyDown" />
+                            @if (SkuErrorDisplay is not null)
+                            {
+                                <p class="form-error">@SkuErrorDisplay</p>
+                            }
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="id_price">Price ($)</label>
+                            <input class="form-input" type="number" step="0.01" id="id_price" placeholder="0.00" @bind="_price" @bind:event="oninput" @onkeydown="OnProductFieldKeyDown" />
+                            @if (PriceErrorDisplay is not null)
+                            {
+                                <p class="form-error">@PriceErrorDisplay</p>
+                            }
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="id_stock_quantity">Quantity</label>
+                            <input class="form-input" type="number" id="id_stock_quantity" placeholder="0" @bind="_stock" @bind:event="oninput" @onkeydown="OnProductFieldKeyDown" />
+                            @if (StockErrorDisplay is not null)
+                            {
+                                <p class="form-error">@StockErrorDisplay</p>
+                            }
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Discontinued</label>
+                            <label class="filter-bar__toggle" style="margin:0;">
+                                <input type="checkbox" class="toggle-input" id="id_discontinued" @bind="_discontinued" />
+                                <span class="filter-bar__toggle-track">
+                                    <span class="filter-bar__toggle-thumb"></span>
+                                </span>
+                            </label>
+                        </div>
+
+                        <div class="form-group form-group--categories">
+                            <label class="form-label">Categories</label>
+                            <div class="category-checkbox-grid">
+                                @foreach (var cat in _categories)
+                                {
+                                    <label class="category-checkbox">
+                                        <input type="checkbox" checked="@_selectedCategoryIds.Contains(cat.Id)"
+                                               @onchange="e => ToggleCategory(cat.Id, e)" />
+                                        <span>@cat.Name</span>
+                                    </label>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="form-group form-group--categories">
+                            <label class="form-label" for="id_subCategory">Subcategory</label>
+                            <select class="form-input form-select-input" id="id_subCategory" @bind="_selectedSubCategoryId">
+                                <option value="">No subcategory</option>
+                                @foreach (var sub in _subCategories)
+                                {
+                                    <option value="@sub.Id">@sub.Name</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-card__footer">
+                    <button type="button" class="form-submit" @onclick="HandleAddProduct" disabled="@_addingProduct">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                            <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                        </svg>
+                        Add Product
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── CSV Import Tab (shell — not wired yet) ───────────────────── -->
+    <div class="tab-panel @(_activeTab == "csv" ? "active" : "")" id="tab-csv">
+        <div class="form-card">
+            <div class="form-card__header">
+                <h2 class="form-card__title">Import from CSV</h2>
+                <p class="form-card__sub">Upload a CSV file to bulk import products</p>
+            </div>
+            <div class="form-card__body">
+                <div class="csv-dropzone" id="csvDropzone">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" class="csv-dropzone__icon">
+                        <path d="M12 15V3M12 3L8 7M12 3L16 7" stroke="#e8927c" stroke-width="2"
+                              stroke-linecap="round" stroke-linejoin="round" />
+                        <path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4" stroke="#e8927c" stroke-width="2"
+                              stroke-linecap="round" />
+                    </svg>
+                    <p class="csv-dropzone__text">
+                        Drop your CSV here or <label for="csvFileInput"
+                                                     class="csv-dropzone__browse">click to browse</label>
+                    </p>
+                    <p class="csv-dropzone__hint">Supports: name, sku, price, quantity, category columns</p>
+                    <input type="file" id="csvFileInput" accept=".csv" class="csv-dropzone__input">
+                    <p class="csv-dropzone__filename" id="csvFilename"></p>
+                </div>
+                <div class="form-card__footer">
+                    <button type="button" class="form-submit">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                            <path d="M12 15V3M12 3L8 7M12 3L16 7" stroke="currentColor" stroke-width="2"
+                                  stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        Import Products
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Categories Tab ───────────────────────────── -->
+    <div class="tab-panel @(_activeTab == "categories" ? "active" : "")" id="tab-categories">
+        <div class="form-card">
+            <div class="form-card__header">
+                <h2 class="form-card__title">Manage Categories</h2>
+                <p class="form-card__sub">Create and organise product categories</p>
+            </div>
+            <div class="form-card__body">
+
+                @if (!string.IsNullOrEmpty(_categorySuccess))
+                {
+                    <div class="alert alert-success">@_categorySuccess</div>
+                }
+
+                <div class="form-group form-group--inline">
+                    <input class="form-input" type="text" placeholder="Enter category name" @bind="_newCategoryName" />
+                    <button type="button" class="form-submit" @onclick="HandleAddCategory" disabled="@_addingCategory">Add Category</button>
+                </div>
+                @if (!string.IsNullOrEmpty(_categoryError))
+                {
+                    <p class="form-error">@_categoryError</p>
+                }
+
+                @if (_categories.Count > 0)
+                {
+                    <div class="existing-list">
+                        <h3 class="existing-list__title">Existing Categories</h3>
+                        <div class="existing-list__items">
+                            @foreach (var cat in _categories)
+                            {
+                                <div class="existing-item">
+                                    <input class="form-input existing-item__edit-input" type="text"
+                                           value="@GetCategoryEditValue(cat)"
+                                           @oninput="e => OnCategoryNameInput(cat.Id, e)"
+                                           @onkeydown="e => OnCategoryNameKeyDown(cat.Id, e)" />
+                                    <button type="button" class="existing-item__save" title="Save"
+                                            @onclick="() => HandleSaveCategory(cat.Id)" disabled="@_categorySaving.Contains(cat.Id)">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                                            <path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                        </svg>
+                                    </button>
+                                    <button type="button" class="existing-item__delete"
+                                            @onclick="() => HandleDeleteCategory(cat.Id)" disabled="@_categoryDeleting.Contains(cat.Id)">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                                            <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                                        </svg>
+                                    </button>
+                                    @if (_categoryItemErrors.TryGetValue(cat.Id, out var catErr) && !string.IsNullOrEmpty(catErr))
+                                    {
+                                        <p class="existing-item__error">@catErr</p>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Subcategories Tab ────────────────────────── -->
+    <div class="tab-panel @(_activeTab == "subcategories" ? "active" : "")" id="tab-subcategories">
+        <div class="form-card">
+            <div class="form-card__header">
+                <h2 class="form-card__title">Manage Subcategories</h2>
+                <p class="form-card__sub">Create and organise product subcategories</p>
+            </div>
+            <div class="form-card__body">
+
+                @if (!string.IsNullOrEmpty(_subCategorySuccess))
+                {
+                    <div class="alert alert-success">@_subCategorySuccess</div>
+                }
+
+                <div class="form-group form-group--inline">
+                    <input class="form-input" type="text" placeholder="Enter subcategory name" @bind="_newSubCategoryName" />
+                    <button type="button" class="form-submit" @onclick="HandleAddSubcategory" disabled="@_addingSubCategory">Add Subcategory</button>
+                </div>
+                @if (!string.IsNullOrEmpty(_subCategoryError))
+                {
+                    <p class="form-error">@_subCategoryError</p>
+                }
+
+                @if (_subCategories.Count > 0)
+                {
+                    <div class="existing-list">
+                        <h3 class="existing-list__title">Existing Subcategories</h3>
+                        <div class="existing-list__items">
+                            @foreach (var sub in _subCategories)
+                            {
+                                <div class="existing-item">
+                                    <input class="form-input existing-item__edit-input" type="text"
+                                           value="@GetSubCategoryEditValue(sub)"
+                                           @oninput="e => OnSubCategoryNameInput(sub.Id, e)"
+                                           @onkeydown="e => OnSubCategoryNameKeyDown(sub.Id, e)" />
+                                    <button type="button" class="existing-item__save" title="Save"
+                                            @onclick="() => HandleSaveSubcategory(sub.Id)" disabled="@_subCategorySaving.Contains(sub.Id)">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                                            <path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                        </svg>
+                                    </button>
+                                    <button type="button" class="existing-item__delete"
+                                            @onclick="() => HandleDeleteSubcategory(sub.Id)" disabled="@_subCategoryDeleting.Contains(sub.Id)">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                                            <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                                        </svg>
+                                    </button>
+                                    @if (_subCategoryItemErrors.TryGetValue(sub.Id, out var subErr) && !string.IsNullOrEmpty(subErr))
+                                    {
+                                        <p class="existing-item__error">@subErr</p>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private Logger? _log;
+    private string _activeTab = "manual";
+
+    private void ShowManualTab() => _activeTab = "manual";
+    private void ShowCsvTab() => _activeTab = "csv";
+    private void ShowCategoriesTab() => _activeTab = "categories";
+    private void ShowSubcategoriesTab() => _activeTab = "subcategories";
+
+    // ── Shared lookup data ──
+    private List<CategoryModel> _categories = new();
+    private List<SubCategoryModel> _subCategories = new();
+    private int? _suggestedSku;
+    private readonly HashSet<int> _existingSkus = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _log = LogService.GetLogger(nameof(AddProduct));
+
+        try
+        {
+            var categoriesTask = CategoryService.GetCategoriesAsync();
+            var subCategoriesTask = SubCategoryService.GetSubCategoriesAsync();
+            var suggestedSkuTask = ProductService.GetSuggestedSkuAsync();
+            var productsTask = ProductService.GetProductsAsync();
+
+            await Task.WhenAll(categoriesTask, subCategoriesTask, suggestedSkuTask, productsTask);
+
+            _categories = categoriesTask.Result;
+            _subCategories = subCategoriesTask.Result;
+            _suggestedSku = suggestedSkuTask.Result;
+            RebuildExistingSkus(productsTask.Result);
+
+            _log.Info("Add Products page loaded: {0} categories, {1} subcategories, suggested SKU {2}, {3} existing SKUs.",
+                _categories.Count, _subCategories.Count, _suggestedSku, _existingSkus.Count);
+        }
+        catch (Exception ex)
+        {
+            _log.Error(ex, "Add Products page failed to load lookup data.");
+        }
+    }
+
+    private void RebuildExistingSkus(ProductListResponse? data)
+    {
+        _existingSkus.Clear();
+        if (data is null) return;
+
+        foreach (var item in data.Products)
+        {
+            if (item.Type == "subcategory")
+            {
+                foreach (var child in item.Children)
+                    _existingSkus.Add(child.Sku);
+            }
+            else
+            {
+                _existingSkus.Add(item.Sku);
+            }
+        }
+    }
+
+    // ── Add Product ──
+    private string _name = "";
+    private int? _sku;
+    private decimal? _price;
+    private int? _stock;
+    private bool _discontinued;
+    private string _description = "";
+    private readonly HashSet<int> _selectedCategoryIds = new();
+    private string _selectedSubCategoryId = "";
+
+    private bool _addingProduct;
+    private string? _productError;
+    private string? _productSuccess;
+    private bool _hasAttemptedSubmit;
+
+    private void ToggleCategory(int categoryId, ChangeEventArgs e)
+    {
+        var isChecked = e.Value is bool b && b;
+        if (isChecked) _selectedCategoryIds.Add(categoryId);
+        else _selectedCategoryIds.Remove(categoryId);
+    }
+
+    private string? ComputeNameError() =>
+        string.IsNullOrWhiteSpace(_name) || _name.Trim().Length < 3 ? "Product name must be at least 3 characters." :
+        _name.Trim().Length > 255 ? "Product name must be under 255 characters." :
+        null;
+
+    private string? ComputeSkuError() =>
+        _sku is null || _sku < 0 ? "SKU is required and must be 0 or greater." :
+        _existingSkus.Contains(_sku.Value) ? $"SKU {_sku} is already taken. Next available: {_suggestedSku}." :
+        null;
+
+    private string? ComputePriceError() =>
+        _price is null || _price < 0 ? "Price is required and must be 0 or greater." :
+        _price > 9999.99m ? "Price cannot exceed $9,999.99." :
+        null;
+
+    private string? ComputeStockError() =>
+        _stock is null || _stock < 0 ? "Stock quantity is required and must be 0 or greater." : null;
+
+    private string? NameErrorDisplay => _hasAttemptedSubmit ? ComputeNameError() : null;
+    private string? SkuErrorDisplay => _hasAttemptedSubmit ? ComputeSkuError() : null;
+    private string? PriceErrorDisplay => _hasAttemptedSubmit ? ComputePriceError() : null;
+    private string? StockErrorDisplay => _hasAttemptedSubmit ? ComputeStockError() : null;
+
+    private async Task OnProductFieldKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await HandleAddProduct();
+        }
+    }
+
+    private async Task HandleAddProduct()
+    {
+        _productError = null;
+        _productSuccess = null;
+        _hasAttemptedSubmit = true;
+
+        _stock ??= 0;
+
+        if (ComputeNameError() is not null || ComputeSkuError() is not null ||
+            ComputePriceError() is not null || ComputeStockError() is not null)
+        {
+            return;
+        }
+
+        _addingProduct = true;
+        _log?.Info("Add Product clicked: \"{0}\" (SKU {1}).", _name, _sku);
+
+        try
+        {
+            var request = new CreateProductRequest
+            {
+                Name = _name.Trim(),
+                Sku = _sku.Value,
+                Price = _price.Value,
+                StockQuantity = _stock.Value,
+                Discontinued = _discontinued,
+                Description = _description,
+                Categories = _selectedCategoryIds.ToList(),
+                SubCategory = int.TryParse(_selectedSubCategoryId, out var subId) ? subId : null,
+            };
+
+            var (success, product, error) = await ProductService.CreateProductAsync(request);
+
+            if (success && product is not null)
+            {
+                PendingMessage.Message = new PageMessage
+                {
+                    Text = $"Added \"{product.Name}\" (SKU {product.Sku}).",
+                    CssTag = "success",
+                };
+
+                Nav.NavigateTo("/home");
+            }
+            else
+            {
+                _productError = error ?? "Something went wrong.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Add Product threw unexpectedly for \"{0}\" (SKU {1}).", _name, _sku);
+            _productError = "Something went wrong. Please try again.";
+        }
+        finally
+        {
+            _addingProduct = false;
+        }
+    }
+
+    // ── Add Category ──
+    private string _newCategoryName = "";
+    private bool _addingCategory;
+    private string? _categoryError;
+    private string? _categorySuccess;
+
+    private async Task HandleAddCategory()
+    {
+        _categoryError = null;
+        _categorySuccess = null;
+
+        if (string.IsNullOrWhiteSpace(_newCategoryName) || _newCategoryName.Trim().Length < 3)
+        {
+            _categoryError = "Category name must be at least 3 characters.";
+            return;
+        }
+
+        _addingCategory = true;
+        _log?.Info("Add Category clicked: \"{0}\".", _newCategoryName);
+
+        try
+        {
+            var (success, category, error) = await CategoryService.CreateCategoryAsync(_newCategoryName.Trim());
+
+            if (success && category is not null)
+            {
+                _categories = _categories.Append(category).OrderBy(c => c.Name).ToList();
+                _categorySuccess = $"Added \"{category.Name}\".";
+                _newCategoryName = "";
+            }
+            else
+            {
+                _categoryError = error ?? "Something went wrong.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Add Category threw unexpectedly for \"{0}\".", _newCategoryName);
+            _categoryError = "Something went wrong. Please try again.";
+        }
+        finally
+        {
+            _addingCategory = false;
+        }
+    }
+
+    // ── Add Subcategory ──
+    private string _newSubCategoryName = "";
+    private bool _addingSubCategory;
+    private string? _subCategoryError;
+    private string? _subCategorySuccess;
+
+    private async Task HandleAddSubcategory()
+    {
+        _subCategoryError = null;
+        _subCategorySuccess = null;
+
+        if (string.IsNullOrWhiteSpace(_newSubCategoryName) || _newSubCategoryName.Trim().Length < 3)
+        {
+            _subCategoryError = "Subcategory name must be at least 3 characters.";
+            return;
+        }
+
+        _addingSubCategory = true;
+        _log?.Info("Add Subcategory clicked: \"{0}\".", _newSubCategoryName);
+
+        try
+        {
+            var (success, subCategory, error) = await SubCategoryService.CreateSubCategoryAsync(_newSubCategoryName.Trim());
+
+            if (success && subCategory is not null)
+            {
+                _subCategories = _subCategories.Append(subCategory).OrderBy(s => s.Name).ToList();
+                _subCategorySuccess = $"Added \"{subCategory.Name}\".";
+                _newSubCategoryName = "";
+            }
+            else
+            {
+                _subCategoryError = error ?? "Something went wrong.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Add Subcategory threw unexpectedly for \"{0}\".", _newSubCategoryName);
+            _subCategoryError = "Something went wrong. Please try again.";
+        }
+        finally
+        {
+            _addingSubCategory = false;
+        }
+    }
+
+    // ── Edit / Delete Category ──
+    private readonly Dictionary<int, string> _categoryEdits = new();
+    private readonly Dictionary<int, string?> _categoryItemErrors = new();
+    private readonly HashSet<int> _categorySaving = new();
+    private readonly HashSet<int> _categoryDeleting = new();
+
+    private string GetCategoryEditValue(CategoryModel cat)
+        => _categoryEdits.TryGetValue(cat.Id, out var edited) ? edited : cat.Name;
+
+    private void OnCategoryNameInput(int id, ChangeEventArgs e)
+        => _categoryEdits[id] = e.Value?.ToString() ?? "";
+
+    private async Task OnCategoryNameKeyDown(int id, KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await HandleSaveCategory(id);
+        }
+    }
+
+    private async Task HandleSaveCategory(int id)
+    {
+        var cat = _categories.FirstOrDefault(c => c.Id == id);
+        if (cat is null) return;
+
+        var newName = GetCategoryEditValue(cat).Trim();
+        _categoryItemErrors[id] = null;
+
+        if (newName.Length < 3)
+        {
+            _categoryItemErrors[id] = "Name must be at least 3 characters.";
+            return;
+        }
+
+        _categorySaving.Add(id);
+        _log?.Info("Save Category clicked: id {0} -> \"{1}\".", id, newName);
+
+        try
+        {
+            var (success, updated, error) = await CategoryService.EditCategoryAsync(id, newName);
+            if (success && updated is not null)
+            {
+                cat.Name = updated.Name;
+                _categoryEdits.Remove(id);
+                _categories = _categories.OrderBy(c => c.Name).ToList();
+            }
+            else
+            {
+                _categoryItemErrors[id] = error ?? "Something went wrong.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Save Category threw unexpectedly for id {0}.", id);
+            _categoryItemErrors[id] = "Something went wrong. Please try again.";
+        }
+        finally
+        {
+            _categorySaving.Remove(id);
+        }
+    }
+
+    private async Task HandleDeleteCategory(int id)
+    {
+        _categoryItemErrors[id] = null;
+        _categoryDeleting.Add(id);
+        _log?.Info("Delete Category clicked: id {0}.", id);
+
+        try
+        {
+            var (success, error) = await CategoryService.DeleteCategoryAsync(id);
+            if (success)
+            {
+                _categories = _categories.Where(c => c.Id != id).ToList();
+                _categoryEdits.Remove(id);
+                _categoryItemErrors.Remove(id);
+            }
+            else
+            {
+                _categoryItemErrors[id] = error ?? "Something went wrong.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Delete Category threw unexpectedly for id {0}.", id);
+            _categoryItemErrors[id] = "Something went wrong. Please try again.";
+        }
+        finally
+        {
+            _categoryDeleting.Remove(id);
+        }
+    }
+
+    // ── Edit / Delete Subcategory ──
+    private readonly Dictionary<int, string> _subCategoryEdits = new();
+    private readonly Dictionary<int, string?> _subCategoryItemErrors = new();
+    private readonly HashSet<int> _subCategorySaving = new();
+    private readonly HashSet<int> _subCategoryDeleting = new();
+
+    private string GetSubCategoryEditValue(SubCategoryModel sub)
+        => _subCategoryEdits.TryGetValue(sub.Id, out var edited) ? edited : sub.Name;
+
+    private void OnSubCategoryNameInput(int id, ChangeEventArgs e)
+        => _subCategoryEdits[id] = e.Value?.ToString() ?? "";
+
+    private async Task OnSubCategoryNameKeyDown(int id, KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await HandleSaveSubcategory(id);
+        }
+    }
+
+    private async Task HandleSaveSubcategory(int id)
+    {
+        var sub = _subCategories.FirstOrDefault(s => s.Id == id);
+        if (sub is null) return;
+
+        var newName = GetSubCategoryEditValue(sub).Trim();
+        _subCategoryItemErrors[id] = null;
+
+        if (newName.Length < 3)
+        {
+            _subCategoryItemErrors[id] = "Name must be at least 3 characters.";
+            return;
+        }
+
+        _subCategorySaving.Add(id);
+        _log?.Info("Save Subcategory clicked: id {0} -> \"{1}\".", id, newName);
+
+        try
+        {
+            var (success, updated, error) = await SubCategoryService.EditSubCategoryAsync(id, newName);
+            if (success && updated is not null)
+            {
+                sub.Name = updated.Name;
+                _subCategoryEdits.Remove(id);
+                _subCategories = _subCategories.OrderBy(s => s.Name).ToList();
+            }
+            else
+            {
+                _subCategoryItemErrors[id] = error ?? "Something went wrong.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Save Subcategory threw unexpectedly for id {0}.", id);
+            _subCategoryItemErrors[id] = "Something went wrong. Please try again.";
+        }
+        finally
+        {
+            _subCategorySaving.Remove(id);
+        }
+    }
+
+    private async Task HandleDeleteSubcategory(int id)
+    {
+        _subCategoryItemErrors[id] = null;
+        _subCategoryDeleting.Add(id);
+        _log?.Info("Delete Subcategory clicked: id {0}.", id);
+
+        try
+        {
+            var (success, error) = await SubCategoryService.DeleteSubCategoryAsync(id);
+            if (success)
+            {
+                _subCategories = _subCategories.Where(s => s.Id != id).ToList();
+                _subCategoryEdits.Remove(id);
+                _subCategoryItemErrors.Remove(id);
+            }
+            else
+            {
+                _subCategoryItemErrors[id] = error ?? "Something went wrong.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Delete Subcategory threw unexpectedly for id {0}.", id);
+            _subCategoryItemErrors[id] = "Something went wrong. Please try again.";
+        }
+        finally
+        {
+            _subCategoryDeleting.Remove(id);
+        }
+    }
+
+    // ── Image ──
+    private byte[]? _imageBytes;
+    private string? _imageContentType;
+    private string? _imageFileName;
+    private string? _imageError;
+
+    private string? _imagePreviewUrl =>
+        _imageBytes is null ? null : $"data:{_imageContentType};base64,{Convert.ToBase64String(_imageBytes)}";
+
+    private async Task OnImageSelected(InputFileChangeEventArgs e)
+    {
+        _imageError = null;
+        try
+        {
+            var file = e.File;
+            const long maxSize = 5 * 1024 * 1024; // 5 MB
+            if (file.Size > maxSize)
+            {
+                _imageError = "Image must be under 5 MB.";
+                return;
+            }
+
+            using var stream = file.OpenReadStream(maxSize);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            _imageBytes = ms.ToArray();
+            _imageContentType = file.ContentType;
+            _imageFileName = file.Name;
+            _log?.Info("Selected image \"{0}\" ({1} bytes).", file.Name, _imageBytes.Length);
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Selecting image failed.");
+            _imageError = "Couldn't read that image. Try a different file.";
+        }
+    }
+
+    // ── Pattern Files / Links ──
+    private string _patternType = "file"; // "file" | "link" | "notes"
+    private string _pendingPatternName = "";
+    private byte[]? _pendingPatternFileBytes;
+    private string? _pendingPatternFileName;
+    private string? _pendingPatternContentType;
+    private string _pendingLinkName = "";
+    private string _pendingLinkUrl = "";
+    private string? _patternQueueError;
+    private readonly List<PatternQueueItem> _queuedPatterns = new();
+
+    private void ShowPatternFileMode() => _patternType = "file";
+    private void ShowPatternLinkMode() => _patternType = "link";
+    private void ShowPatternNotesMode() => _patternType = "notes";
+
+    private async Task OnPatternFileSelected(InputFileChangeEventArgs e)
+    {
+        _patternQueueError = null;
+        try
+        {
+            var file = e.File;
+            const long maxSize = 10 * 1024 * 1024; // 10 MB — patterns can be PDFs
+            using var stream = file.OpenReadStream(maxSize);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            _pendingPatternFileBytes = ms.ToArray();
+            _pendingPatternFileName = file.Name;
+            _pendingPatternContentType = file.ContentType;
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Selecting pattern file failed.");
+            _patternQueueError = "Couldn't read that file. Try a different one.";
+        }
+    }
+
+    private void HandleAddPatternToList()
+    {
+        _patternQueueError = null;
+
+        if (_patternType == "file")
+        {
+            if (string.IsNullOrWhiteSpace(_pendingPatternName))
+            {
+                _patternQueueError = "Please enter a file name.";
+                return;
+            }
+            if (_pendingPatternFileBytes is null)
+            {
+                _patternQueueError = "Please choose a file.";
+                return;
+            }
+
+            _queuedPatterns.Add(new PatternQueueItem
+            {
+                Name = _pendingPatternName.Trim(),
+                Type = "file",
+                FileBytes = _pendingPatternFileBytes,
+                FileName = _pendingPatternFileName,
+                ContentType = _pendingPatternContentType,
+            });
+
+            _log?.Info("Queued pattern file \"{0}\".", _pendingPatternName);
+
+            _pendingPatternName = "";
+            _pendingPatternFileBytes = null;
+            _pendingPatternFileName = null;
+            _pendingPatternContentType = null;
+        }
+        else if (_patternType == "link")
+        {
+            if (string.IsNullOrWhiteSpace(_pendingLinkName))
+            {
+                _patternQueueError = "Please enter a link name.";
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(_pendingLinkUrl))
+            {
+                _patternQueueError = "Please enter a URL.";
+                return;
+            }
+
+            _queuedPatterns.Add(new PatternQueueItem
+            {
+                Name = _pendingLinkName.Trim(),
+                Type = "link",
+                Url = _pendingLinkUrl.Trim(),
+            });
+
+            _log?.Info("Queued pattern link \"{0}\".", _pendingLinkName);
+
+            _pendingLinkName = "";
+            _pendingLinkUrl = "";
+        }
+    }
+
+    private void RemoveQueuedPattern(int index)
+    {
+        if (index >= 0 && index < _queuedPatterns.Count)
+            _queuedPatterns.RemoveAt(index);
+    }
+}

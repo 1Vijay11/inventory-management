@@ -1,0 +1,67 @@
+@using Blazor_Maui_Inventory_webapp.Components.Layout
+@using System.Linq
+@using NLog
+@inject IAppStateService AppState
+@inject NavigationManager Nav
+@inject LogService LogService
+
+<Router AppAssembly="@typeof(Routes).Assembly" OnNavigateAsync="HandleNavigateAsync">
+    <Found Context="routeData">
+        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <LayoutView Layout="@typeof(MainLayout)">
+            <p role="alert">Sorry, there's nothing at this address.</p>
+        </LayoutView>
+    </NotFound>
+</Router>
+
+@code {
+    private Logger? _log;
+
+    // Pages reachable without being logged in.
+    private static readonly string[] PublicPaths = { "/login", "/signup" };
+
+    protected override void OnInitialized()
+    {
+        _log = LogService.GetLogger(nameof(Routes));
+    }
+
+    private async Task HandleNavigateAsync(NavigationContext context)
+    {
+        var path = "/" + (context.Path ?? "").Trim('/').ToLowerInvariant();
+
+        try
+        {
+            await AppState.RefreshAuthAsync();
+
+            var isPublicPath = PublicPaths.Contains(path);
+
+            if (!AppState.IsAuthenticated)
+            {
+                // Not logged in — only /login and /signup are reachable, everything else bounces to /login.
+                if (!isPublicPath)
+                {
+                    _log?.Info("Not authenticated — redirecting {0} to /login.", path);
+                    Nav.NavigateTo("/login", replace: true);
+                }
+                return;
+            }
+
+            // Logged in from here down.
+            if (isPublicPath || path == "/")
+            {
+                // Already authenticated — skip login/signup and the bare root, land on
+                // the active market if there is one, otherwise the inventory home page.
+                var target = AppState.HasActiveMarket ? "/market" : "/home";
+                _log?.Info("Authenticated — redirecting {0} to {1}.", path, target);
+                Nav.NavigateTo(target, replace: true);
+            }
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Route guard failed while navigating to {0}.", path);
+        }
+    }
+}

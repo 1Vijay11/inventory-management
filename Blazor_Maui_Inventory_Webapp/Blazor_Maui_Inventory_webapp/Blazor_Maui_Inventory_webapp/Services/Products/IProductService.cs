@@ -1,0 +1,33 @@
+using Blazor_Maui_Inventory_webapp.Models.Products;
+
+namespace Blazor_Maui_Inventory_webapp.Services.Products;
+
+// Every product call is now keyed by the Django product ID (productId), not the SKU.
+// The SKU is just a label the user can see and change.
+public interface IProductService
+{
+	Task<ProductListResponse?> GetProductsAsync();
+	//Task<(bool Success, StockChangeResponse? Result, string? Error)> ChangeStockAsync(int productId, string action);
+
+	Task<(bool Success, string? Error)> ChangeStockAsync(int productId, string action);
+	Task<(bool Success, StockChangeResponse? Result, string? Error)> SendStockChangeToServerAsync(int productId, string action);
+	Task ReconcileStockAsync(int productId, int serverStock);
+
+
+	Task<(bool Success, ProductDetailResponse? Product, string? Error)> CreateProductAsync(CreateProductRequest request);
+	Task<int?> GetSuggestedSkuAsync();
+	Task<(bool Success, string? ImageUrl, string? Error)> UploadProductImageAsync(int productId, byte[] imageBytes, string fileName, string contentType);
+	Task<(bool Success, ProductDetailResponse? Product, string? Error)> AddPatternFilesAsync(int productId, List<PatternQueueItem> patterns);
+
+	Task<ProductDetailResponse?> GetProductAsync(int productId);
+	Task<(bool Success, ProductDetailResponse? Product, string? Error)> UpdateProductAsync(int productId, CreateProductRequest request);
+	Task<(bool Success, string? Error)> DeleteProductAsync(int productId);
+	Task<(bool Success, string? Error)> RemoveProductImageAsync(int productId);
+	Task<(bool Success, PatternFileResponse? Pattern, string? Error)> AddPatternAsync(int productId, PatternQueueItem pattern);
+	Task<(bool Success, string? Error)> DeletePatternAsync(int productId, int patternId);
+
+	// Fires when a background refresh finds the server's data is actually different
+	// from what GetProductsAsync() already returned from cache. Home.razor listens
+	// for this and updates the screen when it happens.
+	event Action<ProductListResponse> ProductsRefreshed;
+}

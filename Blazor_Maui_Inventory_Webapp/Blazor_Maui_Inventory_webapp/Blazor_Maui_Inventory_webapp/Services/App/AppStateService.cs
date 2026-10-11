@@ -1,0 +1,86 @@
+using Blazor_Maui_Inventory_webapp.Auth;
+using Blazor_Maui_Inventory_webapp.Http;
+using Blazor_Maui_Inventory_webapp.Models.Account;
+using NLog;
+
+namespace Blazor_Maui_Inventory_webapp.Services.App;
+
+public class AppStateService : IAppStateService
+{
+	private readonly ITokenStore _tokenStore;
+	private readonly HttpClient _http;
+	private readonly Logger _log;
+
+	public bool IsAuthenticated { get; private set; }
+	public string Username { get; private set; } = "";
+	public string Email { get; private set; } = "";
+	public bool HasActiveMarket { get; private set; } = false;
+	public string ActiveMarketName { get; private set; } = "";
+	public event Action? ProfileChanged;      // MainLayout listens so it can show the name once it arrives
+	private bool _profileRefreshRunning;      // stops a second request starting while one is still waiting
+
+	public AppStateService(ITokenStore tokenStore, HttpClient http, LogService logService)
+	{
+		_tokenStore = tokenStore;
+		_http = http;
+		_log = logService.GetLogger(nameof(AppStateService));
+
+		Username = Preferences.Default.Get("last_username", "");
+		Email = Preferences.Default.Get("last_email", "");
+	}
+	public async Task RefreshAuthAsync()
+	{
+		var token = await _tokenStore.GetTokenAsync();   // local secure storage, no network
+		IsAuthenticated = !string.IsNullOrEmpty(token);
+		_log.Debug("Auth refreshed. IsAuthenticated={0}", IsAuthenticated);
+
+		if (!IsAuthenticated)
+		{
+			Username = "";
+			Email = "";
+			Preferences.Default.Remove("last_username");   // forget the last user on logout
+			Preferences.Default.Remove("last_email");
+			return;
+		}
+
+		// Don't wait for the server here — this method runs on every page change.
+		_ = RefreshProfileInBackgroundAsync();
+	}
+	private async Task RefreshProfileInBackgroundAsync()
+	{
+		if (_profileRefreshRunning) return;
+		_profileRefreshRunning = true;
+		try
+		{
+			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));   // give up quickly
+			var response = await _http.GetAsync("me/", timeout.Token);
+			if (response.IsSuccessStatusCode)
+			{
+				var user = await response.Content.ReadJsonAsync<CurrentUserResponse>();
+				Username = user?.Username ?? Username;
+				Email = user?.Email ?? Email;
+				Preferences.Default.Set("last_username", Username);   // remembered for the next offline start
+				Preferences.Default.Set("last_email", Email);
+				ProfileChanged?.Invoke();
+			}
+			else
+			{
+				_log.Warn("Fetching current user profile got HTTP {0}.", (int)response.StatusCode);
+			}
+		}
+		catch (Exception ex)
+		{
+			_log.Warn(ex, "Couldn't refresh the current user's profile — staying logged in with what we last knew.");
+		}
+		finally
+		{
+			_profileRefreshRunning = false;
+		}
+	}
+	public void SetActiveMarket(bool hasActiveMarket, string name)
+	{
+		_log.Info("Active market set. HasActiveMarket={0}, Name=\"{1}\"", hasActiveMarket, name);
+		HasActiveMarket = hasActiveMarket;
+		ActiveMarketName = name;
+	}
+}

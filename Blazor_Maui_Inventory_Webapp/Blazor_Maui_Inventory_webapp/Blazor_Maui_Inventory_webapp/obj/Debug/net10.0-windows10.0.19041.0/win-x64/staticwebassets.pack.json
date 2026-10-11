@@ -1,0 +1,49 @@
+{
+  "Files": [
+    {
+      "Id": "C:\\StufForViv\\inventory-management-webapp\\Blazor_Maui_Inventory_Webapp\\Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp\\obj\\Debug\\net10.0-windows10.0.19041.0\\win-x64\\scopedcss\\bundle\\Blazor_Maui_Inventory_webapp.styles.css",
+      "PackagePath": "staticwebassets\\Blazor_Maui_Inventory_webapp.styles.css"
+    },
+    {
+      "Id": "C:\\StufForViv\\inventory-management-webapp\\Blazor_Maui_Inventory_Webapp\\Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp\\wwwroot\\Images\\logo.png",
+      "PackagePath": "staticwebassets\\Images\\logo.png"
+    },
+    {
+      "Id": "C:\\StufForViv\\inventory-management-webapp\\Blazor_Maui_Inventory_Webapp\\Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp\\wwwroot\\app.css",
+      "PackagePath": "staticwebassets\\app.css"
+    },
+    {
+      "Id": "C:\\StufForViv\\inventory-management-webapp\\Blazor_Maui_Inventory_Webapp\\Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp\\wwwroot\\index.html",
+      "PackagePath": "staticwebassets\\index.html"
+    },
+    {
+      "Id": "C:\\Users\\bolto\\.nuget\\packages\\microsoft.aspnetcore.components.webview\\10.0.0\\staticwebassets\\blazor.modules.json",
+      "PackagePath": "staticwebassets\\_framework\\blazor.modules.json"
+    },
+    {
+      "Id": "C:\\Users\\bolto\\.nuget\\packages\\microsoft.aspnetcore.components.webview\\10.0.0\\staticwebassets\\blazor.webview.js",
+      "PackagePath": "staticwebassets\\_framework\\blazor.webview.js"
+    },
+    {
+      "Id": "obj\\Debug\\net10.0-windows10.0.19041.0\\win-x64\\staticwebassets\\msbuild.Blazor_Maui_Inventory_webapp.Microsoft.AspNetCore.StaticWebAssetEndpoints.props",
+      "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssetEndpoints.props"
+    },
+    {
+      "Id": "obj\\Debug\\net10.0-windows10.0.19041.0\\win-x64\\staticwebassets\\msbuild.Blazor_Maui_Inventory_webapp.Microsoft.AspNetCore.StaticWebAssets.props",
+      "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssets.props"
+    },
+    {
+      "Id": "obj\\Debug\\net10.0-windows10.0.19041.0\\win-x64\\staticwebassets\\msbuild.build.Blazor_Maui_Inventory_webapp.props",
+      "PackagePath": "build\\Blazor_Maui_Inventory_webapp.props"
+    },
+    {
+      "Id": "obj\\Debug\\net10.0-windows10.0.19041.0\\win-x64\\staticwebassets\\msbuild.buildMultiTargeting.Blazor_Maui_Inventory_webapp.props",
+      "PackagePath": "buildMultiTargeting\\Blazor_Maui_Inventory_webapp.props"
+    },
+    {
+      "Id": "obj\\Debug\\net10.0-windows10.0.19041.0\\win-x64\\staticwebassets\\msbuild.buildTransitive.Blazor_Maui_Inventory_webapp.props",
+      "PackagePath": "buildTransitive\\Blazor_Maui_Inventory_webapp.props"
+    }
+  ],
+  "ElementsToRemove": []
+}

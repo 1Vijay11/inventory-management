@@ -1,0 +1,3 @@
+﻿<Project>
+  <Import Project="..\build\Blazor_Maui_Inventory_webapp.props" />
+</Project>

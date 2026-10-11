@@ -1,0 +1,10 @@
+<api type="debug" assembly-name="Blazor_Maui_Inventory_webapp" mvid="1b8448ff632343faaa42e805f86f4f54">
+  <java-to-managed>
+    <entry java-name="crc643e77070628cad428/MainActivity" managed-name="Blazor_Maui_Inventory_webapp.MainActivity, Blazor_Maui_Inventory_webapp" managed-type-token-id="33554441" />
+    <entry java-name="crc643e77070628cad428/MainApplication" managed-name="Blazor_Maui_Inventory_webapp.MainApplication, Blazor_Maui_Inventory_webapp" managed-type-token-id="33554442" />
+  </java-to-managed>
+  <managed-to-java>
+    <entry java-name="crc643e77070628cad428/MainActivity" managed-name="Blazor_Maui_Inventory_webapp.MainActivity, Blazor_Maui_Inventory_webapp" managed-type-token-id="33554441" />
+    <entry java-name="crc643e77070628cad428/MainApplication" managed-name="Blazor_Maui_Inventory_webapp.MainApplication, Blazor_Maui_Inventory_webapp" managed-type-token-id="33554442" />
+  </managed-to-java>
+</api>
