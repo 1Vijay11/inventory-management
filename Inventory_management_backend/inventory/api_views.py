@@ -1,5 +1,5 @@
 from collections import defaultdict
-
+from django.db.models import Prefetch
 from django.shortcuts import render, redirect  # render templates, redirect users, fetch objects safely
 from django.http import HttpResponse, JsonResponse  # standard and JSON responses
 from django.contrib.auth import login  # log users in after signup/login
@@ -92,59 +92,31 @@ from .services import build_combined_products, get_inventory_stats
 @permission_classes([IsAuthenticated])
 def product_list(request):
     """
-    Returns the combined product list - grouped by subcategory
+    GET /api/products/
+    Returns EVERY product with all its details as one flat list.
+    The app builds its own subcategory groups and totals from this.
     """
-    products = Product.objects.filter(user=request.user)
-    grouping_result = build_combined_products(products, request.user)
-    stats = get_inventory_stats(grouping_result["combined_products"], request.user)
-    filtered_sub_category_list = grouping_result["filtered_sub_category_list"]
+    products = (
+        Product.objects
+        .filter(user=request.user)
+        .select_related('subCategory')   # one JOIN instead of one query per product
+        .prefetch_related(
+            'categories',                # one extra query for ALL products' categories
+            Prefetch('patterns', queryset=PatternFile.objects.order_by('id')),  # same, in a fixed order
+        )
+        .order_by('id')                  # fixed order, so the app can compare old vs new
+    )
+    serializer = ProductDetailSerializer(products, many=True)
+    return Response({"products": serializer.data})
 
-    products_json = []
-    for item in grouping_result["combined_products"]:
-        entry = {
-            "type": item["type"],
-            "name": item["name"],
-            "sku": item["sku"],
-            "price": float(item["price"]),
-            "stock_quantity": item["stock_quantity"],
-            "total_value": float(item["total_value"]),
-            "discontinued": item.get("discontinued", False),
-        }
-        if item["type"] == "product":
-            entry["categories"] = list(item["categories"].values_list("name", flat=True))
-            entry["children"] = []
-        else:
-            entry["categories"] = []
-            children = []
-            for product in item["object"].products.all():
-                if product in filtered_sub_category_list:
-                    children.append({
-                        "sku": product.sku,
-                        "name": product.name,
-                        "price": float(product.price),
-                        "stock_quantity": product.stock_quantity,
-                        "total_value": float(product.total_value),
-                        "discontinued": product.discontinued,
-                        "categories": list(product.categories.values_list("name", flat=True)),
-                    })
-            entry["children"] = children
-        products_json.append(entry)
-
-    return Response({
-        "products": products_json,
-        "total_stock_value": float(stats["total_stock_value"]),
-        "total_stock_amount": stats["total_stock_amount"],
-        "total_unique_items": stats["total_unique_items"],
-    })
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
-def product_detail(request, sku):
+def product_detail(request, product_id):
     """
-    GET /api/products/<sku>/
+    GET /api/products/<product_id>/
     Returns full product detail — same shape as create/update product responses.
-    Used by the Edit Product page to load its initial data.
     """
-    product = get_object_or_404(Product, sku=sku, user=request.user)
+    product = get_object_or_404(Product, id=product_id, user=request.user)
     serializer = ProductDetailSerializer(product)
     return Response(serializer.data)
 
@@ -171,9 +143,9 @@ def subcategory_list(request):
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
-def change_stock(request, sku):
+def change_stock(request, product_id):
     """
-    POST /api/products/<sku>/change-stock/
+    POST /api/products/<product_id>/change-stock/
     Body: {"action": "add"} or {"action": "minus"}
 
     Updates stock by 1. If a market is active and adding stock,
@@ -181,7 +153,7 @@ def change_stock(request, sku):
 
     Returns the updated values so C# can confirm its local state matches.
     """
-    product = get_object_or_404(Product, sku=sku, user=request.user)
+    product = get_object_or_404(Product, id=product_id, user=request.user)
     action = request.data.get("action")
     active_market = Market.objects.filter(user=request.user, is_active=True).first()
 
@@ -209,18 +181,18 @@ def change_stock(request, sku):
     # Return updated values so C# can confirm its local state
     subcategory_stock = None
     subcategory_total_value = None
-    subcategory_sku = None
+    subcategory_id = None
     if product.subCategory:
         subcategory_stock = product.subCategory.total_stock
         subcategory_total_value = float(product.subCategory.total_value)
-        subcategory_sku = product.subCategory.sku
+        subcategory_id = product.subCategory.id    
 
     return Response({
         "stock": product.stock_quantity,
         "total_value": float(product.total_value),
         "subcategory_stock": subcategory_stock,
         "subcategory_total_value": subcategory_total_value,
-        "subcategory_sku": subcategory_sku,
+        "subcategory_id": subcategory_id,   
     })
 @api_view(['PUT'])
 @permission_classes([IsAuthenticated])
@@ -336,9 +308,9 @@ def create_product(request):
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
-def add_pattern_files(request, sku):
+def add_pattern_files(request, product_id):
     """
-    POST /api/products/<sku>/patterns/
+    POST /api/products/<product_id>/patterns/
     Content-Type: multipart/form-data
 
     Form fields (same structure as the HTML form):
@@ -349,7 +321,7 @@ def add_pattern_files(request, sku):
 
     Uses the shared create_pattern_files() from services.py.
     """
-    product = get_object_or_404(Product, sku=sku, user=request.user)
+    product = get_object_or_404(Product, id=product_id, user=request.user)
 
     # ── Pull the same lists the HTML form submits ──
     pattern_names = request.POST.getlist('pattern_name')
@@ -611,9 +583,9 @@ def export_products_csv(request):
 
 @api_view(['PUT'])
 @permission_classes([IsAuthenticated])
-def update_product(request, sku):
+def update_product(request, product_id):
     """
-    PUT /api/products/<sku>/
+    PUT /api/products/<product_id>/update/
     Body (JSON): {
         "name": "Pink Whale",
         "price": 7.50,
@@ -626,7 +598,7 @@ def update_product(request, sku):
     Updates an existing product's core fields.
     Returns the updated product as JSON.
     """
-    product = get_object_or_404(Product, sku=sku, user=request.user)
+    product = get_object_or_404(Product, id=product_id, user=request.user)
     data = request.data
 
     # ── Validation (same rules as ProductEditForm.clean methods) ──
@@ -653,7 +625,8 @@ def update_product(request, sku):
         product.stock_quantity = stock
 
     # SKU change — check for duplicates (excluding self)
-    if 'sku' in data and data['sku'] != sku:
+    # (compare to the product's own current SKU — the URL now carries the id, not the SKU)
+    if 'sku' in data and data['sku'] != product.sku:
         new_sku = data['sku']
         if new_sku is None or new_sku < 0:
             return Response({"error": "SKU must be 0 or greater."}, status=400)
@@ -698,12 +671,12 @@ def update_product(request, sku):
 
 @api_view(['DELETE'])
 @permission_classes([IsAuthenticated])
-def delete_product(request, sku):
+def delete_product(request, product_id):
     """
-    DELETE /api/products/<sku>/
+    DELETE /api/products/<product_id>/delete/
     Deletes a product. Returns 204 No Content on success.
     """
-    product = get_object_or_404(Product, sku=sku, user=request.user)
+    product = get_object_or_404(Product, id=product_id, user=request.user)
     product.delete()
     return Response(status=204)
 
@@ -714,15 +687,15 @@ def delete_product(request, sku):
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
-def upload_product_image(request, sku):
+def upload_product_image(request, product_id):
     """
-    POST /api/products/<sku>/image/
+    POST /api/products/<product_id>/image/
     Content-Type: multipart/form-data
     Form field: image = the image file
 
     Replaces any existing image. Returns the new image URL.
     """
-    product = get_object_or_404(Product, sku=sku, user=request.user)
+    product = get_object_or_404(Product, id=product_id, user=request.user)
 
     image_file = request.FILES.get("image")
     if not image_file:
@@ -739,12 +712,12 @@ def upload_product_image(request, sku):
 
 @api_view(['DELETE'])
 @permission_classes([IsAuthenticated])
-def remove_product_image(request, sku):
+def remove_product_image(request, product_id):
     """
-    DELETE /api/products/<sku>/image/
+    DELETE /api/products/<product_id>/image/remove/
     Removes the product's image. Returns 200 on success.
     """
-    product = get_object_or_404(Product, sku=sku, user=request.user)
+    product = get_object_or_404(Product, id=product_id, user=request.user)
 
     if product.image:
         product.image.delete(save=False)
@@ -760,15 +733,15 @@ def remove_product_image(request, sku):
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
-def add_pattern(request, sku):
+def add_pattern(request, product_id):
     """
-    POST /api/products/<sku>/patterns/add/
+    POST /api/products/<product_id>/patterns/add/
     For links — JSON body: {"name": "Main", "type": "link", "url": "https://..."}
     For files — multipart/form-data: name, type="file", pattern_file
 
     Returns the created pattern as JSON.
     """
-    product = get_object_or_404(Product, sku=sku, user=request.user)
+    product = get_object_or_404(Product, id=product_id, user=request.user)
 
     # request.data handles both JSON and multipart
     name = (request.data.get("name") or "").strip()
@@ -809,9 +782,9 @@ def add_pattern(request, sku):
 
 @api_view(['DELETE'])
 @permission_classes([IsAuthenticated])
-def delete_pattern(request, sku, pattern_id):
+def delete_pattern(request, product_id, pattern_id):
     """
-    DELETE /api/products/<sku>/patterns/<pattern_id>/
+    DELETE /api/products/<product_id>/patterns/<pattern_id>/
     Deletes a pattern file/link. Returns 204 on success.
 
     Ensures the pattern belongs to a product owned by this user.
@@ -819,7 +792,7 @@ def delete_pattern(request, sku, pattern_id):
     pattern = get_object_or_404(
         PatternFile,
         id=pattern_id,
-        product__sku=sku,
+        product__id=product_id,
         product__user=request.user
     )
 
@@ -984,6 +957,7 @@ def get_cart(request):
     for item in cart_items:
         items_json.append({
             "id": item.id,
+            "product_id": item.product.id,
             "product_sku": item.product.sku,
             "product_name": item.product.name,
             "unit_price": float(item.product.price),
@@ -1002,13 +976,13 @@ def get_cart(request):
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
-def cart_add_item(request, sku):
+def cart_add_item(request, product_id):
     """
-    POST /api/cart/add/<sku>/
+    POST /api/cart/add/<product_id>/
     Increments if already in cart, otherwise creates a new CartItem.
     """
     active_market = get_object_or_404(Market, user=request.user, is_active=True)
-    product = get_object_or_404(Product, sku=sku, user=request.user, discontinued=False)
+    product = get_object_or_404(Product, id=product_id, user=request.user, discontinued=False)
 
     cart, created = Cart.objects.get_or_create(
         market=active_market,
@@ -1023,6 +997,7 @@ def cart_add_item(request, sku):
 
     return Response({
         "id": cart_item.id,
+        "product_id": product.id,
         "product_sku": product.sku,
         "product_name": product.name,
         "quantity": cart_item.quantity,
@@ -1075,6 +1050,7 @@ def sale_new_search(request):
 
         for product in products:
             search_results.append({
+                "id": product.id,
                 "sku": product.sku,
                 "name": product.name,
                 "price": float(product.price),

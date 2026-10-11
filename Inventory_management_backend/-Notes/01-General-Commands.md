@@ -10,7 +10,7 @@ The commands I always forget the exact syntax for. Run from the project root
 ### Create a venv (only once, when setting up)
 
 ```bash
-python -m venv venv
+    python -m venv venv
 ```
 
 ### Activate the venv (every session)

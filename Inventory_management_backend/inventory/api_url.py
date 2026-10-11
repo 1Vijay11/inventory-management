@@ -14,15 +14,15 @@ urlpatterns = [
     
     # ── Inventory ──
     path('products/', api_views.product_list, name='api_product_list'),
-    path('products/<int:sku>/change-stock/', api_views.change_stock, name='api_change_stock'),
+    path('products/<int:product_id>/change-stock/', api_views.change_stock, name='api_change_stock'),
     path('categories/', api_views.category_list, name='api_category_list'),
     path('subcategories/', api_views.subcategory_list, name='api_subcategory_list'),
-        path('products/<int:sku>/', api_views.product_detail, name='api_product_detail'),
+        path('products/<int:product_id>/', api_views.product_detail, name='api_product_detail'),
     # ── Create / Manage Products ──
     path('products/create/', api_views.create_product, name='api_create_product'),
     path('products/suggested-sku/', api_views.suggested_sku, name='api_suggested_sku'),
     path('products/upload-csv/', api_views.upload_csv, name='api_upload_csv'),
-    path('products/<int:sku>/patterns/', api_views.add_pattern_files, name='api_add_patterns'),
+    path('products/<int:product_id>/patterns/', api_views.add_pattern_files, name='api_add_patterns'),
 
     # ── get Categories/subcategories ──
 
@@ -44,16 +44,16 @@ urlpatterns = [
     path('products/export-csv/', api_views.export_products_csv, name='api_export_csv'),
 
     # ── Product Edit / Delete ──
-    path('products/<int:sku>/update/', api_views.update_product, name='api_update_product'),
-    path('products/<int:sku>/delete/', api_views.delete_product, name='api_delete_product'),
+    path('products/<int:product_id>/update/', api_views.update_product, name='api_update_product'),
+    path('products/<int:product_id>/delete/', api_views.delete_product, name='api_delete_product'),
 
     # ── Product Image ──
-    path('products/<int:sku>/image/', api_views.upload_product_image, name='api_upload_image'),
-    path('products/<int:sku>/image/remove/', api_views.remove_product_image, name='api_remove_image'),
+    path('products/<int:product_id>/image/', api_views.upload_product_image, name='api_upload_image'),
+    path('products/<int:product_id>/image/remove/', api_views.remove_product_image, name='api_remove_image'),
 
     # ── Product Pattern Files ──
-    path('products/<int:sku>/patterns/add/', api_views.add_pattern, name='api_add_pattern'),
-    path('products/<int:sku>/patterns/<int:pattern_id>/', api_views.delete_pattern, name='api_delete_pattern'),
+    path('products/<int:product_id>/patterns/add/', api_views.add_pattern, name='api_add_pattern'),
+    path('products/<int:product_id>/patterns/<int:pattern_id>/', api_views.delete_pattern, name='api_delete_pattern'),
 
     # ── Market Dashboard ──
     path('markets/dashboard/', api_views.market_dashboard, name='api_market_dashboard'),
@@ -73,7 +73,7 @@ urlpatterns = [
     # ── Cart / Sale New ──
     path('cart/', api_views.get_cart, name='api_get_cart'),
     path('cart/search/', api_views.sale_new_search, name='api_cart_search'),
-    path('cart/add/<int:sku>/', api_views.cart_add_item, name='api_cart_add'),
+    path('cart/add/<int:product_id>/', api_views.cart_add_item, name='api_cart_add'),
     path('cart/remove/<int:cart_item_id>/', api_views.cart_remove_item, name='api_cart_remove'),
 
     # ── Sale — Complete / Edit / Delete ──
