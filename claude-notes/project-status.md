@@ -1,6 +1,6 @@
 # Project Status
 
-*Last updated: 2026-11-21*
+*Last updated: 2026-11-21 (auth plan written)*
 
 ## Done (before market mode)
 - Login / signup / token auth (`AuthService`, `SecureTokenStore`).
@@ -11,7 +11,7 @@
 - Product grouping into subcategory rows is done in C# (`ProductListBuilder`), not Django.
 
 ## Parked on purpose (don't build unless asked)
-Better auth, CSV import/export, design changes, everything in `IdeasExplanied/RandomThoughts.md`.
+~~Better auth~~ (now planned, see "Next: Auth" below), CSV import/export, design changes, everything in `IdeasExplanied/RandomThoughts.md`.
 
 ## Now: Market Mode
 Plan: `market-mode/01-market-plan.md`
@@ -127,6 +127,37 @@ Full class-by-class explanation: `market-mode/06-offline-write-cache.md`. Whole-
 - **Nav fix:** `AppState.ActiveMarketId`; "Go to Market"/"Current Market" and the launch redirect go to `/market/{id}`.
 - Test steps: `06-offline-write-cache.md` §9.
 
-## Next step
+## Next step (market mode)
 Market mode plan is complete (M1–M9). User run-tests M3–M9. Then: whatever the user picks next
 (open items: SQLite package security advisory, Bootstrap/fonts from CDN offline, product photos on the sale page).
+
+## Next: Auth (user asked 2026-11-21)
+Plan: `auth/01-auth-plan.md` (main) + `auth/02-backend-auth.md` (backend detail). **Approved 2026-11-22.** Working mode: snippets only, small steps with mini tests (working-rules §8).
+The Django web app is being retired; only `/api/` stays. New accounts: activation button in an email; every password sign-in: a 6-digit emailed code.
+
+| Step | What | Status |
+|---|---|---|
+| A0 | Plan written | ✅ approved 2026-11-22 (answers in plan §10) |
+| A1 | Urgent clean-up (A1a secret key + password print + DEBUG/hosts, A1b debug print + check --deploy, A1c Android backup + debug-only http) | ✅ A1a ✅ done + 4/4 tests passed 2026-11-22 (key in .env, DEBUG off by default, ALLOWED_HOSTS from .env, password print gone); A1b ✅ done (debug print gone, check --deploy: only the 4 https warnings, fixed at deploy time); A1c ✅ done 2026-11-22 (allowBackup=false, http config attached only in Debug via MainApplication attribute) |
+| A2 | Retire web pages, drop SessionAuthentication | ⬜ |
+| A3 | Knox tokens + devices + app reacts to 401 (outbox kept). Mini-steps: **A3a** knox tokens from login/signup (Postman test) · A3b logout endpoint + app calls it · A3c app reacts to 401 · A3d devices list + revoke + 10-device limit | ✅ A3a ✅ done 2026-11-22 (knox installed, login/signup return knox tokens + expiry, 30-day sliding); A3b ✅ done (logout/ + logout-all/ endpoints, app tells server on logout, offline logout still works); A3c ✅ done (SessionEvents noticeboard, AuthHeaderHandler clears a rejected token + raises it, MainLayout → /login, Login shows message; injected as `Sessions`); A3d ✅ done (DeviceSession → knox token CASCADE, create_device_token helper, sessions/ list + delete, 10-device cap, app sends device_name/platform). **A3 complete.** Flow doc: `auth/03-auth-flow-explained.md` |
+| A4 | Activate account by email button. Mini-steps: **A4a** UserSecurity table (activated, email_key, terms, 18+) · A4b activation email + link page, signup gives no token · A4c login refuses not-activated + resend · A4d app: CheckEmail page + messages | ✅ A4a ✅ done 2026-11-22 (UserSecurity table, admin, get_user_security helper; real account row ticked activated by hand); A4b ✅ done (ActivationLink hashed secret, console email, activate page, signup = no token + email/terms/18+ checks); A4c ✅ done (login: password first, then 403 not_activated; activate/resend/ with same reply always + 1/min); A4d ✅ done (Check Email page, signup boxes, login → Check Email when not activated, resend with 60 s countdown). **A4 complete.** |
+| A5 | Code on every password sign-in (2FA). Mini-steps: **A5a** backend (EmailCode, login → code_required, login/verify/, login/resend/) · A5b app (VerifyCode page) | ✅ A5a ✅ done 2026-11-22 (EmailCode hashed code+challenge, login → code_required, login/verify/ 5 tries, login/resend/ 1/min max 5); A5b ✅ done (VerifyCode page, challenge kept private in AuthService memory, resend countdown from server, device name sent with verify). **A5 complete.** |
+| A6 | User's real account fix-up (manual, plan §7) | ✅ done in A4a (row added + activated ticked in admin) |
+| A7 | Google sign-in (Django as middleman). Mini-steps: **A7a** setup: Google Cloud dev project + ngrok fixed domain + .env (no code) · A7b Django start/callback/exchange · A7c app (WebAuthenticator, PKCE, button) | 🟨 A7a ✅ setup done 2026-11-22 (ngrok dev domain in ALLOWED_HOSTS, Google dev project in Testing + Web client + callback URL, GOOGLE_* + PUBLIC_API_BASE in .env); A7b snippets sent |
+| A8 | Connect/disconnect Google, "account already exists" flow | ⬜ |
+| A9 | Account & Security page (devices, passwords, delete, export) | ⬜ |
+| A10 | Security sweep (lockouts, limits, audit, alerts) | ⬜ |
+| A11 | Legal pages + Google verification + Play forms | ⬜ needs S5–S7 |
+| A12 | Sign in with Apple | ⏸️ later (needs a Mac) |
+
+## ⚠️ Before launch: switch email from the terminal to real sending (user, 2026-11-22)
+Right now `EMAIL_BACKEND` is the **console** backend: activation links and sign-in codes are only **printed in the runserver terminal**.
+The logic is finished and works; only delivery is missing. Before real users:
+1. `settings.py` needs the SMTP lines (`EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_TIMEOUT`)
+   reading from `.env`. The snippet was given 2026-11-22; check whether it's in.
+2. Pick an email provider (S2), send from `no-reply@<domain>`, add SPF/DKIM/DMARC DNS records (needs the domain, S1).
+3. `.env` / Render: `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend` + the provider's SMTP values.
+   (Gmail + App password also works for quick personal testing, not for launch.)
+4. `PUBLIC_API_BASE` = the real https domain (links in emails point there).
+

@@ -22,7 +22,6 @@ def idempotent(view_func):
         # Seen this key before? Replay the saved answer and do nothing else
         previous = ProcessedRequest.objects.filter(user=request.user, key=key).first()
         if previous:
-            print(f"Idempotency: replaying saved response for key {key}")   # TEMP DEBUG
             return Response(previous.response_body, status=previous.status_code)
 
         try:

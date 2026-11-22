@@ -3,6 +3,7 @@ from django.db.models import CheckConstraint, Q
 from django.db.models import Q, Max, Min, Sum, F  # advanced queries, aggregations, and field operations
 from django.contrib.auth.models import User
 from django.core.serializers.json import DjangoJSONEncoder
+from knox.models import AuthToken   # knox's token table (one row per signed-in device)
 # Create your models here.
 
 class Category(models.Model):
@@ -250,3 +251,61 @@ class ProcessedRequest(models.Model):
             # The same user can never have the same key twice
             models.UniqueConstraint(fields=['user', 'key'], name='unique_request_key_per_user'),
         ]
+
+class DeviceSession(models.Model):
+    # One row per signed-in device. Knox's token table doesn't store a device name, so this sits next to it.
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="device_sessions")
+
+    # The knox token this device signed in with. CASCADE = when the token is deleted
+    # (logout, logout-all, revoke, too many devices) this row is deleted automatically too.
+    token = models.OneToOneField(AuthToken, on_delete=models.CASCADE, related_name="device")
+
+    device_name = models.CharField(max_length=100, blank=True)   # e.g. "Pixel 7" (sent by the app)
+    platform = models.CharField(max_length=30, blank=True)       # e.g. "Android", "WinUI"
+    created_at = models.DateTimeField(auto_now_add=True)          # when this device signed in
+
+    def __str__(self):
+        return f"{self.user.username} - {self.device_name or 'Unknown device'}"
+
+class UserSecurity(models.Model):
+    # Extra account facts Django's User table doesn't have. One row per user.
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="security")
+
+    # The email in lowercase. unique=True: the database refuses a second account with the same email.
+    # null=True so old test accounts without an email don't clash with each other (NULLs aren't compared).
+    email_key = models.CharField(max_length=254, unique=True, null=True, blank=True)
+
+    # Has the user tapped the "Activate your account" button? (Google sign-ups will start as True.)
+    activated = models.BooleanField(default=False)
+    activated_at = models.DateTimeField(null=True, blank=True)
+
+    # Proof of what the user agreed to at signup
+    terms_version = models.CharField(max_length=20, blank=True)
+    terms_accepted_at = models.DateTimeField(null=True, blank=True)
+    confirmed_18_plus = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name_plural = "User security"   # so admin doesn't say "User securitys"
+
+    def __str__(self):
+        return f"{self.user.username} ({'activated' if self.activated else 'not activated'})"
+
+class ActivationLink(models.Model):
+    # One "Activate your account" email. The secret in the link is only stored as a hash.
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    token_hash = models.CharField(max_length=64, unique=True)   # sha256 of the secret in the link
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()                          # 24 hours after it was sent
+    used_at = models.DateTimeField(null=True, blank=True)        # set when the link is opened: it only works once
+
+class EmailCode(models.Model):
+    # One "we emailed you a 6-digit code" event. Used for sign-in now (purpose="login"); password reset etc. later.
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    purpose = models.CharField(max_length=20, default="login")
+    challenge_hash = models.CharField(max_length=64, unique=True)   # hash of the challenge secret the app holds
+    code_hash = models.CharField(max_length=64)                     # hash of SECRET_KEY + the code (never the code itself)
+    attempts = models.PositiveSmallIntegerField(default=0)          # wrong guesses so far
+    send_count = models.PositiveSmallIntegerField(default=1)        # how many emails this sign-in has sent
+    last_sent_at = models.DateTimeField()
+    expires_at = models.DateTimeField()                             # 10 minutes after the last email
+    used_at = models.DateTimeField(null=True, blank=True)           # set when the right code is entered: works once

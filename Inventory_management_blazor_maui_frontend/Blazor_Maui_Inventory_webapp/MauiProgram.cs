@@ -48,11 +48,13 @@ namespace Blazor_Maui_Inventory_webapp
 			};
 
 			builder.Services.AddSingleton<ITokenStore, SecureTokenStore>();
+			builder.Services.AddSingleton<SessionEvents>();   // "the token was rejected" noticeboard (AuthHeaderHandler -> MainLayout)
 
 			builder.Services.AddSingleton(sp =>
 			{
 				var tokenStore = sp.GetRequiredService<ITokenStore>();
-				var handler = new AuthHeaderHandler(tokenStore, logService) { InnerHandler = new HttpClientHandler() };
+				var sessionEvents = sp.GetRequiredService<SessionEvents>();
+				var handler = new AuthHeaderHandler(tokenStore, sessionEvents, logService) { InnerHandler = new HttpClientHandler() };
 				return new HttpClient(handler) { BaseAddress = new Uri(ApiConfig.BaseUrl) };
 			});
 

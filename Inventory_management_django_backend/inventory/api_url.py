@@ -10,8 +10,15 @@ from . import api_views
 urlpatterns = [
     # ── Auth ──
     path('login/', api_views.api_login, name='api_login'),
+    path('logout/', api_views.api_logout, name='api_logout'),
+    path('logout-all/', api_views.api_logout_all, name='api_logout_all'),
     path('me/', api_views.current_user, name='api_current_user'),
-    
+    path('sessions/', api_views.device_session_list, name='api_device_session_list'),
+    path('sessions/<int:session_id>/', api_views.device_session_delete, name='api_device_session_delete'),
+    path('activate/<str:secret>/', api_views.activate_account, name='api_activate_account'),
+        path('activate/resend/', api_views.resend_activation, name='api_resend_activation'),
+    path('login/verify/', api_views.login_verify, name='api_login_verify'),
+    path('login/resend/', api_views.login_resend, name='api_login_resend'),
     # ── Inventory ──
     path('products/', api_views.product_list, name='api_product_list'),
     path('products/<int:product_id>/change-stock/', api_views.change_stock, name='api_change_stock'),

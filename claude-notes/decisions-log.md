@@ -5,6 +5,55 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 (none right now)
 
+## 2026-11-22 — Email delivery stays on the console for now (user)
+- Activation + code emails keep printing in the terminal during development. Real sending (provider + domain DNS) is a
+  pre-launch task, tracked at the bottom of `project-status.md`. *Why:* the user prefers to keep building; delivery is config only.
+
+## 2026-11-22 — A4 + A5 built (activation + sign-in code)
+- **Activation link** = hashed one-time secret, 24 h; the activate page never gives a login token.
+- **Resend endpoints always give the same reply** (never reveal whether an account exists); 1 email/minute.
+- **Sign-in code** = challenge secret (proves password step on this device) + 6-digit code (proves email), both hashed; code hashed with
+  SECRET_KEY; 10 min, 5 tries, resend 1/min max 5. The app keeps the challenge in memory only.
+- **One "pending" pattern in AuthService** (PendingActivationUsername, IsWaitingForCode) instead of URL query strings, so the route guard stays simple.
+- **Google URLs stay flat like the rest of the API:** `/api/google/start/`, `/api/google/callback/`, `/api/google/exchange/` (plan said `/api/auth/google/...`).
+
+## 2026-11-22 — A1 + A3 built (tokens)
+- **A3c:** 401 handling lives in `AuthHeaderHandler` + a tiny `SessionEvents` class (not AppStateService: that would be a DI circle).
+  A 401 clears only the token; cache + outbox stay.
+- **A3d:** `DeviceSession` is a OneToOne to knox's `AuthToken` with CASCADE, so every way a token dies cleans its row with no extra code.
+  "Last used" isn't stored separately: the token's sliding `expiry` already shows it.
+- **Auth code stays in the `inventory` app for now** (plan said a new `accounts` app). *Why:* fewer new concepts at once; moving it is a later tidy-up.
+- **Gotcha:** `KNOX_TOKEN_MODEL = 'knox.AuthToken'` is needed in settings once a model references knox's token.
+- **A4 user setup:** the existing real account gets `activated` ticked in admin by hand (plan §7).
+
+## 2026-11-22 — Auth plan answers (user)
+- **Activation button** in an email for new accounts; **6-digit code on every password sign-in**. Steps reordered: A4 activation, A5 sign-in code,
+  A6 account fix-up, A7 Google, A8 linking, A9 account page.
+- **Staying signed in:** token refreshes on any activity, expires after 30 days of complete inactivity (Knox sliding expiry). No separate
+  "trust device" switch: the code is only asked at sign-in. *Why:* the user doesn't want people signed out daily.
+- **Own `UserSecurity.activated` flag, not `User.is_active`.** *Why:* `is_active=False` makes `authenticate()` fail, so "wrong password" and
+  "not activated" would look the same; checking the password first leaks nothing to someone without it.
+- **Minimum age 18** (Square requires 18+, app handles sales/money). Signup has an "I'm 18 or older" checkbox.
+- **Domain:** any, chosen at S1. **Email provider:** explained; chosen before deploying A4 (dev uses console email).
+- **A2 (retire web pages): later.**
+- **Working mode:** Claude edits only its own notes on the device; all code as snippets the user adds; small steps with mini tests;
+  simplest possible logic (working-rules §8).
+
+## 2026-11-21 — Auth plan (user's requirements: Google sign-in, Apple explained but later, email-code 2FA,
+optional Google linking, everything needed to publish legally, security first, login limits)
+- **Django is the middleman for Google** (browser → Django → Google → Django → one-time code → app + PKCE verifier → token).
+  *Why:* no Google secret in the APK; Google blocks custom-scheme redirects for new Android clients; one flow for every platform and for Apple later.
+- **Knox tokens** (per device, hashed, 30 days since last use) replace DRF `authtoken` (one forever token, stored readable).
+- **A 401 is not a logout:** token cleared, cache + outbox kept for the same user. *Why:* don't lose offline work when a token expires.
+- **Verified email before any token** (user asked 2026-11-21), via code (main) or email button. *Why:* makes 2FA, password reset and safe linking possible.
+- **Linking matches Google's `sub`, never the email**; connecting needs a password re-check. *Why:* stops pre-registered-email takeovers.
+- **No extra email code on Google sign-ins** (same inbox, adds nothing).
+- **Web app retired → no website auth work**; legal pages go on a small static site instead (Google/Play/Apple need public pages).
+- **Never `@idempotent` on auth endpoints** (it would save tokens in `ProcessedRequest`).
+- **Only one real user** → manual fix-up, no migration system.
+- **Found in code, flagged for A1:** `api_login` prints passwords; `SECRET_KEY` hardcoded in tracked `settings.py`; DEBUG defaults True;
+  `ALLOWED_HOSTS=["*"]`; Android `allowBackup=true`; release `BaseUrl` placeholder; no 401 handling; `/media/` public.
+
 ## 2026-11-21 — M9 offline writes (the user's requirements: same as the product cache, products block market
 adds, real 404s block until resolved, discarding warns that the product's market activity is deleted)
 - **Same machinery, no second system:** market rows go in the same `OutboxEntry` table, drained by the same

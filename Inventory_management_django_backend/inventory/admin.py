@@ -1,6 +1,5 @@
 from django.contrib import admin
-from .models import Product, Category, SubCategory
-
+from .models import Product, Category, SubCategory, DeviceSession, UserSecurity
 # Register your models here.
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
@@ -48,3 +47,12 @@ class StockSnapshotAdmin(admin.ModelAdmin):
 @admin.register(MarketExpense)
 class MarketExpenseAdmin(admin.ModelAdmin):
     list_display = ('description', 'amount', 'market', 'created_at')
+
+@admin.register(DeviceSession)
+class DeviceSessionAdmin(admin.ModelAdmin):
+    list_display = ('user', 'device_name', 'platform', 'created_at')
+
+@admin.register(UserSecurity)
+class UserSecurityAdmin(admin.ModelAdmin):
+    list_display = ('user', 'email_key', 'activated', 'activated_at', 'confirmed_18_plus')
+    search_fields = ('user__username', 'email_key')

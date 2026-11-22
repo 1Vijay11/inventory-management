@@ -10,6 +10,7 @@
 @inject IOutboxService Outbox
 @inject IMarketService MarketService
 @inject IJSRuntime JS
+@inject SessionEvents SessionEvents
 <header class="card mb-3">
     <nav class="navbar inventory-navbar">
         <div class="container-fluid px-4 nav-container nav-inner">
@@ -225,6 +226,7 @@
 
         Nav.LocationChanged += OnLocationChanged;
         AppState.ProfileChanged += OnProfileChanged;   // moved in here: listen for the name arriving from the server
+        SessionEvents.SessionExpired += OnSessionExpired;   // the server rejected our token -> go to the login page
         UpdateMarketActive(Nav.Uri);
         await AppState.RefreshAuthAsync();   // now fast: it only checks the token
 
@@ -258,7 +260,15 @@
         _userEmail = AppState.Email;
         InvokeAsync(StateHasChanged);   // redraw the avatar/name when the real one arrives
     }
-
+    private void OnSessionExpired()
+    {
+        // This fires from inside an HTTP call (a background thread), so hop onto the UI thread before navigating.
+        InvokeAsync(() =>
+        {
+            _log?.Info("Session expired, going to the login page. Cache and unsent changes are kept.");
+            Nav.NavigateTo("/login", replace: true);
+        });
+    }
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
         UpdateMarketActive(e.Location);
@@ -300,6 +310,7 @@
         AppState.ProfileChanged -= OnProfileChanged;   // the service is a singleton, so always unsubscribe
         Outbox.Changed -= OnOutboxChanged;
         AppState.ActiveMarketChanged -= OnActiveMarketChanged;
+        SessionEvents.SessionExpired -= OnSessionExpired;   // singleton, so always unsubscribe
     }
 
     

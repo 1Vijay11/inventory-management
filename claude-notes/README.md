@@ -17,6 +17,9 @@ and know exactly what is going on, what was decided, and what to do next.
 | `market-mode/05-cache-flow-explained.md` | Plain-English walk through the market cache flow (read, online write, later offline write). For the user to read later. |
 | `market-mode/06-offline-write-cache.md` | M9: every class added/changed for offline market writes, why it exists, the blocking rules, 404 handling, test steps. |
 | `cache-flow-complete.md` | **The whole app's cache in one document**: storage, reads, writes, outbox, sync loop, blocking, id swaps, Sync Issues, file map. |
+| `auth/01-auth-plan.md` | **Auth plan** (Google sign-in, verified email, linking, 2FA, legal, security, Apple later): steps A0–A12, app side + backend steps. |
+| `auth/02-backend-auth.md` | Auth backend detail: packages, settings, models, every endpoint body/reply, limits, tests. |
+| `auth/03-auth-flow-explained.md` | Plain-English auth flow (sign in, every request, logout, 401, devices). For the user to read. |
 
 ## Older docs (history, still useful)
 

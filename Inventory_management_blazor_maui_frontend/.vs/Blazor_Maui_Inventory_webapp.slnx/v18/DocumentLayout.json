@@ -3,6 +3,93 @@
   "WorkspaceRootPath": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\",
   "Documents": [
     {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\obj\\Debug\\net10.0-android\\lp\\169\\jl\\res\\xml\\microsoft_maui_essentials_fileprovider_file_paths.xml||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Blazor_Maui_Inventory_webapp\\obj\\Debug\\net10.0-android\\lp\\169\\jl\\res\\xml\\microsoft_maui_essentials_fileprovider_file_paths.xml||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Program Files\\dotnet\\packs\\Microsoft.Android.Sdk.Windows\\36.1.69\\tools\\Xamarin.Android.Aapt2.targets||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\components\\pages\\login.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\components\\pages\\login.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\components\\pages\\verifycode.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\components\\pages\\verifycode.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\components\\routes.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\components\\routes.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\services\\account\\authservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\services\\account\\authservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\services\\account\\iauthservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\services\\account\\iauthservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\models\\account\\resendcoderequest.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\models\\account\\resendcoderequest.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\models\\account\\verifycoderequest.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\models\\account\\verifycoderequest.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\models\\account\\authstatusresponse.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\models\\account\\authstatusresponse.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\components\\pages\\checkemail.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\components\\pages\\checkemail.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\components\\pages\\signup.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\components\\pages\\signup.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\models\\account\\signuprequest.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\models\\account\\signuprequest.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\models\\account\\resendactivationrequest.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\models\\account\\resendactivationrequest.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\models\\account\\loginrequest.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\models\\account\\loginrequest.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\components\\layout\\mainlayout.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\components\\layout\\mainlayout.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\http\\authheaderhandler.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\http\\authheaderhandler.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\mauiprogram.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\mauiprogram.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\auth\\sessionevents.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\auth\\sessionevents.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\platforms\\android\\mainapplication.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\platforms\\android\\mainapplication.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\platforms\\android\\mainactivity.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\platforms\\android\\mainactivity.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\platforms\\android\\androidmanifest.xml||{FA3CD31E-987B-443A-9B81-186104E8DAC1}",
+      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\platforms\\android\\androidmanifest.xml||{FA3CD31E-987B-443A-9B81-186104E8DAC1}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\services\\markets\\marketservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\services\\markets\\marketservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
@@ -71,16 +158,8 @@
       "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\services\\app\\appstateservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\components\\layout\\mainlayout.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
-      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\components\\layout\\mainlayout.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\services\\offline\\isyncengine.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\services\\offline\\isyncengine.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\mauiprogram.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\mauiprogram.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\services\\offline\\localdatabaseservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
@@ -95,10 +174,6 @@
       "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\models\\offline\\stockchangepayload.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\components\\routes.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
-      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\components\\routes.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\services\\offline\\iimagecacheservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\services\\offline\\iimagecacheservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
@@ -109,10 +184,6 @@
     {
       "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\services\\logging\\logservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\services\\logging\\logservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\services\\account\\authservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\services\\account\\authservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\components\\pages\\editproduct.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
@@ -149,10 +220,6 @@
     {
       "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\components\\_imports.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
       "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\components\\_imports.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\components\\pages\\login.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
-      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\components\\pages\\login.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\services\\categories\\categoryservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
@@ -246,10 +313,6 @@
       "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\models\\products\\patternfileresponse.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\models\\account\\loginrequest.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\models\\account\\loginrequest.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\models\\account\\currentuserresponse.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\models\\account\\currentuserresponse.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
@@ -282,16 +345,8 @@
       "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\components\\layout\\authlayout.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\components\\pages\\signup.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
-      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\components\\pages\\signup.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\http\\httpclientjsonextensions.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\http\\httpclientjsonextensions.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\http\\authheaderhandler.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\http\\authheaderhandler.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\auth\\itokenstore.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
@@ -300,14 +355,6 @@
     {
       "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\auth\\securetokenstore.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\auth\\securetokenstore.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\platforms\\android\\androidmanifest.xml||{FA3CD31E-987B-443A-9B81-186104E8DAC1}",
-      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\platforms\\android\\androidmanifest.xml||{FA3CD31E-987B-443A-9B81-186104E8DAC1}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|c:\\stufforviv\\inventory-management-webapp\\inventory_management_web_app\\inventory_management_blazor_maui_frontend\\blazor_maui_inventory_webapp\\platforms\\android\\mainactivity.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{56CAFB58-E07A-C394-6CBA-F476DC4A5B11}|Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj|solutionrelative:blazor_maui_inventory_webapp\\platforms\\android\\mainactivity.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Program Files\\dotnet\\packs\\Microsoft.Android.Sdk.Windows\\36.1.30\\tools\\Xamarin.Android.Aapt2.targets||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|"
@@ -328,27 +375,79 @@
             {
               "$type": "Document",
               "DocumentIndex": 0,
-              "Title": "MarketService.cs",
-              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\Markets\\MarketService.cs",
-              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Services\\Markets\\MarketService.cs",
-              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\Markets\\MarketService.cs",
-              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Services\\Markets\\MarketService.cs",
-              "ViewState": "AgIAAJoCAAAAAAAAAAAgwKcCAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-22T03:52:58.36Z",
+              "Title": "microsoft_maui_essentials_fileprovider_file_paths.xml",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\obj\\Debug\\net10.0-android\\lp\\169\\jl\\res\\xml\\microsoft_maui_essentials_fileprovider_file_paths.xml",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\obj\\Debug\\net10.0-android\\lp\\169\\jl\\res\\xml\\microsoft_maui_essentials_fileprovider_file_paths.xml",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\obj\\Debug\\net10.0-android\\lp\\169\\jl\\res\\xml\\microsoft_maui_essentials_fileprovider_file_paths.xml",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\obj\\Debug\\net10.0-android\\lp\\169\\jl\\res\\xml\\microsoft_maui_essentials_fileprovider_file_paths.xml",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003576|",
+              "WhenOpened": "2026-11-22T10:01:55.9Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "Xamarin.Android.Aapt2.targets",
+              "DocumentMoniker": "C:\\Program Files\\dotnet\\packs\\Microsoft.Android.Sdk.Windows\\36.1.69\\tools\\Xamarin.Android.Aapt2.targets",
+              "RelativeDocumentMoniker": "..\\..\\..\\..\\Program Files\\dotnet\\packs\\Microsoft.Android.Sdk.Windows\\36.1.69\\tools\\Xamarin.Android.Aapt2.targets",
+              "ToolTip": "C:\\Program Files\\dotnet\\packs\\Microsoft.Android.Sdk.Windows\\36.1.69\\tools\\Xamarin.Android.Aapt2.targets",
+              "RelativeToolTip": "..\\..\\..\\..\\Program Files\\dotnet\\packs\\Microsoft.Android.Sdk.Windows\\36.1.69\\tools\\Xamarin.Android.Aapt2.targets",
+              "ViewState": "AgIAAGkAAAAAAAAAAAAowHoAAAACAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003801|",
+              "WhenOpened": "2026-11-22T10:01:54.083Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
               "DocumentIndex": 3,
-              "Title": "IProductService.cs",
-              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\Products\\IProductService.cs",
-              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Services\\Products\\IProductService.cs",
-              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\Products\\IProductService.cs",
-              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Services\\Products\\IProductService.cs",
-              "ViewState": "AgIAAAYAAAAAAAAAAAAuwBkAAABXAAAAAAAAAA==",
+              "Title": "VerifyCode.razor",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Pages\\VerifyCode.razor",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Components\\Pages\\VerifyCode.razor",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Pages\\VerifyCode.razor",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Components\\Pages\\VerifyCode.razor",
+              "ViewState": "AgIAAHkAAAAAAAAAAAAqwJgAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-11-22T09:49:02.798Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
+              "Title": "ResendCodeRequest.cs",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Account\\ResendCodeRequest.cs",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Account\\ResendCodeRequest.cs",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Account\\ResendCodeRequest.cs",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Models\\Account\\ResendCodeRequest.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAYAAAABAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-09-03T03:39:11.316Z",
+              "WhenOpened": "2026-11-22T09:43:25.414Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 8,
+              "Title": "VerifyCodeRequest.cs",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Account\\VerifyCodeRequest.cs",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Account\\VerifyCodeRequest.cs",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Account\\VerifyCodeRequest.cs",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Models\\Account\\VerifyCodeRequest.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAkAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-22T09:42:22.101Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "IAuthService.cs",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\Account\\IAuthService.cs",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Services\\Account\\IAuthService.cs",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\Account\\IAuthService.cs",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Services\\Account\\IAuthService.cs",
+              "ViewState": "AgIAAAYAAAAAAAAAAAAYwBMAAABUAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-22T09:11:31.596Z",
               "EditorCaption": ""
             },
             {
@@ -369,59 +468,215 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 7,
-              "Title": "CachedFlow.md",
-              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\IdeasExplanied\\CachedFlow.md",
-              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\IdeasExplanied\\CachedFlow.md",
-              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\IdeasExplanied\\CachedFlow.md",
-              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\IdeasExplanied\\CachedFlow.md",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAIAAABbAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
-              "WhenOpened": "2026-10-13T21:22:01.262Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 6,
-              "Title": "RandomThoughts.md",
-              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\IdeasExplanied\\RandomThoughts.md",
-              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\IdeasExplanied\\RandomThoughts.md",
-              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\IdeasExplanied\\RandomThoughts.md",
-              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\IdeasExplanied\\RandomThoughts.md",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA0AAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
-              "WhenOpened": "2026-09-03T03:52:30.751Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
               "DocumentIndex": 5,
-              "Title": "OutboxStatus.cs",
-              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Offline\\OutboxStatus.cs",
-              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Offline\\OutboxStatus.cs",
-              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Offline\\OutboxStatus.cs",
-              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Models\\Offline\\OutboxStatus.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAgAAAABAAAAAAAAAA==",
+              "Title": "AuthService.cs",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\Account\\AuthService.cs",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Services\\Account\\AuthService.cs",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\Account\\AuthService.cs",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Services\\Account\\AuthService.cs",
+              "ViewState": "AgIAAM4AAAAAAAAAAAAmwOEAAAAlAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-10-09T04:19:51.521Z",
+              "WhenOpened": "2026-10-07T21:39:06.074Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
               "DocumentIndex": 4,
-              "Title": "AddProduct.razor",
-              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Pages\\AddProduct.razor",
-              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Components\\Pages\\AddProduct.razor",
-              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Pages\\AddProduct.razor",
-              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Components\\Pages\\AddProduct.razor",
-              "ViewState": "AgIAAIUCAAAAAAAAAAAawJYCAABFAAAAAAAAAA==",
+              "Title": "Routes.razor",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Routes.razor",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Components\\Routes.razor",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Routes.razor",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Components\\Routes.razor",
+              "ViewState": "AgIAAAwAAAAAAAAAAAAAABcAAABrAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
-              "WhenOpened": "2026-09-02T00:23:47.164Z",
+              "WhenOpened": "2026-08-28T05:19:29.487Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
               "DocumentIndex": 2,
+              "Title": "Login.razor",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Pages\\Login.razor",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Components\\Pages\\Login.razor",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Pages\\Login.razor",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Components\\Pages\\Login.razor",
+              "ViewState": "AgIAAFMAAAAAAAAAAAAawGcAAABHAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-08-24T02:32:53.116Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 9,
+              "Title": "AuthStatusResponse.cs",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Account\\AuthStatusResponse.cs",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Account\\AuthStatusResponse.cs",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Account\\AuthStatusResponse.cs",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Models\\Account\\AuthStatusResponse.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA0AAABaAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-22T09:09:47.105Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 10,
+              "Title": "CheckEmail.razor",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Pages\\CheckEmail.razor",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Components\\Pages\\CheckEmail.razor",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Pages\\CheckEmail.razor",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Components\\Pages\\CheckEmail.razor",
+              "ViewState": "AgIAADkAAAAAAAAAAAAAAEcAAAA1AAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-11-22T09:20:10.107Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 12,
+              "Title": "SignupRequest.cs",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Account\\SignupRequest.cs",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Account\\SignupRequest.cs",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Account\\SignupRequest.cs",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Models\\Account\\SignupRequest.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAoAAAApAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-22T08:21:06.162Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 13,
+              "Title": "ResendActivationRequest.cs",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Account\\ResendActivationRequest.cs",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Account\\ResendActivationRequest.cs",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Account\\ResendActivationRequest.cs",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Models\\Account\\ResendActivationRequest.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAYAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-22T09:10:33.395Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 11,
+              "Title": "Signup.razor",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Pages\\Signup.razor",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Components\\Pages\\Signup.razor",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Pages\\Signup.razor",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Components\\Pages\\Signup.razor",
+              "ViewState": "AgIAAHIAAAAAAAAAAAAAAIUAAAANAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-08-28T03:59:13.14Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 16,
+              "Title": "AuthHeaderHandler.cs",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Http\\AuthHeaderHandler.cs",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Http\\AuthHeaderHandler.cs",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Http\\AuthHeaderHandler.cs",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Http\\AuthHeaderHandler.cs",
+              "ViewState": "AgIAADcAAAAAAAAAAAAmwEsAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-08-24T02:27:02.697Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 17,
+              "Title": "MauiProgram.cs",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\MauiProgram.cs",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\MauiProgram.cs",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\MauiProgram.cs",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\MauiProgram.cs",
+              "ViewState": "AgIAACsAAAAAAAAAAAAawDUAAAAEAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-08-17T02:22:05.223Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 18,
+              "Title": "SessionEvents.cs",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Auth\\SessionEvents.cs",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Auth\\SessionEvents.cs",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Auth\\SessionEvents.cs",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Auth\\SessionEvents.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-22T07:53:50.376Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 15,
+              "Title": "MainLayout.razor",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Layout\\MainLayout.razor",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Components\\Layout\\MainLayout.razor",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Layout\\MainLayout.razor",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Components\\Layout\\MainLayout.razor",
+              "ViewState": "AgIAACwBAAAAAAAAAAAAADgBAABfAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-08-28T02:58:44.889Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 14,
+              "Title": "LoginRequest.cs",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Account\\LoginRequest.cs",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Account\\LoginRequest.cs",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Account\\LoginRequest.cs",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Models\\Account\\LoginRequest.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAYAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-09-04T03:20:53.661Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 19,
+              "Title": "MainApplication.cs",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Platforms\\Android\\MainApplication.cs",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Platforms\\Android\\MainApplication.cs",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Platforms\\Android\\MainApplication.cs",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Platforms\\Android\\MainApplication.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA4AAAAvAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-22T07:32:30.473Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 21,
+              "Title": "AndroidManifest.xml",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Platforms\\Android\\AndroidManifest.xml",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Platforms\\Android\\AndroidManifest.xml",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Platforms\\Android\\AndroidManifest.xml",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Platforms\\Android\\AndroidManifest.xml",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAcAAAA6AAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003576|",
+              "WhenOpened": "2026-08-24T01:55:36.729Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 22,
+              "Title": "MarketService.cs",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\Markets\\MarketService.cs",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Services\\Markets\\MarketService.cs",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\Markets\\MarketService.cs",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Services\\Markets\\MarketService.cs",
+              "ViewState": "AgIAAAcBAAAAAAAAAAAkwKcCAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-22T03:52:58.36Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 24,
               "Title": "ProductListBuilder.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\Products\\ProductListBuilder.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Services\\Products\\ProductListBuilder.cs",
@@ -429,12 +684,84 @@
               "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Services\\Products\\ProductListBuilder.cs",
               "ViewState": "AgIAAAMAAAAAAAAAAAAAABkAAAA0AAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-10-09T04:48:51.636Z",
+              "WhenOpened": "2026-10-09T04:48:51.636Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 26,
+              "Title": "AddProduct.razor",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Pages\\AddProduct.razor",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Components\\Pages\\AddProduct.razor",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Pages\\AddProduct.razor",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Components\\Pages\\AddProduct.razor",
+              "ViewState": "AgIAAIUCAAAAAAAAAAAawJYCAABFAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-09-02T00:23:47.164Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 27,
+              "Title": "OutboxStatus.cs",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Offline\\OutboxStatus.cs",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Offline\\OutboxStatus.cs",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Offline\\OutboxStatus.cs",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Models\\Offline\\OutboxStatus.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAgAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-10-09T04:19:51.521Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 28,
+              "Title": "RandomThoughts.md",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\IdeasExplanied\\RandomThoughts.md",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\IdeasExplanied\\RandomThoughts.md",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\IdeasExplanied\\RandomThoughts.md",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\IdeasExplanied\\RandomThoughts.md",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA0AAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
+              "WhenOpened": "2026-09-03T03:52:30.751Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 20,
+              "Title": "MainActivity.cs",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Platforms\\Android\\MainActivity.cs",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Platforms\\Android\\MainActivity.cs",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Platforms\\Android\\MainActivity.cs",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Platforms\\Android\\MainActivity.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAkAAAACAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-08-24T01:47:55.927Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 29,
+              "Title": "CachedFlow.md",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\IdeasExplanied\\CachedFlow.md",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\IdeasExplanied\\CachedFlow.md",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\IdeasExplanied\\CachedFlow.md",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\IdeasExplanied\\CachedFlow.md",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAIAAABbAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
+              "WhenOpened": "2026-10-13T21:22:01.262Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 25,
+              "Title": "IProductService.cs",
+              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\Products\\IProductService.cs",
+              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Services\\Products\\IProductService.cs",
+              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\Products\\IProductService.cs",
+              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Services\\Products\\IProductService.cs",
+              "ViewState": "AgIAAAYAAAAAAAAAAAAuwBkAAABXAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-09-03T03:39:11.316Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 23,
               "Title": "ProductService.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\Products\\ProductService.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Services\\Products\\ProductService.cs",
@@ -442,12 +769,11 @@
               "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Services\\Products\\ProductService.cs",
               "ViewState": "AgIAAP8CAAAAAAAAAAAAABMDAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-09-03T02:53:46.721Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-09-03T02:53:46.721Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 11,
+              "DocumentIndex": 33,
               "Title": "SyncIssues.razor",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Pages\\SyncIssues.razor",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Components\\Pages\\SyncIssues.razor",
@@ -459,7 +785,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 8,
+              "DocumentIndex": 30,
               "Title": "Home.razor",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Pages\\Home.razor",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Components\\Pages\\Home.razor",
@@ -471,7 +797,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 9,
+              "DocumentIndex": 31,
               "Title": "app.css",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\wwwroot\\app.css",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\wwwroot\\app.css",
@@ -483,7 +809,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 10,
+              "DocumentIndex": 32,
               "Title": "OutboxService.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\offline\\OutboxService.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Services\\offline\\OutboxService.cs",
@@ -495,7 +821,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 13,
+              "DocumentIndex": 35,
               "Title": "OutboxEntry.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Offline\\OutboxEntry.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Offline\\OutboxEntry.cs",
@@ -507,7 +833,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 12,
+              "DocumentIndex": 34,
               "Title": "SyncEngine.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\offline\\SyncEngine.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Services\\offline\\SyncEngine.cs",
@@ -519,7 +845,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 14,
+              "DocumentIndex": 36,
               "Title": "OutboxOperation.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Offline\\OutboxOperation.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Offline\\OutboxOperation.cs",
@@ -531,7 +857,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 15,
+              "DocumentIndex": 37,
               "Title": "IAppStateService.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\App\\IAppStateService.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Services\\App\\IAppStateService.cs",
@@ -543,7 +869,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 16,
+              "DocumentIndex": 38,
               "Title": "AppStateService.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\App\\AppStateService.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Services\\App\\AppStateService.cs",
@@ -555,7 +881,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 18,
+              "DocumentIndex": 39,
               "Title": "ISyncEngine.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\offline\\ISyncEngine.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Services\\offline\\ISyncEngine.cs",
@@ -567,31 +893,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 19,
-              "Title": "MauiProgram.cs",
-              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\MauiProgram.cs",
-              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\MauiProgram.cs",
-              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\MauiProgram.cs",
-              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\MauiProgram.cs",
-              "ViewState": "AgIAADEAAAAAAAAAAAAawEQAAAA8AAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-08-17T02:22:05.223Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 17,
-              "Title": "MainLayout.razor",
-              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Layout\\MainLayout.razor",
-              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Components\\Layout\\MainLayout.razor",
-              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Layout\\MainLayout.razor",
-              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Components\\Layout\\MainLayout.razor",
-              "ViewState": "AgIAADkAAAAAAAAAAAAAAFEAAAAVAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
-              "WhenOpened": "2026-08-28T02:58:44.889Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 22,
+              "DocumentIndex": 42,
               "Title": "StockChangePayload.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Offline\\StockChangePayload.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Offline\\StockChangePayload.cs",
@@ -603,7 +905,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 21,
+              "DocumentIndex": 41,
               "Title": "GlobalUsings.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\GlobalUsings.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\GlobalUsings.cs",
@@ -615,7 +917,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 20,
+              "DocumentIndex": 40,
               "Title": "LocalDatabaseService.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\offline\\LocalDatabaseService.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Services\\offline\\LocalDatabaseService.cs",
@@ -627,7 +929,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 24,
+              "DocumentIndex": 43,
               "Title": "IImageCacheService.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\offline\\IImageCacheService.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Services\\offline\\IImageCacheService.cs",
@@ -639,19 +941,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 23,
-              "Title": "Routes.razor",
-              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Routes.razor",
-              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Components\\Routes.razor",
-              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Routes.razor",
-              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Components\\Routes.razor",
-              "ViewState": "AgIAAAMAAAAAAAAAAAAAAAMAAAAVAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
-              "WhenOpened": "2026-08-28T05:19:29.487Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 26,
+              "DocumentIndex": 45,
               "Title": "LogService.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\Logging\\LogService.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Services\\Logging\\LogService.cs",
@@ -663,19 +953,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 27,
-              "Title": "AuthService.cs",
-              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\Account\\AuthService.cs",
-              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Services\\Account\\AuthService.cs",
-              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\Account\\AuthService.cs",
-              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Services\\Account\\AuthService.cs",
-              "ViewState": "AgIAAAYAAAAAAAAAAAAAwBIAAAAlAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-10-07T21:39:06.074Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 28,
+              "DocumentIndex": 46,
               "Title": "EditProduct.razor",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Pages\\EditProduct.razor",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Components\\Pages\\EditProduct.razor",
@@ -687,7 +965,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 29,
+              "DocumentIndex": 47,
               "Title": "ILocalDatabaseService.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\offline\\ILocalDatabaseService.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Services\\offline\\ILocalDatabaseService.cs",
@@ -699,7 +977,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 25,
+              "DocumentIndex": 44,
               "Title": "ICategoryService.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\Categories\\ICategoryService.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Services\\Categories\\ICategoryService.cs",
@@ -711,7 +989,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 30,
+              "DocumentIndex": 48,
               "Title": "offline-caching-plan.md",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Claude outputs\\offline-caching-plan.md",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Claude outputs\\offline-caching-plan.md",
@@ -723,7 +1001,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 31,
+              "DocumentIndex": 49,
               "Title": "phase-a-findings-log.md",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Claude outputs\\phase-a-findings-log.md",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Claude outputs\\phase-a-findings-log.md",
@@ -735,7 +1013,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 32,
+              "DocumentIndex": 50,
               "Title": "AppSettings.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Settings\\AppSettings.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Settings\\AppSettings.cs",
@@ -747,7 +1025,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 33,
+              "DocumentIndex": 51,
               "Title": "TemporaryFilterSettings.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Settings\\TemporaryFilterSettings.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Settings\\TemporaryFilterSettings.cs",
@@ -759,7 +1037,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 34,
+              "DocumentIndex": 52,
               "Title": "AppSettingsService.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\Settings\\AppSettingsService.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Services\\Settings\\AppSettingsService.cs",
@@ -771,7 +1049,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 35,
+              "DocumentIndex": 53,
               "Title": "TemporaryFilterService.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\Settings\\TemporaryFilterService.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Services\\Settings\\TemporaryFilterService.cs",
@@ -783,7 +1061,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 36,
+              "DocumentIndex": 54,
               "Title": "_Imports.razor",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\_Imports.razor",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Components\\_Imports.razor",
@@ -795,19 +1073,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 37,
-              "Title": "Login.razor",
-              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Pages\\Login.razor",
-              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Components\\Pages\\Login.razor",
-              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Pages\\Login.razor",
-              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Components\\Pages\\Login.razor",
-              "ViewState": "AgIAACoAAAAAAAAAAAAowFYAAAA2AAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
-              "WhenOpened": "2026-08-24T02:32:53.116Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 38,
+              "DocumentIndex": 55,
               "Title": "CategoryService.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\Categories\\CategoryService.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Services\\Categories\\CategoryService.cs",
@@ -819,7 +1085,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 42,
+              "DocumentIndex": 59,
               "Title": "StockChangeResponse.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Products\\StockChangeResponse.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Products\\StockChangeResponse.cs",
@@ -831,7 +1097,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 41,
+              "DocumentIndex": 58,
               "Title": "CreateProductRequest.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Products\\CreateProductRequest.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Products\\CreateProductRequest.cs",
@@ -843,7 +1109,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 40,
+              "DocumentIndex": 57,
               "Title": "AddPatternLinkRequest.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Products\\AddPatternLinkRequest.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Products\\AddPatternLinkRequest.cs",
@@ -855,7 +1121,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 39,
+              "DocumentIndex": 56,
               "Title": "ProductListItem.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Products\\ProductListItem.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Products\\ProductListItem.cs",
@@ -867,7 +1133,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 43,
+              "DocumentIndex": 60,
               "Title": "StockChangeRequest.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Products\\StockChangeRequest.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Products\\StockChangeRequest.cs",
@@ -879,7 +1145,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 44,
+              "DocumentIndex": 61,
               "Title": "ProductCacheEntry.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Products\\ProductCacheEntry.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Products\\ProductCacheEntry.cs",
@@ -891,7 +1157,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 45,
+              "DocumentIndex": 62,
               "Title": "SubCategoryService.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\SubCategories\\SubCategoryService.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Services\\SubCategories\\SubCategoryService.cs",
@@ -903,7 +1169,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 46,
+              "DocumentIndex": 63,
               "Title": "ISubCategoryService.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Services\\SubCategories\\ISubCategoryService.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Services\\SubCategories\\ISubCategoryService.cs",
@@ -915,7 +1181,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 47,
+              "DocumentIndex": 64,
               "Title": "CategoryCacheEntry.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Categories\\CategoryCacheEntry.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Categories\\CategoryCacheEntry.cs",
@@ -927,7 +1193,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 48,
+              "DocumentIndex": 65,
               "Title": "SubCategoryCacheEntry.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\SubCategories\\SubCategoryCacheEntry.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\SubCategories\\SubCategoryCacheEntry.cs",
@@ -939,7 +1205,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 51,
+              "DocumentIndex": 68,
               "Title": "App.xaml.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\App.xaml.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\App.xaml.cs",
@@ -951,7 +1217,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 52,
+              "DocumentIndex": 69,
               "Title": "App.xaml",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\App.xaml",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\App.xaml",
@@ -963,7 +1229,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 49,
+              "DocumentIndex": 66,
               "Title": "Blazor_Maui_Inventory_webapp.csproj",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj",
@@ -971,11 +1237,12 @@
               "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp.csproj",
               "ViewState": "AgIAADkAAAAAAAAAAAAAAEUAAABBAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000758|",
-              "WhenOpened": "2026-08-17T02:21:59.128Z"
+              "WhenOpened": "2026-08-17T02:21:59.128Z",
+              "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 50,
+              "DocumentIndex": 67,
               "Title": "App.xaml",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Platforms\\Windows\\App.xaml",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Platforms\\Windows\\App.xaml",
@@ -987,7 +1254,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 53,
+              "DocumentIndex": 70,
               "Title": "MainPage.xaml.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\MainPage.xaml.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\MainPage.xaml.cs",
@@ -999,7 +1266,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 54,
+              "DocumentIndex": 71,
               "Title": "MainPage.xaml",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\MainPage.xaml",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\MainPage.xaml",
@@ -1011,7 +1278,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 55,
+              "DocumentIndex": 72,
               "Title": "app.manifest",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Platforms\\Windows\\app.manifest",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Platforms\\Windows\\app.manifest",
@@ -1023,7 +1290,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 56,
+              "DocumentIndex": 73,
               "Title": "Package.appxmanifest",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Platforms\\Windows\\Package.appxmanifest",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Platforms\\Windows\\Package.appxmanifest",
@@ -1034,7 +1301,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 57,
+              "DocumentIndex": 74,
               "Title": "Microsoft.Maui.Resizetizer.After.targets",
               "DocumentMoniker": "C:\\Users\\bolto\\.nuget\\packages\\microsoft.maui.resizetizer\\10.0.20\\buildTransitive\\Microsoft.Maui.Resizetizer.After.targets",
               "RelativeDocumentMoniker": "..\\..\\..\\..\\Users\\bolto\\.nuget\\packages\\microsoft.maui.resizetizer\\10.0.20\\buildTransitive\\Microsoft.Maui.Resizetizer.After.targets",
@@ -1046,7 +1313,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 58,
+              "DocumentIndex": 75,
               "Title": "PendingPageMessage.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Common\\PendingPageMessage.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Common\\PendingPageMessage.cs",
@@ -1058,7 +1325,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 59,
+              "DocumentIndex": 76,
               "Title": "PageMessage.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Common\\PageMessage.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Common\\PageMessage.cs",
@@ -1070,7 +1337,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 60,
+              "DocumentIndex": 77,
               "Title": "PatternFileResponse.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Products\\PatternFileResponse.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Products\\PatternFileResponse.cs",
@@ -1082,19 +1349,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 61,
-              "Title": "LoginRequest.cs",
-              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Account\\LoginRequest.cs",
-              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Account\\LoginRequest.cs",
-              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Account\\LoginRequest.cs",
-              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Models\\Account\\LoginRequest.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-09-04T03:20:53.661Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 62,
+              "DocumentIndex": 78,
               "Title": "CurrentUserResponse.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Account\\CurrentUserResponse.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Account\\CurrentUserResponse.cs",
@@ -1106,7 +1361,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 63,
+              "DocumentIndex": 79,
               "Title": "ApiConfig.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Configuration\\ApiConfig.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Configuration\\ApiConfig.cs",
@@ -1118,7 +1373,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 64,
+              "DocumentIndex": 80,
               "Title": "PatternAddResponse.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Products\\PatternAddResponse.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Products\\PatternAddResponse.cs",
@@ -1130,7 +1385,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 65,
+              "DocumentIndex": 81,
               "Title": "ProductDetailResponse.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Products\\ProductDetailResponse.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Products\\ProductDetailResponse.cs",
@@ -1142,7 +1397,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 66,
+              "DocumentIndex": 82,
               "Title": "PatternQueueItem.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Products\\PatternQueueItem.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Products\\PatternQueueItem.cs",
@@ -1154,7 +1409,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 67,
+              "DocumentIndex": 83,
               "Title": "SuggestedSkuResponse.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Models\\Products\\SuggestedSkuResponse.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Models\\Products\\SuggestedSkuResponse.cs",
@@ -1166,7 +1421,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 68,
+              "DocumentIndex": 84,
               "Title": "index.html",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\wwwroot\\index.html",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\wwwroot\\index.html",
@@ -1178,7 +1433,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 69,
+              "DocumentIndex": 85,
               "Title": "AuthLayout.razor",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Layout\\AuthLayout.razor",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Components\\Layout\\AuthLayout.razor",
@@ -1190,19 +1445,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 70,
-              "Title": "Signup.razor",
-              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Pages\\Signup.razor",
-              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Components\\Pages\\Signup.razor",
-              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Components\\Pages\\Signup.razor",
-              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Components\\Pages\\Signup.razor",
-              "ViewState": "AgIAAFIAAAAAAAAAAAAAAHsAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
-              "WhenOpened": "2026-08-28T03:59:13.14Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 71,
+              "DocumentIndex": 86,
               "Title": "HttpClientJsonExtensions.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Http\\HttpClientJsonExtensions.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Http\\HttpClientJsonExtensions.cs",
@@ -1214,7 +1457,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 73,
+              "DocumentIndex": 87,
               "Title": "ITokenStore.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Auth\\ITokenStore.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Auth\\ITokenStore.cs",
@@ -1226,7 +1469,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 74,
+              "DocumentIndex": 88,
               "Title": "SecureTokenStore.cs",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Auth\\SecureTokenStore.cs",
               "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Auth\\SecureTokenStore.cs",
@@ -1238,43 +1481,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 72,
-              "Title": "AuthHeaderHandler.cs",
-              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Http\\AuthHeaderHandler.cs",
-              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Http\\AuthHeaderHandler.cs",
-              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Http\\AuthHeaderHandler.cs",
-              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Http\\AuthHeaderHandler.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAC8AAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-08-24T02:27:02.697Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 75,
-              "Title": "AndroidManifest.xml",
-              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Platforms\\Android\\AndroidManifest.xml",
-              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Platforms\\Android\\AndroidManifest.xml",
-              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Platforms\\Android\\AndroidManifest.xml",
-              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Platforms\\Android\\AndroidManifest.xml",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAkAAAALAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003576|",
-              "WhenOpened": "2026-08-24T01:55:36.729Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 76,
-              "Title": "MainActivity.cs",
-              "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Platforms\\Android\\MainActivity.cs",
-              "RelativeDocumentMoniker": "Blazor_Maui_Inventory_webapp\\Platforms\\Android\\MainActivity.cs",
-              "ToolTip": "C:\\StufForViv\\inventory-management-webapp\\inventory_management_web_app\\Inventory_management_blazor_maui_frontend\\Blazor_Maui_Inventory_webapp\\Platforms\\Android\\MainActivity.cs",
-              "RelativeToolTip": "Blazor_Maui_Inventory_webapp\\Platforms\\Android\\MainActivity.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAkAAAACAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-08-24T01:47:55.927Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 77,
+              "DocumentIndex": 89,
               "Title": "Xamarin.Android.Aapt2.targets",
               "DocumentMoniker": "C:\\Program Files\\dotnet\\packs\\Microsoft.Android.Sdk.Windows\\36.1.30\\tools\\Xamarin.Android.Aapt2.targets",
               "RelativeDocumentMoniker": "..\\..\\..\\..\\Program Files\\dotnet\\packs\\Microsoft.Android.Sdk.Windows\\36.1.30\\tools\\Xamarin.Android.Aapt2.targets",
@@ -1286,7 +1493,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 78,
+              "DocumentIndex": 90,
               "Title": "microsoft_maui_essentials_fileprovider_file_paths.xml",
               "DocumentMoniker": "C:\\StufForViv\\inventory-management-webapp\\Blazor_Maui_Inventory_Webapp\\Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp\\obj\\Debug\\net10.0-android\\lp\\167\\jl\\res\\xml\\microsoft_maui_essentials_fileprovider_file_paths.xml",
               "RelativeDocumentMoniker": "..\\..\\Blazor_Maui_Inventory_Webapp\\Blazor_Maui_Inventory_webapp\\Blazor_Maui_Inventory_webapp\\obj\\Debug\\net10.0-android\\lp\\167\\jl\\res\\xml\\microsoft_maui_essentials_fileprovider_file_paths.xml",

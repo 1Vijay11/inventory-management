@@ -1,0 +1,104 @@
+﻿@page "/check-email"
+@layout AuthLayout
+@implements IDisposable
+@inject IAuthService AuthService
+@inject NavigationManager Nav
+@inject LogService LogService
+@using NLog
+
+<div class="login-page">
+    <div class="login-wrapper">
+        <div class="login-card">
+            <h1 class="login-card__title">Check your email</h1>
+
+            @if (AuthService.PendingActivationUsername is null)
+            {
+                <p class="login-card__sub">Open the activation link we emailed you, then come back and sign in.</p>
+            }
+            else
+            {
+                <p class="login-card__sub">
+                    Tap the activation link we sent to <strong>@AuthService.PendingActivationEmailHint</strong>,
+                    then come back and sign in.
+                </p>
+            }
+
+            @if (!string.IsNullOrEmpty(_error))
+            {
+                <div class="login-error">@_error</div>
+            }
+            @if (!string.IsNullOrEmpty(_message))
+            {
+                <p class="form-hint">@_message</p>
+            }
+
+            <div class="login-form">
+                <button type="button" class="form-submit login-submit" @onclick='() => Nav.NavigateTo("/login")'>
+                    Go to sign in
+                </button>
+
+                @if (AuthService.PendingActivationUsername is not null)
+                {
+                    <button type="button" class="form-submit" @onclick="HandleResend" disabled="@(_secondsUntilResend > 0)">
+                        @(_secondsUntilResend > 0 ? $"Resend email ({_secondsUntilResend}s)" : "Resend email")
+                    </button>
+                }
+            </div>
+
+            <p class="login-card__switch">Can't find it? Check your spam folder. The link expires after 24 hours.</p>
+        </div>
+    </div>
+</div>
+
+@code {
+    private Logger? _log;
+    private string? _error;
+    private string _message = "";
+    private int _secondsUntilResend;   // > 0 = the Resend button is greyed out and counting down
+    private bool _leftPage;            // stops the countdown once the user leaves this page
+
+    protected override void OnInitialized()
+    {
+        _log = LogService.GetLogger(nameof(CheckEmail));
+
+        // An email may have just been sent (signup), and the server only allows one a minute anyway,
+        // so start with the 60-second wait.
+        _ = RunResendCountdownAsync();
+    }
+
+    private async Task RunResendCountdownAsync()
+    {
+        _secondsUntilResend = 60;
+        while (_secondsUntilResend > 0 && !_leftPage)
+        {
+            await Task.Delay(1000);   // wait one second
+            _secondsUntilResend--;
+            StateHasChanged();        // redraw the button text
+        }
+    }
+
+    private async Task HandleResend()
+    {
+        _error = null;
+        _message = "";
+
+        var username = AuthService.PendingActivationUsername;
+        if (username is null) return;
+
+        var (success, errorMessage) = await AuthService.ResendActivationAsync(username);
+        if (success)
+        {
+            _message = "If your account still needs activating, a new email is on its way.";
+            _ = RunResendCountdownAsync();
+        }
+        else
+        {
+            _error = errorMessage;
+        }
+    }
+
+    public void Dispose()
+    {
+        _leftPage = true;
+    }
+}

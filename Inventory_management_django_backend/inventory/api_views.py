@@ -13,17 +13,252 @@ from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view, permission_classes, authentication_classes
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
-
+import hmac   # compare_digest: compares two secrets safely (always takes the same time, so it leaks nothing)
 from .idempotency import idempotent
-from .models import Product, Category, SubCategory, PatternFile, Market, Sale, SaleItem, StockSnapshot, MarketExpense
+from .models import Product, Category, SubCategory, PatternFile, Market, Sale, SaleItem, StockSnapshot, MarketExpense, DeviceSession,ActivationLink,EmailCode
 from .serializers import ProductDetailSerializer, CategorySerializer, SubCategorySerializer
 from .services import create_pattern_files, process_csv_upload
+from knox.models import AuthToken   # knox's token table (stores a hash, not the real token)
+from .models import Product, Category, SubCategory, DeviceSession, UserSecurity
 
+import hashlib    # sha256: turn a secret into a hash we can safely store
+import secrets    # cryptographically strong random strings (the secret in the activation link)
+from datetime import timedelta
 
+from django.conf import settings
+from django.core.mail import send_mail
+from django.core.validators import validate_email
+from django.core.exceptions import ValidationError
 # ═══════════════════════════════════════════════════════════════
 #  Auth — Login endpoint (token-based)
 # ═══════════════════════════════════════════════════════════════
+MAX_DEVICES_PER_USER = 10   # signing in on an 11th device signs out the oldest one
 
+def get_user_security(user):
+    """
+    Returns this user's UserSecurity row, creating it if it doesn't exist yet.
+    Old accounts made before this table existed get their row the first time this runs (not activated).
+    """
+    # get_or_create = "find the row for this user, or make one with these starting values"
+    security, created = UserSecurity.objects.get_or_create(
+        user=user,
+        defaults={'email_key': user.email.lower() if user.email else None},
+    )
+    return security
+
+def hash_secret(raw_secret):
+    """sha256 of a secret. The same secret always gives the same hash, but the hash can't be turned back into the secret."""
+    return hashlib.sha256(raw_secret.encode()).hexdigest()
+
+def hide_email(email):
+    """'jayden@gmail.com' -> 'j•••@gmail.com', so replies can mention the address without showing all of it."""
+    name, _, domain = email.partition("@")
+    return f"{name[:1]}•••@{domain}"
+
+
+def send_activation_email(user):
+    """Makes a fresh one-time activation link for this user and emails it."""
+    # Step 1: any older unused links stop working, so only the newest email's button works
+    ActivationLink.objects.filter(user=user, used_at__isnull=True).delete()
+
+    # Step 2: a new random secret. Only its hash is saved; the secret itself only exists in the email.
+    raw_secret = secrets.token_urlsafe(32)
+    ActivationLink.objects.create(
+        user=user,
+        token_hash=hash_secret(raw_secret),
+        expires_at=timezone.now() + timedelta(hours=24),
+    )
+
+    # Step 3: the link the button opens
+    link = f"{settings.PUBLIC_API_BASE}/api/activate/{raw_secret}/"
+
+    # Step 4: send it. Plain text for simple email apps, plus an HTML version with a real button.
+    text_body = (
+        f"Hi {user.username},\n\n"
+        f"Welcome to UNNAMEDAPP! Activate your account by opening this link:\n{link}\n\n"
+        f"The link works once and expires in 24 hours.\n"
+        f"Didn't sign up? You can ignore this email."
+    )
+    html_body = (
+        f"<p>Hi {user.username},</p>"
+        f"<p>Welcome to UNNAMEDAPP! Tap the button to activate your account.</p>"
+        f'<p><a href="{link}" style="background:#7c3aed;color:#fff;padding:12px 20px;'
+        f'border-radius:8px;text-decoration:none;display:inline-block;">Activate my account</a></p>'
+        f"<p>The link works once and expires in 24 hours.<br>Didn't sign up? You can ignore this email.</p>"
+    )
+    send_mail(
+        subject="Activate your Vividly Hooked account",
+        message=text_body,
+        html_message=html_body,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[user.email],
+    )
+CODE_LIFETIME_MINUTES = 10
+MAX_CODE_ATTEMPTS = 5
+MAX_CODE_EMAILS = 5        # per sign-in attempt
+RESEND_WAIT_SECONDS = 60
+
+
+def make_six_digit_code():
+    """A random number from 000000 to 999999, as text. secrets = truly unpredictable (unlike random)."""
+    return f"{secrets.randbelow(1_000_000):06d}"
+
+
+def hash_code(code):
+    """Hash the code TOGETHER with SECRET_KEY. Even with a copy of the database, nobody can try all
+    million codes against the hash without also knowing the secret key."""
+    return hash_secret(settings.SECRET_KEY + ":" + code)
+
+
+def send_login_code_email(user, code):
+    send_mail(
+        subject=f"Your UNNAMEDAPP sign-in code: {code}",
+        message=(
+            f"Hi {user.username},\n\n"
+            f"Your sign-in code is: {code}\n\n"
+            f"It expires in {CODE_LIFETIME_MINUTES} minutes.\n"
+            f"If you didn't just try to sign in, someone may know your password. Please change it."
+        ),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[user.email],
+    )
+
+
+def start_login_code(user):
+    """Emails a fresh sign-in code and returns the raw challenge secret for the app."""
+    # Step 1: older unused sign-in codes for this user stop working
+    EmailCode.objects.filter(user=user, purpose="login", used_at__isnull=True).delete()
+
+    # Step 2: the two secrets
+    raw_challenge = secrets.token_urlsafe(32)
+    code = make_six_digit_code()
+
+    # Step 3: save only their hashes
+    now = timezone.now()
+    EmailCode.objects.create(
+        user=user,
+        purpose="login",
+        challenge_hash=hash_secret(raw_challenge),
+        code_hash=hash_code(code),
+        last_sent_at=now,
+        expires_at=now + timedelta(minutes=CODE_LIFETIME_MINUTES),
+    )
+
+    # Step 4: email the code (the challenge goes back to the app in the reply, never by email)
+    send_login_code_email(user, code)
+    return raw_challenge
+
+
+def find_open_login_code(raw_challenge):
+    """The EmailCode row for this challenge, or None if it's unknown, used, expired or out of tries."""
+    row = (EmailCode.objects
+           .filter(challenge_hash=hash_secret(raw_challenge), purpose="login")
+           .select_related('user')
+           .first())
+    if row is None:
+        return None
+    if row.used_at is not None or row.expires_at < timezone.now() or row.attempts >= MAX_CODE_ATTEMPTS:
+        return None
+    return row
+
+def simple_page(title, message):
+    """A tiny HTML page for the browser (used by the activation link). No template file needed."""
+    html = (
+        "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width, initial-scale=1'>"
+        f"<title>{title}</title></head>"
+        "<body style='font-family:sans-serif;max-width:420px;margin:60px auto;padding:0 20px;text-align:center;'>"
+        f"<h2>{title}</h2><p>{message}</p></body></html>"
+    )
+    return HttpResponse(html)
+def create_device_token(request, user):
+    """
+    Every successful sign-in ends here (login and signup now, Google later), so the rules live in ONE place.
+    Returns (token_row, raw_token), the same two things AuthToken.objects.create gives back.
+    """
+    # Step 1: tidy up. Delete this user's tokens that have already expired (their DeviceSession rows go with them).
+    AuthToken.objects.filter(user=user, expiry__lt=timezone.now()).delete()
+
+    # Step 2: at most MAX_DEVICES_PER_USER devices. If full, sign out the OLDEST until there's room for this one.
+    tokens = AuthToken.objects.filter(user=user).order_by('created')
+    while tokens.count() >= MAX_DEVICES_PER_USER:
+        tokens.first().delete()
+
+    # Step 3: make the new token (knox only stores its hash)
+    token_row, raw_token = AuthToken.objects.create(user=user)
+
+    # Step 4: remember which device it is. The app sends these; [:100] / [:30] cut off anything too long.
+    DeviceSession.objects.create(
+        user=user,
+        token=token_row,
+        device_name=(request.data.get('device_name') or '')[:100],
+        platform=(request.data.get('platform') or '')[:30],
+    )
+
+    return token_row, raw_token
+def activate_account(request, secret):
+    """
+    GET /api/activate/<secret>/   (opened from the email, in a browser)
+    Marks the account as activated. Never gives out a login token: the user signs in from the app afterwards.
+    """
+    # Step 1: find the link by the HASH of the secret (we never stored the secret itself)
+    link = ActivationLink.objects.filter(token_hash=hash_secret(secret)).select_related('user').first()
+
+    # Step 2: unknown, already used, or too old? Say so plainly.
+    if link is None:
+        return simple_page("Link not valid", "This activation link isn't valid. Request a new one from the app.")
+    if link.used_at is not None:
+        return simple_page("Already used", "This link was already used. If your account is activated, just sign in.")
+    if link.expires_at < timezone.now():
+        return simple_page("Link expired", "This link has expired. Request a new one from the app.")
+
+    # Step 3: use up the link and activate the account
+    link.used_at = timezone.now()
+    link.save()
+
+    security = get_user_security(link.user)
+    security.activated = True
+    security.activated_at = timezone.now()
+    security.save()
+
+    return simple_page("Account activated", "You can go back to the Vividly Hooked app and sign in.")
+
+@api_view(['POST'])
+@authentication_classes([])          # no token: the user can't sign in yet
+@permission_classes([AllowAny])
+def resend_activation(request):
+    """
+    POST /api/activate/resend/
+    Body: {"username": "..."}   (a username OR an email both work)
+    Always replies {"status": "sent_if_needed"}, so it never reveals whether an account exists.
+    """
+    same_reply = Response({"status": "sent_if_needed"})
+    value = (request.data.get('username') or '').strip()
+    if not value:
+        return same_reply
+
+    # Step 1: find the account by username, or else by email
+    user = User.objects.filter(username__iexact=value).first()
+    if user is None:
+        user = User.objects.filter(email__iexact=value).first()
+
+    # Step 2: nothing to send? (no such account, no email on it, or already activated). Same reply, no email.
+    if user is None or not user.email:
+        return same_reply
+    if get_user_security(user).activated:
+        return same_reply
+
+    # Step 3: basic limit: at most one email a minute per account (stops someone flooding an inbox)
+    newest_link = ActivationLink.objects.filter(user=user).order_by('-created_at').first()
+    if newest_link is not None and newest_link.created_at > timezone.now() - timedelta(seconds=60):
+        return same_reply
+
+    # Step 4: send a fresh link (send_activation_email also kills the older unused link)
+    try:
+        send_activation_email(user)
+    except Exception as error:
+        print(f"Resend activation email failed for user {user.id}: {error}")
+
+    return same_reply
 @api_view(['POST'])
 @authentication_classes([])
 @permission_classes([AllowAny])  # no token needed — this IS the login
@@ -39,7 +274,6 @@ def api_login(request):
     # Step 1: read credentials from the request body
     username = request.data.get('username')
     password = request.data.get('password')
-    print(f"LOGIN ATTEMPT — username={username!r} password={password!r}")   # TEMP DEBUG
 
     # Step 2: verify using Django's built-in authentication
     user = authenticate(username=username, password=password)
@@ -47,18 +281,182 @@ def api_login(request):
     # Step 3: reject if credentials are wrong
     if user is None:
         return Response({'error': 'Invalid credentials'}, status=401)
+    # Step 3b: right password, but has the account been activated (email button tapped)?
+    # This check comes AFTER the password check on purpose: someone without the password can't learn anything here.
+    security = get_user_security(user)
+    if not security.activated:
+        return Response({
+            "status": "not_activated",
+            "error": "Please activate your account first. Check your email for the activation link.",
+            "email_hint": hide_email(user.email) if user.email else "",
+        }, status=403)
+    # Step 4: right password + activated → email a 6-digit code. Still NO token: that comes from login/verify/.
+    if not user.email:
+        return Response({"error": "This account has no email address, so a sign-in code can't be sent."}, status=400)
+    try:
+        challenge = start_login_code(user)
+    except Exception as error:
+        print(f"Sign-in code email failed for user {user.id}: {error}")
+        return Response({"error": "Couldn't send your sign-in code. Please try again."}, status=503)
 
-    # Step 4: create or fetch this user's token
-    token, created = Token.objects.get_or_create(user=user)
-
-    # Step 5: return the token — mobile app stores this
+    # Step 5: tell the app to show the code screen. It keeps challenge_token in memory and sends it back with the code.
     return Response({
-        'token': token.key,
-        'user_id': user.id,
-        'username': user.username,
+        "status": "code_required",
+        "challenge_token": challenge,
+        "email_hint": hide_email(user.email),
+        "resend_in": RESEND_WAIT_SECONDS,
+    })
+@api_view(['POST'])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def login_verify(request):
+    """
+    POST /api/login/verify/
+    Body: {"challenge_token": "...", "code": "123456", "device_name": "...", "platform": "..."}
+    Right code → the token (same reply shape as login used to give).
+    """
+    raw_challenge = (request.data.get('challenge_token') or '').strip()
+    code = (request.data.get('code') or '').strip()
+
+    # Step 1: find this sign-in attempt (unknown / used / expired / out of tries → start again)
+    row = find_open_login_code(raw_challenge)
+    if row is None:
+        return Response({"status": "start_again", "error": "This code has expired. Please sign in again."}, status=400)
+
+    # Step 2: wrong code? Count it and say how many tries are left.
+    if not hmac.compare_digest(row.code_hash, hash_code(code)):
+        row.attempts += 1
+        row.save()
+        attempts_left = MAX_CODE_ATTEMPTS - row.attempts
+        if attempts_left <= 0:
+            return Response({"status": "start_again", "error": "Too many wrong codes. Please sign in again."}, status=400)
+        return Response({"error": "That code isn't right.", "attempts_left": attempts_left}, status=400)
+
+    # Step 3: right code → use it up (it can never work twice), then sign this device in
+    row.used_at = timezone.now()
+    row.save()
+
+    token_row, raw_token = create_device_token(request, row.user)
+    return Response({
+        'token': raw_token,
+        'expiry': token_row.expiry,
+        'user_id': row.user.id,
+        'username': row.user.username,
     })
 
 
+@api_view(['POST'])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def login_resend(request):
+    """
+    POST /api/login/resend/
+    Body: {"challenge_token": "..."}
+    Emails a NEW code for the same sign-in attempt (the old code stops working).
+    """
+    raw_challenge = (request.data.get('challenge_token') or '').strip()
+
+    # Step 1: same lookup as verify
+    row = find_open_login_code(raw_challenge)
+    if row is None:
+        return Response({"status": "start_again", "error": "This code has expired. Please sign in again."}, status=400)
+
+    # Step 2: one email a minute
+    seconds_since_last = (timezone.now() - row.last_sent_at).total_seconds()
+    if seconds_since_last < RESEND_WAIT_SECONDS:
+        wait = int(RESEND_WAIT_SECONDS - seconds_since_last) + 1
+        return Response({"error": "Please wait before asking for another code.", "resend_in": wait}, status=429)
+
+    # Step 3: at most MAX_CODE_EMAILS per sign-in
+    if row.send_count >= MAX_CODE_EMAILS:
+        return Response({"status": "start_again", "error": "Too many codes sent. Please sign in again later."}, status=429)
+
+    # Step 4: new code, fresh 10 minutes, tries reset
+    code = make_six_digit_code()
+    now = timezone.now()
+    row.code_hash = hash_code(code)
+    row.attempts = 0
+    row.send_count += 1
+    row.last_sent_at = now
+    row.expires_at = now + timedelta(minutes=CODE_LIFETIME_MINUTES)
+    row.save()
+
+    try:
+        send_login_code_email(row.user, code)
+    except Exception as error:
+        print(f"Resend sign-in code failed for user {row.user.id}: {error}")
+        return Response({"error": "Couldn't send a new code. Please try again."}, status=503)
+
+    return Response({"resend_in": RESEND_WAIT_SECONDS})
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])   # you must send your token to log it out
+def api_logout(request):
+    """
+    POST /api/logout/
+    Signs out THIS phone only: deletes the token that came with this request.
+    The user's other phones stay signed in.
+    """
+    # request.auth is the knox token row that matched the "Authorization: Token ..." header.
+    # (It's None if someone is signed in with a browser session instead of a token, so check first.)
+    if request.auth is not None:
+        request.auth.delete()   # the token can never be used again
+
+    return Response(status=204)   # 204 = "done, nothing to send back"
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def api_logout_all(request):
+    """
+    POST /api/logout-all/
+    Signs out EVERY phone this user is signed in on (e.g. a phone was lost or stolen).
+    """
+    # Delete every token that belongs to this user, and count how many there were
+    deleted_count, _ = AuthToken.objects.filter(user=request.user).delete()
+
+    return Response({"signed_out_devices": deleted_count})
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def device_session_list(request):
+    """
+    GET /api/sessions/
+    Lists the devices this user is signed in on, newest first.
+    """
+    sessions = (DeviceSession.objects
+                .filter(user=request.user, token__expiry__gt=timezone.now())   # only tokens that still work
+                .select_related('token')                                        # fetch the token in the same query
+                .order_by('-created_at'))
+
+    result = []
+    for session in sessions:
+        # Is this row the device that's asking right now? (request.auth = the token used for this request)
+        is_this_device = request.auth is not None and session.token_id == request.auth.pk
+
+        result.append({
+            "id": session.id,
+            "device_name": session.device_name or "Unknown device",
+            "platform": session.platform,
+            "signed_in_at": session.created_at,
+            "expires_at": session.token.expiry,   # moves forward every time that device uses the app
+            "is_this_device": is_this_device,
+        })
+
+    return Response(result)
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
+def device_session_delete(request, session_id):
+    """
+    DELETE /api/sessions/<id>/
+    Signs out ONE of this user's devices.
+    """
+    # user=request.user means you can only ever find (and sign out) your OWN devices: anyone else's id gives 404
+    session = get_object_or_404(DeviceSession, id=session_id, user=request.user)
+
+    session.token.delete()   # the device can't use its token anymore; this row is deleted with it (CASCADE)
+    return Response(status=204)
 # ═══════════════════════════════════════════════════════════════
 #  Inventory — Product endpoints
 # ═══════════════════════════════════════════════════════════════
@@ -1347,22 +1745,37 @@ def sale_item_delete(request, item_id):
 def api_signup(request):
     """
     POST /api/signup/
-    Body: {"username": "...", "email": "...", "password": "...", "password_confirm": "..."}
-    Returns: {"token": "...", "user_id": 1, "username": "..."}
+    Body: {"username", "email", "password", "password_confirm", "accept_terms": true, "confirm_18_plus": true}
+    Returns 201: {"status": "activation_sent", "email_hint": "j•••@gmail.com"}
 
-    Creates a new user and returns a token — same shape as api_login so the
-    mobile app can treat signup and login the same way after the response.
+    Creates the account as NOT activated and emails an activation link.
+    No token here: the user signs in after tapping the link.
     """
     username = (request.data.get('username') or '').strip()
     email = (request.data.get('email') or '').strip()
     password = request.data.get('password')
     password_confirm = request.data.get('password_confirm')
+    accept_terms = request.data.get('accept_terms') is True        # must be exactly true, not just "something"
+    confirm_18_plus = request.data.get('confirm_18_plus') is True
 
-    # ── Validation (mirrors CustomUserCreationForm rules) ──
+    # ── Validation ──
     if not username:
         return Response({"error": "Username is required."}, status=400)
+    if User.objects.filter(username__iexact=username).exists():
+        return Response({"error": "That username is already taken."}, status=400)
+
     if not email:
         return Response({"error": "Email is required."}, status=400)
+    try:
+        validate_email(email)          # Django's own "does this look like an email" check
+    except ValidationError:
+        return Response({"error": "That doesn't look like an email address."}, status=400)
+    # One account per email. Check both places: the new table, and old accounts that don't have a row yet.
+    # The message doesn't say WHOSE account it is.
+    email_key = email.lower()
+    if UserSecurity.objects.filter(email_key=email_key).exists() or User.objects.filter(email__iexact=email).exists():
+        return Response({"error": "That email can't be used. Try signing in instead."}, status=400)
+
     if not password:
         return Response({"error": "Password is required."}, status=400)
     if password != password_confirm:
@@ -1371,19 +1784,34 @@ def api_signup(request):
         return Response({"error": "Password must be at least 8 characters."}, status=400)
     if password.isdigit():
         return Response({"error": "Password can't be entirely numeric."}, status=400)
-    if User.objects.filter(username__iexact=username).exists():
-        return Response({"error": "That username is already taken."}, status=400)
 
-    # ── Create the user ──
-    user = User.objects.create_user(username=username, email=email, password=password)
+    if not accept_terms:
+        return Response({"error": "Please accept the Terms and Privacy Policy."}, status=400)
+    if not confirm_18_plus:
+        return Response({"error": "You must be 18 or older to use Vividly Hooked."}, status=400)
 
-    # ── Create their token ──
-    token, created = Token.objects.get_or_create(user=user)
+    # ── Create the user + their security row together (both happen, or neither does) ──
+    with transaction.atomic():
+        user = User.objects.create_user(username=username, email=email, password=password)
+        UserSecurity.objects.create(
+            user=user,
+            email_key=email_key,
+            activated=False,
+            terms_version=settings.TERMS_VERSION,
+            terms_accepted_at=timezone.now(),
+            confirmed_18_plus=True,
+        )
+
+    # ── Email the activation link ──
+    # If sending fails, the account still exists; the user can ask for a new email (next step adds "resend").
+    try:
+        send_activation_email(user)
+    except Exception as error:
+        print(f"Activation email failed for user {user.id}: {error}")
 
     return Response({
-        "token": token.key,
-        "user_id": user.id,
-        "username": user.username,
+        "status": "activation_sent",
+        "email_hint": hide_email(email),
     }, status=201)
 
 @api_view(['GET'])

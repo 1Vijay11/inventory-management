@@ -34,7 +34,15 @@ These come straight from the user. Follow them in every chat.
 - The user will read it, rewrite parts in their own words and ask questions. Update the doc when the code changes.
 
 ## 6. Out of scope until the user says so
-Better auth, CSV import/export, design/theme changes, and everything in `IdeasExplanied/RandomThoughts.md`.
+~~Better auth~~ (now planned: `auth/`), CSV import/export, design/theme changes, and everything in `IdeasExplanied/RandomThoughts.md`.
 
 ## 7. Keep these notes alive
 After every step: update `project-status.md`, log decisions in `decisions-log.md`, update the flow doc.
+
+## 8. Auth work: snippets only, tiny steps (user, 2026-11-22)
+- **Claude never changes code on the user's device.** The only files Claude may write there are its own planning/notes
+  markdown in `claude-notes/`.
+- Code is sent as **snippets** with where it goes and what it replaces. The user adds it himself, to learn it.
+- **Small steps, each with a mini test**, so the user sees progress and how the pieces connect, and can ask questions.
+- This is the user's first auth build: keep the logic as basic as possible (plain `if`s, numbered steps, no clever code), and
+  explain what each snippet does and why. Use something more advanced only when there's no simple way, and say why.

@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 from pathlib import Path
 import dj_database_url
 from django.contrib.messages import constants as messages # here to change the mesage tags so bootstrap will work
-
+from datetime import timedelta   # used by REST_KNOX below ("30 days")
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
@@ -23,16 +23,13 @@ load_dotenv(BASE_DIR / ".env")
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-3ci6rnkj7q)a7#r@9)90s6$voljx&vulk3pkokbewz8lc@1wo3'
+SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 
 # SECURITY WARNING: don't run with debug turned on in production!
 # DEBUG = False
 
-
-DEBUG = os.getenv("DEBUG", "True") == "True" # use this after testing it
-
-ALLOWED_HOSTS = ["*"]
-
+DEBUG = os.getenv("DEBUG", "False") == "True" # use this after testing it
+ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 
 # Application definition
 
@@ -48,10 +45,11 @@ INSTALLED_APPS = [
     'inventory',
     'rest_framework',
     'rest_framework.authtoken',
+    'knox',                       # login tokens: one per device, stored hashed, expire when unused
 ]
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework.authentication.TokenAuthentication',
+        'knox.auth.TokenAuthentication',   # checks the "Authorization: Token ..." header against knox's hashed tokens
         'rest_framework.authentication.SessionAuthentication',
     ],
     'DEFAULT_PERMISSION_CLASSES': [
@@ -59,7 +57,18 @@ REST_FRAMEWORK = {
     ],
     'COERCE_DECIMAL_TO_STRING': False,
 }
+# Knox token settings
+REST_KNOX = {
+    # A token dies after 30 days of NOT being used...
+    'TOKEN_TTL': timedelta(days=30),
+    # ...because every time the app uses it, the 30 days start again.
+    # So a phone that's used at least once a month never gets signed out.
+    'AUTO_REFRESH': True,
+    # The app already sends "Authorization: Token <token>", so keep that word.
+    'AUTH_HEADER_PREFIX': 'Token',
+}
 
+KNOX_TOKEN_MODEL = 'knox.AuthToken'
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',  
@@ -161,3 +170,15 @@ LOGOUT_REDIRECT_URL = 'login'
 # Media files (user uploaded content)
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+# ── Email ──
+# Dev: the "console" backend PRINTS emails in the runserver terminal instead of sending them.
+# Later, .env switches this to a real email provider. No code changes needed.
+EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "Vividly Hooked <no-reply@localhost>")
+
+# The address links in emails point at (the activation button). On the real server this is the https domain.
+PUBLIC_API_BASE = os.getenv("PUBLIC_API_BASE", "http://127.0.0.1:8000")
+
+# Which version of the Terms/Privacy a user agrees to at signup. Change it when the Terms change.
+TERMS_VERSION = "2026-12-01"

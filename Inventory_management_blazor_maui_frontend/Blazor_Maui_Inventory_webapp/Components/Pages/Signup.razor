@@ -51,7 +51,19 @@
                            value="@_passwordConfirm" @oninput="OnPasswordConfirmChanged"
                            autocapitalize="none" autocorrect="off" spellcheck="false" />
                 </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" @bind="_acceptTerms" />
+                        I agree to the Terms of Service and Privacy Policy
+                    </label>
+                </div>
 
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" @bind="_confirm18Plus" />
+                        I'm 18 or older
+                    </label>
+                </div>
                 <button type="button" class="form-submit login-submit" @onclick="HandleSignup" disabled="@_busy">
                     Create Account
                 </button>
@@ -72,6 +84,9 @@
     private string _email = "";
     private string _password = "";
     private string _passwordConfirm = "";
+    private bool _acceptTerms;     // the "I agree" box
+    private bool _confirm18Plus;   // the "18 or older" box
+
     private string? _error;
     private bool _busy;
 
@@ -95,15 +110,27 @@
             _error = "Passwords don't match.";
             return;
         }
-
+        // Same rules the server checks. Checking here too gives a quicker, friendlier message.
+        if (!_acceptTerms)
+        {
+            _error = "Please accept the Terms of Service and Privacy Policy.";
+            return;
+        }
+        if (!_confirm18Plus)
+        {
+            _error = "You must be 18 or older to use Vividly Hooked.";
+            return;
+        }
         _busy = true;
         try
         {
-            var (success, errorMessage) = await AuthService.SignupAsync(_username.Trim(), _email.Trim(), _password, _passwordConfirm);
+            var (success, errorMessage) = await AuthService.SignupAsync(_username.Trim(), _email.Trim(), _password, _passwordConfirm,
+               _acceptTerms, _confirm18Plus);
             if (success)
             {
-                _log?.Info("Signup page: account created, navigating away.");
-                Nav.NavigateTo("/");
+                // No token yet: the account has to be activated from the email first
+                _log?.Info("Signup page: account created, showing Check Email.");
+                Nav.NavigateTo("/check-email");
             }
             else
             {

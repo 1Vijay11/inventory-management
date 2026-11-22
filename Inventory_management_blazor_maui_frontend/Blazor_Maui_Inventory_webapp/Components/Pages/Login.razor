@@ -3,6 +3,7 @@
 @inject IAuthService AuthService
 @inject NavigationManager Nav
 @inject LogService LogService
+@inject SessionEvents SessionEvents
 @using NLog
 
 <div class="login-page">
@@ -59,6 +60,12 @@
     protected override void OnInitialized()
     {
         _log = LogService.GetLogger(nameof(Login));
+        // Arrived here because the server rejected our token? Say so once, then forget it.
+        if (SessionEvents.ShowExpiredMessage)
+        {
+            _error = "You were signed out (from another device, or after 30 days without use). Please sign in again.";
+            SessionEvents.ShowExpiredMessage = false;
+        }
     }
 
     private void OnUsernameChanged(ChangeEventArgs e) => _username = e.Value?.ToString() ?? "";
@@ -72,10 +79,20 @@
         try
         {
             var (success, errorMessage) = await AuthService.LoginAsync(_username.Trim(), _password);
-            if (success)
+            if (AuthService.IsWaitingForCode)
+            {
+                // Password was right: a code was emailed. The code page finishes signing in.
+                _log?.Info("Login page: code required, opening Verify Code.");
+                Nav.NavigateTo("/verify-code");
+            }
+            else if (success)
             {
                 _log?.Info("Login page: sign-in succeeded, navigating away.");
                 Nav.NavigateTo("/");
+            }
+            else if (AuthService.PendingActivationUsername is not null)
+            {
+                Nav.NavigateTo("/check-email");
             }
             else
             {

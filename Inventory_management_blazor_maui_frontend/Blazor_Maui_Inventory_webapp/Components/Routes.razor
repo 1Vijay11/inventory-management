@@ -21,8 +21,7 @@
     private Logger? _log;
 
     // Pages reachable without being logged in.
-    private static readonly string[] PublicPaths = { "/login", "/signup" };
-
+    private static readonly string[] PublicPaths = { "/login", "/signup", "/check-email", "/verify-code" };
     protected override void OnInitialized()
     {
         _log = LogService.GetLogger(nameof(Routes));

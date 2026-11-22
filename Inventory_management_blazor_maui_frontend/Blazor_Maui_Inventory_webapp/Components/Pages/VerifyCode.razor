@@ -1,0 +1,153 @@
+﻿@page "/verify-code"
+@layout AuthLayout
+@implements IDisposable
+@inject IAuthService AuthService
+@inject NavigationManager Nav
+@inject LogService LogService
+@using NLog
+
+<div class="login-page">
+    <div class="login-wrapper">
+        <div class="login-card">
+            <h1 class="login-card__title">Enter your code</h1>
+
+            @if (!AuthService.IsWaitingForCode)
+            {
+                <!-- Expired, too many tries, or the app was restarted: the sign-in has to start again -->
+                <p class="login-card__sub">This sign-in has expired. Please sign in again.</p>
+                @if (!string.IsNullOrEmpty(_error))
+                {
+                    <div class="login-error">@_error</div>
+                }
+                <div class="login-form">
+                    <button type="button" class="form-submit login-submit" @onclick='() => Nav.NavigateTo("/login")'>
+                        Back to sign in
+                    </button>
+                </div>
+            }
+            else
+            {
+                <p class="login-card__sub">We emailed a 6-digit code to <strong>@AuthService.PendingCodeEmailHint</strong>.</p>
+
+                @if (!string.IsNullOrEmpty(_error))
+                {
+                    <div class="login-error">@_error</div>
+                }
+                @if (!string.IsNullOrEmpty(_message))
+                {
+                    <p class="form-hint">@_message</p>
+                }
+
+                <div class="login-form">
+                    <div class="form-group">
+                        <label class="form-label" for="id_code">Code</label>
+                        <!-- inputmode=numeric: phones show the number pad. autocomplete=one-time-code: the keyboard can offer the code from the email. -->
+                        <input class="form-input" id="id_code" type="text" inputmode="numeric" autocomplete="one-time-code"
+                               maxlength="6" placeholder="123456"
+                               value="@_code" @oninput="OnCodeChanged" @onkeydown="OnCodeKeyDown" autofocus />
+                    </div>
+
+                    <button type="button" class="form-submit login-submit" @onclick="HandleVerify" disabled="@_busy">
+                        Verify
+                    </button>
+
+                    <button type="button" class="form-submit" @onclick="HandleResend" disabled="@(_secondsUntilResend > 0 || _busy)">
+                        @(_secondsUntilResend > 0 ? $"Resend code ({_secondsUntilResend}s)" : "Resend code")
+                    </button>
+                </div>
+
+                <p class="login-card__switch">The code expires after 10 minutes. <a href="/login">Use a different account</a></p>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private Logger? _log;
+    private string _code = "";
+    private string? _error;
+    private string _message = "";
+    private bool _busy;
+    private int _secondsUntilResend;
+    private bool _leftPage;
+
+    protected override void OnInitialized()
+    {
+        _log = LogService.GetLogger(nameof(VerifyCode));
+
+        // The server said how long to wait before the first resend (normally 60 s)
+        if (AuthService.IsWaitingForCode)
+            _ = RunResendCountdownAsync(AuthService.PendingCodeResendIn);
+    }
+
+    private void OnCodeChanged(ChangeEventArgs e) => _code = e.Value?.ToString() ?? "";
+
+    private async Task OnCodeKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await HandleVerify();   // Enter submits, like the other forms
+    }
+
+    private async Task HandleVerify()
+    {
+        _error = null;
+        _message = "";
+
+        var code = _code.Trim();
+        if (code.Length != 6)
+        {
+            _error = "The code is 6 digits.";
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var (success, errorMessage) = await AuthService.VerifyLoginCodeAsync(code);
+            if (success)
+            {
+                _log?.Info("Verify Code page: signed in, navigating away.");
+                Nav.NavigateTo("/");
+            }
+            else
+            {
+                _error = errorMessage;
+                _code = "";   // clear the box for the next try
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task HandleResend()
+    {
+        _error = null;
+        _message = "";
+
+        var (success, waitSeconds, errorMessage) = await AuthService.ResendLoginCodeAsync();
+        if (success)
+            _message = "A new code is on its way. The old one no longer works.";
+        else
+            _error = errorMessage;
+
+        if (waitSeconds > 0)
+            _ = RunResendCountdownAsync(waitSeconds);
+    }
+
+    private async Task RunResendCountdownAsync(int seconds)
+    {
+        _secondsUntilResend = seconds;
+        while (_secondsUntilResend > 0 && !_leftPage)
+        {
+            await Task.Delay(1000);
+            _secondsUntilResend--;
+            StateHasChanged();
+        }
+    }
+
+    public void Dispose()
+    {
+        _leftPage = true;
+    }
+}
