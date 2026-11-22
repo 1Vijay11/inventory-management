@@ -117,6 +117,7 @@ public class OutboxService : IOutboxService
 
 		entry.Status = OutboxStatus.Pending;    // the engine will pick it up on the next tick
 		entry.LastError = null;
+		entry.IsGoneOnServer = false;           // give it a fair try: if the server still says 404, the engine sets it again
 		await connection.UpdateAsync(entry);
 		Changed?.Invoke();                      // tell listeners (the badge) something changed
 	}
@@ -160,6 +161,12 @@ public class OutboxService : IOutboxService
 
 			// (b) product rows whose JSON mentions this category / sub category.
 			if (kind != OutboxEntityKind.Product && RewriteProductPayload(row, kind, oldId, newId))
+			{
+				changed = true;
+			}
+
+			// (c) market rows whose JSON mentions this market (expense / sale) or this product (sale lines).
+			if (RewriteMarketPayload(row, kind, oldId, newId))
 			{
 				changed = true;
 			}
@@ -217,6 +224,19 @@ public class OutboxService : IOutboxService
 
 	public async Task<bool> HasStuckDependencyAsync(OutboxEntry entry)
 	{
+		// Market rows have their own rules (see below)
+		switch (entry.Operation)
+		{
+			case OutboxOperation.CreateSale:
+				return await SaleHasStuckDependencyAsync(entry);
+			case OutboxOperation.CreateExpense:
+				return await ExpenseHasStuckDependencyAsync(entry);
+			case OutboxOperation.EndMarket:
+				return await HasEarlierRowAsync(entry, OutboxOperation.CreateSale, entry.EntityId);
+			case OutboxOperation.StartMarket:
+				return await HasEarlierRowAsync(entry, OutboxOperation.EndMarket, null);
+		}
+
 		if (entry.Operation != OutboxOperation.CreateProduct && entry.Operation != OutboxOperation.UpdateProduct) return false;
 
 		var payload = JsonSerializer.Deserialize<CreateProductRequest>(entry.PayloadJson);
@@ -276,6 +296,298 @@ public class OutboxService : IOutboxService
 		_log.Info("Outbox: removed {0} matching row(s) for product {1}.", toRemove.Count, productId);
 		Changed?.Invoke();
 		return toRemove;
+	}
+
+	// ═══════════════════════════════════════════════════════════════
+	//  MARKET MODE (step M9)
+	// ═══════════════════════════════════════════════════════════════
+
+	public async Task UnblockAllAsync()
+	{
+		var connection = await _localDb.GetConnectionAsync();
+		var blocked = await connection.Table<OutboxEntry>()
+			.Where(e => e.Status == OutboxStatus.Blocked)
+			.ToListAsync();
+
+		foreach (var row in blocked)
+		{
+			row.Status = OutboxStatus.Pending;   // the engine checks it again; if it's still waiting it goes straight back to Blocked
+			await connection.UpdateAsync(row);
+		}
+	}
+
+	public async Task<int> CountBlockedAsync()
+	{
+		var connection = await _localDb.GetConnectionAsync();
+		return await connection.Table<OutboxEntry>()
+			.Where(e => e.Status == OutboxStatus.Blocked)
+			.CountAsync();
+	}
+
+	public async Task<bool> HasGoneRowAsync(OutboxEntityKind kind, int id, int exceptEntryId)
+	{
+		var rows = await GetEntityEntriesAsync(kind, id);
+		return rows.Any(r => r.Id != exceptEntryId && r.IsGoneOnServer);
+	}
+
+	public async Task ReplaceSaleItemIdsAsync(int saleId, Dictionary<int, int> realIdByLocalId)
+	{
+		if (realIdByLocalId.Count == 0) return;
+
+		var connection = await _localDb.GetConnectionAsync();
+		var rows = await GetEntityEntriesAsync(OutboxEntityKind.Sale, saleId);   // every queued row about this sale
+
+		foreach (var row in rows)
+		{
+			var changed = false;
+
+			if (row.Operation == OutboxOperation.UpdateSale)
+			{
+				// The quantities are keyed by line id (as text). Build a new dictionary with the real ids as keys.
+				var request = JsonSerializer.Deserialize<UpdateSaleRequest>(row.PayloadJson);
+				if (request is null) continue;
+
+				var newQuantities = new Dictionary<string, int>();
+				foreach (var pair in request.Quantities)
+				{
+					var key = pair.Key;
+					if (int.TryParse(pair.Key, out var lineId) && realIdByLocalId.TryGetValue(lineId, out var realLineId))
+					{
+						key = realLineId.ToString();
+						changed = true;
+					}
+					newQuantities[key] = pair.Value;
+				}
+				request.Quantities = newQuantities;
+				if (changed) row.PayloadJson = JsonSerializer.Serialize(request);
+			}
+			else if (row.Operation == OutboxOperation.RemoveSaleItem)
+			{
+				var payload = JsonSerializer.Deserialize<SaleItemPayload>(row.PayloadJson);
+				if (payload is not null && realIdByLocalId.TryGetValue(payload.SaleItemId, out var realLineId))
+				{
+					payload.SaleItemId = realLineId;
+					row.PayloadJson = JsonSerializer.Serialize(payload);
+					changed = true;
+				}
+			}
+
+			if (changed) await connection.UpdateAsync(row);
+		}
+
+		_log.Info("Outbox: sale {0} — pointed queued edits at {1} real line id(s).", saleId, realIdByLocalId.Count);
+		Changed?.Invoke();
+	}
+
+	public async Task<bool> HasQueuedSaleChangesAsync()
+	{
+		var connection = await _localDb.GetConnectionAsync();
+		var count = await connection.Table<OutboxEntry>()
+			.Where(e => e.Operation == OutboxOperation.CreateSale
+				|| e.Operation == OutboxOperation.UpdateSale
+				|| e.Operation == OutboxOperation.DeleteSale
+				|| e.Operation == OutboxOperation.RemoveSaleItem)
+			.CountAsync();
+		return count > 0;
+	}
+
+	public async Task RemoveProductFromQueuedSaleAsync(int saleId, int productId, List<int> lineIds, decimal maxDiscount)
+	{
+		var connection = await _localDb.GetConnectionAsync();
+		var rows = await GetEntityEntriesAsync(OutboxEntityKind.Sale, saleId);   // every queued row about this sale
+
+		foreach (var row in rows)
+		{
+			if (row.Operation == OutboxOperation.CreateSale)
+			{
+				var payload = JsonSerializer.Deserialize<SalePayload>(row.PayloadJson);
+				if (payload is null) continue;
+
+				// Walk backwards so removing an item doesn't skip the next one.
+				// Items[i] and LocalItemIds[i] belong together, so both lose position i.
+				for (var i = payload.Request.Items.Count - 1; i >= 0; i--)
+				{
+					if (payload.Request.Items[i].ProductId != productId) continue;
+					payload.Request.Items.RemoveAt(i);
+					if (i < payload.LocalItemIds.Count) payload.LocalItemIds.RemoveAt(i);
+				}
+				payload.Request.DiscountAmount = Math.Min(payload.Request.DiscountAmount, maxDiscount);
+
+				row.PayloadJson = JsonSerializer.Serialize(payload);
+				await connection.UpdateAsync(row);
+			}
+			else if (row.Operation == OutboxOperation.UpdateSale)
+			{
+				var request = JsonSerializer.Deserialize<UpdateSaleRequest>(row.PayloadJson);
+				if (request is null) continue;
+
+				foreach (var lineId in lineIds)
+				{
+					request.Quantities.Remove(lineId.ToString());   // that line won't exist any more
+				}
+				request.DiscountAmount = Math.Min(request.DiscountAmount, maxDiscount);
+
+				row.PayloadJson = JsonSerializer.Serialize(request);
+				await connection.UpdateAsync(row);
+			}
+			else if (row.Operation == OutboxOperation.RemoveSaleItem)
+			{
+				var payload = JsonSerializer.Deserialize<SaleItemPayload>(row.PayloadJson);
+				if (payload is not null && lineIds.Contains(payload.SaleItemId))
+				{
+					await connection.DeleteAsync<OutboxEntry>(row.Id);   // removing a line that's already gone: nothing left to do
+				}
+			}
+		}
+
+		_log.Info("Outbox: took product {0} out of unsent sale {1}.", productId, saleId);
+		Changed?.Invoke();
+	}
+
+	public async Task<List<int>> FindUnsentSaleIdsForMarketAsync(int marketId)
+	{
+		var result = new List<int>();
+		foreach (var row in await GetRowsAsync(OutboxOperation.CreateSale))
+		{
+			var payload = JsonSerializer.Deserialize<SalePayload>(row.PayloadJson);
+			if (payload is not null && payload.Request.MarketId == marketId) result.Add(row.EntityId);
+		}
+		return result;
+	}
+
+	public async Task<List<int>> FindUnsentSaleIdsUsingProductAsync(int productId)
+	{
+		var result = new List<int>();
+		foreach (var row in await GetRowsAsync(OutboxOperation.CreateSale))
+		{
+			var payload = JsonSerializer.Deserialize<SalePayload>(row.PayloadJson);
+			if (payload is null) continue;
+
+			foreach (var line in payload.Request.Items)
+			{
+				if (line.ProductId == productId)
+				{
+					result.Add(row.EntityId);
+					break;
+				}
+			}
+		}
+		return result;
+	}
+
+	// ---- the market blocking rules (called from HasStuckDependencyAsync) ----
+
+	// A sale waits while its market, or ANY product it sells, has a problem.
+	private async Task<bool> SaleHasStuckDependencyAsync(OutboxEntry entry)
+	{
+		var payload = JsonSerializer.Deserialize<SalePayload>(entry.PayloadJson);
+		if (payload is null) return false;
+
+		// The market only exists on the phone and its create is stuck -> the server has nowhere to put this sale
+		if (payload.Request.MarketId < 0 && await HasStuckCreateAsync(OutboxEntityKind.Market, payload.Request.MarketId)) return true;
+
+		foreach (var line in payload.Request.Items)
+		{
+			if (await HasProductProblemAsync(line.ProductId)) return true;
+		}
+		return false;
+	}
+
+	// An expense waits while its phone-only market's create is stuck.
+	private async Task<bool> ExpenseHasStuckDependencyAsync(OutboxEntry entry)
+	{
+		var payload = JsonSerializer.Deserialize<CreateExpenseRequest>(entry.PayloadJson);
+		if (payload is null) return false;
+		return payload.MarketId < 0 && await HasStuckCreateAsync(OutboxEntityKind.Market, payload.MarketId);
+	}
+
+	// "Does this product have a problem?" = any of its rows is Failed or Blocked. That covers:
+	//   - its create was rejected or is itself waiting (it doesn't exist on the server yet)
+	//   - the server said 404 (it was deleted somewhere else, IsGoneOnServer)
+	//   - any other rejected change to it
+	// Until the user fixes (Retry) or discards it, every sale that sells this product waits.
+	private async Task<bool> HasProductProblemAsync(int productId)
+	{
+		var rows = await GetEntityEntriesAsync(OutboxEntityKind.Product, productId);
+		return rows.Any(r => r.Status == OutboxStatus.Failed || r.Status == OutboxStatus.Blocked);
+	}
+
+	// Is there a row of this operation queued BEFORE this entry (smaller Id = tapped earlier)?
+	// marketId: only count rows for this market (null = any market).
+	//   EndMarket waits for earlier sales of the same market: the server refuses sales on an ended market,
+	//              so ending first would make those sales impossible.
+	//   StartMarket waits for any earlier EndMarket: the server allows only one running market,
+	//              so starting first would be refused.
+	// Normally the earlier rows are simply sent first (oldest first). This only matters when they are
+	// Failed or Blocked: then this entry has to wait with them.
+	private async Task<bool> HasEarlierRowAsync(OutboxEntry entry, OutboxOperation operation, int? marketId)
+	{
+		foreach (var row in await GetRowsAsync(operation))
+		{
+			if (row.Id >= entry.Id) continue;
+			if (marketId is null) return true;
+
+			if (operation == OutboxOperation.CreateSale)
+			{
+				var payload = JsonSerializer.Deserialize<SalePayload>(row.PayloadJson);
+				if (payload is not null && payload.Request.MarketId == marketId) return true;
+			}
+		}
+		return false;
+	}
+
+	// Every row of one operation, oldest first
+	private async Task<List<OutboxEntry>> GetRowsAsync(OutboxOperation operation)
+	{
+		var connection = await _localDb.GetConnectionAsync();
+		return await connection.Table<OutboxEntry>()
+			.Where(e => e.Operation == operation)
+			.OrderBy(e => e.Id)
+			.ToListAsync();
+	}
+
+	// Edits the market / product ids INSIDE queued expense and sale JSON when a phone-only id becomes real.
+	// Returns true if the row's JSON was changed (the caller saves it).
+	private static bool RewriteMarketPayload(OutboxEntry row, OutboxEntityKind kind, int oldId, int newId)
+	{
+		if (row.Operation == OutboxOperation.CreateExpense && kind == OutboxEntityKind.Market)
+		{
+			var expense = JsonSerializer.Deserialize<CreateExpenseRequest>(row.PayloadJson);
+			if (expense is null || expense.MarketId != oldId) return false;
+
+			expense.MarketId = newId;
+			row.PayloadJson = JsonSerializer.Serialize(expense);
+			return true;
+		}
+
+		if (row.Operation == OutboxOperation.CreateSale && (kind == OutboxEntityKind.Market || kind == OutboxEntityKind.Product))
+		{
+			var sale = JsonSerializer.Deserialize<SalePayload>(row.PayloadJson);
+			if (sale is null) return false;
+
+			var changed = false;
+			if (kind == OutboxEntityKind.Market && sale.Request.MarketId == oldId)
+			{
+				sale.Request.MarketId = newId;
+				changed = true;
+			}
+			if (kind == OutboxEntityKind.Product)
+			{
+				foreach (var line in sale.Request.Items)
+				{
+					if (line.ProductId == oldId)
+					{
+						line.ProductId = newId;
+						changed = true;
+					}
+				}
+			}
+
+			if (changed) row.PayloadJson = JsonSerializer.Serialize(sale);
+			return changed;
+		}
+
+		return false;
 	}
 
 	// ---------- helpers ----------

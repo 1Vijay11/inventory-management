@@ -75,6 +75,14 @@ public class LocalDatabaseService : ILocalDatabaseService
 			await connection.CreateTableAsync<SubCategoryCacheEntry>();
 			await connection.CreateTableAsync<OutboxEntry>();
 
+			// Market mode tables (one per server model, plus the phone-only cart).
+			await connection.CreateTableAsync<MarketCacheEntry>();
+			await connection.CreateTableAsync<SaleCacheEntry>();
+			await connection.CreateTableAsync<SaleItemCacheEntry>();
+			await connection.CreateTableAsync<StockSnapshotCacheEntry>();
+			await connection.CreateTableAsync<MarketExpenseCacheEntry>();
+			await connection.CreateTableAsync<CartLineCacheEntry>();
+
 			// Publish it LAST, so nobody ever receives a connection whose tables are not ready.
 			_open = new OpenDatabase(key, connection);
 			_log.Info("Opened local database for {0}: {1}", key, Path.GetFileName(databasePath));
@@ -93,6 +101,13 @@ public class LocalDatabaseService : ILocalDatabaseService
 		await connection.DeleteAllAsync<CategoryCacheEntry>();
 		await connection.DeleteAllAsync<SubCategoryCacheEntry>();
 		await connection.DeleteAllAsync<OutboxEntry>();
+
+		await connection.DeleteAllAsync<MarketCacheEntry>();
+		await connection.DeleteAllAsync<SaleCacheEntry>();
+		await connection.DeleteAllAsync<SaleItemCacheEntry>();
+		await connection.DeleteAllAsync<StockSnapshotCacheEntry>();
+		await connection.DeleteAllAsync<MarketExpenseCacheEntry>();
+		await connection.DeleteAllAsync<CartLineCacheEntry>();
 	}
 
 	public async Task DeleteCurrentUserDataAsync()

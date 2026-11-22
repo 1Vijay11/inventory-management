@@ -1,0 +1,1065 @@
+@page "/market/{MarketId:int}"
+@implements IDisposable
+@inject IMarketService MarketService
+@inject ISaleService SaleService
+@inject IProductService ProductService
+@inject LogService LogService
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+@inject PendingPageMessage PendingMessage
+@using NLog
+
+@* ═══════════════════════════════════════════════════════════════
+   MARKET DETAIL — everything about ONE market.
+   Built from the old market_detail.html. All numbers come from MarketStatsBuilder (worked out on the phone
+   from the cache), so viewing works offline.
+   Saving notes, adding / removing expenses and ending the market need the server (online only until step M9).
+   ═══════════════════════════════════════════════════════════════ *@
+
+<div class="mm-page @(_barsReady ? "is-loaded" : "")">
+    <MessageBar @ref="_messages" />
+
+    @if (_loading)
+    {
+        <p>Loading...</p>
+    }
+    else if (_error is not null)
+    {
+        <p class="text-danger">@_error</p>
+    }
+    else if (_stats is null)
+    {
+        <div class="mm-empty">This market isn't on this device yet. If you're online it will appear in a moment.</div>
+        <a href="/market" class="btn-mm btn-mm--ghost">Back to the dashboard</a>
+    }
+    else
+    {
+        var market = _stats.Market;
+
+        <!-- ════════════════  HERO HEADER  ════════════════ -->
+        <div class="market-hero">
+            <a href="/market" class="market-hero__eyebrow">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                Dashboard Overview
+            </a>
+            <div class="market-hero__row">
+                <div>
+                    <h1 class="market-hero__title">
+                        @market.Name
+                        @if (market.IsActive)
+                        {
+                            <span class="status-pill status-pill--active">Active</span>
+                        }
+                        else
+                        {
+                            <span class="status-pill status-pill--ended">Ended</span>
+                        }
+                        @if (market.Id < 0)
+                        {
+                            <span class="money-muted" style="font-size:0.8rem;" title="Saved on this phone, waiting to be sent">Not sent yet</span>
+                        }
+                    </h1>
+                    <p class="market-hero__meta">
+                        Started @MarketFormat.DateAndTime(market.StartedAt)
+                        @if (market.EndedAt is not null)
+                        {
+                            <text> — Ended @MarketFormat.DateAndTime(market.EndedAt.Value)</text>
+                        }
+                    </p>
+                </div>
+                @if (market.IsActive)
+                {
+                    <a href="/sale/new" class="btn-mm btn-mm--primary btn-mm--lg">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" /><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                        Log New Sale
+                    </a>
+                }
+            </div>
+            <hr class="market-hero__divider">
+        </div>
+
+        <!-- ════════════════  KPI ROW  ════════════════ -->
+        <div class="kpi-grid">
+            <div class="kpi">
+                <div class="kpi__label">@(market.IsActive ? "Live Revenue" : "Revenue")</div>
+                <div class="kpi__value">$@MarketFormat.Money(_stats.TotalRevenue)</div>
+                @if (HasSales)
+                {
+                    <div class="kpi__spark"><canvas id="sparkRevenue"></canvas></div>
+                }
+            </div>
+
+            <div class="kpi">
+                <div class="kpi__label">Profit</div>
+                <div class="kpi__value money-pos">$@MarketFormat.Money(_stats.TotalProfit)</div>
+                <div class="kpi__bar">
+                    <div class="kpi__bar-label">@ProfitMarginPercent()% margin</div>
+                    <div class="kpi__bar-track"><div class="kpi__bar-fill" style="@MarketFormat.BarStyle(_stats.TotalProfit, _stats.TotalRevenue)"></div></div>
+                </div>
+                <div class="kpi__sub">−$@MarketFormat.Money(_stats.TotalDiscounts) discounts · −$@MarketFormat.Money(_stats.TotalExpenses) expenses</div>
+            </div>
+
+            <div class="kpi">
+                <div class="kpi__label">Total Transactions</div>
+                <div class="kpi__value">@_stats.TotalTransactions</div>
+                <div class="kpi__trend">
+                    <span class="kpi__trend-ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M3 17l6-6 4 4 7-7M14 8h6v6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                    <span class="kpi__trend-text">@_stats.TotalItemsSold item@(_stats.TotalItemsSold == 1 ? "" : "s") sold</span>
+                </div>
+            </div>
+
+            <div class="kpi">
+                <div class="kpi__label">Avg Sale Value</div>
+                <div class="kpi__value">$@MarketFormat.Money(_stats.AvgSale)</div>
+                @if (HasSales)
+                {
+                    <div class="kpi__spark"><canvas id="sparkAvg"></canvas></div>
+                }
+                else
+                {
+                    <div class="kpi__sub">per transaction</div>
+                }
+            </div>
+        </div>
+
+        <!-- ════════════════  PERFORMANCE · CUSTOMER MIX  ════════════════ -->
+        <div class="dash-grid">
+            <div class="panel gc-6">
+                <div class="panel__head"><h3 class="panel__title">Performance</h3></div>
+                <div class="panel__body">
+                    <div class="split-stat" style="flex-direction:column;">
+                        <div class="split-stat__chart">
+                            @if (HasSales)
+                            {
+                                <canvas id="paymentChart"></canvas>
+                            }
+                            <div class="chart-center">
+                                <span class="chart-center__value">$@MarketFormat.Money(_stats.TotalRevenue)</span>
+                                <span class="chart-center__label">Total Vol</span>
+                            </div>
+                        </div>
+                        <div style="width:100%;">
+                            <div class="pay-stat">
+                                <div class="pay-stat__top"><span>Card Payments</span><span class="pay-stat__pct">@PaymentPercent(_stats.CardTotal)</span></div>
+                                <div class="pay-stat__value">$@MarketFormat.Money(_stats.CardTotal)</div>
+                            </div>
+                            <div class="pay-stat">
+                                <div class="pay-stat__top"><span>Cash</span><span class="pay-stat__pct">@PaymentPercent(_stats.CashTotal)</span></div>
+                                <div class="pay-stat__value">$@MarketFormat.Money(_stats.CashTotal)</div>
+                            </div>
+                            <div class="pay-stat pay-stat--tips">
+                                <div class="pay-stat__top"><span>Tips</span><span>separate</span></div>
+                                <div class="pay-stat__value">+$@MarketFormat.Money(_stats.TotalTips)</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <CustomerMixPanel Rows="_stats.CustomerBreakdown" />
+        </div>
+
+        <!-- ════════════════  HOURLY ACTIVITY  ════════════════ -->
+        @if (HasSales)
+        {
+            <div class="panel">
+                <div class="panel__head">
+                    <h3 class="panel__title">Activity by Hour</h3>
+                    <div class="legend-inline">
+                        <span><i class="dot" style="background:var(--chart-1)"></i> Revenue</span>
+                        <span><i class="dot" style="background:var(--chart-4)"></i> Items sold</span>
+                    </div>
+                </div>
+                <div class="panel__body">
+                    <div class="chart-box"><canvas id="hourlyChart"></canvas></div>
+                </div>
+            </div>
+        }
+
+        <!-- ════════════════  WHAT'S SELLING  ════════════════ -->
+        <div class="panel whats-selling">
+            <div class="panel__head">
+                <div>
+                    <h3 class="panel__title">What's Selling</h3>
+                    <p class="selling-sub">Top products, three ways</p>
+                </div>
+                <div class="stabs-nav">
+                    <button type="button" class="stab @SellingTabClass("qty")" @onclick='() => _sellingTab = "qty"'>Quantity</button>
+                    <button type="button" class="stab @SellingTabClass("revenue")" @onclick='() => _sellingTab = "revenue"'>Revenue</button>
+                    <button type="button" class="stab @SellingTabClass("percent")" @onclick='() => _sellingTab = "percent"'>% Sold</button>
+                </div>
+            </div>
+            <div class="panel__body">
+                @if (_sellingTab == "qty")
+                {
+                    <div class="stab-panel is-active">
+                        <SoldRowsList Rows="_stats.TopProductsByQty" ByRevenue="false" />
+                    </div>
+                }
+                else if (_sellingTab == "revenue")
+                {
+                    <div class="stab-panel is-active">
+                        <SoldRowsList Rows="_stats.TopProductsByRevenue" ByRevenue="true" />
+                    </div>
+                }
+                else
+                {
+                    <div class="stab-panel is-active">
+                        @if (_stats.TopProductsByPercentSold.Count == 0)
+                        {
+                            <div class="mm-empty">No stock snapshots yet.</div>
+                        }
+                        else
+                        {
+                            <div class="selling-list">
+                                @for (var i = 0; i < _stats.TopProductsByPercentSold.Count; i++)
+                                {
+                                    var item = _stats.TopProductsByPercentSold[i];
+                                    <div class="selling-row">
+                                        <div class="selling-rank">@(i + 1)</div>
+                                        <div class="selling-main">
+                                            <div class="selling-top">
+                                                <span class="selling-name">@item.ProductName</span>
+                                                <span class="selling-sold">@item.PercentSold% (@item.QtySold/@item.StartingStock)</span>
+                                            </div>
+                                            <div class="selling-bar"><div class="selling-fill" style="@MarketFormat.BarStyle(item.PercentSold, 100)"></div></div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- ════════════════  CATEGORY + COLOUR  ════════════════ -->
+        <CategoryColourPanels Categories="_stats.CategoryStats" Colours="_stats.ColourStats" />
+
+        <!-- ════════════════  RECORDS (Sale History / Inventory Sold)  ════════════════ -->
+        <div class="panel">
+            <div class="rtabs-head showing-@_recordsTab">
+                <ul class="nav rtabs-nav" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="rtab @(_recordsTab == "history" ? "active" : "")" @onclick='() => _recordsTab = "history"'>Sale History</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="rtab @(_recordsTab == "inventory" ? "active" : "")" @onclick='() => _recordsTab = "inventory"'>Inventory Sold</button>
+                    </li>
+                </ul>
+
+                @* Each tab keeps its own search box; the list filters as you type *@
+                @if (_recordsTab == "history")
+                {
+                    <div class="rtabs-search toolbar rtabs-search--history">
+                        <span class="toolbar__search">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" /><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                            <input type="text" @bind="_historySearch" @bind:event="oninput" placeholder="Search time, payment…">
+                        </span>
+                        @if (_historySearch.Trim() != "")
+                        {
+                            <button type="button" class="btn-mm btn-mm--ghost btn-mm--sm" @onclick='() => _historySearch = ""'>Clear</button>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="rtabs-search toolbar rtabs-search--inventory">
+                        <span class="toolbar__search">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" /><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                            <input type="text" @bind="_inventorySearch" @bind:event="oninput" placeholder="Search product or SKU…">
+                        </span>
+                        @if (_inventorySearch.Trim() != "")
+                        {
+                            <button type="button" class="btn-mm btn-mm--ghost btn-mm--sm" @onclick='() => _inventorySearch = ""'>Clear</button>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="tab-content">
+                @if (_recordsTab == "history")
+                {
+                    var filteredSales = FilteredSales();
+
+                    <div class="tab-pane fade show active">
+                        <div class="panel__body--flush">
+                            @if (filteredSales.Count == 0)
+                            {
+                                <div class="mm-empty">@(_historySearch.Trim() != "" ? "No sales match \"" + _historySearch.Trim() + "\"." : "No sales recorded yet.")</div>
+                            }
+                            else
+                            {
+                                <div class="table-scroll">
+                                    <table class="data-table">
+                                        <thead class="table-head">
+                                            <tr>
+                                                <th>@SortHeader("Time", "created_at", "Earliest first", "Latest first")</th>
+                                                <th>@SortHeader("Payment", "payment_method", "A–Z", "Z–A")</th>
+                                                <th class="num d-none d-sm-table-cell">@SortHeader("Subtotal", "subtotal", "Low–High", "High–Low")</th>
+                                                <th class="num d-none d-sm-table-cell">@SortHeader("Discount", "discount_amount", "Low–High", "High–Low")</th>
+                                                <th class="num d-none d-sm-table-cell">@SortHeader("Tip", "tip_amount", "Low–High", "High–Low")</th>
+                                                <th class="num">@SortHeader("Total", "total", "Low–High", "High–Low")</th>
+                                                <th></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var sale in filteredSales)
+                                            {
+                                                <tr @onclick="() => ToggleSale(sale.Id)" style="cursor:pointer;">
+                                                    <td>@MarketFormat.TimeOnly(sale.CreatedAt)</td>
+                                                    <td>
+                                                        <span class="tag tag--@sale.PaymentMethod">@MarketFormat.PaymentLabel(sale.PaymentMethod)</span>
+                                                        @if (sale.Id < 0)
+                                                        {
+                                                            @* phone-only id = still waiting in the outbox *@
+                                                            <span class="money-muted" style="font-size:0.75rem;" title="Saved on this phone, waiting to be sent">Not sent yet</span>
+                                                        }
+                                                    </td>
+                                                    <td class="num d-none d-sm-table-cell">$@MarketFormat.Money(sale.Subtotal)</td>
+                                                    <td class="num d-none d-sm-table-cell">
+                                                        @if (sale.DiscountAmount > 0)
+                                                        {
+                                                            <span class="money-neg">-$@MarketFormat.Money(sale.DiscountAmount)</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="money-muted">—</span>
+                                                        }
+                                                    </td>
+                                                    <td class="num d-none d-sm-table-cell">
+                                                        @if (sale.TipAmount > 0)
+                                                        {
+                                                            <span class="money-pos">+$@MarketFormat.Money(sale.TipAmount)</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="money-muted">—</span>
+                                                        }
+                                                    </td>
+                                                    <td class="num d-none d-sm-table-cell"><strong>$@MarketFormat.Money(sale.Total)</strong></td>
+                                                    @* Small screens: total with discount / tip underneath *@
+                                                    <td class="d-table-cell d-sm-none num">
+                                                        <strong>$@MarketFormat.Money(sale.Total)</strong>
+                                                        @if (sale.DiscountAmount > 0)
+                                                        {
+                                                            <div><span class="money-neg">-$@MarketFormat.Money(sale.DiscountAmount)</span></div>
+                                                        }
+                                                        @if (sale.TipAmount > 0)
+                                                        {
+                                                            <div><span class="money-pos">+$@MarketFormat.Money(sale.TipAmount)</span></div>
+                                                        }
+                                                    </td>
+                                                    <td class="num">
+                                                        @if (market.IsActive)
+                                                        {
+                                                            <a href="/sale/@sale.Id/edit" class="btn-mm btn-mm--ghost btn-mm--sm" @onclick:stopPropagation="true">Edit</a>
+                                                        }
+                                                    </td>
+                                                </tr>
+
+                                                @if (_openSaleIds.Contains(sale.Id))
+                                                {
+                                                    <tr>
+                                                        <td class="sale-detail-cell" colspan="8">
+                                                            <div class="sale-detail-inner">
+                                                                <table class="data-table">
+                                                                    <thead><tr><th>Product</th><th class="d-none d-sm-table-cell">SKU</th><th class="num">Price</th><th class="num">Qty</th><th class="num">Line Total</th></tr></thead>
+                                                                    <tbody>
+                                                                        @foreach (var item in ItemsForSale(sale.Id))
+                                                                        {
+                                                                            <tr>
+                                                                                <td>@item.ProductNameSnapshot</td>
+                                                                                <td class="d-none d-sm-table-cell"><span class="sku-badge">@item.ProductSkuSnapshot</span></td>
+                                                                                <td class="num">$@MarketFormat.Money(item.UnitPriceSnapshot)</td>
+                                                                                <td class="num">@item.Quantity</td>
+                                                                                <td class="num">$@MarketFormat.Money(item.LineTotal)</td>
+                                                                            </tr>
+                                                                        }
+                                                                    </tbody>
+                                                                </table>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    var filteredItems = FilteredItemsSold();
+
+                    <div class="tab-pane fade show active">
+                        <div class="panel__body--flush">
+                            @if (filteredItems.Count == 0)
+                            {
+                                <div class="mm-empty">@(_inventorySearch.Trim() != "" ? "No items match \"" + _inventorySearch.Trim() + "\"." : "No items sold yet.")</div>
+                            }
+                            else
+                            {
+                                <div class="table-scroll">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr><th>Product Name</th><th class="num">Unit Price</th><th class="num">Qty</th><th class="num">Revenue</th></tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var row in filteredItems)
+                                            {
+                                                if (row.Type == "product")
+                                                {
+                                                    <tr>
+                                                        <td>@row.Name</td>
+                                                        <td class="num">$@MarketFormat.Money(row.UnitPrice)</td>
+                                                        <td class="num">@row.TotalQty</td>
+                                                        <td class="num"><span style="color:var(--accent-dark);font-weight:700;">$@MarketFormat.Money(row.TotalRevenue)</span></td>
+                                                    </tr>
+                                                }
+                                                else
+                                                {
+                                                    var isOpen = _openInventoryGroupIds.Contains(row.SubCategoryId ?? 0);
+
+                                                    <tr class="subcategory-row" style="cursor:pointer;" aria-expanded="@(isOpen ? "true" : "false")"
+                                                        @onclick="() => ToggleInventoryGroup(row)">
+                                                        <td>
+                                                            <div class="subcategory-label">
+                                                                <span class="subcategory-chevron">
+                                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                                                                        <path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                                                    </svg>
+                                                                </span>
+                                                                <span class="subcategory-name">@row.Name</span>
+                                                            </div>
+                                                        </td>
+                                                        <td class="num">$@MarketFormat.Money(row.UnitPrice)</td>
+                                                        <td class="num">@row.TotalQty</td>
+                                                        <td class="num"><span style="color:var(--accent-dark);font-weight:700;">$@MarketFormat.Money(row.TotalRevenue)</span></td>
+                                                    </tr>
+
+                                                    if (isOpen)
+                                                    {
+                                                        foreach (var child in row.Children)
+                                                        {
+                                                            <tr class="subcategory-child">
+                                                                <td><span class="product-link product-link--indented">@child.Name</span></td>
+                                                                <td class="num">$@MarketFormat.Money(child.UnitPrice)</td>
+                                                                <td class="num">@child.TotalQty</td>
+                                                                <td class="num"><span style="color:var(--accent-dark);font-weight:700;">$@MarketFormat.Money(child.TotalRevenue)</span></td>
+                                                            </tr>
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- ════════════════  NOTES + EXPENSES  ════════════════ -->
+        <div class="dash-grid">
+            <div class="panel gc-6">
+                <div class="panel__head">
+                    <h3 class="panel__title">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 3h11l4 4v14a0 0 0 0 1 0 0H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /><path d="M8 12h8M8 16h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                        Market Notes
+                    </h3>
+                </div>
+                <div class="panel__body">
+                    <div class="mm-field" style="margin-bottom:0.85rem;">
+                        <textarea class="mm-input" rows="4" @bind="_notesText" placeholder="Log key takeaways, traffic patterns, or weather conditions…"></textarea>
+                    </div>
+                    <button type="button" class="btn-mm btn-mm--dark" disabled="@_busy" @onclick="SaveNotesAsync">Save Observations</button>
+                </div>
+            </div>
+
+            <div class="panel gc-6">
+                <div class="panel__head">
+                    <h3 class="panel__title">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="6" width="18" height="13" rx="2" stroke="currentColor" stroke-width="2" /><path d="M3 10h18M7 15h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                        Operational Expenses
+                    </h3>
+                    <span class="expense-total">Total Outflow<strong>$@MarketFormat.Money(_stats.TotalExpenses)</strong></span>
+                </div>
+                <div class="panel__body">
+                    @if (_stats.Expenses.Count == 0)
+                    {
+                        <div class="mm-empty">No expenses logged.</div>
+                    }
+                    @foreach (var expense in _stats.Expenses)
+                    {
+                        <div class="expense-item">
+                            <span class="expense-item__ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg></span>
+                            <span class="expense-item__main">
+                                <span class="expense-item__name">@expense.Description</span>
+                                <span class="expense-item__sub">Operational Cost</span>
+                            </span>
+                            <span class="expense-item__amt">$@MarketFormat.Money(expense.Amount)</span>
+                            <button type="button" class="btn-mm btn-mm--danger btn-mm--sm" disabled="@_busy" @onclick="() => RemoveExpenseAsync(expense)">Remove</button>
+                        </div>
+                    }
+
+                    <div class="form-row" style="margin-top:0.85rem;">
+                        <div class="mm-field">
+                            <span class="mm-field__label">Description</span>
+                            <input type="text" class="mm-input" @bind="_expenseDescription" placeholder="e.g. Booth fee" />
+                        </div>
+                        <div class="mm-field" style="max-width:160px;">
+                            <span class="mm-field__label">Amount ($)</span>
+                            <input type="text" inputmode="decimal" class="mm-input" @bind="_expenseAmountText" placeholder="0.00" />
+                        </div>
+                        <button type="button" class="btn-round" title="Add expense" disabled="@_busy" @onclick="AddExpenseAsync">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ════════════════  FINALIZE  ════════════════ -->
+        @if (market.IsActive)
+        {
+            <div class="finalize">
+                <div class="finalize__left">
+                    <span class="finalize__ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" stroke-width="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg></span>
+                    <div>
+                        <p class="finalize__title">Finalize Market Session</p>
+                        <p class="finalize__text">This will lock all transaction records and archive the session data for reporting.</p>
+                    </div>
+                </div>
+                <button type="button" class="btn-mm btn-mm--solid-danger btn-mm--lg" @onclick="() => _showEndModal = true">End Market Session</button>
+            </div>
+        }
+
+        <!-- ── End Market confirmation (shown by C#, not Bootstrap's JavaScript) ── -->
+        @if (_showEndModal)
+        {
+            <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.45);">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content mm-modal">
+                        <div class="modal-header mm-modal__head">
+                            <div class="mm-modal__icon">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" stroke-width="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                            </div>
+                            <h5 class="modal-title mm-modal__title">End Market Session?</h5>
+                            <button type="button" class="btn-close" aria-label="Close" @onclick="() => _showEndModal = false"></button>
+                        </div>
+                        <div class="modal-body mm-modal__body">
+                            <p class="mm-modal__market-name">@market.Name</p>
+                            <div class="mm-modal__stats">
+                                <div class="mm-modal__stat"><span class="mm-modal__stat-label">Revenue</span><span class="mm-modal__stat-value">$@MarketFormat.Money(_stats.TotalRevenue)</span></div>
+                                <div class="mm-modal__stat"><span class="mm-modal__stat-label">Transactions</span><span class="mm-modal__stat-value">@_stats.TotalTransactions</span></div>
+                                <div class="mm-modal__stat"><span class="mm-modal__stat-label">Avg Sale</span><span class="mm-modal__stat-value">$@MarketFormat.Money(_stats.AvgSale)</span></div>
+                            </div>
+                            <p class="mm-modal__warning">This will lock all transaction records and archive the session. This cannot be undone.</p>
+                        </div>
+                        <div class="modal-footer mm-modal__foot">
+                            <button type="button" class="btn-mm btn-mm--ghost" @onclick="() => _showEndModal = false">Cancel</button>
+                            <button type="button" class="btn-mm btn-mm--solid-danger" disabled="@_busy" @onclick="EndMarketAsync">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" stroke-width="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                                @(_busy ? "Ending…" : "Confirm End Market")
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public int MarketId { get; set; }
+
+    private Logger? _log;
+    private bool _loading = true;
+    private string? _error;
+
+    private MarketDetailStats? _stats;                                     // null = this market isn't in the cache
+    private Dictionary<int, List<SaleItemModel>> _itemsBySaleId = new();   // for the expandable sale rows
+
+    // What the user has picked on the page
+    private string _sellingTab = "qty";              // What's Selling: "qty", "revenue" or "percent"
+    private string _recordsTab = "history";          // Records: "history" or "inventory"
+    private string _historySearch = "";
+    private string _inventorySearch = "";
+    private string _saleSort = "-created_at";        // field name; a leading "-" means biggest / newest first
+    private readonly HashSet<int> _openSaleIds = new();
+    private readonly HashSet<int> _openInventoryGroupIds = new();
+
+    private bool _barsReady;          // adds "is-loaded" after the first draw, so the CSS bar animation plays
+    private bool _chartsNeedDrawing;  // set whenever the numbers change; the charts are drawn after the page renders
+
+    // The editing parts (notes, expenses, end market)
+    private MessageBar? _messages;
+    private string _notesText = "";            // filled when the market opens; NOT overwritten by background refreshes while typing
+    private string _expenseDescription = "";
+    private string _expenseAmountText = "";
+    private bool _showEndModal;
+    private bool _busy;                        // one save at a time (stops double taps)
+
+    private bool HasSales => _stats is not null && _stats.Sales.Count > 0;
+
+    protected override void OnInitialized()
+    {
+        _log = LogService.GetLogger(nameof(MarketDetail));
+
+        // A background refresh found newer data -> work the numbers out again
+        MarketService.MarketDataRefreshed += OnDataRefreshed;
+        SaleService.SalesRefreshed += OnDataRefreshed;
+    }
+
+    // Runs on first open AND when going from one market straight to another (same page, new id)
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _error = null;
+        _openSaleIds.Clear();
+        _openInventoryGroupIds.Clear();
+
+        try
+        {
+            await LoadAsync();
+            _notesText = _stats?.Market.Notes ?? "";
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Market detail failed to load for market {0}.", MarketId);
+            _error = "Couldn't load this market.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    // Reads every list from the cache and works out this market's numbers.
+    private async Task LoadAsync()
+    {
+        var markets = await MarketService.GetMarketsAsync();
+        var snapshots = await MarketService.GetStockSnapshotsAsync();
+        var expenses = await MarketService.GetExpensesAsync();
+        var sales = await SaleService.GetSalesAsync();
+        var saleItems = await SaleService.GetSaleItemsAsync();
+        var products = await ProductService.GetCachedProductsAsync();
+
+        var market = markets.FirstOrDefault(m => m.Id == MarketId);
+        if (market is null)
+        {
+            // A phone-only market (negative id) that has since reached the server now has a real id: go there instead
+            var realId = MarketService.FindReplacementId(MarketId);
+            if (realId is not null)
+            {
+                Nav.NavigateTo($"/market/{realId}", replace: true);
+                return;
+            }
+
+            _stats = null;
+            _log?.Info("Market {0} isn't in the cache (yet).", MarketId);
+            return;
+        }
+
+        _stats = MarketStatsBuilder.Build(market, sales, saleItems, snapshots, expenses, products);
+
+        // Group this market's sale lines by sale, for the expandable rows in Sale History
+        var saleIds = new HashSet<int>();
+        foreach (var sale in _stats.Sales)
+        {
+            saleIds.Add(sale.Id);
+        }
+        _itemsBySaleId = new Dictionary<int, List<SaleItemModel>>();
+        foreach (var item in saleItems)
+        {
+            if (!saleIds.Contains(item.SaleId)) continue;
+            if (!_itemsBySaleId.ContainsKey(item.SaleId)) _itemsBySaleId[item.SaleId] = new List<SaleItemModel>();
+            _itemsBySaleId[item.SaleId].Add(item);
+        }
+
+        _chartsNeedDrawing = true;
+        _log?.Info("Market detail built for {0}: {1} sale(s).", market.Name, _stats.TotalTransactions);
+    }
+
+    // Can fire on a background thread, so hop onto the UI thread first
+    private void OnDataRefreshed()
+    {
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                await LoadAsync();
+                StateHasChanged();
+            }
+            catch (Exception ex)
+            {
+                _log?.Warn(ex, "Couldn't rebuild market {0} after a refresh.", MarketId);
+            }
+        });
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  CHARTS (drawn after the page has rendered, because the <canvas> must exist first)
+    // ═══════════════════════════════════════════════════════════════
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // A message handed over by the page we came from ("Sale #12 completed")
+        if (PendingMessage.Message is not null && _messages is not null)
+        {
+            _messages.Show(PendingMessage.Message.Text, PendingMessage.Message.CssTag);
+            PendingMessage.Message = null;
+        }
+
+        if (_stats is null) return;
+
+        if (!_barsReady)
+        {
+            _barsReady = true;
+            StateHasChanged();
+        }
+
+        if (_chartsNeedDrawing)
+        {
+            _chartsNeedDrawing = false;
+            await DrawChartsAsync();
+        }
+    }
+
+    private async Task DrawChartsAsync()
+    {
+        if (!HasSales || _stats is null) return;
+
+        var hourLabels = new List<string>();
+        var hourRevenue = new List<decimal>();
+        var hourItems = new List<decimal>();
+        foreach (var hour in _stats.Hourly)
+        {
+            hourLabels.Add(hour.Label);
+            hourRevenue.Add(hour.Revenue);
+            hourItems.Add(hour.ItemsSold);
+        }
+
+        // Each sale's total, oldest first (Sales is newest first, so walk it backwards)
+        var saleTotals = new List<decimal>();
+        for (var i = _stats.Sales.Count - 1; i >= 0; i--)
+        {
+            saleTotals.Add(_stats.Sales[i].Total);
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("marketCharts.sparkBars", "sparkRevenue", hourRevenue);
+            await JS.InvokeVoidAsync("marketCharts.sparkLine", "sparkAvg", saleTotals);
+            await JS.InvokeVoidAsync("marketCharts.payment", "paymentChart", _stats.CashTotal, _stats.CardTotal);
+            await JS.InvokeVoidAsync("marketCharts.hourly", "hourlyChart", hourLabels, hourRevenue, hourItems, "Revenue", "Items sold");
+        }
+        catch (Exception ex)
+        {
+            _log?.Warn(ex, "Couldn't draw the market charts.");
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  SMALL DISPLAY HELPERS
+    // ═══════════════════════════════════════════════════════════════
+
+    private string SellingTabClass(string tab)
+    {
+        return _sellingTab == tab ? "is-active" : "";
+    }
+
+    // "57" for the "57% margin" label (0 when there's no revenue yet)
+    private string ProfitMarginPercent()
+    {
+        if (_stats is null || _stats.TotalRevenue == 0) return "0";
+        return Math.Round(_stats.TotalProfit / _stats.TotalRevenue * 100).ToString();
+    }
+
+    // Share of all card + cash money, e.g. "62%"
+    private string PaymentPercent(decimal amount)
+    {
+        if (_stats is null) return "—";
+        var total = _stats.CashTotal + _stats.CardTotal;
+        if (total == 0) return "—";
+        return Math.Round(amount / total * 100) + "%";
+    }
+
+    private List<SaleItemModel> ItemsForSale(int saleId)
+    {
+        if (_itemsBySaleId.TryGetValue(saleId, out var items)) return items;
+        return new List<SaleItemModel>();
+    }
+
+    private void ToggleSale(int saleId)
+    {
+        if (!_openSaleIds.Remove(saleId)) _openSaleIds.Add(saleId);   // Remove returns false if it wasn't open
+    }
+
+    private void ToggleInventoryGroup(SoldRow row)
+    {
+        var id = row.SubCategoryId ?? 0;
+        if (!_openInventoryGroupIds.Remove(id)) _openInventoryGroupIds.Add(id);
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  SALE HISTORY — sort + search  (Python: apply_records_search_and_sort, "history" part)
+    // ═══════════════════════════════════════════════════════════════
+
+    // A table header with the same little ↑ / ↓ dropdown the old page had
+    private RenderFragment SortHeader(string title, string field, string ascendingText, string descendingText) => __builder =>
+    {
+        <div class="dropdown">
+            <button class="th-btn dropdown-toggle" data-bs-toggle="dropdown" data-bs-display="static">
+                @title
+                @if (_saleSort == field)
+                {
+                    <span class="th-sort-indicator">↑</span>
+                }
+                else if (_saleSort == "-" + field)
+                {
+                    <span class="th-sort-indicator">↓</span>
+                }
+            </button>
+            <ul class="dropdown-menu th-dropdown-menu">
+                <li><button type="button" class="dropdown-item th-dropdown-item" @onclick="() => _saleSort = field"><span class="th-dropdown-icon">↑</span> @ascendingText</button></li>
+                <li><button type="button" class="dropdown-item th-dropdown-item" @onclick='() => _saleSort = "-" + field'><span class="th-dropdown-icon">↓</span> @descendingText</button></li>
+            </ul>
+        </div>
+    };
+
+    private List<SaleModel> FilteredSales()
+    {
+        if (_stats is null) return new List<SaleModel>();
+        var sorted = SortSales(_stats.Sales);
+
+        var query = _historySearch.Trim().ToLower();
+        if (query == "") return sorted;
+
+        // "10" = that hour, "10:05" = that hour and minute (on the 12-hour clock, like the old page)
+        var parts = query.Split(':', 2);
+        var hourText = parts[0].Trim();
+        string? minuteText = parts.Length > 1 ? parts[1].Trim() : null;
+
+        var result = new List<SaleModel>();
+        foreach (var sale in sorted)
+        {
+            var local = sale.CreatedAt.ToLocalTime();
+            var hour12 = local.Hour % 12 == 0 ? 12 : local.Hour % 12;
+
+            var isTimeMatch = int.TryParse(hourText, out var hour) && hour == hour12
+                && (minuteText is null || (int.TryParse(minuteText, out var minute) && minute == local.Minute));
+            var isPaymentMatch = MarketFormat.PaymentLabel(sale.PaymentMethod).ToLower().Contains(query);
+            var isIdMatch = query.TrimStart('#') == sale.Id.ToString();
+
+            if (isTimeMatch || isPaymentMatch || isIdMatch) result.Add(sale);
+        }
+        return result;
+    }
+
+    private List<SaleModel> SortSales(List<SaleModel> sales)
+    {
+        var descending = _saleSort.StartsWith("-");
+        var field = _saleSort.TrimStart('-');
+
+        List<SaleModel> sorted;
+        switch (field)
+        {
+            case "payment_method": sorted = sales.OrderBy(s => s.PaymentMethod).ToList(); break;
+            case "subtotal": sorted = sales.OrderBy(s => s.Subtotal).ToList(); break;
+            case "discount_amount": sorted = sales.OrderBy(s => s.DiscountAmount).ToList(); break;
+            case "tip_amount": sorted = sales.OrderBy(s => s.TipAmount).ToList(); break;
+            case "total": sorted = sales.OrderBy(s => s.Total).ToList(); break;
+            default: sorted = sales.OrderBy(s => s.CreatedAt).ToList(); break;
+        }
+
+        if (descending) sorted.Reverse();
+        return sorted;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  INVENTORY SOLD — search  (Python: apply_records_search_and_sort, "inventory" part)
+    // ═══════════════════════════════════════════════════════════════
+    // Every word typed must appear in the name, the SKU or the subcategory name.
+    // A subcategory whose own name matches keeps all its products; otherwise only its matching products stay.
+
+    private List<SoldRow> FilteredItemsSold()
+    {
+        if (_stats is null) return new List<SoldRow>();
+
+        var words = _inventorySearch.Trim().ToLower().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0) return _stats.CombinedItemsSold;
+
+        var result = new List<SoldRow>();
+        foreach (var row in _stats.CombinedItemsSold)
+        {
+            if (row.Type == "product")
+            {
+                if (MatchesAllWords(words, row.Name, row.Sku.ToString(), "")) result.Add(row);
+                continue;
+            }
+
+            if (MatchesAllWords(words, "", "", row.Name))
+            {
+                result.Add(row);
+                continue;
+            }
+
+            var matchingChildren = new List<SoldRow>();
+            foreach (var child in row.Children)
+            {
+                if (MatchesAllWords(words, child.Name, child.Sku.ToString(), row.Name)) matchingChildren.Add(child);
+            }
+            if (matchingChildren.Count > 0)
+            {
+                // A copy of the group with only the matching products (the real row stays untouched)
+                result.Add(new SoldRow
+                {
+                    Type = row.Type,
+                    Name = row.Name,
+                    SubCategoryId = row.SubCategoryId,
+                    UnitPrice = row.UnitPrice,
+                    TotalQty = row.TotalQty,
+                    TotalRevenue = row.TotalRevenue,
+                    Children = matchingChildren,
+                });
+            }
+        }
+        return result;
+    }
+
+    private static bool MatchesAllWords(string[] words, string name, string sku, string subCategoryName)
+    {
+        var nameLower = name.ToLower();
+        var skuLower = sku.ToLower();
+        var subLower = subCategoryName.ToLower();
+
+        foreach (var word in words)
+        {
+            if (!nameLower.Contains(word) && !skuLower.Contains(word) && !subLower.Contains(word)) return false;
+        }
+        return true;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  ACTIONS — notes, expenses, end market (all need the server for now)
+    // ═══════════════════════════════════════════════════════════════
+    // After a successful save the service fires MarketDataRefreshed, so the page redraws by itself.
+
+    private async Task SaveNotesAsync()
+    {
+        _busy = true;
+        try
+        {
+            var (success, _, error) = await MarketService.SaveNotesAsync(MarketId, _notesText.Trim());
+            if (success) _messages?.Show("Notes saved.");
+            else _messages?.Show(error ?? "Couldn't save the notes.", "danger");
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Saving notes failed for market {0}.", MarketId);
+            _messages?.Show("Something went wrong saving the notes.", "danger");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task AddExpenseAsync()
+    {
+        // Same checks as the server
+        var description = _expenseDescription.Trim();
+        var amount = MarketFormat.ReadMoney(_expenseAmountText);
+        if (description == "") { _messages?.Show("Description is required.", "danger"); return; }
+        if (amount is null || _expenseAmountText.Trim() == "") { _messages?.Show("Amount must be a number, 0 or more.", "danger"); return; }
+
+        _busy = true;
+        try
+        {
+            var (success, _, error) = await MarketService.AddExpenseAsync(MarketId, description, amount.Value);
+            if (success)
+            {
+                _expenseDescription = "";
+                _expenseAmountText = "";
+                _messages?.Show("Expense added.");
+            }
+            else
+            {
+                _messages?.Show(error ?? "Couldn't add the expense.", "danger");
+            }
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Adding an expense failed for market {0}.", MarketId);
+            _messages?.Show("Something went wrong adding the expense.", "danger");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task RemoveExpenseAsync(MarketExpenseModel expense)
+    {
+        var confirmed = await JS.InvokeAsync<bool>("confirm", "Remove this expense?");
+        if (!confirmed) return;
+
+        _busy = true;
+        try
+        {
+            var (success, error) = await MarketService.DeleteExpenseAsync(expense.Id);
+            if (success) _messages?.Show("Expense removed.");
+            else _messages?.Show(error ?? "Couldn't remove the expense.", "danger");
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Removing expense {0} failed.", expense.Id);
+            _messages?.Show("Something went wrong removing the expense.", "danger");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task EndMarketAsync()
+    {
+        _busy = true;
+        try
+        {
+            var (success, market, error) = await MarketService.EndMarketAsync(MarketId);
+            if (!success || market is null)
+            {
+                _showEndModal = false;
+                _messages?.Show(error ?? "Couldn't end the market.", "danger");
+                return;
+            }
+
+            // Same as the old site: go to the dashboard with a message
+            PendingMessage.Message = new PageMessage { Text = $"'{market.Name}' has ended.", CssTag = "success" };
+            Nav.NavigateTo("/market");
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Ending market {0} failed.", MarketId);
+            _showEndModal = false;
+            _messages?.Show("Something went wrong ending the market.", "danger");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        MarketService.MarketDataRefreshed -= OnDataRefreshed;
+        SaleService.SalesRefreshed -= OnDataRefreshed;
+    }
+}

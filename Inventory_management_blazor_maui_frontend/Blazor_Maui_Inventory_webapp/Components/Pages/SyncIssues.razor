@@ -5,6 +5,18 @@
 @implements IDisposable
 @inject IProductService ProductService
 @inject ICacheMaintenanceService CacheMaintenance
+@inject IMarketService MarketService
+@inject ISaleService SaleService
+@inject IJSRuntime JS
+
+@* ═══════════════════════════════════════════════════════════════
+   Changes the server said NO to (status Failed). For each one the user can:
+     Retry   — send it again (after fixing the reason, e.g. on the website)
+     Discard — give up on it. If the thing only exists on this phone (or was deleted on the server), it is removed
+               from the phone too — together with everything that depends on it (with a warning first).
+   Rows that are only WAITING on one of these (status Blocked) aren't listed; they go by themselves once it's sorted.
+   ═══════════════════════════════════════════════════════════════ *@
+
 <h3>Sync issues</h3>
 
 @if (_entries.Count == 0)
@@ -13,6 +25,11 @@
 }
 else
 {
+	@if (_blockedCount > 0)
+	{
+		<p class="text-muted small">@_blockedCount other change(s) are waiting until these are retried or discarded.</p>
+	}
+
 	@foreach (var entry in _entries)
 	{
 		<div class="card mb-2 p-2">
@@ -28,6 +45,8 @@ else
 
 @code {
 	private List<OutboxEntry> _entries = new();
+	private int _blockedCount;
+
 	protected override async Task OnInitializedAsync()
 	{
 		Outbox.Changed += OnOutboxChanged;   // reload the list whenever the outbox changes
@@ -52,9 +71,8 @@ else
 	private async Task LoadAsync()
 	{
 		_entries = await Outbox.GetFailedAsync();   // only the ones that need attention
+		_blockedCount = await Outbox.CountBlockedAsync();
 	}
-
-
 
 	private async Task RetryAsync(OutboxEntry entry)
 	{
@@ -62,6 +80,10 @@ else
 		await LoadAsync();
 		_ = SyncEngine.DrainAsync();     // try straight away instead of waiting for the timer
 	}
+
+	// ═══════════════════════════════════════════════════════════════
+	//  WHAT EACH ROW IS (the title on its card)
+	// ═══════════════════════════════════════════════════════════════
 
 	private static string Describe(OutboxEntry entry)
 	{
@@ -96,6 +118,30 @@ else
 				return $"New pattern \"{pattern?.Name}\" for product #{entry.EntityId}";
 			case OutboxOperation.DeletePattern:
 				return $"Delete a pattern of product #{entry.EntityId}";
+
+			// ── market mode ──
+			case OutboxOperation.StartMarket:
+				var start = JsonSerializer.Deserialize<StartMarketRequest>(entry.PayloadJson);
+				return $"Start market \"{start?.Name}\"";
+			case OutboxOperation.EndMarket:
+				return $"End market #{entry.EntityId}";
+			case OutboxOperation.UpdateMarketNotes:
+				return $"Notes for market #{entry.EntityId}";
+			case OutboxOperation.CreateExpense:
+				var expense = JsonSerializer.Deserialize<CreateExpenseRequest>(entry.PayloadJson);
+				return $"Expense \"{expense?.Description}\" (${MarketFormat.Money(expense?.Amount ?? 0)})";
+			case OutboxOperation.DeleteExpense:
+				return $"Delete expense #{entry.EntityId}";
+			case OutboxOperation.CreateSale:
+				var sale = JsonSerializer.Deserialize<SalePayload>(entry.PayloadJson);
+				return $"New sale with {sale?.Request.Items.Count ?? 0} product(s)";
+			case OutboxOperation.UpdateSale:
+				return $"Edit to sale #{entry.EntityId}";
+			case OutboxOperation.DeleteSale:
+				return $"Delete sale #{entry.EntityId}";
+			case OutboxOperation.RemoveSaleItem:
+				return $"Remove a line from sale #{entry.EntityId}";
+
 			default:   // ChangeStock
 				var payload = JsonSerializer.Deserialize<StockChangePayload>(entry.PayloadJson);
 				return $"Product #{entry.EntityId}: stock change ({payload?.Action})";
@@ -108,14 +154,61 @@ else
 		return JsonSerializer.Deserialize<CreateCategoryRequest>(entry.PayloadJson)?.Name;
 	}
 
+	// ═══════════════════════════════════════════════════════════════
+	//  DISCARD
+	// ═══════════════════════════════════════════════════════════════
+	// The question for every row: does the thing it's about exist on the server?
+	//   NO  (its create was rejected, or the server said 404) -> remove it from the phone, and everything that needs it
+	//   YES (an edit / delete was rejected)                   -> just drop this change; the next refresh shows the server's version
+
 	private async Task DiscardAsync(OutboxEntry entry)
 	{
-		if (entry.Operation == OutboxOperation.CreateProduct)
+		var kind = OutboxOperationInfo.KindOf(entry.Operation);
+
+		if (kind == OutboxEntityKind.Product && (entry.Operation == OutboxOperation.CreateProduct || entry.IsGoneOnServer))
 		{
-			// This product only ever existed on the phone: remove it and everything queued for it
+			// The product doesn't exist on the server, so it can't be in a sale that's sent there.
+			// It comes out of every unsent sale; the rest of each sale stays (unless it was the only product).
+			var (salesChanged, salesDeleted, amountRemoved) = await SaleService.CountUnsentSalesUsingProductAsync(entry.EntityId);
+			if (salesChanged + salesDeleted > 0)
+			{
+				var warning = "This product doesn't exist on the server, so it can't be sold.\n\n" +
+				              "Discarding it also removes it from every sale that hasn't been sent yet " +
+				              $"(${MarketFormat.Money(amountRemoved)} comes off; its stock goes back):\n";
+				if (salesChanged > 0) warning += $"  • {salesChanged} sale(s) keep their other products — you can still edit them\n";
+				if (salesDeleted > 0) warning += $"  • {salesDeleted} sale(s) had only this product and will be deleted\n";
+				warning += "\nContinue?";
+
+				if (!await JS.InvokeAsync<bool>("confirm", warning)) return;
+				await SaleService.DiscardUnsentSalesUsingProductAsync(entry.EntityId);
+			}
+
 			// Discard the product first: it also forgets the unsent photo and pattern files, which it finds through the outbox rows
 			await ProductService.DiscardLocalProductAsync(entry.EntityId);
 			await Outbox.RemoveProductEntriesAsync(entry.EntityId);
+		}
+		else if (entry.Operation == OutboxOperation.StartMarket || (kind == OutboxEntityKind.Market && entry.IsGoneOnServer))
+		{
+			// The market doesn't exist on the server: its unsent sales and expenses go with it.
+			var (saleCount, saleTotal) = await SaleService.CountUnsentSalesForMarketAsync(entry.EntityId);
+			var expenses = await MarketService.GetExpensesAsync();
+			var expenseCount = expenses.Count(e => e.MarketId == entry.EntityId);
+
+			var warning = $"This market doesn't exist on the server.\n\nDiscarding it also deletes its {saleCount} unsent sale(s) " +
+			              $"(${MarketFormat.Money(saleTotal)}) and {expenseCount} expense(s) from this phone. Their stock goes back.\n\nContinue?";
+			if (!await JS.InvokeAsync<bool>("confirm", warning)) return;
+
+			await SaleService.DiscardUnsentSalesForMarketAsync(entry.EntityId);   // sales first (they point at the market)
+			await MarketService.DiscardLocalMarketAsync(entry.EntityId);
+		}
+		else if (entry.Operation == OutboxOperation.CreateSale || (kind == OutboxEntityKind.Sale && entry.IsGoneOnServer))
+		{
+			if (!await JS.InvokeAsync<bool>("confirm", "Discard this sale? It isn't saved on the server, so it is removed from this phone and its stock goes back.")) return;
+			await SaleService.DiscardLocalSaleAsync(entry.EntityId);
+		}
+		else if (entry.Operation == OutboxOperation.CreateExpense)
+		{
+			await MarketService.DiscardLocalExpenseAsync(entry.EntityId);
 		}
 		else if (entry.Operation == OutboxOperation.CreateCategory)
 		{
@@ -148,9 +241,12 @@ else
 		}
 		else
 		{
-			await Outbox.RemoveAsync(entry.Id);   // a stock change, rename, edit or delete: just give up on it (the next refresh restores the server's version)
+			// A stock change, rename, edit, notes, end market, sale edit or a delete: just give up on it.
+			// Once the outbox is empty, the next background refresh brings back the server's version.
+			await Outbox.RemoveAsync(entry.Id);
 		}
 
 		await LoadAsync();
+		_ = SyncEngine.DrainAsync();   // anything that was waiting on this row can go now
 	}
 }

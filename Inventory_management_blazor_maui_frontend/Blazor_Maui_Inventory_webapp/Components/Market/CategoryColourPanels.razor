@@ -1,0 +1,49 @@
+@* "Sales by Category" + "Colour Distribution", side by side. Used by the detail page and the dashboard. *@
+
+<div class="dash-grid">
+
+    <div class="panel gc-6">
+        <div class="panel__head"><h3 class="panel__title">Sales by Category</h3></div>
+        <div class="panel__body">
+            @if (Categories.Count == 0)
+            {
+                <div class="mm-empty">No category data yet.</div>
+            }
+            else
+            {
+                var maxQty = Categories[0].TotalQty;   // the first row is the biggest
+
+                @foreach (var category in Categories)
+                {
+                    <div class="cat-row">
+                        <span class="cat-label">@category.Name</span>
+                        <span class="cat-bar"><span class="cat-fill" style="@MarketFormat.BarStyle(category.TotalQty, maxQty)"></span></span>
+                        <span class="cat-value">@category.TotalQty</span>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    <div class="panel gc-6">
+        <div class="panel__head"><h3 class="panel__title">Colour Distribution</h3></div>
+        <div class="panel__body">
+            <div class="colour-grid">
+                @foreach (var row in Colours)
+                {
+                    <div class="colour-pill">
+                        <span class="colour-pill__dot" style="background:@MarketFormat.ColourDot(row.Colour)"></span>
+                        <span class="colour-pill__name">@row.Colour</span>
+                        <span class="colour-pill__count">@row.Qty</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+</div>
+
+@code {
+    [Parameter] public List<CategorySalesRow> Categories { get; set; } = new();
+    [Parameter] public List<ColourRow> Colours { get; set; } = new();
+}

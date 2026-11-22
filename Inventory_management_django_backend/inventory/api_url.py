@@ -17,17 +17,13 @@ urlpatterns = [
     path('products/<int:product_id>/change-stock/', api_views.change_stock, name='api_change_stock'),
     path('categories/', api_views.category_list, name='api_category_list'),
     path('subcategories/', api_views.subcategory_list, name='api_subcategory_list'),
-        path('products/<int:product_id>/', api_views.product_detail, name='api_product_detail'),
+    path('products/<int:product_id>/', api_views.product_detail, name='api_product_detail'),
     # ── Create / Manage Products ──
     path('products/create/', api_views.create_product, name='api_create_product'),
     path('products/suggested-sku/', api_views.suggested_sku, name='api_suggested_sku'),
     path('products/upload-csv/', api_views.upload_csv, name='api_upload_csv'),
     path('products/<int:product_id>/patterns/', api_views.add_pattern_files, name='api_add_patterns'),
 
-    # ── get Categories/subcategories ──
-
-     path('categories/', api_views.category_list, name='api_category_list'),
-    path('subcategories/', api_views.subcategory_list, name='api_subcategory_list'),
     # ── Create / Delete Categories ──
     path('categories/create/', api_views.create_category, name='api_create_category'),
     path('categories/<int:category_id>/', api_views.delete_category, name='api_delete_category'),
@@ -55,32 +51,33 @@ urlpatterns = [
     path('products/<int:product_id>/patterns/add/', api_views.add_pattern, name='api_add_pattern'),
     path('products/<int:product_id>/patterns/<int:pattern_id>/', api_views.delete_pattern, name='api_delete_pattern'),
 
-    # ── Market Dashboard ──
-    path('markets/dashboard/', api_views.market_dashboard, name='api_market_dashboard'),
+    # ── Market Mode ──
+    # Every endpoint only sends model data; the app works out all stats itself.
+    # Full list with example bodies: claude-notes/market-mode/02-backend-endpoints.md
 
-    # ── Market Start / End ──
-    path('markets/start/', api_views.start_market, name='api_start_market'),
-    path('markets/<int:market_id>/end/', api_views.end_market, name='api_end_market'),
+    # Markets
+    path('markets/', api_views.market_list, name='api_market_list'),
+    path('markets/create/', api_views.market_create, name='api_market_create'),
+    path('markets/<int:market_id>/update/', api_views.market_update, name='api_market_update'),
+    path('markets/<int:market_id>/end/', api_views.market_end, name='api_market_end'),
 
-    # ── Market Detail (all analytics) ──
-    path('markets/<int:market_id>/', api_views.market_detail, name='api_market_detail'),
+    # Stock snapshots (read only, made by markets/create/)
+    path('stock-snapshots/', api_views.stock_snapshot_list, name='api_stock_snapshot_list'),
 
-    # ── Market Notes / Expenses ──
-    path('markets/<int:market_id>/notes/', api_views.update_market_notes, name='api_update_notes'),
-    path('markets/<int:market_id>/expenses/', api_views.add_expense, name='api_add_expense'),
-    path('markets/<int:market_id>/expenses/<int:expense_id>/', api_views.delete_expense, name='api_delete_expense'),
+    # Market expenses
+    path('market-expenses/', api_views.market_expense_list, name='api_market_expense_list'),
+    path('market-expenses/create/', api_views.market_expense_create, name='api_market_expense_create'),
+    path('market-expenses/<int:expense_id>/delete/', api_views.market_expense_delete, name='api_market_expense_delete'),
 
-    # ── Cart / Sale New ──
-    path('cart/', api_views.get_cart, name='api_get_cart'),
-    path('cart/search/', api_views.sale_new_search, name='api_cart_search'),
-    path('cart/add/<int:product_id>/', api_views.cart_add_item, name='api_cart_add'),
-    path('cart/remove/<int:cart_item_id>/', api_views.cart_remove_item, name='api_cart_remove'),
-
-    # ── Sale — Complete / Edit / Delete ──
-    path('sales/complete/', api_views.sale_complete, name='api_sale_complete'),
-    path('sales/<int:sale_id>/', api_views.sale_delete, name='api_sale_delete'),
+    # Sales
+    path('sales/', api_views.sale_list, name='api_sale_list'),
+    path('sales/create/', api_views.sale_create, name='api_sale_create'),
     path('sales/<int:sale_id>/update/', api_views.sale_update, name='api_sale_update'),
-    path('sales/<int:sale_id>/items/<int:item_id>/', api_views.sale_remove_item, name='api_sale_remove_item'),
+    path('sales/<int:sale_id>/delete/', api_views.sale_delete, name='api_sale_delete'),
+
+    # Sale items (made by sales/create/)
+    path('sale-items/', api_views.sale_item_list, name='api_sale_item_list'),
+    path('sale-items/<int:item_id>/delete/', api_views.sale_item_delete, name='api_sale_item_delete'),
 
     path('signup/', api_views.api_signup, name='api_signup'),
 ]

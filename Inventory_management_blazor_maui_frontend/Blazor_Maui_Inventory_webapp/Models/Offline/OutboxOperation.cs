@@ -23,4 +23,17 @@ public enum OutboxOperation
 
 	AddPattern = 12,           // payload: PatternPayload (a file or a link), EntityId = the product id
 	DeletePattern = 13,        // payload: PatternDeletePayload, EntityId = the product id
+
+	// ── Market mode (step M9). The numbers are saved in the database, so never renumber them. ──
+	StartMarket = 14,          // payload: StartMarketRequest,  EntityId = the (maybe negative) market id
+	EndMarket = 15,            // no payload,                   EntityId = the market id
+	UpdateMarketNotes = 16,    // payload: SaveNotesRequest,    EntityId = the market id
+
+	CreateExpense = 17,        // payload: CreateExpenseRequest (holds the market id), EntityId = the (maybe negative) expense id
+	DeleteExpense = 18,        // no payload,                   EntityId = the expense id
+
+	CreateSale = 19,           // payload: SalePayload (the request + the phone-only line ids), EntityId = the (maybe negative) sale id
+	UpdateSale = 20,           // payload: UpdateSaleRequest,   EntityId = the sale id
+	DeleteSale = 21,           // no payload,                   EntityId = the sale id
+	RemoveSaleItem = 22,       // payload: SaleItemPayload (which line), EntityId = the sale id
 }

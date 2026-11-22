@@ -8,4 +8,9 @@ public enum OutboxEntityKind
 	Product = 0,       // everything about a product: stock, create/edit/delete, its photo, its patterns
 	Category = 1,
 	SubCategory = 2,
+
+	// Market mode (step M9)
+	Market = 3,        // start / end / notes
+	Sale = 4,          // create / edit / delete a sale, remove one of its lines (lines always travel with their sale)
+	Expense = 5,       // add / delete an expense
 }

@@ -1,0 +1,411 @@
+@page "/sale/{SaleId:int}/edit"
+@implements IDisposable
+@inject IMarketService MarketService
+@inject ISaleService SaleService
+@inject NavigationManager Nav
+@inject PendingPageMessage PendingMessage
+@inject LogService LogService
+@inject IJSRuntime JS
+@using NLog
+
+@* EDIT SALE — built from the old sale_edit.html. Change quantities / payment / customer / discount / tip,
+   remove a line, or delete the whole sale. Needs the server (online only until step M9). *@
+
+<div class="mm-page">
+    <MessageBar @ref="_messages" />
+
+    @if (_loading)
+    {
+        <p>Loading...</p>
+    }
+    else if (_sale is null)
+    {
+        <div class="mm-empty">This sale isn't on this device (it may have been deleted).</div>
+        <a href="/market" class="btn-mm btn-mm--ghost">Back to the dashboard</a>
+    }
+    else
+    {
+        <!-- ════════════════  HERO HEADER  ════════════════ -->
+        <div class="market-hero">
+            <a href="/market/@_sale.MarketId" class="market-hero__eyebrow">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                @_marketName
+            </a>
+            <div class="market-hero__row">
+                <div>
+                    <h1 class="market-hero__title">Edit Sale <span style="-webkit-text-fill-color: var(--text-mid); background: none; color: var(--text-mid);">#@_sale.Id</span></h1>
+                    <p class="market-hero__meta">@MarketFormat.DateAndTime(_sale.CreatedAt)</p>
+                </div>
+            </div>
+            <hr class="market-hero__divider">
+        </div>
+
+        <div class="sn-layout">
+
+            <!-- ── LEFT: Items ── -->
+            <div class="sn-left">
+                <div class="panel">
+                    <div class="panel__head">
+                        <h3 class="panel__title">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /><line x1="3" y1="6" x2="21" y2="6" stroke="currentColor" stroke-width="2" /><path d="M16 10a4 4 0 0 1-8 0" stroke="currentColor" stroke-width="2" /></svg>
+                            Items
+                        </h3>
+                        <span class="sn-cart-count">@_items.Count item@(_items.Count == 1 ? "" : "s")</span>
+                    </div>
+                    <div class="panel__body--flush">
+                        <div class="table-scroll">
+                            <table class="data-table">
+                                <thead><tr><th>Product</th><th class="num">Unit Price</th><th class="num">Qty</th><th class="num">Line Total</th><th></th></tr></thead>
+                                <tbody>
+                                    @foreach (var item in _items)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <span class="sn-cart-name">@item.ProductNameSnapshot</span>
+                                                <span class="sn-cart-sku">SKU @item.ProductSkuSnapshot</span>
+                                            </td>
+                                            <td class="num">$@MarketFormat.Money(item.UnitPriceSnapshot)</td>
+                                            <td class="num">
+                                                <input type="number" min="1" class="mm-input se-qty-input"
+                                                       value="@_quantities[item.Id]" @onchange="e => SetQuantity(item.Id, e.Value)" />
+                                            </td>
+                                            <td class="num" style="font-weight:700; color: var(--accent-dark);">$@MarketFormat.Money(item.UnitPriceSnapshot * _quantities[item.Id])</td>
+                                            <td class="num">
+                                                <button type="button" class="sn-remove-btn" title="Remove item" disabled="@_saving" @onclick="() => RemoveItemAsync(item)">
+                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="sn-subtotal-row">
+                            <span class="sn-subtotal-label">Subtotal</span>
+                            <span class="sn-subtotal-value">$@MarketFormat.Money(Subtotal())</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── RIGHT: Sale details + actions ── -->
+            <div class="sn-right">
+                <div class="panel">
+                    <div class="panel__head">
+                        <h3 class="panel__title">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M20 12V22H4V12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /><path d="M22 7H2v5h20V7z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>
+                            Sale Details
+                        </h3>
+                    </div>
+                    <div class="panel__body">
+                        <div class="sn-field-group">
+                            <p class="sn-section-label">Payment</p>
+                            <div class="sn-pay-toggle">
+                                <label class="sn-pay-option">
+                                    <input type="radio" name="payment_method" checked="@(_paymentMethod == "cash")" @onchange='() => _paymentMethod = "cash"'>
+                                    <span class="sn-pay-btn">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="2" y="6" width="20" height="12" rx="2" stroke="currentColor" stroke-width="2" /><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" /></svg>
+                                        Cash
+                                    </span>
+                                </label>
+                                <label class="sn-pay-option">
+                                    <input type="radio" name="payment_method" checked="@(_paymentMethod == "card")" @onchange='() => _paymentMethod = "card"'>
+                                    <span class="sn-pay-btn">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="2" y="5" width="20" height="14" rx="2" stroke="currentColor" stroke-width="2" /><path d="M2 10h20" stroke="currentColor" stroke-width="2" /></svg>
+                                        Card
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="sn-field-group">
+                            <p class="sn-section-label">Customer Type</p>
+                            <div class="mm-field">
+                                <select class="mm-input" @bind="_customerType">
+                                    @foreach (var type in MarketFormat.CustomerTypes)
+                                    {
+                                        <option value="@type">@MarketFormat.CustomerTypeLabel(type)</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="sn-field-group">
+                            <p class="sn-section-label">Adjustments</p>
+                            <div class="form-row">
+                                <div class="mm-field">
+                                    <label class="mm-field__label">Discount ($)</label>
+                                    <input type="text" inputmode="decimal" class="mm-input" @bind="_discountText" @bind:event="oninput">
+                                </div>
+                                <div class="mm-field">
+                                    <label class="mm-field__label">Tip ($)</label>
+                                    <input type="text" inputmode="decimal" class="mm-input" @bind="_tipText" @bind:event="oninput">
+                                </div>
+                            </div>
+                        </div>
+
+                        @{
+                            var discount = MarketFormat.ReadMoney(_discountText) ?? 0;
+                            var tip = MarketFormat.ReadMoney(_tipText) ?? 0;
+                        }
+                        <div class="sn-summary">
+                            <div class="sn-summary__row"><span>Subtotal</span><span>$@MarketFormat.Money(Subtotal())</span></div>
+                            @if (discount > 0)
+                            {
+                                <div class="sn-summary__row"><span>Discount</span><span class="money-neg">−$@MarketFormat.Money(discount)</span></div>
+                            }
+                            @if (tip > 0)
+                            {
+                                <div class="sn-summary__row"><span>Tip</span><span class="money-pos">+$@MarketFormat.Money(tip)</span></div>
+                            }
+                            <div class="sn-summary__row sn-summary__total"><span>Total</span><span>$@MarketFormat.Money(Math.Max(0, Subtotal() - discount + tip))</span></div>
+                        </div>
+
+                        <button type="button" class="btn-mm btn-mm--primary btn-mm--lg sn-submit-btn" disabled="@_saving" @onclick="SaveAsync">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /><path d="M17 21v-8H7v8M7 3v5h8" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>
+                            @(_saving ? "Saving…" : "Save Changes")
+                        </button>
+                    </div>
+                </div>
+
+                <div class="danger-zone">
+                    <div>
+                        <p class="danger-zone__title">Delete Sale</p>
+                        <p class="danger-zone__text">This permanently removes Sale #@_sale.Id and restores all stock. This cannot be undone.</p>
+                    </div>
+                    <button type="button" class="btn-mm btn-mm--solid-danger btn-mm--sm" disabled="@_saving" @onclick="DeleteSaleAsync">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><polyline points="3 6 5 6 21 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><path d="M10 11v6M14 11v6" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                        Delete Sale
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public int SaleId { get; set; }
+
+    private Logger? _log;
+    private MessageBar? _messages;
+    private bool _loading = true;
+    private bool _saving;   // one action at a time
+
+    private SaleModel? _sale;
+    private string _marketName = "";
+    private List<SaleItemModel> _items = new();
+
+    // What the user is editing (only sent when they press Save)
+    private Dictionary<int, int> _quantities = new();   // sale item id -> quantity
+    private string _paymentMethod = "";
+    private string _customerType = "";
+    private string _discountText = "";
+    private string _tipText = "";
+
+    protected override void OnInitialized()
+    {
+        _log = LogService.GetLogger(nameof(SaleEdit));
+        SaleService.SalesRefreshed += OnSalesRefreshed;
+    }
+
+    // If this page shows a phone-only sale and it reaches the server while the page is open, its id changes.
+    // Move to the real id straight away (otherwise Save would look for a sale that no longer has this id).
+    private void OnSalesRefreshed()
+    {
+        if (SaleId >= 0) return;
+        var realId = SaleService.FindReplacementId(SaleId);
+        if (realId is null) return;
+        _ = InvokeAsync(() => Nav.NavigateTo($"/sale/{realId}/edit", replace: true));
+    }
+
+    public void Dispose()
+    {
+        SaleService.SalesRefreshed -= OnSalesRefreshed;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        try
+        {
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Edit sale page failed to load for sale {0}.", SaleId);
+            _messages?.Show("Couldn't load this sale.", "danger");
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    // Reads the sale and its lines from the cache and fills the form with the saved values.
+    private async Task LoadAsync()
+    {
+        var sales = await SaleService.GetSalesAsync();
+        var allItems = await SaleService.GetSaleItemsAsync();
+        var markets = await MarketService.GetMarketsAsync();
+
+        _sale = sales.FirstOrDefault(s => s.Id == SaleId);
+        if (_sale is null)
+        {
+            // A phone-only sale (negative id) that has since reached the server now has a real id: go there instead
+            var realId = SaleService.FindReplacementId(SaleId);
+            if (realId is not null) Nav.NavigateTo($"/sale/{realId}/edit", replace: true);
+            return;
+        }
+
+        var market = markets.FirstOrDefault(m => m.Id == _sale.MarketId);
+        _marketName = market?.Name ?? "Market";
+
+        _items = allItems.Where(i => i.SaleId == SaleId).OrderBy(i => i.Id).ToList();
+        _quantities = new Dictionary<int, int>();
+        foreach (var item in _items)
+        {
+            _quantities[item.Id] = item.Quantity;
+        }
+
+        _paymentMethod = _sale.PaymentMethod;
+        _customerType = _sale.CustomerType;
+        _discountText = MarketFormat.Money(_sale.DiscountAmount);
+        _tipText = MarketFormat.Money(_sale.TipAmount);
+    }
+
+    private void SetQuantity(int itemId, object? value)
+    {
+        // Anything that isn't a whole number of at least 1 becomes 1 (a line can't have 0; remove it instead)
+        if (int.TryParse(value?.ToString(), out var quantity) && quantity >= 1)
+        {
+            _quantities[itemId] = quantity;
+        }
+        else
+        {
+            _quantities[itemId] = 1;
+        }
+    }
+
+    private decimal Subtotal()
+    {
+        decimal subtotal = 0;
+        foreach (var item in _items)
+        {
+            subtotal += item.UnitPriceSnapshot * _quantities[item.Id];
+        }
+        return subtotal;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_sale is null) return;
+
+        var discount = MarketFormat.ReadMoney(_discountText);
+        var tip = MarketFormat.ReadMoney(_tipText);
+        if (discount is null) { _messages?.Show("Discount must be a number, 0 or more.", "danger"); return; }
+        if (tip is null) { _messages?.Show("Tip must be a number, 0 or more.", "danger"); return; }
+        if (discount.Value > Subtotal()) { _messages?.Show("Discount can't be more than the subtotal.", "danger"); return; }
+
+        var request = new UpdateSaleRequest
+        {
+            PaymentMethod = _paymentMethod,
+            CustomerType = _customerType,
+            DiscountAmount = discount.Value,
+            TipAmount = tip.Value,
+        };
+        foreach (var pair in _quantities)
+        {
+            request.Quantities[pair.Key.ToString()] = pair.Value;
+        }
+
+        _saving = true;
+        try
+        {
+            var (success, sale, error) = await SaleService.UpdateSaleAsync(_sale.Id, request);
+            if (!success || sale is null)
+            {
+                _messages?.Show(error ?? "Couldn't save the sale.", "danger");
+                return;
+            }
+
+            PendingMessage.Message = new PageMessage { Text = "Sale updated.", CssTag = "success" };
+            Nav.NavigateTo($"/market/{sale.MarketId}");
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Saving sale {0} failed.", SaleId);
+            _messages?.Show("Something went wrong saving the sale.", "danger");
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task RemoveItemAsync(SaleItemModel item)
+    {
+        if (_items.Count <= 1)
+        {
+            _messages?.Show("Can't remove the last item. Delete the whole sale instead.", "danger");
+            return;
+        }
+
+        var confirmed = await JS.InvokeAsync<bool>("confirm", $"Remove {item.ProductNameSnapshot} from this sale?");
+        if (!confirmed) return;
+
+        _saving = true;
+        try
+        {
+            var (success, _, error) = await SaleService.RemoveSaleItemAsync(item.Id);
+            if (!success)
+            {
+                _messages?.Show(error ?? "Couldn't remove the item.", "danger");
+                return;
+            }
+
+            await LoadAsync();   // show the sale as the server now has it (note: unsaved edits on the form are reset)
+            _messages?.Show("Item removed.");
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Removing sale item {0} failed.", item.Id);
+            _messages?.Show("Something went wrong removing the item.", "danger");
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task DeleteSaleAsync()
+    {
+        if (_sale is null) return;
+
+        var confirmed = await JS.InvokeAsync<bool>("confirm", $"Delete Sale #{_sale.Id}? This cannot be undone.");
+        if (!confirmed) return;
+
+        var marketId = _sale.MarketId;
+        _saving = true;
+        try
+        {
+            var (success, error) = await SaleService.DeleteSaleAsync(_sale.Id);
+            if (!success)
+            {
+                _messages?.Show(error ?? "Couldn't delete the sale.", "danger");
+                return;
+            }
+
+            PendingMessage.Message = new PageMessage { Text = "Sale deleted.", CssTag = "success" };
+            Nav.NavigateTo($"/market/{marketId}");
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Deleting sale {0} failed.", SaleId);
+            _messages?.Show("Something went wrong deleting the sale.", "danger");
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

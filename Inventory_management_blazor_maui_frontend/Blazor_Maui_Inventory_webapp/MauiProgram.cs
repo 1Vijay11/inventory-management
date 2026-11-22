@@ -69,6 +69,9 @@ namespace Blazor_Maui_Inventory_webapp
 			builder.Services.AddSingleton<IPendingFileService, PendingFileService>();   // pattern files waiting to upload
 			builder.Services.AddSingleton<IOutboxService, OutboxService>();
 			builder.Services.AddSingleton<ICacheMaintenanceService, CacheMaintenanceService>();   // edits cached product rows when categories change
+			builder.Services.AddSingleton<IMarketService, MarketService>();   // markets, stock snapshots, expenses
+			builder.Services.AddSingleton<ISaleService, SaleService>();       // sales, sale items, the phone-only cart
+			builder.Services.AddSingleton<MarketSyncSteps>();                 // the market half of the sync engine
 			builder.Services.AddSingleton<ISyncEngine, SyncEngine>();
 			// Bridges Microsoft.Extensions.Logging into the same NLog/Logasmic pipeline as
 			// everything else. Blazor's own render pipeline (BlazorWebView) catches some

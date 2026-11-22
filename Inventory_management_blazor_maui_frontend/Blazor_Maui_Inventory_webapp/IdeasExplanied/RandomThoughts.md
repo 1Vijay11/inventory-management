@@ -14,7 +14,6 @@ toggable if categroyies are used and sub categories
 
 
 
-
 in hte future :
 
 completly re work the current export - not csv anymore instead we make excel export - cusomize which field to export andwhich products a hole breakdown .

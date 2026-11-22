@@ -54,7 +54,7 @@
             {
                 // Already authenticated — skip login/signup and the bare root, land on
                 // the active market if there is one, otherwise the inventory home page.
-                var target = AppState.HasActiveMarket ? "/market" : "/home";
+                var target = AppState.HasActiveMarket ? $"/market/{AppState.ActiveMarketId}" : "/home";   // straight to the running market, like the old site
                 _log?.Info("Authenticated — redirecting {0} to {1}.", path, target);
                 Nav.NavigateTo(target, replace: true);
             }

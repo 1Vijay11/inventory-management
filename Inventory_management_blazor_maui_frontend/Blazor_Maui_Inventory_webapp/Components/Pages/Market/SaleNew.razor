@@ -1,0 +1,380 @@
+@page "/sale/new"
+@inject IMarketService MarketService
+@inject ISaleService SaleService
+@inject IProductService ProductService
+@inject NavigationManager Nav
+@inject PendingPageMessage PendingMessage
+@inject LogService LogService
+@using NLog
+
+@* ═══════════════════════════════════════════════════════════════
+   LOG NEW SALE — built from the old sale_new.html.
+   Searching and the cart are phone-only (they work offline): search reads the product cache,
+   the cart lives in SQLite. Only "Complete Sale" talks to the server, with the whole cart in one request.
+   ═══════════════════════════════════════════════════════════════ *@
+
+<div class="mm-page">
+    <MessageBar @ref="_messages" />
+
+    @if (_loading)
+    {
+        <p>Loading...</p>
+    }
+    else if (_market is null)
+    {
+        <div class="mm-empty">
+            <p>There's no market running right now. Start one to log sales.</p>
+            <a href="/market/start" class="btn-mm btn-mm--primary">Start a Market</a>
+        </div>
+    }
+    else
+    {
+        <!-- ════════════════  HERO HEADER  ════════════════ -->
+        <div class="market-hero">
+            <a href="/market/@_market.Id" class="market-hero__eyebrow">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                @_market.Name
+            </a>
+            <div class="market-hero__row">
+                <div>
+                    <h1 class="market-hero__title">Log New Sale</h1>
+                    <p class="market-hero__meta">Search for products, build your cart, then complete the sale.</p>
+                </div>
+            </div>
+            <hr class="market-hero__divider">
+        </div>
+
+        <div class="sn-layout">
+
+            <!-- ── LEFT: Search + Cart ── -->
+            <div class="sn-left">
+
+                <div class="panel">
+                    <div class="panel__head">
+                        <h3 class="panel__title">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" /><path d="M20 20l-3-3" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                            Find Products
+                        </h3>
+                    </div>
+                    <div class="panel__body">
+                        <div class="toolbar">
+                            <div class="toolbar__search" style="flex:1;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" /><path d="M20 20l-3-3" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                                <input type="text" @bind="_search" @bind:event="oninput" placeholder="Search by name or SKU…" autocomplete="off" style="width:100%;">
+                            </div>
+                        </div>
+
+                        @{ var results = SearchResults(); }
+                        @if (results.Count > 0)
+                        {
+                            <div class="sn-results">
+                                @foreach (var product in results)
+                                {
+                                    <div class="sn-product-row">
+                                        <div class="sn-product-info">
+                                            <div class="sn-product-thumb sn-product-thumb--placeholder">
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" stroke-width="1.5" /><circle cx="8.5" cy="8.5" r="1.5" stroke="currentColor" stroke-width="1.5" /><path d="M21 15l-5-5L5 21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+                                            </div>
+                                            <div class="sn-product-text">
+                                                <span class="sn-product-name">@product.Name</span>
+                                                <span class="sn-product-meta">SKU @product.Sku &middot; @product.StockQuantity in stock</span>
+                                            </div>
+                                        </div>
+                                        <div class="sn-product-right">
+                                            <span class="sn-product-price">$@MarketFormat.Money(product.Price)</span>
+                                            @if (product.StockQuantity > 0)
+                                            {
+                                                <button type="button" class="btn-mm btn-mm--primary btn-mm--sm" @onclick="() => AddAsync(product)">
+                                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                                                    Add
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <span class="sn-out-of-stock">Out of stock</span>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        else if (_search.Trim() != "")
+                        {
+                            <div class="mm-empty"><p>No products found for "@_search.Trim()".</p></div>
+                        }
+                        else
+                        {
+                            <div class="mm-empty" style="padding: 1.25rem 1rem;"><p style="margin:0;">Type a product name or SKU above to search.</p></div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Cart -->
+                <div class="panel">
+                    <div class="panel__head">
+                        <h3 class="panel__title">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /><line x1="3" y1="6" x2="21" y2="6" stroke="currentColor" stroke-width="2" /><path d="M16 10a4 4 0 0 1-8 0" stroke="currentColor" stroke-width="2" /></svg>
+                            Cart
+                        </h3>
+                        @if (_cart.Count > 0)
+                        {
+                            <span class="sn-cart-count">@_cart.Count item@(_cart.Count == 1 ? "" : "s")</span>
+                        }
+                    </div>
+                    <div class="panel__body--flush">
+                        @if (_cart.Count == 0)
+                        {
+                            <div class="mm-empty"><p>Your cart is empty.<br>Search for products above to add them.</p></div>
+                        }
+                        else
+                        {
+                            <div class="table-scroll">
+                                <table class="data-table">
+                                    <thead><tr><th>Product</th><th class="num">Unit Price</th><th class="num">Qty</th><th class="num">Line Total</th><th></th></tr></thead>
+                                    <tbody>
+                                        @foreach (var line in _cart)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <span class="sn-cart-name">@line.Name</span>
+                                                    <span class="sn-cart-sku">SKU @line.Sku</span>
+                                                </td>
+                                                <td class="num">$@MarketFormat.Money(line.UnitPrice)</td>
+                                                <td class="num">@line.Quantity</td>
+                                                <td class="num" style="font-weight:700; color: var(--accent-dark);">$@MarketFormat.Money(line.LineTotal)</td>
+                                                <td class="num">
+                                                    <button type="button" class="sn-remove-btn" title="Remove one" @onclick="() => RemoveOneAsync(line.ProductId)">
+                                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="sn-subtotal-row">
+                                <span class="sn-subtotal-label">Subtotal</span>
+                                <span class="sn-subtotal-value">$@MarketFormat.Money(Subtotal())</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── RIGHT: Complete Sale ── -->
+            <div class="sn-right">
+                <div class="panel sn-checkout @(_cart.Count == 0 ? "sn-checkout--disabled" : "")">
+                    <div class="panel__head">
+                        <h3 class="panel__title">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M20 12V22H4V12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /><path d="M22 7H2v5h20V7z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>
+                            Complete Sale
+                        </h3>
+                    </div>
+
+                    @if (_cart.Count == 0)
+                    {
+                        <div class="mm-empty"><p>Add products to your cart<br>to complete a sale.</p></div>
+                    }
+                    else
+                    {
+                        <div class="panel__body">
+                            <div class="sn-field-group">
+                                <p class="sn-section-label">Payment</p>
+                                <div class="sn-pay-toggle">
+                                    <label class="sn-pay-option">
+                                        <input type="radio" name="payment_method" checked="@(_paymentMethod == "card")" @onchange='() => _paymentMethod = "card"'>
+                                        <span class="sn-pay-btn">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="2" y="5" width="20" height="14" rx="2" stroke="currentColor" stroke-width="2" /><path d="M2 10h20" stroke="currentColor" stroke-width="2" /></svg>
+                                            Card
+                                        </span>
+                                    </label>
+                                    <label class="sn-pay-option">
+                                        <input type="radio" name="payment_method" checked="@(_paymentMethod == "cash")" @onchange='() => _paymentMethod = "cash"'>
+                                        <span class="sn-pay-btn">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="2" y="6" width="20" height="12" rx="2" stroke="currentColor" stroke-width="2" /><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" /></svg>
+                                            Cash
+                                        </span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="sn-field-group">
+                                <p class="sn-section-label">Customer Type</p>
+                                <div class="mm-field">
+                                    <select class="mm-input" @bind="_customerType">
+                                        @foreach (var type in MarketFormat.CustomerTypes)
+                                        {
+                                            <option value="@type">@MarketFormat.CustomerTypeLabel(type)</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="sn-field-group">
+                                <p class="sn-section-label">Adjustments</p>
+                                <div class="form-row">
+                                    <div class="mm-field">
+                                        <label class="mm-field__label">Discount ($)</label>
+                                        <input type="text" inputmode="decimal" class="mm-input" @bind="_discountText" @bind:event="oninput" placeholder="0.00">
+                                    </div>
+                                    <div class="mm-field">
+                                        <label class="mm-field__label">Tip ($)</label>
+                                        <input type="text" inputmode="decimal" class="mm-input" @bind="_tipText" @bind:event="oninput" placeholder="0.00">
+                                    </div>
+                                </div>
+                            </div>
+
+                            @{
+                                var discount = MarketFormat.ReadMoney(_discountText) ?? 0;
+                                var tip = MarketFormat.ReadMoney(_tipText) ?? 0;
+                            }
+                            <div class="sn-summary">
+                                <div class="sn-summary__row"><span>Subtotal</span><span>$@MarketFormat.Money(Subtotal())</span></div>
+                                @if (discount > 0)
+                                {
+                                    <div class="sn-summary__row sn-summary__row--discount"><span>Discount</span><span class="money-neg">−$@MarketFormat.Money(discount)</span></div>
+                                }
+                                @if (tip > 0)
+                                {
+                                    <div class="sn-summary__row sn-summary__row--tip"><span>Tip</span><span class="money-pos">+$@MarketFormat.Money(tip)</span></div>
+                                }
+                                <div class="sn-summary__row sn-summary__total"><span>Total</span><span>$@MarketFormat.Money(Math.Max(0, Subtotal() - discount + tip))</span></div>
+                            </div>
+
+                            <button type="button" class="btn-mm btn-mm--primary btn-mm--lg sn-submit-btn" disabled="@_saving" @onclick="CompleteSaleAsync">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M20 12V22H4V12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /><path d="M22 7H2v5h20V7z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>
+                                @(_saving ? "Saving…" : "Complete Sale")
+                            </button>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private Logger? _log;
+    private MessageBar? _messages;
+    private bool _loading = true;
+
+    private MarketModel? _market;                                    // the running market (null = none)
+    private List<ProductDetailResponse> _sellableProducts = new();   // cached products that aren't discontinued
+    private List<CartLineModel> _cart = new();
+
+    private string _search = "";
+    private string _paymentMethod = "card";        // the old page started on Card too
+    private string _customerType = "young_adult";  // the server's default
+    private string _discountText = "";
+    private string _tipText = "";
+    private bool _saving;                          // stops a double tap from sending the sale twice
+
+    protected override async Task OnInitializedAsync()
+    {
+        _log = LogService.GetLogger(nameof(SaleNew));
+        try
+        {
+            var markets = await MarketService.GetMarketsAsync();
+            _market = markets.FirstOrDefault(m => m.IsActive);
+
+            var products = await ProductService.GetCachedProductsAsync();
+            _sellableProducts = products.Where(p => !p.Discontinued).ToList();
+
+            _cart = await SaleService.GetCartAsync();   // still there if the app closed mid-sale
+        }
+        catch (Exception ex)
+        {
+            _log.Error(ex, "Log New Sale page failed to load.");
+            _messages?.Show("Couldn't load the products.", "danger");
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    // Same search as the old page: every word must appear in the name, the SKU or the subcategory name.
+    private List<ProductDetailResponse> SearchResults()
+    {
+        var words = _search.Trim().ToLower().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0) return new List<ProductDetailResponse>();
+
+        var results = new List<ProductDetailResponse>();
+        foreach (var product in _sellableProducts)
+        {
+            var name = product.Name.ToLower();
+            var sku = product.Sku.ToString();
+            var subCategory = (product.SubCategoryName ?? "").ToLower();
+
+            var matchesEveryWord = true;
+            foreach (var word in words)
+            {
+                if (!name.Contains(word) && !sku.Contains(word) && !subCategory.Contains(word))
+                {
+                    matchesEveryWord = false;
+                    break;
+                }
+            }
+            if (matchesEveryWord) results.Add(product);
+        }
+        return results.OrderBy(p => p.Name).ToList();
+    }
+
+    private decimal Subtotal()
+    {
+        decimal subtotal = 0;
+        foreach (var line in _cart)
+        {
+            subtotal += line.LineTotal;
+        }
+        return subtotal;
+    }
+
+    private async Task AddAsync(ProductDetailResponse product)
+    {
+        await SaleService.AddToCartAsync(product);
+        _cart = await SaleService.GetCartAsync();
+    }
+
+    private async Task RemoveOneAsync(int productId)
+    {
+        await SaleService.RemoveOneFromCartAsync(productId);
+        _cart = await SaleService.GetCartAsync();
+    }
+
+    private async Task CompleteSaleAsync()
+    {
+        if (_market is null) return;
+
+        // Check the money boxes first (same rules as the server)
+        var discount = MarketFormat.ReadMoney(_discountText);
+        var tip = MarketFormat.ReadMoney(_tipText);
+        if (discount is null) { _messages?.Show("Discount must be a number, 0 or more.", "danger"); return; }
+        if (tip is null) { _messages?.Show("Tip must be a number, 0 or more.", "danger"); return; }
+        if (discount.Value > Subtotal()) { _messages?.Show("Discount can't be more than the subtotal.", "danger"); return; }
+
+        _saving = true;
+        try
+        {
+            var (success, sale, error) = await SaleService.CreateSaleAsync(_market.Id, _paymentMethod, _customerType, discount.Value, tip.Value);
+            if (!success || sale is null)
+            {
+                _messages?.Show(error ?? "Couldn't save the sale.", "danger");
+                return;
+            }
+
+            // Saved on the phone (and queued for the server), so no "#id" yet: a phone-only id would be negative
+            PendingMessage.Message = new PageMessage { Text = $"Sale completed — ${MarketFormat.Money(sale.Total)}", CssTag = "success" };
+            Nav.NavigateTo($"/market/{_market.Id}");
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Completing a sale failed.");
+            _messages?.Show("Something went wrong saving the sale. Your cart is still saved.", "danger");
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

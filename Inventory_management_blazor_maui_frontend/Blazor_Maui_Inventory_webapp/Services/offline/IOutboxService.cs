@@ -54,4 +54,34 @@ public interface IOutboxService
 
 	// Same, but you decide which rows go (e.g. "the AddPattern row for pattern -2"). Returns the removed rows.
 	Task<List<OutboxEntry>> RemoveProductEntriesWhereAsync(int productId, Func<OutboxEntry, bool> shouldRemove);
+
+	// ---- Market mode (step M9) ----
+
+	// Start of every sync pass: Blocked rows go back to Pending so the engine checks them again.
+	// Anything still waiting on a problem is simply blocked again; anything whose problem was fixed can now go.
+	Task UnblockAllAsync();
+
+	// How many rows are waiting on a problem (shown on the Sync Issues page).
+	Task<int> CountBlockedAsync();
+
+	// True when another row about this same entity already got a 404 (IsGoneOnServer): sending more rows about it
+	// would only get more 404s, so they wait until the user decides on the first one.
+	Task<bool> HasGoneRowAsync(OutboxEntityKind kind, int id, int exceptEntryId);
+
+	// After a phone-only sale got its real id: point queued edits / line removals for that sale at the REAL line ids.
+	Task ReplaceSaleItemIdsAsync(int saleId, Dictionary<int, int> realIdByLocalId);
+
+	// True while ANY sale change is still queued. Those changes move stock on the server once they're sent,
+	// so until then the server's stock numbers are out of date (ProductService checks this before copying them).
+	Task<bool> HasQueuedSaleChangesAsync();
+
+	// Takes one product OUT of a sale that hasn't been sent yet (the rest of the sale stays):
+	//   - its line leaves the queued CreateSale
+	//   - queued edits forget those line ids, queued "remove line" rows for them are deleted
+	//   - the discount is capped at maxDiscount (it can't be bigger than the new, smaller subtotal)
+	Task RemoveProductFromQueuedSaleAsync(int saleId, int productId, List<int> lineIds, decimal maxDiscount);
+
+	// Sales that haven't reached the server yet (their CreateSale row is still queued)...
+	Task<List<int>> FindUnsentSaleIdsForMarketAsync(int marketId);      // ...at this market
+	Task<List<int>> FindUnsentSaleIdsUsingProductAsync(int productId);  // ...that sell this product
 }

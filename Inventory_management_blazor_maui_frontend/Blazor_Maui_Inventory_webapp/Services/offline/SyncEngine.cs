@@ -17,12 +17,13 @@ public class SyncEngine : ISyncEngine
 	private readonly IPendingFileService _pendingFiles;   // holds the pattern files waiting to be uploaded
 	private readonly IImageCacheService _images;   // holds the photo files waiting to be uploaded
 	private readonly ICacheMaintenanceService _cache;   // swaps ids / names inside the cached rows after a category create or rename
+	private readonly MarketSyncSteps _marketSteps;      // builds + finishes market / sale / expense rows (market mode, step M9)
 
 	private readonly SemaphoreSlim _drainLock = new(1, 1);   // only one drain at a time
 	private bool _started;
 	private string? _resetForKey;   // the user whose stuck InFlight rows we have already reset
 
-	public SyncEngine(HttpClient http, IOutboxService outbox, IProductService products, IUserSession session, ICacheMaintenanceService cache, IImageCacheService images, IPendingFileService pendingFiles)
+	public SyncEngine(HttpClient http, IOutboxService outbox, IProductService products, IUserSession session, ICacheMaintenanceService cache, IImageCacheService images, IPendingFileService pendingFiles, MarketSyncSteps marketSteps)
 	{
 		_http = http;
 		_outbox = outbox;
@@ -31,6 +32,7 @@ public class SyncEngine : ISyncEngine
 		_cache = cache;
 		_images = images;
 		_pendingFiles = pendingFiles;
+		_marketSteps = marketSteps;
 	}
 
 	public void Start()
@@ -67,6 +69,10 @@ public class SyncEngine : ISyncEngine
 				_resetForKey = key;
 			}
 
+			// Every pass, Blocked rows get checked again: if what they were waiting for has been fixed (retried and sent,
+			// or discarded) they can go now; if not, the checks in SendEntryAsync simply block them again.
+			await _outbox.UnblockAllAsync();
+
 			while (true)
 			{
 				var entry = await _outbox.GetNextPendingAsync();
@@ -93,6 +99,16 @@ public class SyncEngine : ISyncEngine
 		// The create is always ahead of it in the queue, so by the time we get here it has either
 		// succeeded (id already rewritten, so this doesn't apply) or is stuck (Failed, or Blocked itself).
 		var kind = OutboxOperationInfo.KindOf(entry.Operation);   // negative ids repeat between kinds, so the kind matters
+
+		// The server already said "this doesn't exist" (404) about this same thing on another row: wait for the user.
+		if (await _outbox.HasGoneRowAsync(kind, entry.EntityId, entry.Id))
+		{
+			entry.Status = OutboxStatus.Blocked;
+			await _outbox.SaveAsync(entry);
+			_log.Info("Outbox entry {0} blocked: {1} {2} no longer exists on the server (waiting for the user).", entry.Id, kind, entry.EntityId);
+			return true;
+		}
+
 		if (entry.EntityId < 0 && !OutboxOperationInfo.IsCreate(entry.Operation))
 		{
 			if (await _outbox.HasStuckCreateAsync(kind, entry.EntityId))
@@ -167,12 +183,27 @@ public class SyncEngine : ISyncEngine
 				return false;
 			}
 
-			// 404: the product no longer exists on the server, so there is nothing to send. Drop it.
+			// 404 = the server doesn't have the thing this row is about.
 			if (response.StatusCode == HttpStatusCode.NotFound)
 			{
-				await _outbox.RemoveAsync(entry.Id);
-				_log.Warn("Outbox entry {0} dropped: product {1} no longer exists on the server.", entry.Id, entry.EntityId);
-				return true;    // carry on with the next entry
+				// A delete: it's already gone, which is what we wanted. Done.
+				if (OutboxOperationInfo.IsDelete(entry.Operation))
+				{
+					await _outbox.RemoveAsync(entry.Id);
+					_log.Info("Outbox entry {0} ({1}): already gone on the server, counted as done.", entry.Id, entry.Operation);
+					return true;
+				}
+
+				// Anything else: it was deleted somewhere else (e.g. on the website). Retrying can never work, and dropping
+				// it quietly would lose the change without telling anyone. So it stays as Failed + "gone", which:
+				//   - shows it on the Sync Issues page for the user to decide
+				//   - blocks everything that depends on it (e.g. sales that sell this product) until they do
+				entry.Status = OutboxStatus.Failed;
+				entry.IsGoneOnServer = true;
+				entry.LastError = GoneMessage(entry.Operation);
+				await _outbox.SaveAsync(entry);
+				_log.Warn("Outbox entry {0} ({1}) failed: {2} {3} no longer exists on the server.", entry.Id, entry.Operation, OutboxOperationInfo.KindOf(entry.Operation), entry.EntityId);
+				return true;    // carry on with the rows that don't depend on it
 			}
 
 			// 500 and above: the server had a problem, not the user. Retry later like a network failure.
@@ -203,9 +234,26 @@ public class SyncEngine : ISyncEngine
 		}
 	}
 
+	// The text shown on the Sync Issues page for a 404
+	private static string GoneMessage(OutboxOperation operation)
+	{
+		return OutboxOperationInfo.KindOf(operation) switch
+		{
+			OutboxEntityKind.Product => "This product no longer exists on the server (it was deleted somewhere else).",
+			OutboxEntityKind.Category => "This category no longer exists on the server.",
+			OutboxEntityKind.SubCategory => "This subcategory no longer exists on the server.",
+			OutboxEntityKind.Market => "This market no longer exists on the server.",
+			OutboxEntityKind.Sale => "This sale (or its market) no longer exists on the server.",
+			_ => "This no longer exists on the server.",
+		};
+	}
+
 	// Picks the right request for this kind of entry
 	private HttpRequestMessage BuildRequest(OutboxEntry entry)
 	{
+		// Market, sale and expense rows are built by MarketSyncSteps
+		if (MarketSyncSteps.Handles(entry.Operation)) return _marketSteps.BuildRequest(entry);
+
 		return entry.Operation switch
 		{	// expand for all cases
 			OutboxOperation.ChangeStock => BuildStockRequest(entry),
@@ -245,8 +293,8 @@ public class SyncEngine : ISyncEngine
 		return BuildJsonRequest(entry, HttpMethod.Post, "products/create/", body);
 	}
 
-	// Shared by every operation: JSON body plus the idempotency header
-	private static HttpRequestMessage BuildJsonRequest<TBody>(OutboxEntry entry, HttpMethod method, string url, TBody body)
+	// Shared by every operation: JSON body plus the idempotency header. (Public so MarketSyncSteps uses the same one.)
+	public static HttpRequestMessage BuildJsonRequest<TBody>(OutboxEntry entry, HttpMethod method, string url, TBody body)
 	{
 		var json = JsonSerializer.Serialize(body, HttpClientJsonExtensions.JsonOptions);
 
@@ -261,6 +309,9 @@ public class SyncEngine : ISyncEngine
 
 	private async Task<bool> HandleSuccessAsync(OutboxEntry entry, HttpResponseMessage response)
 	{
+		// Market, sale and expense rows are finished by MarketSyncSteps
+		if (MarketSyncSteps.Handles(entry.Operation)) return await _marketSteps.HandleSuccessAsync(entry, response);
+
 		switch (entry.Operation)
 		{
 			case OutboxOperation.ChangeStock:
@@ -476,8 +527,8 @@ public class SyncEngine : ISyncEngine
 		return BuildDeleteRequest(entry, $"products/{entry.EntityId}/patterns/{payload.PatternId}/");
 	}
 
-	// A delete with no body: just the URL and the idempotency header.
-	private static HttpRequestMessage BuildDeleteRequest(OutboxEntry entry, string url)
+	// A delete with no body: just the URL and the idempotency header. (Public so MarketSyncSteps uses the same one.)
+	public static HttpRequestMessage BuildDeleteRequest(OutboxEntry entry, string url)
 	{
 		var request = new HttpRequestMessage(HttpMethod.Delete, url);
 		request.Headers.Add("Idempotency-Key", entry.IdempotencyKey);

@@ -77,6 +77,24 @@ public class ProductService : IProductService
 		return ProductListBuilder.Build(cachedProducts);
 	}
 
+	public Task<List<ProductDetailResponse>> GetCachedProductsAsync()
+	{
+		return LoadProductsFromCacheAsync();
+	}
+
+	public async Task AdjustCachedStockAsync(Dictionary<int, int> stockChangeByProductId)
+	{
+		foreach (var pair in stockChangeByProductId)
+		{
+			var productId = pair.Key;
+			var change = pair.Value;
+			await UpdateCachedProductAsync(productId, row => row.StockQuantity = Math.Max(0, row.StockQuantity + change));
+		}
+
+		_log.Info("Adjusted cached stock for {0} product(s) after a sale change.", stockChangeByProductId.Count);
+		OnProductRowsChanged();   // redraws the inventory page if it's open
+	}
+
 	// Runs after GetProductsAsync() has already returned. Fetches the real data, and
 	// only bothers the page about it if something actually changed.
 	private async Task RefreshProductsInBackgroundAsync(List<ProductDetailResponse> previouslyShown)
@@ -341,10 +359,17 @@ public class ProductService : IProductService
 	public async Task ReconcileStockAsync(int productId, int serverStock)
 	{
 		// If more taps for this product are still waiting, the server number is already out of date
-		var waiting = await _outbox.CountForProductAsync(productId);  
+		var waiting = await _outbox.CountForProductAsync(productId);
 		if (waiting > 0)
 		{
 			_log.Debug("Not reconciling product {0}: {1} change(s) still waiting.", productId, waiting);
+			return;
+		}
+
+		// Same if sales are still waiting: they already took stock off here, but not on the server yet
+		if (await _outbox.HasQueuedSaleChangesAsync())
+		{
+			_log.Debug("Not reconciling product {0}: sale changes still waiting.", productId);
 			return;
 		}
 
@@ -360,6 +385,14 @@ public class ProductService : IProductService
 		{
 			_log.Debug("Not reconciling product {0}: {1} change(s) still waiting.", productId, waiting);
 			return;
+		}
+
+		// Queued sales already changed this phone's stock but not the server's yet: keep our stock number
+		if (await _outbox.HasQueuedSaleChangesAsync())
+		{
+			var connection = await _localDb.GetConnectionAsync();
+			var current = await connection.FindAsync<ProductCacheEntry>(productId);
+			if (current is not null) serverProduct.StockQuantity = current.StockQuantity;
 		}
 
 		await SaveProductToCacheAsync(serverProduct);   // nothing else pending, so the server's copy is the truth
@@ -483,11 +516,17 @@ public class ProductService : IProductService
 			}
 		}
 
-		// Delete the temporary row and insert the real one in one transaction
+		// Delete the temporary row and insert the real one in one transaction.
+		// Market mode also points at products by id: a sale line, a stock snapshot or a cart line made offline
+		// may still use the temporary id, so they switch to the real id in the same transaction.
+		// (Plain SQL here, because ProductService can't call SaleService — SaleService already uses ProductService.)
 		await connection.RunInTransactionAsync(db =>
 		{
 			db.Delete<ProductCacheEntry>(localId);
 			db.InsertOrReplace(newRow);
+			db.Execute("UPDATE SaleItemCache SET ProductId = ? WHERE ProductId = ?", serverProduct.Id, localId);
+			db.Execute("UPDATE StockSnapshotCache SET ProductId = ? WHERE ProductId = ?", serverProduct.Id, localId);
+			db.Execute("UPDATE CartLine SET ProductId = ? WHERE ProductId = ?", serverProduct.Id, localId);
 		});
 
 		_log.Info("Product {0} is now product {1} on the server.", localId, serverProduct.Id);
@@ -871,6 +910,14 @@ public class ProductService : IProductService
 		_log.Info("Deleting product {0} locally.", productId);
 		try
 		{
+			// A sale that sells this product is still waiting to be sent. Deleting the product now would make that sale
+			// impossible to save on the server (it needs the product to exist), so wait until the sales are sent.
+			var unsentSales = await _outbox.FindUnsentSaleIdsUsingProductAsync(productId);
+			if (unsentSales.Count > 0)
+			{
+				return (false, $"This product is in {unsentSales.Count} sale(s) that haven't been sent to the server yet. Try again once they're sent.");
+			}
+
 			await DeleteQueuedPatternFilesAsync(productId);   // forget the unsent pattern files first, while the outbox rows that name them still exist
 
 			// Anything still waiting for this product (stock taps, edits, even its create) is pointless now

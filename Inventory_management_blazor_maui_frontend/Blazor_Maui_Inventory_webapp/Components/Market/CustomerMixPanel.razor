@@ -1,0 +1,48 @@
+@* "Customer Mix" panel: one bar per customer type, most common first. Used by the detail page and the dashboard. *@
+
+<div class="panel gc-6">
+    <div class="panel__head">
+        <div>
+            <h3 class="panel__title">Customer Mix</h3>
+            @if (!string.IsNullOrEmpty(Subtitle))
+            {
+                <p class="selling-sub mt-1">@Subtitle</p>
+            }
+        </div>
+    </div>
+    <div class="panel__body">
+        @if (Rows.Count == 0)
+        {
+            <div class="mm-empty">No customer data yet.</div>
+        }
+        else
+        {
+            var maxCount = Rows[0].Count;   // the first row is the biggest
+
+            @for (var i = 0; i < Rows.Count; i++)
+            {
+                var row = Rows[i];
+                <div class="audience">
+                    <div class="audience__eyebrow">@AudienceTitle(i)</div>
+                    <div class="audience__row">
+                        <span class="audience__name">@MarketFormat.CustomerTypeLabel(row.CustomerType) (@row.Count)</span>
+                        <span class="audience__value">$@MarketFormat.Money(row.TotalSpent)</span>
+                    </div>
+                    <div class="audience__bar"><div class="audience__fill" style="@MarketFormat.BarStyle(row.Count, maxCount)"></div></div>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public List<CustomerTypeRow> Rows { get; set; } = new();
+    [Parameter] public string? Subtitle { get; set; }
+
+    private static string AudienceTitle(int index)
+    {
+        if (index == 0) return "Primary Audience";
+        if (index == 1) return "Secondary Audience";
+        return "Audience";
+    }
+}

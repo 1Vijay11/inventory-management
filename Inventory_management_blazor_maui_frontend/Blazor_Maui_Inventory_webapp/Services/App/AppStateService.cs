@@ -15,7 +15,8 @@ public class AppStateService : IAppStateService
 	public bool IsAuthenticated { get; private set; }
 	public string Username { get; private set; } = "";
 	public string Email { get; private set; } = "";
-	public bool HasActiveMarket { get; private set; } = false;
+	public bool HasActiveMarket => ActiveMarketId is not null;
+	public int? ActiveMarketId { get; private set; }
 	public string ActiveMarketName { get; private set; } = "";
 	public event Action? ProfileChanged;      // MainLayout listens so it can show the name once it arrives
 	private bool _profileRefreshRunning;      // stops a second request starting while one is still waiting
@@ -80,10 +81,16 @@ public class AppStateService : IAppStateService
 			_profileRefreshRunning = false;
 		}
 	}
-	public void SetActiveMarket(bool hasActiveMarket, string name)
+	public event Action? ActiveMarketChanged;
+
+	public void SetActiveMarket(int? marketId, string name)
 	{
-		_log.Info("Active market set. HasActiveMarket={0}, Name=\"{1}\"", hasActiveMarket, name);
-		HasActiveMarket = hasActiveMarket;
+		// MarketService calls this on every market load, so only log and redraw when something really changed.
+		if (marketId == ActiveMarketId && name == ActiveMarketName) return;
+
+		_log.Info("Active market set. Id={0}, Name=\"{1}\"", marketId, name);
+		ActiveMarketId = marketId;
 		ActiveMarketName = name;
+		ActiveMarketChanged?.Invoke();
 	}
 }

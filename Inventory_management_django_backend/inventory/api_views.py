@@ -1,47 +1,23 @@
-from collections import defaultdict
-from django.db.models import Prefetch
-from django.shortcuts import render, redirect  # render templates, redirect users, fetch objects safely
-from django.http import HttpResponse, JsonResponse  # standard and JSON responses
-from django.contrib.auth import login  # log users in after signup/login
-from django.contrib.auth.decorators import login_required  # restrict views to authenticated users
-from django.contrib import messages  # display success/error messages to users
-from django.utils import timezone # auto add curent date on market start
-from urllib.parse import urlencode # For saving the url across pages 
-# Database queries & ORM tools
-from django.db.models.functions import Coalesce
-from django.db.models import Q, Max, Sum, F, Min, Count, Value, DecimalField
-from .models import Product, Category, SubCategory, PatternFile, Market, Sale, SaleItem, Cart, CartItem, StockSnapshot, MarketExpense
-from django.forms import modelformset_factory
-from django.shortcuts import render, redirect, get_object_or_404
-from .idempotency import idempotent
-# Forms
-from .forms import ProductForm, CategoryForm, SubCategoryForm, CustomUserCreationForm, PatternFileForm, ProductEditForm, MarketForm, SaleForm, MarketExpenseForm
-# CSV handling
-import csv  
-from csv import DictWriter, DictReader  # read/write CSVs as dictionaries
-# Utilities
-import io  # handle in-memory file operations (e.g., CSV export)
-import json  # parse/generate JSON data
-from django.urls import reverse
-
-from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated, AllowAny
-from rest_framework.response import Response
-from rest_framework.authtoken.models import Token
+import csv                                     # CSV export
+from decimal import Decimal, InvalidOperation  # exact money maths (market mode)
 
 from django.contrib.auth import authenticate
+from django.contrib.auth.models import User
+from django.db import transaction              # "all of these DB changes happen, or none of them"
+from django.db.models import Max, Prefetch
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
-from django.db.models import Q, Sum, F, Min, Max, Count, Value, DecimalField
-from django.db.models.functions import Coalesce
-from rest_framework.decorators import api_view, permission_classes, authentication_classes
+from django.utils import timezone
 
-from .serializers import (
-    ProductListSerializer, ProductDetailSerializer,
-    CategorySerializer, SubCategorySerializer,
-    SaleSerializer, SaleItemSerializer,
-    MarketListSerializer, MarketExpenseSerializer,
-    CartItemSerializer,
-)
+from rest_framework.authtoken.models import Token
+from rest_framework.decorators import api_view, permission_classes, authentication_classes
+from rest_framework.permissions import IsAuthenticated, AllowAny
+from rest_framework.response import Response
+
+from .idempotency import idempotent
+from .models import Product, Category, SubCategory, PatternFile, Market, Sale, SaleItem, StockSnapshot, MarketExpense
+from .serializers import ProductDetailSerializer, CategorySerializer, SubCategorySerializer
+from .services import create_pattern_files, process_csv_upload
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -88,7 +64,6 @@ def api_login(request):
 # ═══════════════════════════════════════════════════════════════
 
 
-from .services import build_combined_products, get_inventory_stats
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def product_list(request):
@@ -244,7 +219,6 @@ def edit_subcategory(request, subcategory_id):
 # ═══════════════════════════════════════════════════════════════
 #  Create Product
 # ═══════════════════════════════════════════════════════════════
-from .services import create_pattern_files, process_csv_upload
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
@@ -476,66 +450,6 @@ def upload_csv(request):
         "skipped_skus": result["skipped_skus"],
         "errors": result["errors"],
     }, status=status_code)
-
-# api_views.py — add these
-
-@api_view(['PUT'])
-@permission_classes([IsAuthenticated])
-def edit_category(request, category_id):
-    """
-    PUT /api/categories/<id>/
-    Body: {"name": "New Name"}
-    Returns: {"id": 3, "name": "New Name"}
-
-    Validation mirrors CategoryForm.clean_name:
-    - Name must be at least 3 characters
-    - Case insensitive duplicate check (excluding self)
-    - Name gets title-cased for prettiness
-    """
-    category = get_object_or_404(Category, id=category_id, user=request.user)
-    new_name = (request.data.get("name") or "").strip()
-
-    if len(new_name) < 3:
-        return Response({"error": "Name must be at least 3 characters."}, status=400)
-    if Category.objects.filter(name__iexact=new_name, user=request.user).exclude(pk=category_id).exists():
-        return Response({"error": f'"{new_name}" already exists.'}, status=400)
-
-    category.name = new_name.title()
-    category.save()
-    return Response({"id": category.id, "name": category.name})
-
-
-@api_view(['PUT'])
-@permission_classes([IsAuthenticated])
-def edit_subcategory(request, subcategory_id):
-    """
-    PUT /api/subcategories/<id>/
-    Body: {"name": "New Name"}
-    Returns: {"id": 1, "name": "New Name"}
-    """
-    sub = get_object_or_404(SubCategory, id=subcategory_id, user=request.user)
-    new_name = (request.data.get("name") or "").strip()
-
-    if len(new_name) < 3:
-        return Response({"error": "Name must be at least 3 characters."}, status=400)
-    if SubCategory.objects.filter(name__iexact=new_name, user=request.user).exclude(pk=subcategory_id).exists():
-        return Response({"error": f'"{new_name}" already exists.'}, status=400)
-
-    sub.name = new_name.title()
-    sub.save()
-    return Response({"id": sub.id, "name": sub.name})
-
-# ─────────────────────────────────────────────────────────────────
-# API PRODUCT EDIT + CSV EXPORT VIEWS
-# ─────────────────────────────────────────────────────────────────
-# Add these to api_views.py.
-# Additional imports needed:
-#
-#   import csv
-#   from django.http import HttpResponse
-#   from .models import PatternFile
-# ─────────────────────────────────────────────────────────────────
-
 
 # ═══════════════════════════════════════════════════════════════
 #  CSV Export
@@ -814,684 +728,619 @@ def delete_pattern(request, product_id, pattern_id):
     return Response(status=204)
 
 
-from .services import take_stock_snapshot,create_sale_from_cart,compute_market_stats,apply_records_search_and_sort,compute_dashboard_stats
-
 # ═══════════════════════════════════════════════════════════════
-#  Market — Start / End
+#  MARKET MODE
 # ═══════════════════════════════════════════════════════════════
+# Rules every market endpoint follows:
+#  - Only MODEL data goes out. No totals, no grouping, no stats: the app works all of that out in C#.
+#  - Each model has ONE "xxx_to_json" helper. GETs and writes both use it, so every reply has the
+#    exact same shape as the GET, and the app can drop it straight into its cache.
+#  - Every list is ordered by id, so the app can compare "old vs new" reliably.
+#  - Every write has @idempotent, so a retried request (reply got lost) is never done twice.
+#  - Writes check EVERYTHING first, then change the database inside transaction.atomic(),
+#    so a sale and the stock it changes can never get out of step.
+#
+#  URL                                   Method  What it does
+#  markets/                              GET     every market
+#  markets/create/                       POST    start a market (+ takes the stock snapshot)
+#  markets/<id>/update/                  PUT     change name and/or notes
+#  markets/<id>/end/                     POST    end the running market
+#  stock-snapshots/                      GET     every snapshot (only made by markets/create/)
+#  market-expenses/                      GET     every expense
+#  market-expenses/create/               POST    add an expense to a market
+#  market-expenses/<id>/delete/          DELETE  remove an expense
+#  sales/                                GET     every sale
+#  sales/create/                         POST    the whole sale in one request (the cart lives on the phone)
+#  sales/<id>/update/                    PUT     change payment / customer / discount / tip / quantities
+#  sales/<id>/delete/                    DELETE  remove a sale and put its stock back
+#  sale-items/                           GET     every sale line
+#  sale-items/<id>/delete/               DELETE  remove one line from a sale and put its stock back
 
-@api_view(['POST'])
-@permission_classes([IsAuthenticated])
-def start_market(request):
-    """
-    POST /api/markets/start/
-    Body: {"name": "Saturday Market", "notes": "Downtown pavilion"}
+# The only values Django accepts for these two fields (same as Sale.PAYMENT_CHOICES / CUSTOMER_CHOICES).
+PAYMENT_METHODS = ('cash', 'card')
+CUSTOMER_TYPES = ('child', 'teen', 'young_adult', 'adult')
 
-    Enforces one-active-at-a-time. Takes a stock snapshot of all
-    non-discontinued products at market start (see take_stock_snapshot
-    in market_services.py).
 
-    Returns the created market as JSON.
-    """
-    if Market.objects.filter(user=request.user, is_active=True).exists():
-        return Response(
-            {"error": "You already have an active market. End it before starting a new one."},
-            status=400
-        )
+# ── JSON helpers: one per model ──
 
-    name = (request.data.get('name') or '').strip()
-    if not name:
-        return Response({"error": "Market name is required."}, status=400)
-
-    market = Market.objects.create(
-        user=request.user,
-        name=name,
-        notes=request.data.get('notes', ''),
-        is_active=True,
-    )
-
-    # ── Shared logic from market_services.py ──
-    take_stock_snapshot(market, request.user)
-
-    return Response({
+def market_to_json(market):
+    return {
         "id": market.id,
         "name": market.name,
         "notes": market.notes,
         "started_at": market.started_at,
+        "ended_at": market.ended_at,          # None while the market is still running
         "is_active": market.is_active,
-    }, status=201)
+    }
 
 
-@api_view(['POST'])
-@permission_classes([IsAuthenticated])
-def end_market(request, market_id):
-    """
-    POST /api/markets/<id>/end/
-    Ends an active market. Sets ended_at to now and is_active to False.
-    """
-    market = get_object_or_404(Market, id=market_id, user=request.user, is_active=True)
-    market.ended_at = timezone.now()
-    market.is_active = False
-    market.save()
-
-    return Response({
-        "id": market.id,
-        "name": market.name,
-        "ended_at": market.ended_at,
-        "is_active": market.is_active,
-    })
+def sale_to_json(sale):
+    return {
+        "id": sale.id,
+        "market_id": sale.market_id,          # the raw id column, so no extra query
+        "created_at": sale.created_at,
+        "payment_method": sale.payment_method,
+        "customer_type": sale.customer_type,
+        "subtotal": float(sale.subtotal),
+        "discount_amount": float(sale.discount_amount),
+        "tip_amount": float(sale.tip_amount),
+        "total": float(sale.total),
+    }
 
 
-# ═══════════════════════════════════════════════════════════════
-#  Market — Notes / Expenses (from market_detail POST actions)
-# ═══════════════════════════════════════════════════════════════
-
-@api_view(['PUT'])
-@permission_classes([IsAuthenticated])
-def update_market_notes(request, market_id):
-    """
-    PUT /api/markets/<id>/notes/
-    Body: {"notes": "New notes text"}
-    """
-    market = get_object_or_404(Market, id=market_id, user=request.user)
-    market.notes = request.data.get('notes', '')
-    market.save()
-    return Response({"id": market.id, "notes": market.notes})
+def sale_item_to_json(item):
+    return {
+        "id": item.id,
+        "sale_id": item.sale_id,
+        "product_id": item.product_id,        # None if the product was deleted later
+        "product_name_snapshot": item.product_name_snapshot,
+        "product_sku_snapshot": item.product_sku_snapshot,
+        "unit_price_snapshot": float(item.unit_price_snapshot),
+        "quantity": item.quantity,
+        "line_total": float(item.line_total),
+    }
 
 
-@api_view(['POST'])
-@permission_classes([IsAuthenticated])
-def add_expense(request, market_id):
-    """
-    POST /api/markets/<id>/expenses/
-    Body: {"description": "Booth fee", "amount": 25.00}
-    """
-    market = get_object_or_404(Market, id=market_id, user=request.user)
+def stock_snapshot_to_json(snapshot):
+    return {
+        "id": snapshot.id,
+        "market_id": snapshot.market_id,
+        "product_id": snapshot.product_id,    # None if the product was deleted later
+        "product_name_snapshot": snapshot.product_name_snapshot,
+        "product_sku_snapshot": snapshot.product_sku_snapshot,
+        "stock_at_start": snapshot.stock_at_start,
+    }
 
-    description = (request.data.get('description') or '').strip()
-    amount = request.data.get('amount')
 
-    if not description:
-        return Response({"error": "Description is required."}, status=400)
-    if amount is None or amount < 0:
-        return Response({"error": "Amount must be 0 or greater."}, status=400)
-
-    expense = MarketExpense.objects.create(
-        market=market,
-        description=description,
-        amount=amount,
-    )
-    return Response({
+def expense_to_json(expense):
+    return {
         "id": expense.id,
+        "market_id": expense.market_id,
         "description": expense.description,
         "amount": float(expense.amount),
         "created_at": expense.created_at,
-    }, status=201)
-
-
-@api_view(['DELETE'])
-@permission_classes([IsAuthenticated])
-def delete_expense(request, market_id, expense_id):
-    """
-    DELETE /api/markets/<id>/expenses/<expense_id>/
-    """
-    market = get_object_or_404(Market, id=market_id, user=request.user)
-    deleted_count, _ = MarketExpense.objects.filter(id=expense_id, market=market).delete()
-    if deleted_count == 0:
-        return Response({"error": "Expense not found."}, status=404)
-    return Response(status=204)
-
-
-# ═══════════════════════════════════════════════════════════════
-#  Cart — for the sale_new page
-# ═══════════════════════════════════════════════════════════════
-
-@api_view(['GET'])
-@permission_classes([IsAuthenticated])
-def get_cart(request):
-    """
-    GET /api/cart/
-    Returns the current cart contents for the active market.
-    Auto-creates a cart if one doesn't exist yet.
-    """
-    active_market = get_object_or_404(Market, user=request.user, is_active=True)
-
-    cart, created = Cart.objects.get_or_create(
-        market=active_market,
-        user=request.user,
-    )
-
-    cart_items = cart.cart_items.select_related('product').all()
-
-    items_json = []
-    for item in cart_items:
-        items_json.append({
-            "id": item.id,
-            "product_id": item.product.id,
-            "product_sku": item.product.sku,
-            "product_name": item.product.name,
-            "unit_price": float(item.product.price),
-            "quantity": item.quantity,
-            "line_total": float(item.line_total),
-        })
-
-    return Response({
-        "cart_id": cart.id,
-        "market_id": active_market.id,
-        "market_name": active_market.name,
-        "items": items_json,
-        "subtotal": float(cart.subtotal),
-    })
-
-
-@api_view(['POST'])
-@permission_classes([IsAuthenticated])
-def cart_add_item(request, product_id):
-    """
-    POST /api/cart/add/<product_id>/
-    Increments if already in cart, otherwise creates a new CartItem.
-    """
-    active_market = get_object_or_404(Market, user=request.user, is_active=True)
-    product = get_object_or_404(Product, id=product_id, user=request.user, discontinued=False)
-
-    cart, created = Cart.objects.get_or_create(
-        market=active_market,
-        user=request.user,
-    )
-
-    # Increment if already in cart, otherwise create
-    cart_item, item_created = CartItem.objects.get_or_create(cart=cart, product=product)
-    if not item_created:
-        cart_item.quantity += 1
-        cart_item.save()
-
-    return Response({
-        "id": cart_item.id,
-        "product_id": product.id,
-        "product_sku": product.sku,
-        "product_name": product.name,
-        "quantity": cart_item.quantity,
-        "line_total": float(cart_item.line_total),
-    })
-
-
-@api_view(['POST'])
-@permission_classes([IsAuthenticated])
-def cart_remove_item(request, cart_item_id):
-    """
-    POST /api/cart/remove/<cart_item_id>/
-    Decreases quantity by 1, or deletes the row if quantity would hit 0.
-    """
-    cart_item = get_object_or_404(CartItem, id=cart_item_id, cart__user=request.user)
-
-    if cart_item.quantity > 1:
-        cart_item.quantity -= 1
-        cart_item.save()
-        return Response({
-            "id": cart_item.id,
-            "quantity": cart_item.quantity,
-            "line_total": float(cart_item.line_total),
-            "deleted": False,
-        })
-    else:
-        cart_item.delete()
-        return Response({"deleted": True})
-
-
-@api_view(['GET'])
-@permission_classes([IsAuthenticated])
-def sale_new_search(request):
-    """
-    GET /api/cart/search/?search=whale
-    Returns product search results for the "add to cart" search box.
-    """
-    active_market = get_object_or_404(Market, user=request.user, is_active=True)
-
-    search = request.GET.get('search', '')
-    searches = search.strip().split()
-    search_results = []
-    if len(searches) > 0:
-        products = Product.objects.filter(
-            user=request.user,
-            discontinued=False,
-        )
-        for search_word in searches:
-            products = products.filter(Q(name__icontains=search_word) | Q(sku__icontains=search_word) | Q(subCategory__name__icontains=search_word))
-
-        for product in products:
-            search_results.append({
-                "id": product.id,
-                "sku": product.sku,
-                "name": product.name,
-                "price": float(product.price),
-                "stock_quantity": product.stock_quantity,
-            })
-
-    return Response({
-        "search": search,
-        "results": search_results,
-    })
-
-
-# ═══════════════════════════════════════════════════════════════
-#  Sale — Complete (turns cart into a Sale + SaleItems)
-# ═══════════════════════════════════════════════════════════════
-
-@api_view(['POST'])
-@permission_classes([IsAuthenticated])
-def sale_complete(request):
-    """
-    POST /api/sales/complete/
-    Body: {
-        "payment_method": "cash" or "card",
-        "customer_type": "child" | "teen" | "young_adult" | "adult",
-        "discount_amount": 0.00,
-        "tip_amount": 0.00
     }
 
-    Uses create_sale_from_cart() in market_services.py to build the sale,
-    copy items over, decrement stock, and delete the cart.
+
+def sale_with_items_to_json(sale):
+    # Sale writes reply with the sale AND all its lines, because changing one changes the other.
+    items = sale.items.order_by('id')
+    return {
+        "sale": sale_to_json(sale),
+        "items": [sale_item_to_json(item) for item in items],
+    }
+
+
+# ── Small reading helpers (the app might send "12.5", 12.5 or 12) ──
+
+def read_money(value):
     """
-    active_market = get_object_or_404(Market, user=request.user, is_active=True)
-    cart = get_object_or_404(Cart, market=active_market, user=request.user)
-    cart_items = cart.cart_items.select_related('product').all()
-
-    if not cart_items.exists():
-        return Response({"error": "Your cart is empty."}, status=400)
-
-    payment_method = request.data.get('payment_method')
-    if payment_method not in ('cash', 'card'):
-        return Response({"error": "Invalid payment method."}, status=400)
-
-    customer_type = request.data.get('customer_type')
-    if customer_type not in ('child', 'teen', 'young_adult', 'adult'):
-        return Response({"error": "Invalid customer type."}, status=400)
-
-    discount_amount = request.data.get('discount_amount') or 0
-    tip_amount = request.data.get('tip_amount') or 0
-
-    # ── Shared logic from market_services.py ──
-    sale = create_sale_from_cart(
-        cart, active_market, payment_method, customer_type, discount_amount, tip_amount
-    )
-
-    return Response({
-        "id": sale.id,
-        "market_id": active_market.id,
-        "subtotal": float(sale.subtotal),
-        "discount_amount": float(sale.discount_amount),
-        "tip_amount": float(sale.tip_amount),
-        "total": float(sale.total),
-        "payment_method": sale.payment_method,
-        "customer_type": sale.customer_type,
-    }, status=201)
-
-
-# ═══════════════════════════════════════════════════════════════
-#  Sale — Edit / Delete / Remove Item
-# ═══════════════════════════════════════════════════════════════
-
-@api_view(['DELETE'])
-@permission_classes([IsAuthenticated])
-def sale_delete(request, sale_id):
+    Turns what the app sent into a Decimal with 2 decimal places (12.5 -> Decimal("12.50")).
+    Returns None if it isn't a real number. Decimal instead of float so money adds up exactly.
     """
-    DELETE /api/sales/<id>/
-    Deletes a sale AND restores stock for every item that was in it.
-    """
-    sale = get_object_or_404(Sale, id=sale_id, market__user=request.user)
-    items = sale.items.all()
-
-    # Restore stock for all items
-    for item in items:
-        if item.product:
-            item.product.stock_quantity += item.quantity
-            item.product.save()
-    sale.delete()
-
-    return Response(status=204)
+    try:
+        number = Decimal(str(value))
+    except (InvalidOperation, ValueError, TypeError):
+        return None
+    if not number.is_finite():     # Decimal accepts "NaN" and "Infinity", we don't
+        return None
+    return number.quantize(Decimal("0.01"))
 
 
-@api_view(['DELETE'])
-@permission_classes([IsAuthenticated])
-def sale_remove_item(request, sale_id, item_id):
-    """
-    DELETE /api/sales/<id>/items/<item_id>/
-    Removes one item from a sale, restores its stock, and recalculates totals.
-    Blocks removing the last item (delete the whole sale instead).
-    """
-    sale = get_object_or_404(Sale, id=sale_id, market__user=request.user)
-    items = sale.items.all()
+def read_whole_number(value):
+    """Turns what the app sent into an int. Returns None if it isn't one."""
+    try:
+        return int(value)
+    except (ValueError, TypeError):
+        return None
 
-    if items.count() <= 1:
-        return Response(
-            {"error": "Cannot remove the last item. Delete the whole sale instead."},
-            status=400
-        )
 
-    item = get_object_or_404(SaleItem, id=item_id, sale=sale)
-    # Restore stock for this item
-    if item.product:
-        item.product.stock_quantity += item.quantity
-        item.product.save()
-    item.delete()
-
-    # Recalc subtotal and total after item removal
-    sale.subtotal = sum(i.line_total for i in sale.items.all())
-    sale.total = round(float(sale.subtotal) - float(sale.discount_amount) + float(sale.tip_amount), 2)
+def recalculate_sale_totals(sale):
+    """Works out subtotal and total again from the sale's lines, then saves the sale."""
+    subtotal = Decimal("0.00")
+    for item in sale.items.all():
+        subtotal += item.line_total
+    sale.subtotal = subtotal
+    sale.total = subtotal - sale.discount_amount + sale.tip_amount
     sale.save()
 
+
+# ═══════════════════════════════════════════════════════════════
+#  Markets
+# ═══════════════════════════════════════════════════════════════
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def market_list(request):
+    """
+    GET /api/markets/
+    Every market this user has (running and ended).
+    """
+    markets = Market.objects.filter(user=request.user).order_by('id')
+    return Response([market_to_json(m) for m in markets])
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+@idempotent
+def market_create(request):
+    """
+    POST /api/markets/create/
+    Body: {"name": "Saturday Market", "notes": "Downtown pavilion"}     (notes is optional)
+
+    Starts a market. Only one market can be running at a time.
+    Also saves how much stock every (not discontinued) product has right now,
+    so the app can work out "% sold" later.
+
+    Returns: {"market": {...}, "stock_snapshots": [{...}, ...]}
+    """
+    name = (request.data.get('name') or '').strip()
+    notes = (request.data.get('notes') or '').strip()
+
+    # ── Check everything first ──
+    if not name:
+        return Response({"error": "Market name is required."}, status=400)
+    if len(name) > 255:
+        return Response({"error": "Market name must be under 255 characters."}, status=400)
+    if Market.objects.filter(user=request.user, is_active=True).exists():
+        return Response({"error": "You already have a running market. End it before starting a new one."}, status=400)
+
+    # ── Save ──
+    with transaction.atomic():
+        market = Market.objects.create(user=request.user, name=name, notes=notes, is_active=True)
+
+        # One snapshot per product, built as a list and saved in one query (much faster than one at a time).
+        snapshots = []
+        for product in Product.objects.filter(user=request.user, discontinued=False):
+            snapshots.append(StockSnapshot(
+                market=market,
+                product=product,
+                product_name_snapshot=product.name,
+                product_sku_snapshot=product.sku,
+                stock_at_start=product.stock_quantity,
+            ))
+        StockSnapshot.objects.bulk_create(snapshots)
+
+    # Read them back so every snapshot has its id
+    saved_snapshots = StockSnapshot.objects.filter(market=market).order_by('id')
     return Response({
-        "id": sale.id,
-        "subtotal": float(sale.subtotal),
-        "total": float(sale.total),
-    })
+        "market": market_to_json(market),
+        "stock_snapshots": [stock_snapshot_to_json(s) for s in saved_snapshots],
+    }, status=201)
 
 
 @api_view(['PUT'])
 @permission_classes([IsAuthenticated])
-def sale_update(request, sale_id):
+@idempotent
+def market_update(request, market_id):
     """
-    PUT /api/sales/<id>/
-    Body: {
-        "payment_method": "cash" or "card",
-        "customer_type": "child" | "teen" | "young_adult" | "adult",
-        "discount_amount": 0.00,
-        "tip_amount": 0.00,
-        "quantities": { "<item_id>": <new_qty>, ... }
-    }
+    PUT /api/markets/<market_id>/update/
+    Body: {"name": "New name", "notes": "New notes"}     (send one or both)
 
-    Updates quantities (with stock adjustment for the diff), payment method,
-    customer type, discount, and tip. Recalculates subtotal and total.
-    """
-    sale = get_object_or_404(Sale, id=sale_id, market__user=request.user)
-    items = sale.items.all()
-
-    payment_method = request.data.get('payment_method')
-    if payment_method not in ('cash', 'card'):
-        return Response({"error": "Invalid payment method."}, status=400)
-
-    try:
-        discount_amount = abs(round(float(request.data.get('discount_amount', 0) or 0), 2))
-        tip_amount = abs(round(float(request.data.get('tip_amount', 0) or 0), 2))
-    except (ValueError, TypeError):
-        return Response({"error": "Invalid discount or tip amount."}, status=400)
-
-    quantities = request.data.get('quantities', {})
-
-    # Update quantities and adjust stock for the difference
-    for item in items:
-        # Look up the new quantity by item id (JSON keys are strings)
-        new_qty_raw = quantities.get(str(item.id), item.quantity)
-        try:
-            new_qty = int(new_qty_raw)
-            if new_qty < 1:
-                new_qty = 1
-            old_qty = item.quantity
-            diff = new_qty - old_qty
-
-            # diff > 0 means more sold, reduce stock
-            # diff < 0 means less sold, restore stock
-            if diff != 0 and item.product:
-                item.product.stock_quantity = max(0, item.product.stock_quantity - diff)
-                item.product.save()
-
-            item.quantity = new_qty
-            item.line_total = round(float(item.unit_price_snapshot) * new_qty, 2)
-            item.save()
-        except (ValueError, TypeError):
-            pass
-
-    customer_type = request.data.get('customer_type')
-    if customer_type not in ('child', 'teen', 'young_adult', 'adult'):
-        return Response({"error": "Invalid customer type."}, status=400)
-    sale.customer_type = customer_type
-
-    # Recalc totals
-    subtotal = round(sum(float(i.line_total) for i in sale.items.all()), 2)
-    total = round(subtotal - discount_amount + tip_amount, 2)
-
-    sale.payment_method = payment_method
-    sale.discount_amount = discount_amount
-    sale.tip_amount = tip_amount
-    sale.subtotal = subtotal
-    sale.total = total
-    sale.save()
-
-    return Response({
-        "id": sale.id,
-        "subtotal": float(sale.subtotal),
-        "total": float(sale.total),
-        "payment_method": sale.payment_method,
-        "customer_type": sale.customer_type,
-        "discount_amount": float(sale.discount_amount),
-        "tip_amount": float(sale.tip_amount),
-    })
-
-
-# ═══════════════════════════════════════════════════════════════
-#  Market Detail — all analytics for ONE market
-# ═══════════════════════════════════════════════════════════════
-
-@api_view(['GET'])
-@permission_classes([IsAuthenticated])
-def market_detail(request, market_id):
-    """
-    GET /api/markets/<id>/
-    Returns every KPI, breakdown, and chart-data list for a single market.
-
-    Uses compute_market_stats() and apply_records_search_and_sort() from
-    market_services.py — the exact same functions the HTML view calls.
-
-    The mobile app will typically call this ONCE per market view and then
-    handle sorting/filtering the records panel locally in C#. But the search
-    endpoint is also available if you want server-side filtering.
+    Works on running and ended markets. Returns the market.
     """
     market = get_object_or_404(Market, id=market_id, user=request.user)
+    data = request.data
 
-    # ── Shared logic from market_services.py ──
-    stats = compute_market_stats(market, request.user)
+    if 'name' in data:
+        name = (data.get('name') or '').strip()
+        if not name:
+            return Response({"error": "Market name can't be empty."}, status=400)
+        if len(name) > 255:
+            return Response({"error": "Market name must be under 255 characters."}, status=400)
+        market.name = name
 
-    # Records panel search + sort (kept separate so C# can also do it locally)
-    records = apply_records_search_and_sort(
-        stats['sales'],
-        stats['items_sold'],
-        stats['combined_items_sold'],
-        request.GET,
-    )
+    if 'notes' in data:
+        market.notes = (data.get('notes') or '').strip()
 
-    # ── Shape sales for JSON (they're a queryset in the stats dict) ──
-    sales_json = []
-    for sale in records['filtered_sales']:
-        sales_json.append({
-            "id": sale.id,
-            "created_at": sale.created_at,
-            "payment_method": sale.payment_method,
-            "customer_type": sale.customer_type,
-            "subtotal": float(sale.subtotal),
-            "discount_amount": float(sale.discount_amount),
-            "tip_amount": float(sale.tip_amount),
-            "total": float(sale.total),
-        })
+    market.save()
+    return Response(market_to_json(market))
 
-    # ── Shape expenses for JSON ──
-    expenses_json = [
-        {
-            "id": expense.id,
-            "description": expense.description,
-            "amount": float(expense.amount),
-            "created_at": expense.created_at,
-        }
-        for expense in stats['expenses']
-    ]
 
-    # ── Shape items_sold / customer_breakdown / category_stats (they're QuerySets of dicts) ──
-    items_sold_json = [
-        {
-            "product_name": item['product_name_snapshot'],
-            "product_sku": item['product_sku_snapshot'],
-            "unit_price": float(item['unit_price_snapshot']),
-            "total_qty": item['total_qty'],
-            "total_revenue": float(item['total_revenue']),
-        }
-        for item in stats['items_sold']
-    ]
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+@idempotent
+def market_end(request, market_id):
+    """
+    POST /api/markets/<market_id>/end/
+    Body: none
 
-    customer_breakdown_json = [
-        {
-            "customer_type": item['customer_type'],
-            "count": item['count'],
-            "total_spent": float(item['total_spent'] or 0),
-        }
-        for item in stats['customer_breakdown']
-    ]
+    Ends a running market. Returns the market.
+    """
+    market = get_object_or_404(Market, id=market_id, user=request.user)
+    if not market.is_active:
+        return Response({"error": "This market has already ended."}, status=400)
 
-    category_stats_json = [
-        {
-            "id": cat.id,
-            "name": cat.name,
-            "total_qty": cat.total_qty,
-            "total_revenue": float(cat.total_revenue or 0),
-        }
-        for cat in stats['category_stats']
-    ]
-
-    top_products_by_total_made_json = [
-        {
-            "product_name": item['product_name_snapshot'],
-            "total_revenue": float(item['total_revenue']),
-        }
-        for item in stats['top_products_by_total_made']
-    ]
-
-    return Response({
-        # market
-        "id": market.id,
-        "name": market.name,
-        "notes": market.notes,
-        "started_at": market.started_at,
-        "ended_at": market.ended_at,
-        "is_active": market.is_active,
-
-        # overall totals
-        "total_revenue": float(stats['total_revenue']),
-        "total_tips": float(stats['total_tips']),
-        "total_discounts": float(stats['total_discounts']),
-        "total_transactions": stats['total_transactions'],
-        "cash_total": float(stats['cash_total']),
-        "card_total": float(stats['card_total']),
-        "avg_sale": stats['avg_sale'],
-        "total_expenses": float(stats['total_expenses']),
-        "total_profit": stats['total_profit'],
-        "total_items_sold": stats['total_items_sold'],
-
-        # tables + lists
-        "sales": sales_json,
-        "expenses": expenses_json,
-        "items_sold": items_sold_json,
-        "customer_breakdown": customer_breakdown_json,
-        "category_stats": category_stats_json,
-        "hourly_stats": stats['hourly_stats'],
-        "colour_stats": stats['colour_stats'],
-        "top_products_by_total_made": top_products_by_total_made_json,
-        "top_products_by_percentage_sold": stats['top_products_by_percentage_sold'],
-        "top_products_grouped_by_qty": stats['top_products_grouped_by_qty'],
-        "top_products_grouped_by_revenue": stats['top_products_grouped_by_revenue'],
-        "combined_items_sold": records['filtered_combined_items_sold'],
-
-        # chart data
-        "revenue_hours": stats['revenue_hours'],
-        "revenue_values": stats['revenue_values'],
-        "top_product_names": stats['top_product_names'],
-        "top_product_qtys": stats['top_product_qtys'],
-
-        # search/sort state
-        "search_query": records['search_query'],
-        "search_target": records['search_target'],
-        "sale_sort": records['sale_sort'],
-    })
+    market.is_active = False
+    market.ended_at = timezone.now()
+    market.save()
+    return Response(market_to_json(market))
 
 
 # ═══════════════════════════════════════════════════════════════
-#  Market Dashboard — aggregate across all past markets
+#  Stock snapshots (read only — made by market_create)
 # ═══════════════════════════════════════════════════════════════
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
-def market_dashboard(request):
+def stock_snapshot_list(request):
     """
-    GET /api/markets/dashboard/
-    Returns aggregate analytics across every past (ended) market.
-
-    Uses compute_dashboard_stats() from market_services.py — same function
-    the HTML view calls.
+    GET /api/stock-snapshots/
+    The starting stock of each product, for every one of this user's markets.
     """
-    active_market = Market.objects.filter(user=request.user, is_active=True).first()
+    snapshots = StockSnapshot.objects.filter(market__user=request.user).order_by('id')
+    return Response([stock_snapshot_to_json(s) for s in snapshots])
 
-    # ── Shared logic from market_services.py ──
-    stats = compute_dashboard_stats(request.user)
 
-    # ── Shape past markets ──
-    past_markets_json = [
-        {
-            "id": m.id,
-            "name": m.name,
-            "started_at": m.started_at,
-            "ended_at": m.ended_at,
-            "total_revenue": float(m.total_revenue or 0),
-            "transaction_count": m.transaction_count,
-        }
-        for m in stats['past_markets']
-    ]
+# ═══════════════════════════════════════════════════════════════
+#  Market expenses
+# ═══════════════════════════════════════════════════════════════
 
-    # ── Shape category / customer / etc. ──
-    customer_breakdown_json = [
-        {
-            "customer_type": item['customer_type'],
-            "count": item['count'],
-            "total_spent": float(item['total_spent'] or 0),
-        }
-        for item in stats['customer_breakdown']
-    ]
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def market_expense_list(request):
+    """
+    GET /api/market-expenses/
+    Every expense from every one of this user's markets.
+    """
+    expenses = MarketExpense.objects.filter(market__user=request.user).order_by('id')
+    return Response([expense_to_json(e) for e in expenses])
 
-    category_stats_json = [
-        {
-            "id": cat.id,
-            "name": cat.name,
-            "total_qty": cat.total_qty,
-            "total_revenue": float(cat.total_revenue or 0),
-        }
-        for cat in stats['category_stats']
-    ]
 
-    return Response({
-        "active_market": {
-            "id": active_market.id,
-            "name": active_market.name,
-        } if active_market else None,
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+@idempotent
+def market_expense_create(request):
+    """
+    POST /api/market-expenses/create/
+    Body: {"market_id": 7, "description": "Booth fee", "amount": 25.00}
 
-        "past_markets": past_markets_json,
-        "market_count": stats['market_count'],
+    Works on running and ended markets. Returns the expense.
+    """
+    data = request.data
+    market = get_object_or_404(Market, id=read_whole_number(data.get('market_id')), user=request.user)
+    description = (data.get('description') or '').strip()
+    amount = read_money(data.get('amount'))
 
-        "avg_market_revenue": stats['avg_market_revenue'],
-        "avg_market_profit": stats['avg_market_profit'],
-        "avg_market_transactions": stats['avg_market_transactions'],
-        "avg_sale_value": stats['avg_sale_value'],
-        "total_revenue_all": float(stats['total_revenue_all']),
-        "total_profit_all": stats['total_profit_all'],
+    if not description:
+        return Response({"error": "Description is required."}, status=400)
+    if len(description) > 255:
+        return Response({"error": "Description must be under 255 characters."}, status=400)
+    if amount is None or amount < 0:
+        return Response({"error": "Amount must be a number, 0 or more."}, status=400)
 
-        "best_sellers_by_percentage_sold": stats['best_sellers_by_percentage_sold'],
-        "best_sellers_grouped_by_qty": stats['best_sellers_grouped_by_qty'],
-        "best_sellers_grouped_by_revenue": stats['best_sellers_grouped_by_revenue'],
-        "customer_breakdown": customer_breakdown_json,
-        "category_stats": category_stats_json,
-        "colour_stats": stats['colour_stats'],
+    expense = MarketExpense.objects.create(market=market, description=description, amount=amount)
+    return Response(expense_to_json(expense), status=201)
 
-        "avg_hour_labels": stats['all_hours'],
-        "avg_hour_revenue": stats['avg_hourly_revenue'],
-        "avg_hour_items": stats['avg_hourly_items'],
-    })
 
-from django.contrib.auth.models import User
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
+@idempotent
+def market_expense_delete(request, expense_id):
+    """
+    DELETE /api/market-expenses/<expense_id>/delete/
+    Returns 204 (no body).
+    """
+    expense = get_object_or_404(MarketExpense, id=expense_id, market__user=request.user)
+    expense.delete()
+    return Response(status=204)
+
+
+# ═══════════════════════════════════════════════════════════════
+#  Sales
+# ═══════════════════════════════════════════════════════════════
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def sale_list(request):
+    """
+    GET /api/sales/
+    Every sale from every one of this user's markets. The lines come from /api/sale-items/.
+    """
+    sales = Sale.objects.filter(market__user=request.user).order_by('id')
+    return Response([sale_to_json(s) for s in sales])
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+@idempotent
+def sale_create(request):
+    """
+    POST /api/sales/create/
+    Body: {
+        "market_id": 7,
+        "payment_method": "cash",            # "cash" or "card"
+        "customer_type": "adult",            # "child", "teen", "young_adult" or "adult"
+        "discount_amount": 0,                # optional, defaults to 0
+        "tip_amount": 2.00,                  # optional, defaults to 0
+        "items": [ {"product_id": 41, "quantity": 2}, {"product_id": 12, "quantity": 1} ]
+    }
+
+    The phone keeps the cart. When the user presses "Add sale", the whole sale arrives here at once.
+    Prices come from the SERVER's products (never trusted from the phone) and are copied into the
+    snapshot fields, so the sale never changes even if the product does later.
+    Takes the sold quantity off each product's stock (never below 0).
+
+    Returns: {"sale": {...}, "items": [{...}, ...]}
+    """
+    data = request.data
+
+    # ── 1. The market: must be this user's, and still running ──
+    market = get_object_or_404(Market, id=read_whole_number(data.get('market_id')), user=request.user)
+    if not market.is_active:
+        return Response({"error": "This market has ended. Sales can only be added to a running market."}, status=400)
+
+    # ── 2. Payment, customer, discount, tip ──
+    payment_method = data.get('payment_method')
+    if payment_method not in PAYMENT_METHODS:
+        return Response({"error": "Payment method must be 'cash' or 'card'."}, status=400)
+
+    customer_type = data.get('customer_type')
+    if customer_type not in CUSTOMER_TYPES:
+        return Response({"error": "Invalid customer type."}, status=400)
+
+    discount_amount = read_money(data.get('discount_amount', 0))
+    if discount_amount is None or discount_amount < 0:
+        return Response({"error": "Discount must be a number, 0 or more."}, status=400)
+
+    tip_amount = read_money(data.get('tip_amount', 0))
+    if tip_amount is None or tip_amount < 0:
+        return Response({"error": "Tip must be a number, 0 or more."}, status=400)
+
+    # ── 3. The lines. Same product sent twice? Add the quantities together. ──
+    items = data.get('items')
+    if not isinstance(items, list) or len(items) == 0:
+        return Response({"error": "A sale needs at least one item."}, status=400)
+
+    quantity_by_product_id = {}
+    for item in items:
+        if not isinstance(item, dict):
+            return Response({"error": "Each item must look like {\"product_id\": 1, \"quantity\": 1}."}, status=400)
+        product_id = read_whole_number(item.get('product_id'))
+        quantity = read_whole_number(item.get('quantity'))
+        if product_id is None:
+            return Response({"error": "Each item needs a product_id."}, status=400)
+        if quantity is None or quantity < 1:
+            return Response({"error": "Each item's quantity must be 1 or more."}, status=400)
+        quantity_by_product_id[product_id] = quantity_by_product_id.get(product_id, 0) + quantity
+
+    # ── 4. The products: must all be this user's and not discontinued ──
+    products = Product.objects.filter(id__in=quantity_by_product_id.keys(), user=request.user)
+    product_by_id = {}
+    for product in products:
+        product_by_id[product.id] = product
+
+    for product_id in quantity_by_product_id:
+        product = product_by_id.get(product_id)
+        if product is None:
+            return Response({"error": f"Product {product_id} doesn't exist."}, status=400)
+        if product.discontinued:
+            return Response({"error": f"'{product.name}' is discontinued and can't be sold."}, status=400)
+
+    # ── 5. Discount can't make the total negative ──
+    subtotal = Decimal("0.00")
+    for product_id, quantity in quantity_by_product_id.items():
+        subtotal += product_by_id[product_id].price * quantity
+    if discount_amount > subtotal:
+        return Response({"error": "Discount can't be more than the subtotal."}, status=400)
+
+    # ── 6. Everything checked: save the sale, its lines and the new stock together ──
+    with transaction.atomic():
+        sale = Sale.objects.create(
+            market=market,
+            payment_method=payment_method,
+            customer_type=customer_type,
+            subtotal=subtotal,
+            discount_amount=discount_amount,
+            tip_amount=tip_amount,
+            total=subtotal - discount_amount + tip_amount,
+        )
+
+        for product_id, quantity in quantity_by_product_id.items():
+            product = product_by_id[product_id]
+            SaleItem.objects.create(
+                sale=sale,
+                product=product,
+                product_name_snapshot=product.name,
+                product_sku_snapshot=product.sku,
+                unit_price_snapshot=product.price,
+                quantity=quantity,
+                line_total=product.price * quantity,
+            )
+            product.stock_quantity = max(0, product.stock_quantity - quantity)
+            product.save()
+
+    return Response(sale_with_items_to_json(sale), status=201)
+
+
+@api_view(['PUT'])
+@permission_classes([IsAuthenticated])
+@idempotent
+def sale_update(request, sale_id):
+    """
+    PUT /api/sales/<sale_id>/update/
+    Body (send only what changed):
+    {
+        "payment_method": "card",
+        "customer_type": "teen",
+        "discount_amount": 5.00,
+        "tip_amount": 0,
+        "quantities": { "301": 3, "302": 1 }     # sale item id -> new quantity (keys are text in JSON)
+    }
+
+    A quantity change also fixes the product's stock by the difference
+    (sold more -> less stock, sold fewer -> stock goes back). Totals are worked out again.
+
+    Returns: {"sale": {...}, "items": [{...}, ...]}
+    """
+    sale = get_object_or_404(Sale, id=sale_id, market__user=request.user)
+    data = request.data
+
+    # ── Check everything first, keep the new values in local variables ──
+    payment_method = sale.payment_method
+    if 'payment_method' in data:
+        payment_method = data.get('payment_method')
+        if payment_method not in PAYMENT_METHODS:
+            return Response({"error": "Payment method must be 'cash' or 'card'."}, status=400)
+
+    customer_type = sale.customer_type
+    if 'customer_type' in data:
+        customer_type = data.get('customer_type')
+        if customer_type not in CUSTOMER_TYPES:
+            return Response({"error": "Invalid customer type."}, status=400)
+
+    discount_amount = sale.discount_amount
+    if 'discount_amount' in data:
+        discount_amount = read_money(data.get('discount_amount'))
+        if discount_amount is None or discount_amount < 0:
+            return Response({"error": "Discount must be a number, 0 or more."}, status=400)
+
+    tip_amount = sale.tip_amount
+    if 'tip_amount' in data:
+        tip_amount = read_money(data.get('tip_amount'))
+        if tip_amount is None or tip_amount < 0:
+            return Response({"error": "Tip must be a number, 0 or more."}, status=400)
+
+    # New quantity for each of this sale's lines (anything not sent keeps its old quantity)
+    items = list(sale.items.select_related('product').order_by('id'))
+    new_quantity_by_item_id = {}
+    for item in items:
+        new_quantity_by_item_id[item.id] = item.quantity
+
+    quantities = data.get('quantities', {})
+    if not isinstance(quantities, dict):
+        return Response({"error": "quantities must look like {\"<item id>\": <quantity>}."}, status=400)
+    for item_id_text, quantity_value in quantities.items():
+        item_id = read_whole_number(item_id_text)
+        if item_id not in new_quantity_by_item_id:
+            return Response({"error": f"Item {item_id_text} isn't part of this sale."}, status=400)
+        quantity = read_whole_number(quantity_value)
+        if quantity is None or quantity < 1:
+            return Response({"error": "Each quantity must be 1 or more. To remove a line, delete the item."}, status=400)
+        new_quantity_by_item_id[item_id] = quantity
+
+    new_subtotal = Decimal("0.00")
+    for item in items:
+        new_subtotal += item.unit_price_snapshot * new_quantity_by_item_id[item.id]
+    if discount_amount > new_subtotal:
+        return Response({"error": "Discount can't be more than the subtotal."}, status=400)
+
+    # ── Everything checked: save ──
+    with transaction.atomic():
+        for item in items:
+            new_quantity = new_quantity_by_item_id[item.id]
+            difference = new_quantity - item.quantity     # +2 = sold 2 more, -1 = sold 1 fewer
+            if difference == 0:
+                continue
+
+            if item.product is not None:                  # the product might have been deleted
+                item.product.stock_quantity = max(0, item.product.stock_quantity - difference)
+                item.product.save()
+
+            item.quantity = new_quantity
+            item.line_total = item.unit_price_snapshot * new_quantity
+            item.save()
+
+        sale.payment_method = payment_method
+        sale.customer_type = customer_type
+        sale.discount_amount = discount_amount
+        sale.tip_amount = tip_amount
+        recalculate_sale_totals(sale)                     # also saves the sale
+
+    return Response(sale_with_items_to_json(sale))
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
+@idempotent
+def sale_delete(request, sale_id):
+    """
+    DELETE /api/sales/<sale_id>/delete/
+    Deletes the sale and its lines, and puts each line's quantity back into stock.
+    Returns 204 (no body).
+    """
+    sale = get_object_or_404(Sale, id=sale_id, market__user=request.user)
+
+    with transaction.atomic():
+        for item in sale.items.select_related('product'):
+            if item.product is not None:
+                item.product.stock_quantity += item.quantity
+                item.product.save()
+        sale.delete()     # its SaleItems are deleted with it (on_delete=CASCADE)
+
+    return Response(status=204)
+
+
+# ═══════════════════════════════════════════════════════════════
+#  Sale items
+# ═══════════════════════════════════════════════════════════════
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def sale_item_list(request):
+    """
+    GET /api/sale-items/
+    Every sale line from every one of this user's sales.
+    """
+    items = SaleItem.objects.filter(sale__market__user=request.user).order_by('id')
+    return Response([sale_item_to_json(i) for i in items])
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
+@idempotent
+def sale_item_delete(request, item_id):
+    """
+    DELETE /api/sale-items/<item_id>/delete/
+    Removes one line from a sale, puts its quantity back into stock, and works out the sale's totals again.
+    The last line can't be removed (delete the whole sale instead).
+
+    Returns: {"sale": {...}, "items": [{...}, ...]}
+    """
+    item = get_object_or_404(SaleItem, id=item_id, sale__market__user=request.user)
+    sale = item.sale
+
+    if sale.items.count() <= 1:
+        return Response({"error": "Can't remove the last item. Delete the whole sale instead."}, status=400)
+
+    new_subtotal = sale.subtotal - item.line_total
+    if sale.discount_amount > new_subtotal:
+        return Response({"error": "Removing this item would make the discount bigger than the subtotal. Lower the discount first."}, status=400)
+
+    with transaction.atomic():
+        if item.product is not None:
+            item.product.stock_quantity += item.quantity
+            item.product.save()
+        item.delete()
+        recalculate_sale_totals(sale)
+
+    return Response(sale_with_items_to_json(sale))
+
+
+# ═══════════════════════════════════════════════════════════════
+#  Auth — Signup / current user
+# ═══════════════════════════════════════════════════════════════
+
 @api_view(['POST'])
 @authentication_classes([])
 @permission_classes([AllowAny])

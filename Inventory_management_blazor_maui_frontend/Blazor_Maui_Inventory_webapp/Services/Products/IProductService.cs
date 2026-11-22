@@ -7,6 +7,15 @@ namespace Blazor_Maui_Inventory_webapp.Services.Products;
 public interface IProductService
 {
 	Task<ProductListResponse?> GetProductsAsync();
+
+	// Every cached product as a FLAT list (not grouped into subcategory rows), straight from the cache.
+	// No server call. The market stats use it to find each sold product's subcategory and categories.
+	Task<List<ProductDetailResponse>> GetCachedProductsAsync();
+
+	// A sale changed stock on the SERVER (sold = stock down, deleted sale = stock back up).
+	// This makes the same change to the cached rows, so the inventory page is right straight away.
+	// product id -> amount to add (negative to take away). Stock never goes below 0, same as the server.
+	Task AdjustCachedStockAsync(Dictionary<int, int> stockChangeByProductId);
 	//Task<(bool Success, StockChangeResponse? Result, string? Error)> ChangeStockAsync(int productId, string action);
 
 	Task<(bool Success, string? Error)> ChangeStockAsync(int productId, string action);

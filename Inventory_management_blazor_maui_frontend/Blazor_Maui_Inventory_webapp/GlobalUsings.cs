@@ -20,3 +20,6 @@ global using Blazor_Maui_Inventory_webapp.Models.Settings;
 global using Blazor_Maui_Inventory_webapp.Services.Settings;
 global using Blazor_Maui_Inventory_webapp.Services.Offline;
 global using Blazor_Maui_Inventory_webapp.Models.Offline;
+global using Blazor_Maui_Inventory_webapp.Models.Markets;
+global using Blazor_Maui_Inventory_webapp.Services.Markets;
+global using Blazor_Maui_Inventory_webapp.Services.Sales;

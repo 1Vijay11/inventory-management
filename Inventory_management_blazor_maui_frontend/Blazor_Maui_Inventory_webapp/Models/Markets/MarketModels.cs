@@ -1,0 +1,72 @@
+namespace Blazor_Maui_Inventory_webapp.Models.Markets;
+
+// ═══════════════════════════════════════════════════════════════
+//  MARKET MODE — what the server sends (and what pages use)
+// ═══════════════════════════════════════════════════════════════
+// One class per Django model, with only that model's own fields.
+// Each one matches a GET endpoint:  GET markets/  ->  List<MarketModel>  and so on.
+// The shared JsonOptions turn the server's snake_case ("market_id") into these names ("MarketId").
+//
+// Nothing here is added up. Totals / stats are worked out later by the stats builders.
+
+// GET markets/
+public class MarketModel
+{
+	public int Id { get; set; }
+	public string Name { get; set; } = "";
+	public string? Notes { get; set; }
+	public DateTime StartedAt { get; set; }
+	public DateTime? EndedAt { get; set; }    // null while the market is still running
+	public bool IsActive { get; set; }
+}
+
+// GET sales/
+public class SaleModel
+{
+	public int Id { get; set; }
+	public int MarketId { get; set; }                 // which market this sale happened at
+	public DateTime CreatedAt { get; set; }
+	public string PaymentMethod { get; set; } = "";   // "cash" or "card" (same text Django uses)
+	public string CustomerType { get; set; } = "";    // "child", "teen", "young_adult" or "adult"
+	public decimal Subtotal { get; set; }
+	public decimal DiscountAmount { get; set; }
+	public decimal TipAmount { get; set; }
+	public decimal Total { get; set; }
+}
+
+// GET sale-items/
+// The "Snapshot" fields are copies taken at the moment of the sale, so they never change
+// even if the product is renamed, re-priced or deleted later.
+public class SaleItemModel
+{
+	public int Id { get; set; }
+	public int SaleId { get; set; }                   // which sale this line belongs to
+	public int? ProductId { get; set; }               // null if the product was deleted later
+	public string ProductNameSnapshot { get; set; } = "";
+	public int ProductSkuSnapshot { get; set; }
+	public decimal UnitPriceSnapshot { get; set; }
+	public int Quantity { get; set; }
+	public decimal LineTotal { get; set; }
+}
+
+// GET stock-snapshots/
+// How much of each product there was when the market started. Used for "% sold".
+public class StockSnapshotModel
+{
+	public int Id { get; set; }
+	public int MarketId { get; set; }
+	public int? ProductId { get; set; }               // null if the product was deleted later
+	public string ProductNameSnapshot { get; set; } = "";
+	public int ProductSkuSnapshot { get; set; }
+	public int StockAtStart { get; set; }
+}
+
+// GET market-expenses/
+public class MarketExpenseModel
+{
+	public int Id { get; set; }
+	public int MarketId { get; set; }
+	public string Description { get; set; } = "";
+	public decimal Amount { get; set; }
+	public DateTime CreatedAt { get; set; }
+}

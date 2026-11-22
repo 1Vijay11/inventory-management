@@ -14,7 +14,16 @@ public static class OutboxOperationInfo
 			OutboxOperation.CreateSubCategory or OutboxOperation.RenameSubCategory or OutboxOperation.DeleteSubCategory
 				=> OutboxEntityKind.SubCategory,
 
-			// Stock, create/edit/delete product, and (later) photo and pattern operations are all "about a product".
+			OutboxOperation.StartMarket or OutboxOperation.EndMarket or OutboxOperation.UpdateMarketNotes
+				=> OutboxEntityKind.Market,
+
+			OutboxOperation.CreateExpense or OutboxOperation.DeleteExpense
+				=> OutboxEntityKind.Expense,
+
+			OutboxOperation.CreateSale or OutboxOperation.UpdateSale or OutboxOperation.DeleteSale or OutboxOperation.RemoveSaleItem
+				=> OutboxEntityKind.Sale,
+
+			// Stock, create/edit/delete product, photo and pattern operations are all "about a product".
 			_ => OutboxEntityKind.Product,
 		};
 	}
@@ -24,6 +33,25 @@ public static class OutboxOperationInfo
 	{
 		return operation is OutboxOperation.CreateProduct
 			or OutboxOperation.CreateCategory
-			or OutboxOperation.CreateSubCategory;
+			or OutboxOperation.CreateSubCategory
+			or OutboxOperation.StartMarket
+			or OutboxOperation.CreateExpense
+			or OutboxOperation.CreateSale;
+	}
+
+	// An operation that REMOVES something. If the server answers 404 ("not found") to one of these,
+	// the thing is already gone, which is exactly what we wanted, so the sync engine counts it as done.
+	// (A 404 for any OTHER operation means "the thing you're changing was deleted somewhere else" — that
+	// needs the user, see SyncEngine.)
+	public static bool IsDelete(OutboxOperation operation)
+	{
+		return operation is OutboxOperation.DeleteProduct
+			or OutboxOperation.DeleteCategory
+			or OutboxOperation.DeleteSubCategory
+			or OutboxOperation.RemoveProductImage
+			or OutboxOperation.DeletePattern
+			or OutboxOperation.DeleteExpense
+			or OutboxOperation.DeleteSale
+			or OutboxOperation.RemoveSaleItem;
 	}
 }

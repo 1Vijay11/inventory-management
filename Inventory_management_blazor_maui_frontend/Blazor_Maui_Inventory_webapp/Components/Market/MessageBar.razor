@@ -1,0 +1,41 @@
+@* ═══════════════════════════════════════════════════════════════
+   The success / error banners at the top of a market page. Same look and behaviour as the ones in Home.razor:
+   they disappear after 5 seconds, unless you tap them (then they stay until you press ×).
+
+   How a page uses it:
+       <MessageBar @ref="_messages" />            ← @ref gives the page a handle to THIS component
+       ...
+       private MessageBar? _messages;
+       _messages?.Show("Notes saved.");           ← green
+       _messages?.Show(error, "danger");          ← red
+   ═══════════════════════════════════════════════════════════════ *@
+
+@foreach (var message in _list)
+{
+    <div class="message-div alert alert-@message.CssTag fade show" role="alert" @key="message.Id"
+         @onclick="() => message.Keep = true">
+        @message.Text
+        <button class="alert__close" @onclick="() => _list.Remove(message)" @onclick:stopPropagation="true">×</button>
+    </div>
+}
+
+@code {
+    private readonly List<PageMessage> _list = new();
+
+    // cssTag: "success" (green), "warning" (yellow) or "danger" (red)
+    public void Show(string text, string cssTag = "success")
+    {
+        var message = new PageMessage { Text = text, CssTag = cssTag };
+        _list.Add(message);
+        StateHasChanged();   // this component has to redraw itself; the page redrawing doesn't do it
+        _ = HideLaterAsync(message);
+    }
+
+    private async Task HideLaterAsync(PageMessage message)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(5));
+        if (message.Keep) return;   // tapped in the meantime: keep it
+        _list.Remove(message);
+        await InvokeAsync(StateHasChanged);
+    }
+}

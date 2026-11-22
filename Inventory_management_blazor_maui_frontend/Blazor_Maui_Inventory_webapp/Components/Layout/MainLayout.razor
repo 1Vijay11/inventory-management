@@ -8,6 +8,7 @@
 @using NLog
 @inject ISyncEngine SyncEngine
 @inject IOutboxService Outbox
+@inject IMarketService MarketService
 @inject IJSRuntime JS
 <header class="card mb-3">
     <nav class="navbar inventory-navbar">
@@ -63,7 +64,7 @@
                                 </li>
                                 <li><hr class="dropdown-divider nav-user-divider"></li>
                                 <li>
-                                    <a href="/market" class="nav-live__item">
+                                    <a href="/market/@AppState.ActiveMarketId" class="nav-live__item">
                                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 9l1-4h16l1 4M4 9h16v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>
                                         Go to Market
                                     </a>
@@ -165,7 +166,7 @@
 
             @if (AppState.HasActiveMarket)
             {
-                <a href="/market" class="nav-link-item nav-link-item--live">
+                <a href="/market/@AppState.ActiveMarketId" class="nav-drawer__link nav-drawer__link--live">
                     <span class="md-live-dot"></span>
                     Current Market
                 </a>
@@ -232,6 +233,23 @@
 
         Outbox.Changed += OnOutboxChanged;
         await RefreshAttentionCountAsync();
+
+        // Load the markets once at startup. MarketService works out which market is running and tells AppState,
+        // so the "live market" pill shows on every page (and the market cache gets filled early).
+        AppState.ActiveMarketChanged += OnActiveMarketChanged;
+        try
+        {
+            await MarketService.GetMarketsAsync();
+        }
+        catch (Exception ex)
+        {
+            _log?.Warn(ex, "Couldn't load markets at startup.");
+        }
+    }
+
+    private void OnActiveMarketChanged()
+    {
+        InvokeAsync(StateHasChanged);   // can fire on a background thread, so hop onto the UI thread first
     }
 
     private void OnProfileChanged()
@@ -281,6 +299,7 @@
         Nav.LocationChanged -= OnLocationChanged;
         AppState.ProfileChanged -= OnProfileChanged;   // the service is a singleton, so always unsubscribe
         Outbox.Changed -= OnOutboxChanged;
+        AppState.ActiveMarketChanged -= OnActiveMarketChanged;
     }
 
     

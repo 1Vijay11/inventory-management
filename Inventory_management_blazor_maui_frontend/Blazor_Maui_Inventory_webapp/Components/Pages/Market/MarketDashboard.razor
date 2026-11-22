@@ -1,0 +1,383 @@
+@page "/market"
+@implements IDisposable
+@inject IMarketService MarketService
+@inject ISaleService SaleService
+@inject IProductService ProductService
+@inject LogService LogService
+@inject IJSRuntime JS
+@inject PendingPageMessage PendingMessage
+@using NLog
+
+@* ═══════════════════════════════════════════════════════════════
+   MARKET DASHBOARD — every ENDED market added together.
+   Built from the old market_dashboard.html. All numbers come from DashboardStatsBuilder (worked out on the phone
+   from the cache), so this page works offline.
+   ═══════════════════════════════════════════════════════════════ *@
+
+<div class="mm-page @(_barsReady ? "is-loaded" : "")">
+    <MessageBar @ref="_messages" />
+
+    @if (_loading)
+    {
+        <p>Loading...</p>
+    }
+    else if (_error is not null)
+    {
+        <p class="text-danger">@_error</p>
+    }
+    else if (_stats is not null)
+    {
+        <!-- ════════════════  HERO HEADER  ════════════════ -->
+        <div class="market-hero">
+            <div class="market-hero__row">
+                <div>
+                    <h1 class="market-hero__title">Market Dashboard</h1>
+                    <p class="market-hero__meta">@HeroMetaText()</p>
+                </div>
+                @if (_runningMarket is not null)
+                {
+                    <a href="/market/@_runningMarket.Id" class="btn-mm btn-mm--primary btn-mm--lg md-live-btn">
+                        <span class="md-live-dot"></span>
+                        @_runningMarket.Name
+                    </a>
+                }
+                else
+                {
+                    <a href="/market/start" class="btn-mm btn-mm--ghost btn-mm--lg">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                            <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                        </svg>
+                        Start Market
+                    </a>
+                }
+            </div>
+            <hr class="market-hero__divider">
+        </div>
+
+        @if (_stats.MarketCount > 0)
+        {
+            <!-- ════════════════  KPI ROW — average per market  ════════════════ -->
+            <div class="kpi-grid">
+                <div class="kpi">
+                    <div class="kpi__label">Avg Market Revenue</div>
+                    <div class="kpi__value">$@MarketFormat.Money(_stats.AvgMarketRevenue)</div>
+                    <div class="kpi__bar" style="margin-top:1.1rem;">
+                        <div class="kpi__bar-label">All-time total: $@MarketFormat.Money(_stats.TotalRevenueAll)</div>
+                        <div class="kpi__bar-track"><div class="kpi__bar-fill" style="--bar:100%"></div></div>
+                    </div>
+                </div>
+
+                <div class="kpi">
+                    <div class="kpi__label">Avg Market Profit</div>
+                    <div class="kpi__value money-pos">$@MarketFormat.Money(_stats.AvgMarketProfit)</div>
+                    <div class="kpi__sub">All-time: $@MarketFormat.Money(_stats.TotalProfitAll)</div>
+                </div>
+
+                <div class="kpi">
+                    <div class="kpi__label">Avg Transactions</div>
+                    <div class="kpi__value">@_stats.AvgMarketTransactions</div>
+                    <div class="kpi__trend">
+                        <span class="kpi__trend-ic">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                                <path d="M3 17l6-6 4 4 7-7M14 8h6v6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </span>
+                        <span class="kpi__trend-text">per market</span>
+                    </div>
+                </div>
+
+                <div class="kpi">
+                    <div class="kpi__label">Avg Sale Value</div>
+                    <div class="kpi__value">$@MarketFormat.Money(_stats.AvgSaleValue)</div>
+                    <div class="kpi__sub">per transaction</div>
+                </div>
+            </div>
+
+            <!-- ════════════════  AVERAGE HOURLY ACTIVITY  ════════════════ -->
+            <div class="panel">
+                <div class="panel__head">
+                    <h3 class="panel__title">Average Activity by Hour</h3>
+                    <div class="legend-inline">
+                        <span><i class="dot" style="background:var(--chart-1)"></i> Avg Revenue</span>
+                        <span><i class="dot" style="background:var(--chart-4)"></i> Avg Items Sold</span>
+                    </div>
+                </div>
+                <div class="panel__body">
+                    <div class="chart-box chart-box--tall"><canvas id="mdHourlyChart"></canvas></div>
+                </div>
+            </div>
+
+            <!-- ════════════════  CUSTOMER MIX + BEST SELLERS  ════════════════ -->
+            <div class="dash-grid">
+                <CustomerMixPanel Rows="_stats.CustomerBreakdown" Subtitle="All-time · ranked by units sold" />
+
+                <div class="panel gc-6 whats-selling-main">
+                    <div class="panel__head">
+                        <div>
+                            <h3 class="panel__title">Best Sellers</h3>
+                            <p class="selling-sub mt-1">Across Every Past Market</p>
+                        </div>
+                        <div class="stabs-nav">
+                            <button type="button" class="stab @TabClass("revenue")" @onclick='() => _bestSellersTab = "revenue"'>Revenue</button>
+                            <button type="button" class="stab @TabClass("qty")" @onclick='() => _bestSellersTab = "qty"'>Quantity</button>
+                            <button type="button" class="stab @TabClass("percent")" @onclick='() => _bestSellersTab = "percent"'>% Sold</button>
+                        </div>
+                    </div>
+                    <div class="panel__body">
+                        @if (_bestSellersTab == "revenue")
+                        {
+                            <div class="stab-panel is-active">
+                                <SoldRowsList Rows="_stats.BestSellersByRevenue" ByRevenue="true" ShowBothAmounts="true"
+                                              ListClass="bs-scroll-list-dashboard" EmptyText="No sales data yet." />
+                            </div>
+                        }
+                        else if (_bestSellersTab == "qty")
+                        {
+                            <div class="stab-panel is-active">
+                                <SoldRowsList Rows="_stats.BestSellersByQty" ByRevenue="false" ShowBothAmounts="true"
+                                              ListClass="bs-scroll-list-dashboard" EmptyText="No sales data yet." />
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="stab-panel is-active">
+                                @if (_stats.BestSellersByPercentSold.Count == 0)
+                                {
+                                    <div class="mm-empty">No stock snapshots yet.</div>
+                                }
+                                else
+                                {
+                                    <div class="selling-list bs-scroll-list-dashboard">
+                                        @for (var i = 0; i < _stats.BestSellersByPercentSold.Count; i++)
+                                        {
+                                            var item = _stats.BestSellersByPercentSold[i];
+                                            <div class="selling-row">
+                                                <div class="selling-rank">@(i + 1)</div>
+                                                <div class="selling-main">
+                                                    <div class="selling-top">
+                                                        <span class="selling-name">@item.ProductName</span>
+                                                        <span class="selling-sold">@item.PercentSold% · @item.AvgQtySold/@item.AvgStockMade</span>
+                                                    </div>
+                                                    <div class="selling-bar"><div class="selling-fill" style="@MarketFormat.BarStyle(item.PercentSold, 100)"></div></div>
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- ════════════════  CATEGORY + COLOUR  ════════════════ -->
+            <CategoryColourPanels Categories="_stats.CategoryStats" Colours="_stats.ColourStats" />
+
+            <!-- ════════════════  PAST MARKETS TABLE  ════════════════ -->
+            <div class="section-head">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                    <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" stroke-width="2" />
+                    <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                </svg>
+                Past Markets
+            </div>
+
+            <div class="panel">
+                <div class="panel__body--flush">
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Market</th>
+                                    <th>Date</th>
+                                    <th class="num">Sales</th>
+                                    <th class="num">Revenue</th>
+                                    <th class="d-none d-sm-table-cell"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var market in _stats.PastMarkets)
+                                {
+                                    <tr class="md-past-row md-row--visible">
+                                        <td>
+                                            <a class="product-link" href="/market/@market.Id" style="font-weight:600; color:var(--text-dark);">@market.Name</a>
+                                        </td>
+                                        <td style="color:var(--text-subtle); font-size:0.83rem;">
+                                            @(market.EndedAt is null ? "" : MarketFormat.DateOnly(market.EndedAt.Value))
+                                        </td>
+                                        <td class="num">@market.TransactionCount</td>
+                                        <td class="num" style="font-weight:700; color:var(--accent-dark);">$@MarketFormat.Money(market.TotalRevenue)</td>
+                                        <td class="num d-none d-sm-table-cell">
+                                            <a href="/market/@market.Id" class="btn-mm btn-mm--ghost btn-mm--sm">
+                                                View
+                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+                                                    <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                                </svg>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <!-- ════  EMPTY STATE (no completed markets yet)  ════ -->
+            <div class="md-empty-state">
+                <div class="md-empty-state__icon">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                        <path d="M9 22V12h6v10" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                    </svg>
+                </div>
+                <h2 class="md-empty-state__title">No markets completed yet</h2>
+                <p class="md-empty-state__text">Complete your first market session to see performance analytics here.</p>
+                @if (_runningMarket is null)
+                {
+                    <a href="/market/start" class="btn-mm btn-mm--primary btn-mm--lg">Start Your First Market</a>
+                }
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private Logger? _log;
+    private bool _loading = true;
+    private string? _error;
+
+    private DashboardStats? _stats;
+    private MarketModel? _runningMarket;          // the market running right now (null = none)
+    private string _bestSellersTab = "revenue";   // "revenue", "qty" or "percent"
+
+    private bool _barsReady;                      // adds "is-loaded" after the first draw, so the CSS bar animation plays
+    private bool _chartNeedsDrawing;              // set whenever the numbers change; the chart is drawn after the page renders
+    private MessageBar? _messages;                // shows e.g. "'Saturday Market' has ended." handed over by the detail page
+
+    protected override async Task OnInitializedAsync()
+    {
+        _log = LogService.GetLogger(nameof(MarketDashboard));
+
+        // A background refresh found newer data -> work the numbers out again
+        MarketService.MarketDataRefreshed += OnDataRefreshed;
+        SaleService.SalesRefreshed += OnDataRefreshed;
+
+        try
+        {
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            _log.Error(ex, "Market dashboard failed to load.");
+            _error = "Couldn't load the market dashboard.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    // Reads every list from the cache and works out the dashboard numbers.
+    private async Task LoadAsync()
+    {
+        var markets = await MarketService.GetMarketsAsync();
+        var snapshots = await MarketService.GetStockSnapshotsAsync();
+        var expenses = await MarketService.GetExpensesAsync();
+        var sales = await SaleService.GetSalesAsync();
+        var saleItems = await SaleService.GetSaleItemsAsync();
+        var products = await ProductService.GetCachedProductsAsync();
+
+        _runningMarket = markets.FirstOrDefault(m => m.IsActive);
+        _stats = DashboardStatsBuilder.Build(markets, sales, saleItems, snapshots, expenses, products);
+        _chartNeedsDrawing = true;
+
+        _log?.Info("Market dashboard built: {0} ended market(s).", _stats.MarketCount);
+    }
+
+    // Can fire on a background thread, so hop onto the UI thread first
+    private void OnDataRefreshed()
+    {
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                await LoadAsync();
+                StateHasChanged();
+            }
+            catch (Exception ex)
+            {
+                _log?.Warn(ex, "Couldn't rebuild the dashboard after a refresh.");
+            }
+        });
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (PendingMessage.Message is not null && _messages is not null)
+        {
+            _messages.Show(PendingMessage.Message.Text, PendingMessage.Message.CssTag);
+            PendingMessage.Message = null;
+        }
+
+        if (_stats is null) return;
+
+        // The bars start at 0 width; adding "is-loaded" one frame later makes them slide out (same as the old page)
+        if (!_barsReady)
+        {
+            _barsReady = true;
+            StateHasChanged();
+        }
+
+        if (_chartNeedsDrawing)
+        {
+            _chartNeedsDrawing = false;
+            await DrawChartAsync();
+        }
+    }
+
+    private async Task DrawChartAsync()
+    {
+        if (_stats is null || _stats.MarketCount == 0) return;
+
+        var labels = new List<string>();
+        var revenue = new List<decimal>();
+        var items = new List<decimal>();
+        foreach (var hour in _stats.AverageHourly)
+        {
+            labels.Add(hour.Label);
+            revenue.Add(hour.Revenue);
+            items.Add(hour.ItemsSold);
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("marketCharts.hourly", "mdHourlyChart", labels, revenue, items, "Avg Revenue", "Avg Items Sold");
+        }
+        catch (Exception ex)
+        {
+            _log?.Warn(ex, "Couldn't draw the dashboard chart.");
+        }
+    }
+
+    private string TabClass(string tab)
+    {
+        return _bestSellersTab == tab ? "is-active" : "";
+    }
+
+    // "3 completed markets · all-time performance"
+    private string HeroMetaText()
+    {
+        if (_stats is null || _stats.MarketCount == 0) return "No completed markets yet";
+        if (_stats.MarketCount == 1) return "1 completed market · all-time performance";
+        return _stats.MarketCount + " completed markets · all-time performance";
+    }
+
+    public void Dispose()
+    {
+        MarketService.MarketDataRefreshed -= OnDataRefreshed;
+        SaleService.SalesRefreshed -= OnDataRefreshed;
+    }
+}
