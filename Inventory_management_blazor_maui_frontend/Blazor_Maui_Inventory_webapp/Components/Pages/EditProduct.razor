@@ -7,6 +7,7 @@
 @inject IJSRuntime JS
 @inject IImageCacheService ImageCache
 @inject PendingPageMessage PendingMessage
+@implements IDisposable
 @using NLog
 @using Microsoft.AspNetCore.Components.Forms
 @using Microsoft.AspNetCore.Components.Web
@@ -100,7 +101,15 @@
                                         <path d="M14 2v6h6" stroke="currentColor" stroke-width="1.5" />
                                     </svg>
                                 }
-                                <a href="@(pattern.File ?? pattern.Url)" target="_blank" rel="noopener" class="pattern-item__name">@pattern.Name</a>
+                                @if (string.IsNullOrEmpty(pattern.File ?? pattern.Url))
+                                {
+                                    @* A file that hasn't been uploaded yet has nothing to open *@
+                                    <span class="pattern-item__name">@pattern.Name <small>(uploads when you're back online)</small></span>
+                                }
+                                else
+                                {
+                                    <a href="@(pattern.File ?? pattern.Url)" target="_blank" rel="noopener" class="pattern-item__name">@pattern.Name</a>
+                                }
                             </div>
                             <button type="button" class="pattern-item__delete-btn" @onclick="() => HandleDeletePattern(pattern.Id)" disabled="@_patternDeleting.Contains(pattern.Id)">
                                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none">
@@ -366,6 +375,9 @@
     {
         _log = LogService.GetLogger(nameof(EditProduct));
 
+        // A photo upload or pattern add can finish in the background while this page is open. Listen, so it shows the real result.
+        ProductService.ProductsRefreshed += OnProductsRefreshed;
+
         try
         {
             var productTask = ProductService.GetProductAsync(ProductId);
@@ -448,6 +460,36 @@
     }
 
     private async Task<bool> ConfirmAsync(string message) => await JS.InvokeAsync<bool>("confirm", message);
+
+    // Something changed in the product cache (e.g. a queued photo / pattern finished uploading).
+    // Only the photo and the pattern list can change behind the page's back, so just those are refreshed
+    // (the form fields are left alone, the user may be typing in them).
+    private void OnProductsRefreshed(ProductListResponse refreshedList)
+    {
+        _ = InvokeAsync(async () =>   // the event can arrive on a background thread, so hop onto the UI thread
+        {
+            if (_product is null) return;
+
+            var fresh = await ProductService.GetProductAsync(ProductId);   // a cache lookup
+            if (fresh is null) return;
+
+            _patterns = fresh.Patterns.ToList();
+
+            if (_product.Image != fresh.Image)
+            {
+                _product.Image = fresh.Image;
+                _ = LoadImageAsync(fresh.Image);   // reloads the picture and redraws
+            }
+
+            StateHasChanged();
+        });
+    }
+
+    // The service lives for the whole app, so the page must stop listening when it closes.
+    public void Dispose()
+    {
+        ProductService.ProductsRefreshed -= OnProductsRefreshed;
+    }
 
     // ── Save / Delete ──
     private async Task HandleSaveChanges()

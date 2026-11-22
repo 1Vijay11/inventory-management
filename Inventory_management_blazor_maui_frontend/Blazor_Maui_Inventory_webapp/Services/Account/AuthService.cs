@@ -14,16 +14,23 @@ public class AuthService : IAuthService
 	private readonly IAppStateService _appState;
 	private readonly ILocalDatabaseService _localDb;
 	private readonly IImageCacheService _imageCache;
+	private readonly IUserSession _session;    // who is signed in on this phone
+	private readonly IOutboxService _outbox;   // lets logout check for unsent changes
+	private readonly IPendingFileService _pendingFiles;   // pattern files waiting to upload
 	private readonly Logger _log;
 
 	public AuthService(HttpClient http, ITokenStore tokenStore, IAppStateService appState,
-		ILocalDatabaseService localDb, IImageCacheService imageCache, LogService logService)
+		ILocalDatabaseService localDb, IImageCacheService imageCache,
+		IUserSession session, IOutboxService outbox, IPendingFileService pendingFiles, LogService logService)
 	{
 		_http = http;
 		_tokenStore = tokenStore;
 		_appState = appState;
 		_localDb = localDb;
 		_imageCache = imageCache;
+		_session = session;
+		_outbox = outbox;
+		_pendingFiles = pendingFiles;
 		_log = logService.GetLogger(nameof(AuthService));
 	}
 
@@ -84,6 +91,9 @@ public class AuthService : IAuthService
 			var result = await response.Content.ReadJsonAsync<LoginResponse>();
 			if (result is not null)
 			{
+				// Switch to this user's own cache BEFORE the token is saved. If it were the other way round,
+				// the sync engine could briefly send the previous user's unsent changes using the new user's login.
+				_session.SetUser(result.UserId);
 				await _tokenStore.SaveTokenAsync(result.Token);
 				await _appState.RefreshAuthAsync();
 				return (true, null);
@@ -101,9 +111,35 @@ public class AuthService : IAuthService
 		_log.Info("Logging out.");
 		try
 		{
-			await _tokenStore.ClearTokenAsync();      // delete the saved login token from secure storage
-			await _localDb.ClearAllCachesAsync();     // empty the SQLite cache tables
-			_imageCache.ClearAllImages();             // delete the saved product photos too
+			await _tokenStore.ClearTokenAsync();      // delete the saved login token from secure storage (nothing can be sent from now on)
+
+			if (_session.UserId is null)
+			{
+				// We never learned who this was (only possible right after an app update), so the cache is the old
+				// shared one. Wipe it exactly like the old version did, so it can't leak to the next person.
+				await _localDb.ClearAllCachesAsync();
+				_imageCache.ClearAllImages();
+				_pendingFiles.DeleteAll();
+			}
+			else
+			{
+				// Count EVERY queued row (pending, failed or blocked): they are all changes the server hasn't accepted.
+				var unsent = await _outbox.CountPendingAsync();
+				if (unsent == 0)
+				{
+					await _localDb.DeleteCurrentUserDataAsync();   // nothing to lose: remove this user's cache file completely
+					_imageCache.ClearAllImages();                  // and their photos
+					_pendingFiles.DeleteAll();                     // and any pattern files that were waiting
+				}
+				else
+				{
+					// Keep the file AND the cache: the queued changes refer to cached rows (e.g. a product that only exists here).
+					// They send the next time THIS user signs in.
+					_log.Info("Logout is keeping {0} unsent change(s) for user {1}.", unsent, _session.UserId);
+				}
+			}
+
+			_session.Clear();                         // from now on nobody is the "current user"
 			await _appState.RefreshAuthAsync();       // re-check login state and tell the UI
 		}
 		catch (Exception ex)

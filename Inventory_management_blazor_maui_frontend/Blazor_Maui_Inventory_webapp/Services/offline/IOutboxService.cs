@@ -16,4 +16,42 @@ public interface IOutboxService
 	Task RemoveAsync(int id);                                                  // delete a row once the server confirmed it
 	Task<int> CountForEntityAsync(OutboxOperation operation, int entityId);    // how many rows touch this product
 	Task ResetInFlightAsync();                                                 // after a crash, InFlight rows go back to Pending
+
+	event Action? Changed;                  // fires whenever the outbox table changes
+	Task<int> CountFailedAsync();           // how many need the user's attention
+	Task<List<OutboxEntry>> GetFailedAsync();
+	Task RetryAsync(int id);                // Failed -> Pending again
+
+	Task ReplaceProductIdAsync(int oldId, int newId);   // temporary product id -> real id once sucessfull create 
+
+	Task<bool> HasFailedCreateAsync(int productId);        // did this product's create fail?
+	Task RemoveProductEntriesAsync(int productId);         // delete every entry for one product
+
+	Task<int> CountForProductAsync(int productId);   // every entry about this product, any status
+
+	// ---- Same ideas, but for any kind of entity (product / category / sub category) ----
+
+	// A phone-only id became a real one: move the entity's own rows to the new id AND fix every queued product
+	// that mentions it (categories list / sub category). Rows that were Blocked on it are set back to Pending.
+	Task ReplaceEntityIdAsync(OutboxEntityKind kind, int oldId, int newId);
+
+	// The user discarded a stuck create: delete the entity's own rows AND take the id out of queued products
+	// that mention it (they still get created, just without that category/sub category). Unblocks them.
+	Task RemoveEntityAndReferencesAsync(OutboxEntityKind kind, int id);
+
+	// True when this entity's create is Failed or Blocked: anything that needs it must wait.
+	Task<bool> HasStuckCreateAsync(OutboxEntityKind kind, int id);
+
+	// True when a queued product create/edit points at a phone-only category/sub category whose create is stuck.
+	Task<bool> HasStuckDependencyAsync(OutboxEntry entry);
+
+	// How many rows (any status) are about this one entity. Used to decide whether a server answer is still up to date.
+	Task<int> CountForEntityAsync(OutboxEntityKind kind, int id);
+
+	// Deletes this product's queued rows of the given kinds (not the one being sent right now) and returns them,
+	// so the caller can read their payloads and clean up. Used when a newer photo change replaces older ones.
+	Task<List<OutboxEntry>> RemoveProductEntriesByOperationAsync(int productId, params OutboxOperation[] operations);
+
+	// Same, but you decide which rows go (e.g. "the AddPattern row for pattern -2"). Returns the removed rows.
+	Task<List<OutboxEntry>> RemoveProductEntriesWhereAsync(int productId, Func<OutboxEntry, bool> shouldRemove);
 }

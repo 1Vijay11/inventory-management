@@ -1,5 +1,4 @@
 using Blazor_Maui_Inventory_webapp.Http;
-using Blazor_Maui_Inventory_webapp.Models.Common;
 using Blazor_Maui_Inventory_webapp.Models.SubCategories;
 using NLog;
 using System.Text.Json;
@@ -11,13 +10,33 @@ public class SubCategoryService : ISubCategoryService
 	private readonly HttpClient _http;
 	private readonly Logger _log;
 	private readonly ILocalDatabaseService _localDb;
+	private readonly IOutboxService _outbox;
+	private readonly ICacheMaintenanceService _cacheMaintenance;
 	public event Action<List<SubCategoryModel>>? SubCategoriesRefreshed;
 
-	public SubCategoryService(HttpClient http, LogService logService, ILocalDatabaseService localDb)
+	public SubCategoryService(HttpClient http, LogService logService, ILocalDatabaseService localDb,
+		IOutboxService outbox, ICacheMaintenanceService cacheMaintenance)
 	{
 		_http = http;
 		_log = logService.GetLogger(nameof(SubCategoryService));
 		_localDb = localDb;
+		_outbox = outbox;
+		_cacheMaintenance = cacheMaintenance;
+
+		// The sync engine swaps ids / names behind the scenes. When it does, re-read the cache and tell the pages.
+		_cacheMaintenance.SubCategoriesChanged += OnSubCategoriesChanged;
+	}
+
+	private async void OnSubCategoriesChanged()
+	{
+		try
+		{
+			SubCategoriesRefreshed?.Invoke(await LoadSubCategoriesFromCacheAsync());
+		}
+		catch (Exception ex)
+		{
+			_log.Warn(ex, "Couldn't tell the pages that sub categories changed.");
+		}
 	}
 
 	public async Task<List<SubCategoryModel>> GetSubCategoriesAsync()
@@ -30,6 +49,14 @@ public class SubCategoryService : ISubCategoryService
 	{
 		try
 		{
+			// Changes waiting to be sent: the server's list is out of date and would wipe phone-only sub categories.
+			var waiting = await _outbox.CountPendingAsync();
+			if (waiting > 0)
+			{
+				_log.Info("Skipping sub category refresh: {0} change(s) waiting to be sent.", waiting);
+				return;
+			}
+
 			var response = await _http.GetAsync("subcategories/");
 			if (!response.IsSuccessStatusCode)
 			{
@@ -76,74 +103,95 @@ public class SubCategoryService : ISubCategoryService
 		return rows.Select(r => new SubCategoryModel { Id = r.Id, Name = r.Name }).ToList();
 	}
 
+	// ═══════════════════════════════════════════════════════════════
+	//  CREATE / EDIT / DELETE — same pattern as categories: phone first, queue for the server
+	// ═══════════════════════════════════════════════════════════════
+
 	public async Task<(bool Success, SubCategoryModel? SubCategory, string? Error)> CreateSubCategoryAsync(string name)
 	{
-		_log.Info("Creating subcategory \"{0}\".", name);
+		_log.Info("Creating subcategory \"{0}\" locally.", name);
 		try
 		{
-			var response = await _http.PostJsonAsync("subcategories/create/", new CreateSubCategoryRequest { Name = name });
-			if (response.IsSuccessStatusCode)
-			{
-				var subCategory = await response.Content.ReadJsonAsync<SubCategoryModel>();
-				_log.Info("Created subcategory \"{0}\" (id {1}).", subCategory?.Name, subCategory?.Id);
-				return (true, subCategory, null);
-			}
+			var clean = (name ?? "").Trim();
+			var connection = await _localDb.GetConnectionAsync();
+			var existing = await connection.Table<SubCategoryCacheEntry>().ToListAsync();
 
-			var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
-			_log.Warn("Create subcategory \"{0}\" rejected: {1}", name, error?.Error);
-			return (false, null, error?.Error ?? "Something went wrong.");
+			var problem = NameRules.Validate(clean, existing.Select(s => s.Name), "subcategory");
+			if (problem is not null) return (false, null, problem);
+
+			var lowest = existing.Count == 0 ? 0 : existing.Min(s => s.Id);
+			var localId = Math.Min(lowest, 0) - 1;   // phone-only id, below every real id
+
+			var subCategory = new SubCategoryModel { Id = localId, Name = NameRules.ToServerTitleCase(clean) };
+
+			await _outbox.EnqueueAsync(OutboxOperation.CreateSubCategory, localId, new CreateSubCategoryRequest { Name = clean });
+			await connection.InsertAsync(new SubCategoryCacheEntry { Id = subCategory.Id, Name = subCategory.Name });
+
+			_log.Info("Created subcategory \"{0}\" locally with temporary id {1}.", subCategory.Name, localId);
+			return (true, subCategory, null);
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "CreateSubCategoryAsync failed for \"{0}\".", name);
-			return (false, null, "Couldn't reach the server. Check your connection and try again.");
+			return (false, null, "Something went wrong saving the subcategory. Please try again.");
 		}
 	}
 
 	public async Task<(bool Success, SubCategoryModel? SubCategory, string? Error)> EditSubCategoryAsync(int id, string name)
 	{
-		_log.Info("Editing subcategory {0} -> \"{1}\".", id, name);
+		_log.Info("Renaming subcategory {0} -> \"{1}\" locally.", id, name);
 		try
 		{
-			var response = await _http.PutJsonAsync($"subcategories/{id}/edit/", new CreateSubCategoryRequest { Name = name });
-			if (response.IsSuccessStatusCode)
-			{
-				var subCategory = await response.Content.ReadJsonAsync<SubCategoryModel>();
-				_log.Info("Edited subcategory {0} -> \"{1}\".", id, subCategory?.Name);
-				return (true, subCategory, null);
-			}
+			var clean = (name ?? "").Trim();
+			var connection = await _localDb.GetConnectionAsync();
+			var existing = await connection.Table<SubCategoryCacheEntry>().ToListAsync();
 
-			var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
-			_log.Warn("Edit subcategory {0} rejected: {1}", id, error?.Error);
-			return (false, null, error?.Error ?? "Something went wrong.");
+			if (!existing.Any(s => s.Id == id)) return (false, null, "That subcategory no longer exists.");
+
+			var problem = NameRules.Validate(clean, existing.Where(s => s.Id != id).Select(s => s.Name), "subcategory");
+			if (problem is not null) return (false, null, problem);
+
+			var newName = NameRules.ToServerTitleCase(clean);
+
+			await _outbox.EnqueueAsync(OutboxOperation.RenameSubCategory, id, new CreateSubCategoryRequest { Name = clean });
+			await _cacheMaintenance.RenameSubCategoryAsync(id, newName);   // table + the name stored on each product row
+
+			return (true, new SubCategoryModel { Id = id, Name = newName }, null);
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "EditSubCategoryAsync failed for id {0}.", id);
-			return (false, null, "Couldn't reach the server. Check your connection and try again.");
+			return (false, null, "Something went wrong saving the subcategory. Please try again.");
 		}
 	}
 
 	public async Task<(bool Success, string? Error)> DeleteSubCategoryAsync(int id)
 	{
-		_log.Info("Deleting subcategory {0}.", id);
+		_log.Info("Deleting subcategory {0} locally.", id);
 		try
 		{
-			var response = await _http.DeleteAsync($"subcategories/{id}/");
-			if (response.IsSuccessStatusCode)
+			// Drop anything queued about it and take it out of queued products.
+			await _outbox.RemoveEntityAndReferencesAsync(OutboxEntityKind.SubCategory, id);
+
+			if (id > 0)
 			{
-				_log.Info("Deleted subcategory {0}.", id);
-				return (true, null);
+				// The server has it. It deletes the products inside a sub category too (Django CASCADE), so the cache does the same.
+				var removedProducts = await _cacheMaintenance.RemoveSubCategoryAsync(id);
+				await _outbox.EnqueueAsync(OutboxOperation.DeleteSubCategory, id, new { });
+				_log.Info("Deleted subcategory {0} locally together with {1} product(s).", id, removedProducts);
+			}
+			else
+			{
+				// Phone-only: the server never heard of it, so nothing is deleted there. Products just lose the link.
+				await _cacheMaintenance.DiscardLocalSubCategoryAsync(id);
 			}
 
-			var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
-			_log.Warn("Delete subcategory {0} rejected: {1}", id, error?.Error);
-			return (false, error?.Error ?? "Something went wrong.");
+			return (true, null);
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "DeleteSubCategoryAsync failed for id {0}.", id);
-			return (false, "Couldn't reach the server. Check your connection and try again.");
+			return (false, "Something went wrong deleting the subcategory. Please try again.");
 		}
 	}
 }

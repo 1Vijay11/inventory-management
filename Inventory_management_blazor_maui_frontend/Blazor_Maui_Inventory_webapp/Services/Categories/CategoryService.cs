@@ -1,6 +1,5 @@
 using Blazor_Maui_Inventory_webapp.Http;
 using Blazor_Maui_Inventory_webapp.Models.Categories;
-using Blazor_Maui_Inventory_webapp.Models.Common;
 using NLog;
 using System.Text.Json;
 
@@ -11,14 +10,37 @@ public class CategoryService : ICategoryService
 	private readonly HttpClient _http;
 	private readonly Logger _log;
 	private readonly ILocalDatabaseService _localDb;
+	private readonly IOutboxService _outbox;                       // where offline changes are queued
+	private readonly ICacheMaintenanceService _cacheMaintenance;   // keeps product rows in step with category changes
 
-	public CategoryService(HttpClient http, LogService logService, ILocalDatabaseService localDb)
+	public CategoryService(HttpClient http, LogService logService, ILocalDatabaseService localDb,
+		IOutboxService outbox, ICacheMaintenanceService cacheMaintenance)
 	{
 		_http = http;
 		_log = logService.GetLogger(nameof(CategoryService));
 		_localDb = localDb;
+		_outbox = outbox;
+		_cacheMaintenance = cacheMaintenance;
+
+		// The sync engine swaps ids / names behind the scenes. When it does, re-read the cache and tell the pages.
+		_cacheMaintenance.CategoriesChanged += OnCategoriesChanged;
 	}
+
 	public event Action<List<CategoryModel>>? CategoriesRefreshed;
+
+	// "async void" is only OK for event handlers like this one, so everything inside is wrapped in try/catch.
+	private async void OnCategoriesChanged()
+	{
+		try
+		{
+			CategoriesRefreshed?.Invoke(await LoadCategoriesFromCacheAsync());
+		}
+		catch (Exception ex)
+		{
+			_log.Warn(ex, "Couldn't tell the pages that categories changed.");
+		}
+	}
+
 	public async Task<List<CategoryModel>> GetCategoriesAsync()
 	{
 		var cached = await LoadCategoriesFromCacheAsync();
@@ -28,11 +50,19 @@ public class CategoryService : ICategoryService
 		return cached;
 	}
 
-
 	private async Task RefreshCategoriesInBackgroundAsync(List<CategoryModel> previouslyShown)
 	{
 		try
 		{
+			// Changes are waiting to be sent, so the server's list is out of date. Replacing the whole cache now
+			// would wipe the categories that only exist on this phone, so wait until the outbox is empty.
+			var waiting = await _outbox.CountPendingAsync();
+			if (waiting > 0)
+			{
+				_log.Info("Skipping category refresh: {0} change(s) waiting to be sent.", waiting);
+				return;
+			}
+
 			var response = await _http.GetAsync("categories/");
 			if (!response.IsSuccessStatusCode)
 			{
@@ -83,74 +113,95 @@ public class CategoryService : ICategoryService
 		return rows.Select(r => new CategoryModel { Id = r.Id, Name = r.Name }).ToList();
 	}
 
+	// ═══════════════════════════════════════════════════════════════
+	//  CREATE / EDIT / DELETE — all three work on the phone first and queue the change for the server
+	// ═══════════════════════════════════════════════════════════════
+
 	public async Task<(bool Success, CategoryModel? Category, string? Error)> CreateCategoryAsync(string name)
 	{
-		_log.Info("Creating category \"{0}\".", name);
+		_log.Info("Creating category \"{0}\" locally.", name);
 		try
 		{
-			var response = await _http.PostJsonAsync("categories/create/", new CreateCategoryRequest { Name = name });
-			if (response.IsSuccessStatusCode)
-			{
-				var category = await response.Content.ReadJsonAsync<CategoryModel>();
-				_log.Info("Created category \"{0}\" (id {1}).", category?.Name, category?.Id);
-				return (true, category, null);
-			}
+			var clean = (name ?? "").Trim();   // the server trims too, so check what it will actually see
+			var connection = await _localDb.GetConnectionAsync();
+			var existing = await connection.Table<CategoryCacheEntry>().ToListAsync();
 
-			var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
-			_log.Warn("Create category \"{0}\" rejected: {1}", name, error?.Error);
-			return (false, null, error?.Error ?? "Something went wrong.");
+			// Same rules as the server (length + duplicates), so the user hears "no" right now instead of after syncing.
+			var problem = NameRules.Validate(clean, existing.Select(c => c.Name), "category");
+			if (problem is not null) return (false, null, problem);
+
+			// Temporary phone-only id: one lower than the lowest id we have (never above -1), so it never meets a real id.
+			var lowest = existing.Count == 0 ? 0 : existing.Min(c => c.Id);
+			var localId = Math.Min(lowest, 0) - 1;
+
+			var category = new CategoryModel { Id = localId, Name = NameRules.ToServerTitleCase(clean) };   // the name the server will save
+
+			await _outbox.EnqueueAsync(OutboxOperation.CreateCategory, localId, new CreateCategoryRequest { Name = clean });
+			await connection.InsertAsync(new CategoryCacheEntry { Id = category.Id, Name = category.Name });
+
+			_log.Info("Created category \"{0}\" locally with temporary id {1}.", category.Name, localId);
+			return (true, category, null);
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "CreateCategoryAsync failed for \"{0}\".", name);
-			return (false, null, "Couldn't reach the server. Check your connection and try again.");
+			return (false, null, "Something went wrong saving the category. Please try again.");
 		}
 	}
 
 	public async Task<(bool Success, CategoryModel? Category, string? Error)> EditCategoryAsync(int id, string name)
 	{
-		_log.Info("Editing category {0} -> \"{1}\".", id, name);
+		_log.Info("Renaming category {0} -> \"{1}\" locally.", id, name);
 		try
 		{
-			var response = await _http.PutJsonAsync($"categories/{id}/edit/", new CreateCategoryRequest { Name = name });
-			if (response.IsSuccessStatusCode)
-			{
-				var category = await response.Content.ReadJsonAsync<CategoryModel>();
-				_log.Info("Edited category {0} -> \"{1}\".", id, category?.Name);
-				return (true, category, null);
-			}
+			var clean = (name ?? "").Trim();
+			var connection = await _localDb.GetConnectionAsync();
+			var existing = await connection.Table<CategoryCacheEntry>().ToListAsync();
 
-			var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
-			_log.Warn("Edit category {0} rejected: {1}", id, error?.Error);
-			return (false, null, error?.Error ?? "Something went wrong.");
+			if (!existing.Any(c => c.Id == id)) return (false, null, "That category no longer exists.");
+
+			// Duplicate check ignores the category itself, so saving the same name back is allowed.
+			var problem = NameRules.Validate(clean, existing.Where(c => c.Id != id).Select(c => c.Name), "category");
+			if (problem is not null) return (false, null, problem);
+
+			var newName = NameRules.ToServerTitleCase(clean);
+
+			// EntityId is the id right now (maybe negative). If the create hasn't been sent yet, the id swap
+			// will re-point this rename at the real id later, and the engine always sends the create first.
+			await _outbox.EnqueueAsync(OutboxOperation.RenameCategory, id, new CreateCategoryRequest { Name = clean });
+			await _cacheMaintenance.RenameCategoryAsync(id, newName);   // category table + names inside product rows
+
+			return (true, new CategoryModel { Id = id, Name = newName }, null);
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "EditCategoryAsync failed for id {0}.", id);
-			return (false, null, "Couldn't reach the server. Check your connection and try again.");
+			return (false, null, "Something went wrong saving the category. Please try again.");
 		}
 	}
 
 	public async Task<(bool Success, string? Error)> DeleteCategoryAsync(int id)
 	{
-		_log.Info("Deleting category {0}.", id);
+		_log.Info("Deleting category {0} locally.", id);
 		try
 		{
-			var response = await _http.DeleteAsync($"categories/{id}/");
-			if (response.IsSuccessStatusCode)
+			// Anything still queued about this category is pointless now (its create, renames), and queued products
+			// must stop mentioning it. If the category only ever existed here, that is the whole job.
+			await _outbox.RemoveEntityAndReferencesAsync(OutboxEntityKind.Category, id);
+
+			// A real (positive) id means the server has it, so the server must be told. A negative id never reached it.
+			if (id > 0)
 			{
-				_log.Info("Deleted category {0}.", id);
-				return (true, null);
+				await _outbox.EnqueueAsync(OutboxOperation.DeleteCategory, id, new { });
 			}
 
-			var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
-			_log.Warn("Delete category {0} rejected: {1}", id, error?.Error);
-			return (false, error?.Error ?? "Something went wrong.");
+			await _cacheMaintenance.RemoveCategoryAsync(id);   // gone from the table and from every product row
+			return (true, null);
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "DeleteCategoryAsync failed for id {0}.", id);
-			return (false, "Couldn't reach the server. Check your connection and try again.");
+			return (false, "Something went wrong deleting the category. Please try again.");
 		}
 	}
 }

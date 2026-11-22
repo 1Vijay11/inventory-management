@@ -15,13 +15,36 @@ public class ProductService : IProductService
 	private readonly IImageCacheService _imageCache;
 	private readonly IOutboxService _outbox;
 
-	public ProductService(HttpClient http, LogService logService, ILocalDatabaseService localDb, IImageCacheService imageCache, IOutboxService outbox)
+	private readonly ICategoryService _categoryService;
+	private readonly ISubCategoryService _subCategoryService;
+	private readonly IPendingFileService _pendingFiles;   // holds pattern files until they can be uploaded
+	public ProductService(HttpClient http, LogService logService, ILocalDatabaseService localDb, IImageCacheService imageCache, IOutboxService outbox, ICategoryService categoryService, ISubCategoryService subCategoryService, ICacheMaintenanceService cacheMaintenance, IPendingFileService pendingFiles)
 	{
 		_http = http;
 		_log = logService.GetLogger(nameof(ProductService));
 		_localDb = localDb;
 		_imageCache = imageCache;
 		_outbox = outbox;
+		_categoryService = categoryService;              
+		_subCategoryService = subCategoryService;        
+		_pendingFiles = pendingFiles;
+
+		// A category rename / id swap / sub category delete edits product rows behind our back.
+		// When that happens, tell the pages so the list redraws.
+		cacheMaintenance.ProductsChanged += OnProductRowsChanged;
+	}
+
+	// async void is only OK for event handlers like this one, so the body is wrapped in try/catch.
+	private async void OnProductRowsChanged()
+	{
+		try
+		{
+			ProductsRefreshed?.Invoke(ProductListBuilder.Build(await LoadProductsFromCacheAsync()));
+		}
+		catch (Exception ex)
+		{
+			_log.Warn(ex, "Couldn't tell the pages that product rows changed.");
+		}
 	}
 
 	public event Action<ProductListResponse>? ProductsRefreshed;
@@ -318,7 +341,7 @@ public class ProductService : IProductService
 	public async Task ReconcileStockAsync(int productId, int serverStock)
 	{
 		// If more taps for this product are still waiting, the server number is already out of date
-		var waiting = await _outbox.CountForEntityAsync(OutboxOperation.ChangeStock, productId);
+		var waiting = await _outbox.CountForProductAsync(productId);  
 		if (waiting > 0)
 		{
 			_log.Debug("Not reconciling product {0}: {1} change(s) still waiting.", productId, waiting);
@@ -328,34 +351,70 @@ public class ProductService : IProductService
 		// Nothing else pending, so the server's number is the truth
 		await UpdateCachedProductAsync(productId, row => row.StockQuantity = serverStock);
 	}
+
+	public async Task ReconcileProductAsync(int productId, ProductDetailResponse serverProduct)
+	{
+		// Other entries still waiting for this product? Then the server's copy is already out of date.
+		var waiting = await _outbox.CountForProductAsync(productId);
+		if (waiting > 0)
+		{
+			_log.Debug("Not reconciling product {0}: {1} change(s) still waiting.", productId, waiting);
+			return;
+		}
+
+		await SaveProductToCacheAsync(serverProduct);   // nothing else pending, so the server's copy is the truth
+	}
+
+	// Builds the product the way the server would return it, from what the user typed in the form
+	private async Task<ProductDetailResponse> BuildProductFromRequestAsync(int id, CreateProductRequest request)
+	{
+		var allCategories = await _categoryService.GetCategoriesAsync();
+		var allSubCategories = await _subCategoryService.GetSubCategoriesAsync();
+		var subCategory = allSubCategories.FirstOrDefault(s => s.Id == request.SubCategory);
+
+		return new ProductDetailResponse
+		{
+			Id = id,
+			Sku = request.Sku,
+			Name = request.Name,
+			Price = request.Price,
+			StockQuantity = request.StockQuantity,
+			Discontinued = request.Discontinued,
+			TotalValue = request.Price * request.StockQuantity,
+			Categories = allCategories.Where(c => request.Categories.Contains(c.Id)).ToList(),
+			SubCategoryId = request.SubCategory,
+			SubCategoryName = subCategory?.Name,
+			Description = request.Description,
+			PatternDescription = request.PatternDescription,
+		};
+	}
 	// ═══════════════════════════════════════════════════════════════
 	//  CREATE
 	// ═══════════════════════════════════════════════════════════════
 
 	public async Task<(bool Success, ProductDetailResponse? Product, string? Error)> CreateProductAsync(CreateProductRequest request)
 	{
-		_log.Info("Creating product \"{0}\" (SKU {1}).", request.Name, request.Sku);
+		_log.Info("Creating product \"{0}\" (SKU {1}) locally.", request.Name, request.Sku);
 		try
 		{
-			var response = await _http.PostJsonAsync("products/create/", request);
-			if (response.IsSuccessStatusCode)
-			{
-				var product = await response.Content.ReadJsonAsync<ProductDetailResponse>();
-				_log.Info("Created product \"{0}\" (SKU {1}).", product?.Name, product?.Sku);
+			var connection = await _localDb.GetConnectionAsync();
 
-				if (product is not null) await SaveProductToCacheAsync(product);
+			// temperary id creation 
+			var lowest = await connection.Table<ProductCacheEntry>().OrderBy(r => r.Id).FirstOrDefaultAsync();
+			var localId = Math.Min(lowest?.Id ?? 0, 0) - 1; // grab the lowest ids of the list then subtract 1 to get new unique id 
 
-				return (true, product, null);
-			}
+			var product = await BuildProductFromRequestAsync(localId, request);
 
-			var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
-			_log.Warn("Create product \"{0}\" (SKU {1}) rejected: {2}", request.Name, request.Sku, error?.Error);
-			return (false, null, error?.Error ?? "Something went wrong.");
+			await _outbox.EnqueueAsync(OutboxOperation.CreateProduct, localId, request);
+
+			await connection.InsertOrReplaceAsync(ToCacheEntry(product));
+
+			return (true, product, null);
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "CreateProductAsync failed for \"{0}\" (SKU {1}).", request.Name, request.Sku);
-			return (false, null, "Couldn't reach the server. Check your connection and try again.");
+			return (false, null, "Something went wrong saving the product. Please try again.");
 		}
 	}
 
@@ -398,213 +457,338 @@ public class ProductService : IProductService
 		}
 	}
 
+	public async Task ReplaceLocalProductAsync(int localId, ProductDetailResponse serverProduct)
+	{
+		var connection = await _localDb.GetConnectionAsync();
+
+		var oldRow = await connection.FindAsync<ProductCacheEntry>(localId);
+		var newRow = ToCacheEntry(serverProduct);
+
+		// Keep the local stock number: taps made on the new product are still queued
+		// and will bring the server up to date when they are sent.
+		if (oldRow is not null) newRow.StockQuantity = oldRow.StockQuantity;
+
+		// Same for a photo that is still waiting to be uploaded: the server's copy of the product has no photo yet.
+		if (oldRow is not null && PendingImageKey.IsPending(oldRow.Image)) newRow.Image = oldRow.Image;
+
+		// ...and patterns still waiting to upload (negative ids): the server's copy of the product doesn't have them yet.
+		if (oldRow is not null)
+		{
+			var unsentPatterns = (JsonSerializer.Deserialize<List<PatternFileResponse>>(oldRow.PatternsJson) ?? new()).Where(p => p.Id < 0).ToList();
+			if (unsentPatterns.Count > 0)
+			{
+				var merged = JsonSerializer.Deserialize<List<PatternFileResponse>>(newRow.PatternsJson) ?? new();
+				merged.AddRange(unsentPatterns);
+				newRow.PatternsJson = JsonSerializer.Serialize(merged);
+			}
+		}
+
+		// Delete the temporary row and insert the real one in one transaction
+		await connection.RunInTransactionAsync(db =>
+		{
+			db.Delete<ProductCacheEntry>(localId);
+			db.InsertOrReplace(newRow);
+		});
+
+		_log.Info("Product {0} is now product {1} on the server.", localId, serverProduct.Id);
+
+		// Tell the Home page so its list switches to the real id
+		ProductsRefreshed?.Invoke(ProductListBuilder.Build(await LoadProductsFromCacheAsync()));
+	}
+	public async Task DiscardLocalProductAsync(int productId)
+	{
+		await DeleteQueuedPatternFilesAsync(productId);   // its unsent pattern files are useless now
+		var imagePath = await GetCachedImagePathAsync(productId);
+		if (PendingImageKey.IsPending(imagePath)) _imageCache.DeleteCachedImage(imagePath);   // its unsent photo file is useless now
+		await RemoveProductFromCacheAsync(productId);   // gone from the local list
+		_log.Info("Discarded local-only product {0}.", productId);
+
+		// Tell the Home page so the product disappears from the list
+		ProductsRefreshed?.Invoke(ProductListBuilder.Build(await LoadProductsFromCacheAsync()));
+	}
 	// ═══════════════════════════════════════════════════════════════
 	//  IMAGE
 	// ═══════════════════════════════════════════════════════════════
 
 	public async Task<(bool Success, string? ImageUrl, string? Error)> UploadProductImageAsync(int productId, byte[] imageBytes, string fileName, string contentType)
 	{
-		_log.Info("Uploading image for product {0} ({1} bytes).", productId, imageBytes.Length);
+		_log.Info("Saving new image for product {0} locally ({1} bytes).", productId, imageBytes.Length);
 		try
 		{
-			using var content = new MultipartFormDataContent();
-			var fileContent = new ByteArrayContent(imageBytes);
-			fileContent.Headers.ContentType = new MediaTypeHeaderValue(string.IsNullOrEmpty(contentType) ? "application/octet-stream" : contentType);
-			content.Add(fileContent, "image", fileName);
+			var connection = await _localDb.GetConnectionAsync();
+			var row = await connection.FindAsync<ProductCacheEntry>(productId);
+			if (row is null) return (false, null, "That product couldn't be found.");
 
-			var response = await _http.PostAsync($"products/{productId}/image/", content);
-			if (response.IsSuccessStatusCode)
+			// 1. Older queued photo changes for this product are replaced by this one. Cancel them, delete their files,
+			//    and work out which photo the server still has (so we can tidy up after the upload).
+			var serverImage = await CancelQueuedImageChangesAsync(productId, row.Image,
+				OutboxOperation.UploadProductImage, OutboxOperation.RemoveProductImage);
+
+			// 2. Keep the new photo on the phone under a "pending:" key. This is what the upload will read later.
+			var pendingKey = PendingImageKey.New(fileName);
+			await _imageCache.SavePendingImageAsync(pendingKey, imageBytes);
+
+			// 3. Queue the upload first, then show the photo (same order as every other offline change).
+			await _outbox.EnqueueAsync(OutboxOperation.UploadProductImage, productId, new ProductImagePayload
 			{
-				var result = await response.Content.ReadJsonAsync<UploadImageResponse>();
-				_log.Info("Uploaded image for product {0}.", productId);
+				PendingImageKey = pendingKey,
+				FileName = fileName,
+				ContentType = contentType,
+				OldImagePath = serverImage,
+			});
+			await UpdateCachedProductAsync(productId, r => r.Image = pendingKey);
 
-				// The old photo is gone from the server, so delete our saved copy, then remember the new path.
-				var oldImagePath = await GetCachedImagePathAsync(productId);
-				_imageCache.DeleteCachedImage(oldImagePath);
-				var newImagePath = result?.ImageUrl;
-				await UpdateCachedProductAsync(productId, row => row.Image = newImagePath);
-
-				return (true, result?.ImageUrl, null);
-			}
-
-			var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
-			_log.Warn("Upload image for product {0} rejected: {1}", productId, error?.Error);
-			return (false, null, error?.Error ?? "Something went wrong.");
+			// The page treats this like a server path: it stores it and asks the image cache to show it.
+			return (true, pendingKey, null);
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "UploadProductImageAsync failed for product {0}.", productId);
-			return (false, null, "Couldn't reach the server. Check your connection and try again.");
+			return (false, null, "Something went wrong saving the photo. Please try again.");
 		}
 	}
 
 	public async Task<(bool Success, string? Error)> RemoveProductImageAsync(int productId)
 	{
-		_log.Info("Removing image for product {0}.", productId);
+		_log.Info("Removing image for product {0} locally.", productId);
 		try
 		{
-			var response = await _http.DeleteAsync($"products/{productId}/image/remove/");
-			if (response.IsSuccessStatusCode)
+			var connection = await _localDb.GetConnectionAsync();
+			var row = await connection.FindAsync<ProductCacheEntry>(productId);
+			if (row is null) return (false, "That product couldn't be found.");
+
+			// An upload that hasn't been sent yet is simply cancelled. Then we know what the server really has.
+			var serverImage = await CancelQueuedImageChangesAsync(productId, row.Image, OutboxOperation.UploadProductImage);
+
+			// The server only needs telling if it has a photo AND already knows the product (a negative id was never sent).
+			if (productId > 0 && serverImage is not null)
 			{
-				_log.Info("Removed image for product {0}.", productId);
-
-				var oldImagePath = await GetCachedImagePathAsync(productId);
-				_imageCache.DeleteCachedImage(oldImagePath);
-				await UpdateCachedProductAsync(productId, row => row.Image = null);
-
-				return (true, null);
+				await _outbox.EnqueueAsync(OutboxOperation.RemoveProductImage, productId, new ProductImagePayload { OldImagePath = serverImage });
 			}
 
-			var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
-			_log.Warn("Remove image for product {0} rejected: {1}", productId, error?.Error);
-			return (false, error?.Error ?? "Something went wrong.");
+			_imageCache.DeleteCachedImage(serverImage);                       // the photo is going away, drop our saved copy
+			await UpdateCachedProductAsync(productId, r => r.Image = null);   // and show "no photo" straight away
+
+			return (true, null);
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "RemoveProductImageAsync failed for product {0}.", productId);
-			return (false, "Couldn't reach the server. Check your connection and try again.");
+			return (false, "Something went wrong removing the photo. Please try again.");
 		}
+	}
+
+	// Deletes this product's queued photo rows of the given kinds, deletes the pending files they point to,
+	// and returns the photo path the SERVER has once none of them is sent (null = the server has no photo).
+	private async Task<string?> CancelQueuedImageChangesAsync(int productId, string? currentRowImage, params OutboxOperation[] operations)
+	{
+		var removed = await _outbox.RemoveProductEntriesByOperationAsync(productId, operations);
+
+		// Start from what the row shows. A "pending:" path is not on the server, so it says nothing about the server.
+		var serverImage = PendingImageKey.IsPending(currentRowImage) ? null : currentRowImage;
+
+		foreach (var entry in removed)
+		{
+			var payload = JsonSerializer.Deserialize<ProductImagePayload>(entry.PayloadJson);
+			if (payload is null) continue;
+
+			if (payload.PendingImageKey is not null) _imageCache.DeleteCachedImage(payload.PendingImageKey);   // that file will never be sent
+			if (payload.OldImagePath is not null) serverImage = payload.OldImagePath;                          // the queued change remembered what the server has
+		}
+
+		return serverImage;
+	}
+
+	// The sync engine calls this after the server accepted an upload. Safe to run twice.
+	public async Task CompleteImageUploadAsync(int productId, string pendingKey, string serverImagePath, string? oldImagePath)
+	{
+		_imageCache.PromotePendingImage(pendingKey, serverImagePath);   // rename the file, so no re-download
+		_imageCache.DeleteCachedImage(oldImagePath);                    // the photo it replaced
+
+		// Only swap the path if the row still shows THIS pending photo (the user may have picked another since).
+		await UpdateCachedProductAsync(productId, row =>
+		{
+			if (row.Image == pendingKey) row.Image = serverImagePath;
+		});
+
+		// Pages hold the old "pending:" path, so tell them to redraw with the real one.
+		ProductsRefreshed?.Invoke(ProductListBuilder.Build(await LoadProductsFromCacheAsync()));
+	}
+
+	// The user discarded a failed upload (Sync issues page): give the product its old photo back.
+	public async Task DiscardPendingImageAsync(int productId, string? pendingKey, string? oldImagePath)
+	{
+		if (pendingKey is not null) _imageCache.DeleteCachedImage(pendingKey);
+
+		await UpdateCachedProductAsync(productId, row =>
+		{
+			if (row.Image == pendingKey) row.Image = oldImagePath;
+		});
+
+		ProductsRefreshed?.Invoke(ProductListBuilder.Build(await LoadProductsFromCacheAsync()));
 	}
 
 	// ═══════════════════════════════════════════════════════════════
 	//  PATTERNS
 	// ═══════════════════════════════════════════════════════════════
 
+	// Used by the Add page after a product is created: queue every collected pattern.
 	public async Task<(bool Success, ProductDetailResponse? Product, string? Error)> AddPatternFilesAsync(int productId, List<PatternQueueItem> patterns)
 	{
-		_log.Info("Adding {0} pattern file(s)/link(s) for product {1}.", patterns.Count, productId);
-		try
+		_log.Info("Queuing {0} pattern file(s)/link(s) for product {1}.", patterns.Count, productId);
+
+		foreach (var pattern in patterns)
 		{
-			using var content = new MultipartFormDataContent();
-			foreach (var p in patterns)
-			{
-				content.Add(new StringContent(p.Name), "pattern_name");
-				content.Add(new StringContent(p.Type), "pattern_type");
-
-				if (p.Type == "link")
-				{
-					content.Add(new StringContent(p.Url ?? ""), "pattern_url");
-				}
-				else if (p.FileBytes is not null)
-				{
-					var fileContent = new ByteArrayContent(p.FileBytes);
-					fileContent.Headers.ContentType = new MediaTypeHeaderValue(string.IsNullOrEmpty(p.ContentType) ? "application/octet-stream" : p.ContentType);
-					content.Add(fileContent, "pattern_file", p.FileName ?? "file");
-				}
-			}
-
-			var response = await _http.PostAsync($"products/{productId}/patterns/", content);
-			if (response.IsSuccessStatusCode)
-			{
-				var product = await response.Content.ReadJsonAsync<ProductDetailResponse>();
-				_log.Info("Added {0} pattern(s) for product {1}.", patterns.Count, productId);
-
-				if (product is not null) await SaveProductToCacheAsync(product);
-
-				return (true, product, null);
-			}
-
-			var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
-			_log.Warn("Add patterns for product {0} rejected: {1}", productId, error?.Error);
-			return (false, null, error?.Error ?? "Something went wrong.");
+			var (success, _, error) = await AddPatternAsync(productId, pattern);   // each one goes through the normal offline path
+			if (!success) return (false, null, error);
 		}
-		catch (Exception ex)
-		{
-			_log.Error(ex, "AddPatternFilesAsync failed for product {0}.", productId);
-			return (false, null, "Couldn't reach the server. Check your connection and try again.");
-		}
+
+		return (true, await GetProductAsync(productId), null);   // read back from the cache, patterns included
 	}
 
 	public async Task<(bool Success, PatternFileResponse? Pattern, string? Error)> AddPatternAsync(int productId, PatternQueueItem pattern)
 	{
-		_log.Info("Adding pattern \"{0}\" ({1}) for product {2}.", pattern.Name, pattern.Type, productId);
+		_log.Info("Adding pattern \"{0}\" ({1}) for product {2} locally.", pattern.Name, pattern.Type, productId);
 		try
 		{
-			HttpResponseMessage response;
+			var connection = await _localDb.GetConnectionAsync();
+			var row = await connection.FindAsync<ProductCacheEntry>(productId);
+			if (row is null) return (false, null, "That product couldn't be found.");
 
-			if (pattern.Type == "link")
+			var isLink = pattern.Type == "link";
+
+			// Phone-only pattern id: one below the lowest id on this product (never above -1).
+			var existing = JsonSerializer.Deserialize<List<PatternFileResponse>>(row.PatternsJson) ?? new();
+			var localId = Math.Min(existing.Count == 0 ? 0 : existing.Min(p => p.Id), 0) - 1;
+
+			// A file's bytes go to disk now. The outbox row only keeps the file's key.
+			string? fileKey = null;
+			if (!isLink)
 			{
-				response = await _http.PostJsonAsync($"products/{productId}/patterns/add/", new AddPatternLinkRequest
-				{
-					Name = pattern.Name,
-					Type = "link",
-					Url = pattern.Url ?? "",
-				});
-			}
-			else
-			{
-				using var content = new MultipartFormDataContent();
-				content.Add(new StringContent(pattern.Name), "name");
-				content.Add(new StringContent("file"), "type");
-				if (pattern.FileBytes is not null)
-				{
-					var fileContent = new ByteArrayContent(pattern.FileBytes);
-					fileContent.Headers.ContentType = new MediaTypeHeaderValue(string.IsNullOrEmpty(pattern.ContentType) ? "application/octet-stream" : pattern.ContentType);
-					content.Add(fileContent, "pattern_file", pattern.FileName ?? "file");
-				}
-				response = await _http.PostAsync($"products/{productId}/patterns/add/", content);
+				if (pattern.FileBytes is null) return (false, null, "Please choose a file.");
+				fileKey = await _pendingFiles.SaveAsync(pattern.FileBytes, pattern.FileName);
 			}
 
-			if (response.IsSuccessStatusCode)
+			// Queue first, then show it (same order as every other offline change).
+			await _outbox.EnqueueAsync(OutboxOperation.AddPattern, productId, new PatternPayload
 			{
-				var result = await response.Content.ReadJsonAsync<PatternAddResponse>();
-				_log.Info("Added pattern \"{0}\" for product {1}.", pattern.Name, productId);
+				LocalPatternId = localId,
+				Name = pattern.Name,
+				Type = isLink ? "link" : "file",
+				Url = isLink ? pattern.Url : null,
+				PendingFileKey = fileKey,
+				FileName = pattern.FileName,
+				ContentType = pattern.ContentType,
+			});
 
-				// Add the new pattern to this product's saved pattern list.
-				var newPattern = result?.Pattern;
-				if (newPattern is not null)
-				{
-					await UpdateCachedProductAsync(productId, row =>
-					{
-						var savedPatterns = JsonSerializer.Deserialize<List<PatternFileResponse>>(row.PatternsJson) ?? new();
-						savedPatterns.Add(newPattern);
-						row.PatternsJson = JsonSerializer.Serialize(savedPatterns);
-					});
-				}
+			var local = new PatternFileResponse
+			{
+				Id = localId,
+				Name = pattern.Name,
+				IsLink = isLink,
+				Url = isLink ? pattern.Url : null,   // a link works straight away. A file has nothing to open until it is uploaded.
+				File = null,
+				UploadedAt = DateTime.UtcNow,
+			};
 
-				return (true, result?.Pattern, null);
-			}
+			await UpdateCachedProductAsync(productId, r =>
+			{
+				var saved = JsonSerializer.Deserialize<List<PatternFileResponse>>(r.PatternsJson) ?? new();
+				saved.Add(local);
+				r.PatternsJson = JsonSerializer.Serialize(saved);
+			});
 
-			var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
-			_log.Warn("Add pattern \"{0}\" for product {1} rejected: {2}", pattern.Name, productId, error?.Error);
-			return (false, null, error?.Error ?? "Something went wrong.");
+			return (true, local, null);
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "AddPatternAsync failed for product {0}.", productId);
-			return (false, null, "Couldn't reach the server. Check your connection and try again.");
+			return (false, null, "Something went wrong saving the pattern. Please try again.");
 		}
 	}
 
 	public async Task<(bool Success, string? Error)> DeletePatternAsync(int productId, int patternId)
 	{
-		_log.Info("Deleting pattern {0} for product {1}.", patternId, productId);
+		_log.Info("Deleting pattern {0} for product {1} locally.", patternId, productId);
 		try
 		{
-			var response = await _http.DeleteAsync($"products/{productId}/patterns/{patternId}/");
-			if (response.IsSuccessStatusCode)
+			if (patternId < 0)
 			{
-				_log.Info("Deleted pattern {0} for product {1}.", patternId, productId);
+				// Never sent to the server: just cancel the queued add and forget its file.
+				var cancelled = await _outbox.RemoveProductEntriesWhereAsync(productId, e =>
+					e.Operation == OutboxOperation.AddPattern
+					&& JsonSerializer.Deserialize<PatternPayload>(e.PayloadJson)?.LocalPatternId == patternId);
 
-				// Take the pattern out of this product's saved pattern list.
-				await UpdateCachedProductAsync(productId, row =>
+				foreach (var entry in cancelled)
 				{
-					var patterns = JsonSerializer.Deserialize<List<PatternFileResponse>>(row.PatternsJson) ?? new();
-					patterns.RemoveAll(p => p.Id == patternId);
-					row.PatternsJson = JsonSerializer.Serialize(patterns);
-				});
-
-				return (true, null);
+					_pendingFiles.Delete(JsonSerializer.Deserialize<PatternPayload>(entry.PayloadJson)?.PendingFileKey);
+				}
+			}
+			else
+			{
+				// The server has it, so the server must be told.
+				await _outbox.EnqueueAsync(OutboxOperation.DeletePattern, productId, new PatternDeletePayload { PatternId = patternId });
 			}
 
-			var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
-			_log.Warn("Delete pattern {0} for product {1} rejected: {2}", patternId, productId, error?.Error);
-			return (false, error?.Error ?? "Something went wrong.");
+			// Either way it disappears from the product right now.
+			await UpdateCachedProductAsync(productId, row =>
+			{
+				var patterns = JsonSerializer.Deserialize<List<PatternFileResponse>>(row.PatternsJson) ?? new();
+				patterns.RemoveAll(p => p.Id == patternId);
+				row.PatternsJson = JsonSerializer.Serialize(patterns);
+			});
+
+			return (true, null);
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "DeletePatternAsync failed for product {0}, pattern {1}.", productId, patternId);
-			return (false, "Couldn't reach the server. Check your connection and try again.");
+			return (false, "Something went wrong removing the pattern. Please try again.");
+		}
+	}
+
+	// The sync engine calls this after the server accepted a pattern. Safe to run twice.
+	public async Task CompletePatternAddAsync(int productId, int localPatternId, PatternFileResponse? serverPattern, string? pendingFileKey)
+	{
+		_pendingFiles.Delete(pendingFileKey);   // the server has the file now
+
+		if (serverPattern is not null)
+		{
+			await UpdateCachedProductAsync(productId, row =>
+			{
+				var patterns = JsonSerializer.Deserialize<List<PatternFileResponse>>(row.PatternsJson) ?? new();
+				var index = patterns.FindIndex(p => p.Id == localPatternId);   // -1 if the user already removed it or this already ran
+				if (index >= 0) patterns[index] = serverPattern;               // phone-only pattern -> the server's (real id)
+				row.PatternsJson = JsonSerializer.Serialize(patterns);
+			});
+		}
+
+		ProductsRefreshed?.Invoke(ProductListBuilder.Build(await LoadProductsFromCacheAsync()));
+	}
+
+	// The user discarded a failed add (Sync issues page).
+	public async Task DiscardPendingPatternAsync(int productId, int localPatternId, string? pendingFileKey)
+	{
+		_pendingFiles.Delete(pendingFileKey);
+
+		await UpdateCachedProductAsync(productId, row =>
+		{
+			var patterns = JsonSerializer.Deserialize<List<PatternFileResponse>>(row.PatternsJson) ?? new();
+			patterns.RemoveAll(p => p.Id == localPatternId);
+			row.PatternsJson = JsonSerializer.Serialize(patterns);
+		});
+
+		ProductsRefreshed?.Invoke(ProductListBuilder.Build(await LoadProductsFromCacheAsync()));
+	}
+
+	// Removes this product's queued AddPattern rows and deletes the files they point to.
+	// Used when the whole product goes away (deleted, or a failed create is discarded).
+	private async Task DeleteQueuedPatternFilesAsync(int productId)
+	{
+		var removed = await _outbox.RemoveProductEntriesWhereAsync(productId, e => e.Operation == OutboxOperation.AddPattern);
+		foreach (var entry in removed)
+		{
+			_pendingFiles.Delete(JsonSerializer.Deserialize<PatternPayload>(entry.PayloadJson)?.PendingFileKey);
 		}
 	}
 
@@ -657,58 +841,59 @@ public class ProductService : IProductService
 
 	public async Task<(bool Success, ProductDetailResponse? Product, string? Error)> UpdateProductAsync(int productId, CreateProductRequest request)
 	{
-		_log.Info("Updating product {0}.", productId);
+		_log.Info("Updating product {0} locally.", productId);
 		try
 		{
-			var response = await _http.PutJsonAsync($"products/{productId}/update/", request);
-			if (response.IsSuccessStatusCode)
-			{
-				var product = await response.Content.ReadJsonAsync<ProductDetailResponse>();
-				_log.Info("Updated product {0}.", productId);
+			var connection = await _localDb.GetConnectionAsync();
+			var row = await connection.FindAsync<ProductCacheEntry>(productId);
+			if (row is null) return (false, null, "That product couldn't be found.");
 
-				// The id never changes (even if the SKU did), so this just replaces the same row.
-				if (product is not null) await SaveProductToCacheAsync(product);
+			var product = await BuildProductFromRequestAsync(productId, request);
 
-				return (true, product, null);
-			}
+			// The form doesn't touch the photo or pattern files, so carry them over from what we had
+			product.Image = row.Image;
+			product.Patterns = JsonSerializer.Deserialize<List<PatternFileResponse>>(row.PatternsJson) ?? new();
 
-			var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
-			_log.Warn("Update product {0} rejected: {1}", productId, error?.Error);
-			return (false, null, error?.Error ?? "Something went wrong.");
+			await _outbox.EnqueueAsync(OutboxOperation.UpdateProduct, productId, request);   // queue first
+			await connection.InsertOrReplaceAsync(ToCacheEntry(product));                     // then show it locally
+
+			return (true, product, null);
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "UpdateProductAsync failed for product {0}.", productId);
-			return (false, null, "Couldn't reach the server. Check your connection and try again.");
+			return (false, null, "Something went wrong saving the changes. Please try again.");
 		}
 	}
 
 	public async Task<(bool Success, string? Error)> DeleteProductAsync(int productId)
 	{
-		_log.Info("Deleting product {0}.", productId);
+		_log.Info("Deleting product {0} locally.", productId);
 		try
 		{
-			var response = await _http.DeleteAsync($"products/{productId}/delete/");
-			if (response.IsSuccessStatusCode)
+			await DeleteQueuedPatternFilesAsync(productId);   // forget the unsent pattern files first, while the outbox rows that name them still exist
+
+			// Anything still waiting for this product (stock taps, edits, even its create) is pointless now
+			await _outbox.RemoveProductEntriesAsync(productId);
+
+			// A product that only exists on the phone (negative id) was never sent to the server,
+			// so there is nothing to delete there. Only real products need a delete queued.
+			if (productId > 0)
 			{
-				_log.Info("Deleted product {0}.", productId);
-
-				// Remove its saved photo and its cache row, so it disappears from the list offline too.
-				var oldImagePath = await GetCachedImagePathAsync(productId);
-				_imageCache.DeleteCachedImage(oldImagePath);
-				await RemoveProductFromCacheAsync(productId);
-
-				return (true, null);
+				await _outbox.EnqueueAsync(OutboxOperation.DeleteProduct, productId, new { });   // empty payload
 			}
 
-			var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
-			_log.Warn("Delete product {0} rejected: {1}", productId, error?.Error);
-			return (false, error?.Error ?? "Something went wrong.");
+			// Remove its saved photo and its cache row, so it disappears from the list straight away
+			var oldImagePath = await GetCachedImagePathAsync(productId);
+			_imageCache.DeleteCachedImage(oldImagePath);
+			await RemoveProductFromCacheAsync(productId);
+
+			return (true, null);
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "DeleteProductAsync failed for product {0}.", productId);
-			return (false, "Couldn't reach the server. Check your connection and try again.");
+			return (false, "Something went wrong deleting the product. Please try again.");
 		}
 	}
 }

@@ -1,0 +1,156 @@
+﻿@page "/sync-issues"
+@using System.Text.Json
+@inject IOutboxService Outbox
+@inject ISyncEngine SyncEngine
+@implements IDisposable
+@inject IProductService ProductService
+@inject ICacheMaintenanceService CacheMaintenance
+<h3>Sync issues</h3>
+
+@if (_entries.Count == 0)
+{
+	<p>Nothing needs attention.</p>
+}
+else
+{
+	@foreach (var entry in _entries)
+	{
+		<div class="card mb-2 p-2">
+			<div><strong>@Describe(entry)</strong></div>
+			<div class="text-danger small">@entry.LastError</div>
+			<div class="mt-2">
+				<button class="btn btn-sm btn-primary" @onclick="() => RetryAsync(entry)">Retry</button>
+				<button class="btn btn-sm btn-outline-danger" @onclick="() => DiscardAsync(entry)">Discard</button>
+			</div>
+		</div>
+	}
+}
+
+@code {
+	private List<OutboxEntry> _entries = new();
+	protected override async Task OnInitializedAsync()
+	{
+		Outbox.Changed += OnOutboxChanged;   // reload the list whenever the outbox changes
+		await LoadAsync();
+	}
+
+	private void OnOutboxChanged()
+	{
+		// The event can arrive on a background thread, so hop onto the UI thread
+		_ = InvokeAsync(async () =>
+		{
+			await LoadAsync();
+			StateHasChanged();
+		});
+	}
+
+	public void Dispose()
+	{
+		Outbox.Changed -= OnOutboxChanged;   // stop listening when the page closes
+	}
+
+	private async Task LoadAsync()
+	{
+		_entries = await Outbox.GetFailedAsync();   // only the ones that need attention
+	}
+
+
+
+	private async Task RetryAsync(OutboxEntry entry)
+	{
+		await Outbox.RetryAsync(entry.Id);
+		await LoadAsync();
+		_ = SyncEngine.DrainAsync();     // try straight away instead of waiting for the timer
+	}
+
+	private static string Describe(OutboxEntry entry)
+	{
+		switch (entry.Operation)
+		{
+			case OutboxOperation.CreateProduct:
+				var request = JsonSerializer.Deserialize<CreateProductRequest>(entry.PayloadJson);
+				return $"New product \"{request?.Name}\" (SKU {request?.Sku})";
+			case OutboxOperation.UpdateProduct:
+				var edit = JsonSerializer.Deserialize<CreateProductRequest>(entry.PayloadJson);
+				return $"Edit to \"{edit?.Name}\" (SKU {edit?.Sku})";
+			case OutboxOperation.DeleteProduct:
+				return $"Delete product #{entry.EntityId}";
+			case OutboxOperation.CreateCategory:
+				return $"New category \"{NameOf(entry)}\"";
+			case OutboxOperation.RenameCategory:
+				return $"Rename category #{entry.EntityId} to \"{NameOf(entry)}\"";
+			case OutboxOperation.DeleteCategory:
+				return $"Delete category #{entry.EntityId}";
+			case OutboxOperation.CreateSubCategory:
+				return $"New subcategory \"{NameOf(entry)}\"";
+			case OutboxOperation.RenameSubCategory:
+				return $"Rename subcategory #{entry.EntityId} to \"{NameOf(entry)}\"";
+			case OutboxOperation.DeleteSubCategory:
+				return $"Delete subcategory #{entry.EntityId}";
+			case OutboxOperation.UploadProductImage:
+				return $"New photo for product #{entry.EntityId}";
+			case OutboxOperation.RemoveProductImage:
+				return $"Remove photo of product #{entry.EntityId}";
+			case OutboxOperation.AddPattern:
+				var pattern = JsonSerializer.Deserialize<PatternPayload>(entry.PayloadJson);
+				return $"New pattern \"{pattern?.Name}\" for product #{entry.EntityId}";
+			case OutboxOperation.DeletePattern:
+				return $"Delete a pattern of product #{entry.EntityId}";
+			default:   // ChangeStock
+				var payload = JsonSerializer.Deserialize<StockChangePayload>(entry.PayloadJson);
+				return $"Product #{entry.EntityId}: stock change ({payload?.Action})";
+		}
+	}
+
+	// Category and sub category payloads share one shape ({"Name": "..."}), so one reader serves both.
+	private static string? NameOf(OutboxEntry entry)
+	{
+		return JsonSerializer.Deserialize<CreateCategoryRequest>(entry.PayloadJson)?.Name;
+	}
+
+	private async Task DiscardAsync(OutboxEntry entry)
+	{
+		if (entry.Operation == OutboxOperation.CreateProduct)
+		{
+			// This product only ever existed on the phone: remove it and everything queued for it
+			// Discard the product first: it also forgets the unsent photo and pattern files, which it finds through the outbox rows
+			await ProductService.DiscardLocalProductAsync(entry.EntityId);
+			await Outbox.RemoveProductEntriesAsync(entry.EntityId);
+		}
+		else if (entry.Operation == OutboxOperation.CreateCategory)
+		{
+			// The category only ever existed on the phone: remove it, everything queued for it, and the mentions in queued products
+			await Outbox.RemoveEntityAndReferencesAsync(OutboxEntityKind.Category, entry.EntityId);
+			await CacheMaintenance.RemoveCategoryAsync(entry.EntityId);
+		}
+		else if (entry.Operation == OutboxOperation.CreateSubCategory)
+		{
+			// Same idea. Products that were put in it stay, they just lose the link.
+			await Outbox.RemoveEntityAndReferencesAsync(OutboxEntityKind.SubCategory, entry.EntityId);
+			await CacheMaintenance.DiscardLocalSubCategoryAsync(entry.EntityId);
+		}
+		else if (entry.Operation == OutboxOperation.UploadProductImage)
+		{
+			// Forget the unsent photo and show the product's old photo again
+			var imagePayload = JsonSerializer.Deserialize<ProductImagePayload>(entry.PayloadJson);
+			await Outbox.RemoveAsync(entry.Id);
+			await ProductService.DiscardPendingImageAsync(entry.EntityId, imagePayload?.PendingImageKey, imagePayload?.OldImagePath);
+		}
+		else if (entry.Operation == OutboxOperation.AddPattern)
+		{
+			// Forget the unsent file and take the pattern off the product again
+			var patternPayload = JsonSerializer.Deserialize<PatternPayload>(entry.PayloadJson);
+			await Outbox.RemoveAsync(entry.Id);
+			if (patternPayload is not null)
+			{
+				await ProductService.DiscardPendingPatternAsync(entry.EntityId, patternPayload.LocalPatternId, patternPayload.PendingFileKey);
+			}
+		}
+		else
+		{
+			await Outbox.RemoveAsync(entry.Id);   // a stock change, rename, edit or delete: just give up on it (the next refresh restores the server's version)
+		}
+
+		await LoadAsync();
+	}
+}

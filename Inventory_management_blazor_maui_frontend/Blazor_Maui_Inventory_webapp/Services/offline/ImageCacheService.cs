@@ -8,14 +8,48 @@ public class ImageCacheService : IImageCacheService
 {
 	private readonly HttpClient _http;
 	private readonly Logger _log;
-	private readonly string _imageFolder;
+	private readonly IUserSession _session;
+	private bool _legacyChecked;   // the old shared folder is only looked at once per app run
 
-	public ImageCacheService(HttpClient http, LogService logService)
+	public ImageCacheService(HttpClient http, IUserSession session, LogService logService)
 	{
 		_http = http;
+		_session = session;   // tells us which user's folder to use
 		_log = logService.GetLogger(nameof(ImageCacheService));
-		// Our own folder inside the app's data folder, so it is easy to wipe on logout.
-		_imageFolder = Path.Combine(FileSystem.AppDataDirectory, "image_cache");
+	}
+
+	// One folder PER USER inside the app's data folder (image_cache_u5, ...), so users never see each other's photos
+	// and signing out can wipe just this user's photos. A property (not a field) so it follows the user when they change.
+	private string ImageFolder
+	{
+		get
+		{
+			var key = _session.CacheKey;
+			var folder = Path.Combine(FileSystem.AppDataDirectory, $"image_cache_{key}");
+			if (key != "none") TryAdoptLegacyFolder(folder);
+			return folder;
+		}
+	}
+
+	// Older versions used one shared folder called "image_cache". Rename it for the first known user so already
+	// downloaded photos aren't thrown away (they matter when the phone starts offline right after the update).
+	private void TryAdoptLegacyFolder(string userFolder)
+	{
+		if (_legacyChecked) return;
+		_legacyChecked = true;
+
+		try
+		{
+			var legacyFolder = Path.Combine(FileSystem.AppDataDirectory, "image_cache");
+			if (Directory.Exists(legacyFolder) && !Directory.Exists(userFolder))
+			{
+				Directory.Move(legacyFolder, userFolder);
+			}
+		}
+		catch (Exception ex)
+		{
+			_log.Warn(ex, "Couldn't hand the old image folder to the current user.");   // not fatal: photos just download again
+		}
 	}
 
 	public async Task<string?> GetImageDataUriAsync(string? serverImagePath)
@@ -71,11 +105,63 @@ public class ImageCacheService : IImageCacheService
 		}
 	}
 
+	public async Task SavePendingImageAsync(string pendingKey, byte[] bytes)
+	{
+		Directory.CreateDirectory(ImageFolder);               // does nothing if it already exists
+		var localPath = GetLocalFilePath(pendingKey);
+
+		// Same trick as downloads: write a .tmp file first so a half-written photo is never mistaken for a whole one.
+		var tempPath = localPath + ".tmp";
+		await File.WriteAllBytesAsync(tempPath, bytes);
+		File.Move(tempPath, localPath, overwrite: true);
+	}
+
+	public bool HasCachedImage(string imageKey)
+	{
+		return File.Exists(GetLocalFilePath(imageKey));
+	}
+
+	public byte[]? TryReadCachedBytes(string imageKey)
+	{
+		try
+		{
+			var localPath = GetLocalFilePath(imageKey);
+			return File.Exists(localPath) ? File.ReadAllBytes(localPath) : null;
+		}
+		catch (Exception ex)
+		{
+			_log.Warn(ex, "Couldn't read cached image {0}.", imageKey);
+			return null;
+		}
+	}
+
+	public void PromotePendingImage(string pendingKey, string serverImagePath)
+	{
+		try
+		{
+			var from = GetLocalFilePath(pendingKey);
+			var to = GetLocalFilePath(serverImagePath);
+			if (!File.Exists(from)) return;                   // already moved (this runs again if the app died half way): nothing to do
+
+			Directory.CreateDirectory(ImageFolder);
+			File.Move(from, to, overwrite: true);
+		}
+		catch (Exception ex)
+		{
+			_log.Warn(ex, "Couldn't move pending image {0} to {1}.", pendingKey, serverImagePath);   // not fatal: the photo just downloads again
+		}
+	}
+
 	public void ClearAllImages()
 	{
 		try
 		{
-			if (Directory.Exists(_imageFolder)) Directory.Delete(_imageFolder, recursive: true);
+			var folder = ImageFolder;   // the CURRENT user's folder only
+			if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+
+			// Nobody known = we may still be on the old shared folder from before the update, so wipe that too.
+			var legacyFolder = Path.Combine(FileSystem.AppDataDirectory, "image_cache");
+			if (_session.UserId is null && Directory.Exists(legacyFolder)) Directory.Delete(legacyFolder, recursive: true);
 		}
 		catch (Exception ex)
 		{
@@ -85,11 +171,14 @@ public class ImageCacheService : IImageCacheService
 
 	private async Task<bool> DownloadImageAsync(string serverImagePath, string localPath)
 	{
+		// A "pending:" photo only exists on this phone. There is nothing on the server to download.
+		if (PendingImageKey.IsPending(serverImagePath)) return false;
+
 		try
 		{
 			var bytes = await _http.GetByteArrayAsync(ToFullUrl(serverImagePath));
 
-			Directory.CreateDirectory(_imageFolder);   // does nothing if it already exists
+			Directory.CreateDirectory(ImageFolder);   // does nothing if it already exists
 
 			// Write to a .tmp file first so a half-finished download is never mistaken for a cached image.
 			var tempPath = localPath + ".tmp";
@@ -109,7 +198,7 @@ public class ImageCacheService : IImageCacheService
 	{
 		// Hash the server path so the file name is always safe, and the same path always gives the same file.
 		var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(serverImagePath)));
-		return Path.Combine(_imageFolder, hash + Path.GetExtension(serverImagePath));
+		return Path.Combine(ImageFolder, hash + Path.GetExtension(serverImagePath));
 	}
 
 	private static string ToFullUrl(string serverImagePath)

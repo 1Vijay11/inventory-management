@@ -67,3 +67,7 @@ make it so when you edit 1 subcateogry its prompts you to change price values fo
 make a low stocj filter - this is a new backend field we add in order to showcase when it shuld b conted as low stok
 then add anothe cateogry saying show low on stock- as well as a colour indicator in the qty field 
 
+
+
+have like a sort of timer that cheks if hte cahed is updated more often maybe - or steaslt have iton every add or stock change etc 
+for sure have it on the rery page success as it curerntly doesnt - however we must redo that entire things later regardless

@@ -297,7 +297,7 @@ else if (_data is not null)
                             {
                                 <tr class="collapse collapse-sub-@item.Id subcategory-child @(child.Discontinued ? "discontinued-row" : "")" @key="@("child-" + child.Id)">
                                     <td>
-                                        <span class="product-link product-link--indented @(child.Discontinued ? "product-link--discontinued" : "")">@child.Name</span>
+                                        <a href="/edit-product/@child.Id" class="product-link product-link--indented @(child.Discontinued ? "product-link--discontinued" : "")">@child.Name</a>
                                         @if (child.Discontinued)
                                         {
                                             <span class="discontinued-pill">discontinued</span>

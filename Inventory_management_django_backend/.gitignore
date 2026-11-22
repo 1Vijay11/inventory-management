@@ -12,3 +12,6 @@ venv/
 
 # OS
 .DS_Store
+
+# Collected static files
+staticfiles/

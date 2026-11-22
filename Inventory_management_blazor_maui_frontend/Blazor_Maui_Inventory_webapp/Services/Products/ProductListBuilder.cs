@@ -66,4 +66,6 @@ public static class ProductListBuilder
 			Categories = product.Categories.Select(c => c.Name).ToList(),
 		};
 	}
+
+
 }

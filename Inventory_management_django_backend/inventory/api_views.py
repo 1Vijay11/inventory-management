@@ -13,6 +13,7 @@ from django.db.models import Q, Max, Sum, F, Min, Count, Value, DecimalField
 from .models import Product, Category, SubCategory, PatternFile, Market, Sale, SaleItem, Cart, CartItem, StockSnapshot, MarketExpense
 from django.forms import modelformset_factory
 from django.shortcuts import render, redirect, get_object_or_404
+from .idempotency import idempotent
 # Forms
 from .forms import ProductForm, CategoryForm, SubCategoryForm, CustomUserCreationForm, PatternFileForm, ProductEditForm, MarketForm, SaleForm, MarketExpenseForm
 # CSV handling
@@ -143,6 +144,7 @@ def subcategory_list(request):
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
+@idempotent
 def change_stock(request, product_id):
     """
     POST /api/products/<product_id>/change-stock/
@@ -246,6 +248,7 @@ from .services import create_pattern_files, process_csv_upload
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
+@idempotent
 def create_product(request):
     data = request.data
 
@@ -308,6 +311,7 @@ def create_product(request):
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
+@idempotent   # a retried pattern upload (reply lost) must not create it twice
 def add_pattern_files(request, product_id):
     """
     POST /api/products/<product_id>/patterns/
@@ -360,6 +364,7 @@ def suggested_sku(request):
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
+@idempotent   # a retried create (reply lost) must not answer 'already exists' for something it already made
 def create_category(request):
     """
     POST /api/categories/create/
@@ -404,6 +409,7 @@ def delete_category(request, category_id):
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
+@idempotent   # a retried create (reply lost) must not answer 'already exists' for something it already made
 def create_subcategory(request):
     """
     POST /api/subcategories/create/
@@ -583,6 +589,7 @@ def export_products_csv(request):
 
 @api_view(['PUT'])
 @permission_classes([IsAuthenticated])
+@idempotent
 def update_product(request, product_id):
     """
     PUT /api/products/<product_id>/update/
@@ -671,6 +678,7 @@ def update_product(request, product_id):
 
 @api_view(['DELETE'])
 @permission_classes([IsAuthenticated])
+@idempotent
 def delete_product(request, product_id):
     """
     DELETE /api/products/<product_id>/delete/
@@ -687,6 +695,7 @@ def delete_product(request, product_id):
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
+@idempotent   # a retried upload (reply lost) must not store the photo twice
 def upload_product_image(request, product_id):
     """
     POST /api/products/<product_id>/image/
@@ -733,6 +742,7 @@ def remove_product_image(request, product_id):
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
+@idempotent   # a retried pattern upload (reply lost) must not create it twice
 def add_pattern(request, product_id):
     """
     POST /api/products/<product_id>/patterns/add/

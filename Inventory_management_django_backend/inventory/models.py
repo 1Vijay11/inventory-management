@@ -2,6 +2,7 @@ from django.db import models
 from django.db.models import CheckConstraint, Q
 from django.db.models import Q, Max, Min, Sum, F  # advanced queries, aggregations, and field operations
 from django.contrib.auth.models import User
+from django.core.serializers.json import DjangoJSONEncoder
 # Create your models here.
 
 class Category(models.Model):
@@ -234,3 +235,18 @@ class MarketExpense(models.Model):
 
     class Meta:
         ordering = ['created_at']
+
+class ProcessedRequest(models.Model):
+    # One row per request the server has already handled successfully
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    key = models.CharField(max_length=64)       # the Idempotency-Key header sent by the app
+    path = models.CharField(max_length=200)     # which endpoint it was for (handy when debugging)
+    status_code = models.PositiveSmallIntegerField()
+    response_body = models.JSONField(encoder=DjangoJSONEncoder, null=True)   # the reply we gave
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            # The same user can never have the same key twice
+            models.UniqueConstraint(fields=['user', 'key'], name='unique_request_key_per_user'),
+        ]

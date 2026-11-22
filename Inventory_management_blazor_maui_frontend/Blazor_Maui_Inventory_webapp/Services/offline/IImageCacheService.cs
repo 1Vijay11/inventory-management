@@ -14,6 +14,18 @@ public interface IImageCacheService
 	// Removes one saved photo (the photo was replaced or removed).
 	void DeleteCachedImage(string? serverImagePath);
 
-	// Removes every saved photo (used on logout).
+	// Saves a photo the user just picked, under a "pending:..." key, until it can be uploaded.
+	Task SavePendingImageAsync(string pendingKey, byte[] bytes);
+
+	// Cheap "do we have this file?" check (no reading).
+	bool HasCachedImage(string imageKey);
+
+	// The raw bytes of a saved photo (null if the file is missing). Used when the upload is finally sent.
+	byte[]? TryReadCachedBytes(string imageKey);
+
+	// The upload worked: rename the pending file to the server's path, so the photo needs no re-download.
+	void PromotePendingImage(string pendingKey, string serverImagePath);
+
+	// Removes every saved photo for the CURRENT user (used on logout when nothing is waiting to be sent).
 	void ClearAllImages();
 }

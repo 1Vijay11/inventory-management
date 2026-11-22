@@ -9,6 +9,7 @@ public class AppStateService : IAppStateService
 {
 	private readonly ITokenStore _tokenStore;
 	private readonly HttpClient _http;
+	private readonly IUserSession _session;   // told who the user is once the server confirms it
 	private readonly Logger _log;
 
 	public bool IsAuthenticated { get; private set; }
@@ -19,10 +20,11 @@ public class AppStateService : IAppStateService
 	public event Action? ProfileChanged;      // MainLayout listens so it can show the name once it arrives
 	private bool _profileRefreshRunning;      // stops a second request starting while one is still waiting
 
-	public AppStateService(ITokenStore tokenStore, HttpClient http, LogService logService)
+	public AppStateService(ITokenStore tokenStore, HttpClient http, IUserSession session, LogService logService)
 	{
 		_tokenStore = tokenStore;
 		_http = http;
+		_session = session;
 		_log = logService.GetLogger(nameof(AppStateService));
 
 		Username = Preferences.Default.Get("last_username", "");
@@ -57,6 +59,7 @@ public class AppStateService : IAppStateService
 			if (response.IsSuccessStatusCode)
 			{
 				var user = await response.Content.ReadJsonAsync<CurrentUserResponse>();
+				if (user is not null) _session.SetUser(user.UserId);   // the server says who this token belongs to, so use that cache
 				Username = user?.Username ?? Username;
 				Email = user?.Email ?? Email;
 				Preferences.Default.Set("last_username", Username);   // remembered for the next offline start

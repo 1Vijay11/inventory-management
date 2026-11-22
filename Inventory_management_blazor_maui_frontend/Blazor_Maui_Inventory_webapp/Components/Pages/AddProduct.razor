@@ -5,6 +5,9 @@
 @inject LogService LogService
 @inject NavigationManager Nav
 @inject PendingPageMessage PendingMessage
+@inject IJSRuntime JS
+@inject ICacheMaintenanceService CacheMaintenance
+@implements IDisposable
 @using System.Linq
 @using NLog
 @using System.Linq
@@ -192,7 +195,7 @@
                                 {
                                     <div>
                                         <textarea class="form-input form-textarea form-textarea--add"
-                                                  placeholder="Hook size, yarn weight, stitch count..."></textarea>
+                                                  placeholder="Hook size, yarn weight, stitch count..." @bind="_patternDescription"></textarea>
                                     </div>
                                 }
 
@@ -476,6 +479,11 @@
     {
         _log = LogService.GetLogger(nameof(AddProduct));
 
+        // The sync engine can swap a phone-only category / subcategory id for the real one while this page is open.
+        // Listen, so the lists (and the ticked boxes) follow the change.
+        CategoryService.CategoriesRefreshed += OnCategoriesRefreshed;
+        SubCategoryService.SubCategoriesRefreshed += OnSubCategoriesRefreshed;
+
         try
         {
             var categoriesTask = CategoryService.GetCategoriesAsync();
@@ -518,6 +526,54 @@
         }
     }
 
+    // ── Lists changed behind the page's back (sync engine / background refresh) ──
+
+    // Keeps the same categories ticked even when their id changed (phone-only id -> real id).
+    // Names are unique per user on the server (case-insensitive), so matching by name is reliable.
+    private void OnCategoriesRefreshed(List<CategoryModel> fresh)
+    {
+        _ = InvokeAsync(() =>   // the event can arrive on a background thread, so hop onto the UI thread
+        {
+            var tickedNames = _categories.Where(c => _selectedCategoryIds.Contains(c.Id)).Select(c => c.Name).ToList();
+
+            _categories = fresh.OrderBy(c => c.Name).ToList();
+
+            _selectedCategoryIds.Clear();
+            foreach (var category in _categories.Where(c => tickedNames.Contains(c.Name, StringComparer.OrdinalIgnoreCase)))
+            {
+                _selectedCategoryIds.Add(category.Id);
+            }
+
+            StateHasChanged();
+        });
+    }
+
+    // Same idea for the one chosen subcategory (it is kept as text in _selectedSubCategoryId).
+    private void OnSubCategoriesRefreshed(List<SubCategoryModel> fresh)
+    {
+        _ = InvokeAsync(() =>
+        {
+            var chosenName = _subCategories.FirstOrDefault(s => s.Id.ToString() == _selectedSubCategoryId)?.Name;
+
+            _subCategories = fresh.OrderBy(s => s.Name).ToList();
+
+            if (chosenName is not null)
+            {
+                var match = _subCategories.FirstOrDefault(s => string.Equals(s.Name, chosenName, StringComparison.OrdinalIgnoreCase));
+                _selectedSubCategoryId = match?.Id.ToString() ?? "";   // the subcategory is gone: nothing chosen any more
+            }
+
+            StateHasChanged();
+        });
+    }
+
+    // The services live for the whole app, so the page must stop listening when it closes.
+    public void Dispose()
+    {
+        CategoryService.CategoriesRefreshed -= OnCategoriesRefreshed;
+        SubCategoryService.SubCategoriesRefreshed -= OnSubCategoriesRefreshed;
+    }
+
     // ── Add Product ──
     private string _name = "";
     private int? _sku;
@@ -525,6 +581,7 @@
     private int? _stock;
     private bool _discontinued;
     private string _description = "";
+    private string _patternDescription = "";   // the Notes box in the pattern section (saved as the product's patternDescription)
     private readonly HashSet<int> _selectedCategoryIds = new();
     private string _selectedSubCategoryId = "";
 
@@ -598,6 +655,7 @@
                 StockQuantity = _stock.Value,
                 Discontinued = _discontinued,
                 Description = _description,
+                PatternDescription = _patternDescription,
                 Categories = _selectedCategoryIds.ToList(),
                 SubCategory = int.TryParse(_selectedSubCategoryId, out var subId) ? subId : null,
             };
@@ -606,10 +664,30 @@
 
             if (success && product is not null)
             {
+                // The photo and patterns picked in the form belong to the new product. Until now they were collected
+                // but never sent. Queue them against the product id (it may still be phone-only, that is fine:
+                // they wait for the product to be created and then follow its real id).
+                var problems = new List<string>();
+
+                if (_imageBytes is not null)
+                {
+                    var (imageSaved, _, imageError) = await ProductService.UploadProductImageAsync(
+                        product.Id, _imageBytes, _imageFileName ?? "photo", _imageContentType ?? "");
+                    if (!imageSaved) problems.Add(imageError ?? "The photo couldn't be saved.");
+                }
+
+                if (_queuedPatterns.Count > 0)
+                {
+                    var (patternsSaved, _, patternError) = await ProductService.AddPatternFilesAsync(product.Id, _queuedPatterns);
+                    if (!patternsSaved) problems.Add(patternError ?? "The patterns couldn't be saved.");
+                }
+
                 PendingMessage.Message = new PageMessage
                 {
-                    Text = $"Added \"{product.Name}\" (SKU {product.Sku}).",
-                    CssTag = "success",
+                    Text = problems.Count == 0
+                        ? $"Added \"{product.Name}\" (SKU {product.Sku})."
+                        : $"Added \"{product.Name}\" (SKU {product.Sku}), but: {string.Join(" ", problems)} Open the product to try again.",
+                    CssTag = problems.Count == 0 ? "success" : "warning",
                 };
 
                 Nav.NavigateTo("/home");
@@ -879,6 +957,14 @@
 
     private async Task HandleDeleteSubcategory(int id)
     {
+        // Deleting a subcategory also deletes the products inside it (the server does the same), so say so before it is too late.
+        // A phone-only subcategory (negative id) never reached the server, so its products just lose the subcategory.
+        var productCount = await CacheMaintenance.CountProductsInSubCategoryAsync(id);
+        var warning = productCount == 0 ? "Delete this subcategory?"
+            : id < 0 ? $"Delete this subcategory? Its {productCount} product(s) stay, they just lose the subcategory."
+            : $"Delete this subcategory? This also deletes its {productCount} product(s). This cannot be undone.";
+        if (!await JS.InvokeAsync<bool>("confirm", warning)) return;   // OK / Cancel box, Cancel = do nothing
+
         _subCategoryItemErrors[id] = null;
         _subCategoryDeleting.Add(id);
         _log?.Info("Delete Subcategory clicked: id {0}.", id);

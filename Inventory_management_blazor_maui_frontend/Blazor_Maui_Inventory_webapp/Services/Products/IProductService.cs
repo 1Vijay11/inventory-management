@@ -30,4 +30,22 @@ public interface IProductService
 	// from what GetProductsAsync() already returned from cache. Home.razor listens
 	// for this and updates the screen when it happens.
 	event Action<ProductListResponse> ProductsRefreshed;
+
+	Task ReplaceLocalProductAsync(int localId, ProductDetailResponse serverProduct);
+
+	Task DiscardLocalProductAsync(int productId);
+
+	// The sync engine calls these two for photo changes:
+	// the upload succeeded: swap the pending path for the server's, tidy up the old photo, redraw
+	Task CompleteImageUploadAsync(int productId, string pendingKey, string serverImagePath, string? oldImagePath);
+	// the user discarded a failed upload: forget the pending file and show the old photo again
+	Task DiscardPendingImageAsync(int productId, string? pendingKey, string? oldImagePath);
+
+	// ...and for pattern changes:
+	// the add worked: swap the phone-only pattern (negative id) for the server's, delete the pending file, redraw
+	Task CompletePatternAddAsync(int productId, int localPatternId, PatternFileResponse? serverPattern, string? pendingFileKey);
+	// the user discarded a failed add: forget the file and take the pattern off the product again
+	Task DiscardPendingPatternAsync(int productId, int localPatternId, string? pendingFileKey);
+
+	Task ReconcileProductAsync(int productId, ProductDetailResponse serverProduct);
 }

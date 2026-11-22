@@ -63,9 +63,12 @@ namespace Blazor_Maui_Inventory_webapp
 			builder.Services.AddSingleton<IAppStateService, AppStateService>();
 			builder.Services.AddSingleton<PendingPageMessage>();
 			builder.Services.AddSingleton<ITemporaryFilterService, TemporaryFilterService>();
+			builder.Services.AddSingleton<IUserSession, UserSession>();   // must exist before the services that need to know the user
 			builder.Services.AddSingleton<ILocalDatabaseService, LocalDatabaseService>();
 			builder.Services.AddSingleton<IImageCacheService, ImageCacheService>();
+			builder.Services.AddSingleton<IPendingFileService, PendingFileService>();   // pattern files waiting to upload
 			builder.Services.AddSingleton<IOutboxService, OutboxService>();
+			builder.Services.AddSingleton<ICacheMaintenanceService, CacheMaintenanceService>();   // edits cached product rows when categories change
 			builder.Services.AddSingleton<ISyncEngine, SyncEngine>();
 			// Bridges Microsoft.Extensions.Logging into the same NLog/Logasmic pipeline as
 			// everything else. Blazor's own render pipeline (BlazorWebView) catches some
