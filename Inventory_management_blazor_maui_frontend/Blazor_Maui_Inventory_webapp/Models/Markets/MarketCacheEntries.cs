@@ -39,6 +39,7 @@ public class SaleCacheEntry
 	public int MarketId { get; set; }
 
 	public DateTime CreatedAt { get; set; }
+	public DateTime? SoldAt { get; set; }   // F3d. Empty for rows saved before the update (sqlite-net adds the column by itself)
 	public string PaymentMethod { get; set; } = "";
 	public string CustomerType { get; set; } = "";
 	public decimal Subtotal { get; set; }

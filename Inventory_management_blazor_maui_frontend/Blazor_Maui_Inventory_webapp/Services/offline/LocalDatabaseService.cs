@@ -61,7 +61,15 @@ public class LocalDatabaseService : ILocalDatabaseService
 			}
 
 			var databasePath = ResolveDatabasePath(key);   // which file belongs to this user?
-			var connection = new SQLiteAsyncConnection(databasePath);
+
+			// Why these two flags (fix 2026-12-01, "savePoint is not valid" on a first sign-in):
+			// sqlite-net's default for SQLiteAsyncConnection also adds "FullMutex", and with that flag sqlite-net switches
+			// OFF its own lock. Then a plain save (e.g. categories' InsertAllAsync) can run in the MIDDLE of another task's
+			// RunInTransactionAsync (e.g. the products save). A transaction belongs to the whole connection, so one task's
+			// commit / rollback finished or undid the other task's work: errors, and rows silently missing from the cache.
+			// Without "FullMutex", sqlite-net's lock stays on and every cache operation waits its turn. (SQLite itself is
+			// still thread-safe; dates are still saved as ticks, so existing cache files open exactly as before.)
+			var connection = new SQLiteAsyncConnection(databasePath, SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.Create);
 
 			// Earlier versions of the app saved products in tables that no longer exist in the code.
 			// Dropping them frees the space. "IF EXISTS" makes this safe to run every time.

@@ -36,6 +36,11 @@ These come straight from the user. Follow them in every chat.
 ## 6. Out of scope until the user says so
 ~~Better auth~~ (now planned: `auth/`), CSV import/export, design/theme changes, and everything in `IdeasExplanied/RandomThoughts.md`.
 
+## 6b. The old web app does not exist for Claude (user, 2026-11-28)
+Never change the old Django web app (the HTML pages: `inventory/views.py`, `inventory/urls.py`, `forms.py`, `templates/inventory/`), and
+don't plan, test or reason around it. The user is discontinuing it; only the MAUI app and the API matter. Public pages the APP needs
+(legal pages, activation link, Google sign-in steps) belong to the app's backend, not to the old web app.
+
 ## 7. Keep these notes alive
 After every step: update `project-status.md`, log decisions in `decisions-log.md`, update the flow doc.
 
@@ -46,3 +51,7 @@ After every step: update `project-status.md`, log decisions in `decisions-log.md
 - **Small steps, each with a mini test**, so the user sees progress and how the pieces connect, and can ask questions.
 - This is the user's first auth build: keep the logic as basic as possible (plain `if`s, numbered steps, no clever code), and
   explain what each snippet does and why. Use something more advanced only when there's no simple way, and say why.
+- **Update 2026-11-22 (from A8a):** the user said Claude may now **apply code changes directly on the device**, but must **still
+  send every snippet it wrote** (what changed, where, and why), exactly like before, so the user can read and learn it.
+  Small steps + mini tests stay the same.
+

@@ -1,4 +1,4 @@
-﻿namespace Blazor_Maui_Inventory_webapp.Auth;
+namespace Blazor_Maui_Inventory_webapp.Auth;
 
 /// <summary>
 /// A tiny "noticeboard" for login-session news.
@@ -19,5 +19,25 @@ public class SessionEvents
 	{
 		ShowExpiredMessage = true;
 		SessionExpired?.Invoke();
+	}
+
+	// G26: true = the 401 said "account_deleted" (the account was deleted on another device).
+	// MainLayout then wipes this account's data from the device before opening the login page, and the login page
+	// shows "this account was deleted" instead of "you were signed out". Both set it back to false when done.
+	public bool AccountWasDeleted { get; set; }
+
+	public void RaiseAccountDeleted()
+	{
+		AccountWasDeleted = true;
+		SessionExpired?.Invoke();   // same event as a normal 401: MainLayout checks AccountWasDeleted to tell them apart
+	}
+
+	// A10g: the server refused a request because the user hasn't accepted the latest terms (403 "terms_required").
+	// MainLayout subscribes, refreshes the profile, and the usual A9f redirect to /accept-terms happens.
+	public event Action? TermsRequired;
+
+	public void RaiseTermsRequired()
+	{
+		TermsRequired?.Invoke();
 	}
 }

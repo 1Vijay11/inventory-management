@@ -94,6 +94,13 @@ public class SaleService : ISaleService
 		return rows.Select(ToModel).ToList();
 	}
 
+	// F3d: SQLite gives back the time without "this is UTC"; rows cached before the update have no SoldAt at all.
+	private static DateTime? SoldAtAsUtc(DateTime? soldAt)
+	{
+		if (soldAt is null) return null;
+		return DateTime.SpecifyKind(soldAt.Value, DateTimeKind.Utc);
+	}
+
 	private static SaleCacheEntry ToCacheEntry(SaleModel sale)
 	{
 		return new SaleCacheEntry
@@ -101,6 +108,7 @@ public class SaleService : ISaleService
 			Id = sale.Id,
 			MarketId = sale.MarketId,
 			CreatedAt = sale.CreatedAt,
+			SoldAt = sale.SoldAt,   // F3d
 			PaymentMethod = sale.PaymentMethod,
 			CustomerType = sale.CustomerType,
 			Subtotal = sale.Subtotal,
@@ -117,6 +125,7 @@ public class SaleService : ISaleService
 			Id = row.Id,
 			MarketId = row.MarketId,
 			CreatedAt = DateTime.SpecifyKind(row.CreatedAt, DateTimeKind.Utc),   // SQLite forgot it was UTC
+			SoldAt = SoldAtAsUtc(row.SoldAt),                                     // F3d: same, and it may be empty
 			PaymentMethod = row.PaymentMethod,
 			CustomerType = row.CustomerType,
 			Subtotal = row.Subtotal,
@@ -295,24 +304,26 @@ public class SaleService : ISaleService
 	// Extra for sales: a sale changes stock, so the product cache gets the same change straight away.
 	// When the queued change reaches the server, the server makes that same stock change on its side.
 
-	public async Task<(bool Success, SaleModel? Sale, string? Error)> CreateSaleAsync(
+	public async Task<(bool Success, SaleModel? Sale, string? Error, string? StockNotice)> CreateSaleAsync(
 		int marketId, string paymentMethod, string customerType, decimal discountAmount, decimal tipAmount)
 	{
 		_log.Info("Saving a sale for market {0} locally.", marketId);
 		try
 		{
 			var cart = await GetCartAsync();
-			if (cart.Count == 0) return (false, null, "Your cart is empty.");
+			if (cart.Count == 0) return (false, null, "Your cart is empty.", null);
+			// F5e: the server takes at most 200 different products in one sale
+			if (cart.Count > FieldLimits.SaleLinesMax) return (false, null, $"A sale can have at most {FieldLimits.SaleLinesMax} different products. Remove some from the cart.", null);
 
 			var connection = await _localDb.GetConnectionAsync();
 
 			// ── 1. The same checks the server makes ──
 			var market = await connection.FindAsync<MarketCacheEntry>(marketId);
-			if (market is null) return (false, null, "That market isn't on this device.");
-			if (!market.IsActive) return (false, null, "This market has ended. Sales can only be added to a running market.");
-			if (paymentMethod != "cash" && paymentMethod != "card") return (false, null, "Payment method must be cash or card.");
-			if (!MarketFormat.CustomerTypes.Contains(customerType)) return (false, null, "Invalid customer type.");
-			if (discountAmount < 0 || tipAmount < 0) return (false, null, "Discount and tip must be 0 or more.");
+			if (market is null) return (false, null, "That market isn't on this device.", null);
+			if (!market.IsActive) return (false, null, "This market has ended. Sales can only be added to a running market.", null);
+			if (paymentMethod != "cash" && paymentMethod != "card") return (false, null, "Payment method must be cash or card.", null);
+			if (!MarketFormat.CustomerTypes.Contains(customerType)) return (false, null, "Invalid customer type.", null);
+			// (discount and tip are checked below, once the subtotal is known: CheckSaleMoney)
 
 			// Prices come from the cached products. The server uses ITS price when the sale arrives;
 			// if a price was changed on the website in the meantime, the server's answer corrects this sale.
@@ -325,11 +336,16 @@ public class SaleService : ISaleService
 			decimal subtotal = 0;
 			foreach (var line in cart)
 			{
-				if (!productsById.TryGetValue(line.ProductId, out var product)) return (false, null, $"'{line.Name}' is no longer on this device. Remove it from the cart.");
-				if (product.Discontinued) return (false, null, $"'{product.Name}' is discontinued and can't be sold.");
+				if (!productsById.TryGetValue(line.ProductId, out var product)) return (false, null, $"'{line.Name}' is no longer on this device. Remove it from the cart.", null);
+				if (product.Discontinued) return (false, null, $"'{product.Name}' is discontinued and can't be sold.", null);
+				// F5e: 1–10,000 of one product per line
+				var quantityProblem = FieldLimits.CheckWholeNumber(line.Quantity, $"Quantity of '{product.Name}'", FieldLimits.SaleQuantityMin, FieldLimits.SaleQuantityMax);
+				if (quantityProblem is not null) return (false, null, quantityProblem, null);
 				subtotal += product.Price * line.Quantity;
 			}
-			if (discountAmount > subtotal) return (false, null, "Discount can't be more than the subtotal.");
+			var moneyProblem = CheckSaleMoney(discountAmount, tipAmount, subtotal);
+			if (moneyProblem is not null) return (false, null, moneyProblem, null);
+			if (discountAmount > subtotal) return (false, null, "Discount can't be more than the subtotal.", null);
 
 			// ── 2. Phone-only ids: one for the sale, one for each line (lowest id we have, minus 1, never above -1) ──
 			var lowestSale = await connection.Table<SaleCacheEntry>().OrderBy(s => s.Id).FirstOrDefaultAsync();
@@ -337,11 +353,16 @@ public class SaleService : ISaleService
 			var lowestItem = await connection.Table<SaleItemCacheEntry>().OrderBy(i => i.Id).FirstOrDefaultAsync();
 			var nextItemId = Math.Min(lowestItem?.Id ?? 0, 0) - 1;
 
+			// F3d: the moment the sale was completed. The SAME value goes into the cache and into the outbox payload,
+			// so the sale shows at this time now, and the server gets this time even if it syncs hours later.
+			var soldAt = DateTime.UtcNow;
+
 			var sale = new SaleModel
 			{
 				Id = saleId,
 				MarketId = marketId,   // may itself be a phone-only (negative) market: the id swap fixes both later
-				CreatedAt = DateTime.UtcNow,
+				CreatedAt = soldAt,
+				SoldAt = soldAt,
 				PaymentMethod = paymentMethod,
 				CustomerType = customerType,
 				Subtotal = subtotal,
@@ -360,6 +381,7 @@ public class SaleService : ISaleService
 					CustomerType = customerType,
 					DiscountAmount = discountAmount,
 					TipAmount = tipAmount,
+					SoldAt = soldAt,   // F3d
 				},
 			};
 
@@ -396,32 +418,34 @@ public class SaleService : ISaleService
 				db.DeleteAll<CartLineCacheEntry>();
 			});
 
+			// F3b: BEFORE the stock changes, so we compare against the stock this phone had when the sale was made
+			var stockNotice = await BuildStockNoticeAsync(stockChanges);
 			await _products.AdjustCachedStockAsync(stockChanges);
 
 			_log.Info("Saved sale {0} locally: {1} line(s), total {2}.", saleId, itemRows.Count, sale.Total);
 			SalesRefreshed?.Invoke();
-			return (true, sale, null);
+			return (true, sale, null, stockNotice);
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "CreateSaleAsync failed for market {0}.", marketId);
-			return (false, null, "Something went wrong saving the sale. Your cart is still saved.");
+			return (false, null, "Something went wrong saving the sale. Your cart is still saved.", null);
 		}
 	}
 
-	public async Task<(bool Success, SaleModel? Sale, string? Error)> UpdateSaleAsync(int saleId, UpdateSaleRequest request)
+	public async Task<(bool Success, SaleModel? Sale, string? Error, string? StockNotice)> UpdateSaleAsync(int saleId, UpdateSaleRequest request)
 	{
 		_log.Info("Updating sale {0} locally.", saleId);
 		try
 		{
 			var connection = await _localDb.GetConnectionAsync();
 			var saleRow = await connection.FindAsync<SaleCacheEntry>(saleId);
-			if (saleRow is null) return (false, null, "That sale isn't on this device.");
+			if (saleRow is null) return (false, null, "That sale isn't on this device.", null);
 
 			// ── The same checks the server makes ──
-			if (request.PaymentMethod != "cash" && request.PaymentMethod != "card") return (false, null, "Payment method must be cash or card.");
-			if (!MarketFormat.CustomerTypes.Contains(request.CustomerType)) return (false, null, "Invalid customer type.");
-			if (request.DiscountAmount < 0 || request.TipAmount < 0) return (false, null, "Discount and tip must be 0 or more.");
+			if (request.PaymentMethod != "cash" && request.PaymentMethod != "card") return (false, null, "Payment method must be cash or card.", null);
+			if (!MarketFormat.CustomerTypes.Contains(request.CustomerType)) return (false, null, "Invalid customer type.", null);
+			// (discount and tip are checked below, once the new subtotal is known: CheckSaleMoney)
 
 			var items = await LoadCachedItemsForSaleAsync(saleId);
 
@@ -433,8 +457,11 @@ public class SaleService : ISaleService
 			}
 			foreach (var pair in request.Quantities)
 			{
-				if (!int.TryParse(pair.Key, out var itemId) || !newQuantityByItemId.ContainsKey(itemId)) return (false, null, "One of the lines isn't part of this sale.");
-				if (pair.Value < 1) return (false, null, "Each quantity must be 1 or more. To remove a line, delete the item.");
+				if (!int.TryParse(pair.Key, out var itemId) || !newQuantityByItemId.ContainsKey(itemId)) return (false, null, "One of the lines isn't part of this sale.", null);
+				if (pair.Value < 1) return (false, null, "Each quantity must be 1 or more. To remove a line, delete the item.", null);
+				// F5e: and at most 10,000
+				var quantityProblem = FieldLimits.CheckWholeNumber(pair.Value, "Quantity", FieldLimits.SaleQuantityMin, FieldLimits.SaleQuantityMax);
+				if (quantityProblem is not null) return (false, null, quantityProblem, null);
 				newQuantityByItemId[itemId] = pair.Value;
 			}
 
@@ -443,7 +470,9 @@ public class SaleService : ISaleService
 			{
 				newSubtotal += item.UnitPriceSnapshot * newQuantityByItemId[item.Id];
 			}
-			if (request.DiscountAmount > newSubtotal) return (false, null, "Discount can't be more than the subtotal.");
+			var moneyProblem = CheckSaleMoney(request.DiscountAmount, request.TipAmount, newSubtotal);
+			if (moneyProblem is not null) return (false, null, moneyProblem, null);
+			if (request.DiscountAmount > newSubtotal) return (false, null, "Discount can't be more than the subtotal.", null);
 
 			// ── Queue first, then change the cache ──
 			await _outbox.EnqueueAsync(OutboxOperation.UpdateSale, saleId, request);
@@ -472,16 +501,63 @@ public class SaleService : ISaleService
 				db.Update(saleRow);
 				foreach (var item in items) db.Update(item);
 			});
-			if (stockChanges.Count > 0) await _products.AdjustCachedStockAsync(stockChanges);
+			// F3b: check BEFORE the stock changes (same as CreateSaleAsync)
+			string? stockNotice = null;
+			if (stockChanges.Count > 0)
+			{
+				stockNotice = await BuildStockNoticeAsync(stockChanges);
+				await _products.AdjustCachedStockAsync(stockChanges);
+			}
 
 			SalesRefreshed?.Invoke();
-			return (true, ToModel(saleRow), null);
+			return (true, ToModel(saleRow), null, stockNotice);
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "UpdateSaleAsync failed for sale {0}.", saleId);
-			return (false, null, "Something went wrong saving the sale. Please try again.");
+			return (false, null, "Something went wrong saving the sale. Please try again.", null);
 		}
+	}
+
+	// F5e: discount and tip must be in range, and the sale's money must fit the server's columns (999,999.99 each).
+	// The subtotal and total have their own column, so both are checked. null = fine.
+	private static string? CheckSaleMoney(decimal discountAmount, decimal tipAmount, decimal subtotal)
+	{
+		var problem = FieldLimits.CheckMoney(discountAmount, "Discount", FieldLimits.DiscountTipMin, FieldLimits.DiscountTipMax);
+		if (problem is not null) return problem;
+
+		problem = FieldLimits.CheckMoney(tipAmount, "Tip", FieldLimits.DiscountTipMin, FieldLimits.DiscountTipMax);
+		if (problem is not null) return problem;
+
+		problem = FieldLimits.CheckMoney(subtotal, "Subtotal", 0m, FieldLimits.SaleTotalMax);
+		if (problem is not null) return problem;
+
+		var total = subtotal - discountAmount + tipAmount;
+		return FieldLimits.CheckMoney(total, "Total", 0m, FieldLimits.SaleTotalMax);
+	}
+
+	// F3b (decision D1): selling more than the stock is allowed (a real sale at the stall is never refused), the stock just
+	// stops at 0. But the user should know their count was off, so this builds a sentence naming those products.
+	// stockChanges = product id -> change (-3 = 3 sold). Call it BEFORE AdjustCachedStockAsync changes the cache.
+	// Returns null when every product had enough stock.
+	private async Task<string?> BuildStockNoticeAsync(Dictionary<int, int> stockChanges)
+	{
+		var names = new List<string>();
+		foreach (var product in await _products.GetCachedProductsAsync())
+		{
+			if (!stockChanges.TryGetValue(product.Id, out var change)) continue;
+
+			var takenOff = -change;   // -3 -> 3 taken off. Stock going UP (change > 0) can never run short.
+			if (takenOff > 0 && product.StockQuantity < takenOff)
+			{
+				names.Add(product.Name);
+			}
+		}
+
+		if (names.Count == 0) return null;
+
+		_log.Info("Stock was lower than the amount sold for: {0}. Stock stops at 0.", string.Join(", ", names));
+		return $"Stock for {string.Join(", ", names)} was lower than the amount sold — check your count.";
 	}
 
 	public async Task<(bool Success, string? Error)> DeleteSaleAsync(int saleId)

@@ -109,7 +109,7 @@ public class SubCategoryService : ISubCategoryService
 
 	public async Task<(bool Success, SubCategoryModel? SubCategory, string? Error)> CreateSubCategoryAsync(string name)
 	{
-		_log.Info("Creating subcategory \"{0}\" locally.", name);
+		_log.Info("Creating subcategory \"{0}\" locally.", FieldLimits.ShortForLog(name));
 		try
 		{
 			var clean = (name ?? "").Trim();
@@ -122,7 +122,7 @@ public class SubCategoryService : ISubCategoryService
 			var lowest = existing.Count == 0 ? 0 : existing.Min(s => s.Id);
 			var localId = Math.Min(lowest, 0) - 1;   // phone-only id, below every real id
 
-			var subCategory = new SubCategoryModel { Id = localId, Name = NameRules.ToServerTitleCase(clean) };
+			var subCategory = new SubCategoryModel { Id = localId, Name = clean };   // saved exactly as typed: the server doesn't change the capitals either (F5b P1)
 
 			await _outbox.EnqueueAsync(OutboxOperation.CreateSubCategory, localId, new CreateSubCategoryRequest { Name = clean });
 			await connection.InsertAsync(new SubCategoryCacheEntry { Id = subCategory.Id, Name = subCategory.Name });
@@ -132,14 +132,14 @@ public class SubCategoryService : ISubCategoryService
 		}
 		catch (Exception ex)
 		{
-			_log.Error(ex, "CreateSubCategoryAsync failed for \"{0}\".", name);
+			_log.Error(ex, "CreateSubCategoryAsync failed for \"{0}\".", FieldLimits.ShortForLog(name));
 			return (false, null, "Something went wrong saving the subcategory. Please try again.");
 		}
 	}
 
 	public async Task<(bool Success, SubCategoryModel? SubCategory, string? Error)> EditSubCategoryAsync(int id, string name)
 	{
-		_log.Info("Renaming subcategory {0} -> \"{1}\" locally.", id, name);
+		_log.Info("Renaming subcategory {0} -> \"{1}\" locally.", id, FieldLimits.ShortForLog(name));
 		try
 		{
 			var clean = (name ?? "").Trim();
@@ -151,7 +151,7 @@ public class SubCategoryService : ISubCategoryService
 			var problem = NameRules.Validate(clean, existing.Where(s => s.Id != id).Select(s => s.Name), "subcategory");
 			if (problem is not null) return (false, null, problem);
 
-			var newName = NameRules.ToServerTitleCase(clean);
+			var newName = clean;   // saved exactly as typed (no title-casing, same as the server)
 
 			await _outbox.EnqueueAsync(OutboxOperation.RenameSubCategory, id, new CreateSubCategoryRequest { Name = clean });
 			await _cacheMaintenance.RenameSubCategoryAsync(id, newName);   // table + the name stored on each product row

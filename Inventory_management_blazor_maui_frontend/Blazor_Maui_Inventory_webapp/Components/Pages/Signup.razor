@@ -26,35 +26,40 @@
                 <div class="form-group">
                     <label class="form-label">Username</label>
                     <input class="form-input" type="text" placeholder="Choose a username"
-                           value="@_username" @oninput="OnUsernameChanged"
+                           maxlength="@FieldLimits.UsernameMax" value="@_username" @oninput="OnUsernameChanged"
                            autocapitalize="none" autocorrect="off" spellcheck="false" />
+                    <p class="form-hint">3–30 characters: letters, numbers, dots, underscores and dashes. Start with a letter or number.</p>
                 </div>
 
                 <div class="form-group">
                     <label class="form-label">Email</label>
                     <input class="form-input" type="email" placeholder="your@email.com"
-                           value="@_email" @oninput="OnEmailChanged"
+                           maxlength="@FieldLimits.EmailMax" value="@_email" @oninput="OnEmailChanged"
                            autocapitalize="none" autocorrect="off" spellcheck="false" />
                 </div>
 
                 <div class="form-group">
                     <label class="form-label">Password</label>
                     <input class="form-input" type="password" placeholder="Create a password"
-                           value="@_password" @oninput="OnPasswordChanged"
+                           maxlength="@FieldLimits.PasswordMax" value="@_password" @oninput="OnPasswordChanged"
                            autocapitalize="none" autocorrect="off" spellcheck="false" />
-                    <p class="form-hint">At least 8 characters, not entirely numeric</p>
+                    <p class="form-hint">At least 12 characters, with a capital, a lowercase letter, a number and a special character.</p>
                 </div>
 
                 <div class="form-group">
                     <label class="form-label">Confirm Password</label>
                     <input class="form-input" type="password" placeholder="Repeat your password"
-                           value="@_passwordConfirm" @oninput="OnPasswordConfirmChanged"
+                           maxlength="@FieldLimits.PasswordMax" value="@_passwordConfirm" @oninput="OnPasswordConfirmChanged"
                            autocapitalize="none" autocorrect="off" spellcheck="false" />
                 </div>
                 <div class="form-group">
                     <label>
                         <input type="checkbox" @bind="_acceptTerms" />
-                        I agree to the Terms of Service and Privacy Policy
+                        @* The links open the documents. preventDefault stops a click on a link from also ticking the box. *@
+                        I agree to the
+                        <a href="" @onclick='() => _legalPage = "terms"' @onclick:preventDefault>Terms of Service</a>
+                        and
+                        <a href="" @onclick='() => _legalPage = "privacy"' @onclick:preventDefault>Privacy Policy</a>
                     </label>
                 </div>
 
@@ -78,7 +83,11 @@
     </div>
 </div>
 
+@* The Terms / Privacy Policy open in this panel, inside the app, over this page (so nothing typed here is lost) *@
+<LegalDocumentPanel Page="@_legalPage" OnClose="() => _legalPage = null" />
+
 @code {
+    private string? _legalPage;   // which legal document is open in the panel: "terms", "privacy", "delete-account" or null
     private Logger? _log;
     private string _username = "";
     private string _email = "";
@@ -104,6 +113,15 @@
     {
         _error = null;
 
+        // F8a: the username rules (the same ones and the same sentences as the server), so a bad name is caught here
+        _error = FieldLimits.CheckUsername(_username);
+        if (_error is not null) return;
+        // F5e: the size limits (the boxes' maxlength already stop typing past them)
+        _error = FieldLimits.CheckText(_email, "Email", 0, FieldLimits.EmailMax);
+        if (_error is not null) return;
+        _error = FieldLimits.CheckPasswordLength(_password, "Password");
+        if (_error is not null) return;
+
         if (_password != _passwordConfirm)
         {
             _log?.Info("Signup page: password/confirm mismatch for user \"{0}\".", _username);
@@ -128,9 +146,9 @@
                _acceptTerms, _confirm18Plus);
             if (success)
             {
-                // No token yet: the account has to be activated from the email first
-                _log?.Info("Signup page: account created, showing Check Email.");
-                Nav.NavigateTo("/check-email");
+                // F9c: no token yet. A "verify your email" code was emailed; the code page finishes it (verified + signed in).
+                _log?.Info("Signup page: account created, opening Verify Code.");
+                Nav.NavigateTo("/verify-code");
             }
             else
             {

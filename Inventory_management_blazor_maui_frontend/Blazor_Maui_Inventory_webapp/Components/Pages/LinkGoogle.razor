@@ -1,0 +1,113 @@
+@page "/link-google"
+@layout AuthLayout
+@inject IAuthService AuthService
+@inject NavigationManager Nav
+@inject LogService LogService
+@using NLog
+
+@* A8: Google sign-in found an existing account with the same email.
+   Entering that account's password connects Google to it and signs this device in. *@
+
+<div class="login-page">
+    <div class="login-wrapper">
+        <div class="login-card">
+            <h1 class="login-card__title">Connect Google</h1>
+
+            @if (!AuthService.IsWaitingForGoogleLink)
+            {
+                <!-- The ticket expired, ran out of tries, or the app was restarted -->
+                <p class="login-card__sub">This request has expired. Please sign in with Google again.</p>
+                @if (!string.IsNullOrEmpty(_error))
+                {
+                    <div class="login-error">@_error</div>
+                }
+                <div class="login-form">
+                    <button type="button" class="form-submit login-submit" @onclick='() => Nav.NavigateTo("/login")'>
+                        Back to sign in
+                    </button>
+                </div>
+            }
+            else
+            {
+                <p class="login-card__sub">
+                    An account with <strong>@AuthService.PendingGoogleLinkEmailHint</strong> already exists.
+                    Enter its password to connect your Google account to it.
+                </p>
+
+                @if (!string.IsNullOrEmpty(_error))
+                {
+                    <div class="login-error">@_error</div>
+                }
+
+                <div class="login-form">
+                    <div class="form-group">
+                        <label class="form-label" for="id_link_password">Password</label>
+                        <input class="form-input" type="password" id="id_link_password" placeholder="Your account's password"
+                               maxlength="@FieldLimits.PasswordMax" value="@_password" @oninput="OnPasswordChanged" @onkeydown="OnPasswordKeyDown"
+                               autocapitalize="none" autocorrect="off" spellcheck="false" autofocus />
+                    </div>
+
+                    <button type="button" class="form-submit login-submit" @onclick="HandleConnect" disabled="@_busy">
+                        Connect and sign in
+                    </button>
+                </div>
+
+                <p class="login-card__switch">
+                    Not your account? <a href="/login">Back to sign in</a>
+                </p>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private Logger? _log;
+    private string _password = "";
+    private string? _error;
+    private bool _busy;
+
+    protected override void OnInitialized()
+    {
+        _log = LogService.GetLogger(nameof(LinkGoogle));
+    }
+
+    private void OnPasswordChanged(ChangeEventArgs e) => _password = e.Value?.ToString() ?? "";
+
+    private async Task OnPasswordKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await HandleConnect();   // Enter submits, like the other forms
+    }
+
+    private async Task HandleConnect()
+    {
+        _error = null;
+        if (string.IsNullOrEmpty(_password))
+        {
+            _error = "Enter your password.";
+            return;
+        }
+        // F5e: the size limit (the box's maxlength already stops typing past it)
+        _error = FieldLimits.CheckPasswordLength(_password, "Password");
+        if (_error is not null) return;
+
+        _busy = true;
+        try
+        {
+            var (success, errorMessage) = await AuthService.ConfirmGoogleLinkAsync(_password);
+            if (success)
+            {
+                _log?.Info("Link Google page: connected and signed in, navigating away.");
+                Nav.NavigateTo("/");
+            }
+            else
+            {
+                _error = errorMessage;
+                _password = "";   // clear the box for the next try
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

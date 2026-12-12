@@ -9,7 +9,15 @@
 <div class="login-page">
     <div class="login-wrapper">
         <div class="login-card">
-            <h1 class="login-card__title">Enter your code</h1>
+            <!-- F9c: the same page finishes a signup ("verify your email") and a normal sign-in; only the words differ -->
+            @if (AuthService.IsVerifyingEmail)
+            {
+                <h1 class="login-card__title">Verify your email</h1>
+            }
+            else
+            {
+                <h1 class="login-card__title">Enter your code</h1>
+            }
 
             @if (!AuthService.IsWaitingForCode)
             {
@@ -27,7 +35,14 @@
             }
             else
             {
-                <p class="login-card__sub">We emailed a 6-digit code to <strong>@AuthService.PendingCodeEmailHint</strong>.</p>
+                @if (AuthService.IsVerifyingEmail)
+                {
+                    <p class="login-card__sub">We emailed a 6-digit code to <strong>@AuthService.PendingCodeEmailHint</strong>. Enter it to finish creating your account.</p>
+                }
+                else
+                {
+                    <p class="login-card__sub">We emailed a 6-digit code to <strong>@AuthService.PendingCodeEmailHint</strong>.</p>
+                }
 
                 @if (!string.IsNullOrEmpty(_error))
                 {
@@ -43,7 +58,7 @@
                         <label class="form-label" for="id_code">Code</label>
                         <!-- inputmode=numeric: phones show the number pad. autocomplete=one-time-code: the keyboard can offer the code from the email. -->
                         <input class="form-input" id="id_code" type="text" inputmode="numeric" autocomplete="one-time-code"
-                               maxlength="6" placeholder="123456"
+                               maxlength="@FieldLimits.CodeLength" placeholder="123456"
                                value="@_code" @oninput="OnCodeChanged" @onkeydown="OnCodeKeyDown" autofocus />
                     </div>
 
@@ -93,11 +108,9 @@
         _message = "";
 
         var code = _code.Trim();
-        if (code.Length != 6)
-        {
-            _error = "The code is 6 digits.";
-            return;
-        }
+        // F5e: exactly 6 digits (0-9), same sentence as before
+        _error = FieldLimits.CheckCode(code);
+        if (_error is not null) return;
 
         _busy = true;
         try

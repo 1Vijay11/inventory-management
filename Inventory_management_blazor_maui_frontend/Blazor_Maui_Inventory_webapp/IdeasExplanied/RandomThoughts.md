@@ -14,9 +14,6 @@ toggable if categroyies are used and sub categories
 
 
 
-in hte future :
-
-completly re work the current export - not csv anymore instead we make excel export - cusomize which field to export andwhich products a hole breakdown .
 
 
 FUTURE NAME IDEAS
@@ -31,12 +28,6 @@ DewTrack
 
 logo - heart box and arrow combined to show friendlyness and local buisneess ,stock for inventory and arrow for tracking 
 
-
-
-have a low stock feild in hte product - this is customizable in hte porduct creation and alows you yo set low stock to a certian amount so for example whales you cna have it alert you on stock lower then 5 however on cows anything below 2 is low stock etc - this should be custumizable 
-
-
-sku shouldnt be a int anymore and should inhance the sku sugested - sku should be aloud to be things like sk000003 or anything and i ttries to parse the int from teh string and that adds 1 to the sku - fail back wil just be a random sku 
 
 
 

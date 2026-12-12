@@ -23,4 +23,13 @@ public class OutboxEntry
 	// Retrying can never work. Such a row stays Failed, blocks everything that uses the same thing, and on
 	// Discard the thing is removed from the phone too. (New column: SQLite adds it to the existing table by itself.)
 	public bool IsGoneOnServer { get; set; }
+
+	// F4: how many server errors (500 and above) IN A ROW this row has had. Any other reply sets it back to 0.
+	// At 5 the row turns Failed and shows on Sync Issues. Kept apart from AttemptCount, which also counts
+	// network failures (those say nothing about the change itself). New column: old rows get 0.
+	public int ServerErrorCount { get; set; }
+
+	// F4: after a server error the row waits until this time before it is sent again (30 s, 2 min, 5 min, 15 min).
+	// null = no wait, send it whenever its turn comes. Saved in UTC. New column: old rows get null.
+	public DateTime? NextAttemptAt { get; set; }
 }

@@ -31,7 +31,10 @@ public class AppSettingsService : IAppSettingsService
 			{
 				Current = new AppSettings();
 				_log.Info("No settings file found at {0} — writing defaults.", _filePath);
-				await SaveAsync();
+				// ConfigureAwait(false) is REQUIRED here: MauiProgram blocks the UI thread waiting for LoadAsync
+				// (.GetAwaiter().GetResult()). Without it, this await tries to finish on that blocked UI thread,
+				// so both wait on each other forever. On Android that froze the app on first launch.
+				await SaveAsync().ConfigureAwait(false);
 			}
 		}
 		catch (Exception ex)

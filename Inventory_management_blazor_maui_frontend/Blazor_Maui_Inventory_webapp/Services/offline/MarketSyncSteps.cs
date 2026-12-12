@@ -118,6 +118,7 @@ public class MarketSyncSteps
 				{
 					var created = await response.Content.ReadJsonAsync<SaleWithItemsResponse>();
 					if (created is null) return await KeepForLaterAsync(entry);
+					LogStockClamped(created);   // F3b
 
 					// Which phone-only line became which real line
 					var realIdByLocalItemId = MatchSaleLines(Read<SalePayload>(entry), created);
@@ -133,6 +134,7 @@ public class MarketSyncSteps
 			case OutboxOperation.RemoveSaleItem:
 				{
 					var sale = await response.Content.ReadJsonAsync<SaleWithItemsResponse>();
+					if (sale is not null) LogStockClamped(sale);   // F3b
 					await _outbox.RemoveAsync(entry.Id);
 					if (sale is not null) await _sales.ReconcileSaleAsync(sale);   // only saved if nothing else is queued for it
 					return true;
@@ -167,6 +169,16 @@ public class MarketSyncSteps
 
 	// Phone-only line id -> real line id. Lines are matched by product: a sale never has the same product twice
 	// (the cart keeps one line per product, and the server merges duplicates anyway).
+	// F3b: the server says its stock for these products was lower than the quantity sold (it stopped at 0).
+	// Only logged: the user was already told by the phone's own check when they saved the sale. If the two differ
+	// (e.g. another device sold the same item), this line in the log is where to look.
+	private void LogStockClamped(SaleWithItemsResponse sale)
+	{
+		if (sale.StockClampedProductIds.Count == 0) return;
+		_log.Info("Server: stock for product(s) {0} was lower than the amount sold in sale {1}; it stopped at 0.",
+			string.Join(", ", sale.StockClampedProductIds), sale.Sale.Id);
+	}
+
 	private static Dictionary<int, int> MatchSaleLines(SalePayload sent, SaleWithItemsResponse created)
 	{
 		var realIdByLocalId = new Dictionary<int, int>();

@@ -50,8 +50,22 @@ changes are still waiting (they send the next time that user signs in).
 | `OutboxEntry` | every change waiting to be sent | OutboxService |
 
 Plus files on disk: product photos (`ImageCacheService`, including photos waiting to upload) and pattern files
-waiting to upload (`PendingFileService`). Rules for all tables: the primary key is the **server's id**, no
+waiting to upload (`PendingFileService`). **F10d (2026-12-02):** photos and pattern files are downloaded only from
+addresses that start with ONE `/` (the server's `/api/files/...`). Anything else (`https://other-site/...`, `//...`) is
+refused with a Warn log line and treated as "no image" / "Couldn't download this pattern". Rules for all tables: the primary key is the **server's id**, no
 auto-numbering, so phone-made things can use negative ids. Dates are saved as UTC (re-marked UTC when read).
+
+**One connection, one operation at a time (fix 2026-12-01).** Every service shares ONE `SQLiteAsyncConnection` per user.
+It is opened with `SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.Create` on purpose. sqlite-net's default adds `FullMutex`, and
+with that flag sqlite-net switches off its own lock: a plain save (e.g. categories' `InsertAllAsync`) could then run in the
+middle of another service's `RunInTransactionAsync` (e.g. products). A transaction belongs to the whole connection, so one
+service's commit or rollback finished or undid the other's work. On a first sign-in (empty cache, everything saved at once, a
+running market adding more) that showed as "Failed to load: savePoint is not valid…" on Home, and the category save was lost.
+A throwaway test with the app's exact pattern: old way 247 errors and 56 of 200 rounds with wrong rows; new way 0 and 0. Now
+every cache read and write waits its turn (milliseconds). Rule for new code: **inside a `RunInTransactionAsync(db => …)` body
+only use `db`**, never the async connection or `.Result` / `.Wait()` (that would wait for the lock it already holds).
+*(Small known gap, not fixed: Category/SubCategoryService replace their table with `DeleteAllAsync` + `InsertAllAsync`, not one
+transaction like §2 says; a crash exactly between the two leaves that table empty until the next refresh.)*
 
 ---
 
@@ -76,7 +90,14 @@ Things built from the lists on the phone (never by Django): the inventory's subc
 
 Every write method in every service:
 1. **Check the server's rules** (name length, SKU taken, discount ≤ subtotal, one running market, …) so the user hears
-   "no" straight away.
+   "no" straight away. **F5e (2026-12-01): the size of every field is checked here too** (`FieldLimits`: product name 3–255,
+   category 3–100, notes ≤ 5,000, price ≤ 9,999.99, quantity ≤ 10,000, ≤ 200 lines per sale… full list in
+   `audit/limits-table.md`). Why here and not only on the page: in the F4 test a 6.7-million-character category got past the
+   page AND the service, into the cache and the outbox (42 MB, app frozen). A check in the service covers every page, even one
+   that forgets. A value that fails it never becomes an outbox row, so it can never become a Sync Issue. The log lines at the
+   top of each write method print the typed text through `FieldLimits.ShortForLog` (first 50 characters + the real length).
+   Every text is **trimmed first** (spaces before/after are never saved, only spaces in the middle); `ProductService.CleanProductRequest`
+   also rounds the price to cents, like the server does when it saves.
 2. **Queue first:** `OutboxService.EnqueueAsync(operation, entityId, payload)` writes an `OutboxEntry`
    (Pending, a fresh idempotency-key GUID, the payload as JSON). Once this row exists, the change can't be lost —
    not even by a crash.
@@ -100,6 +121,8 @@ stock snapshots. Deleting something that only exists on the phone just removes i
 | `IdempotencyKey` | made once, sent on every retry: Django's `@idempotent` replays the first answer instead of doing it twice |
 | `AttemptCount`, `LastError`, `CreatedAt` | for logs / the Sync Issues page |
 | `IsGoneOnServer` | the server said 404: the thing was deleted elsewhere |
+| `ServerErrorCount` | F4: server errors (5xx) **in a row** for this row; any other reply sets it to 0; at 5 → Failed |
+| `NextAttemptAt` | F4: after a 5xx the row waits until this time (UTC); null = no wait |
 
 ---
 
@@ -111,20 +134,53 @@ Started by `MainLayout`; wakes every **10 seconds** (and right after a Retry/Dis
 DrainAsync
  ├─ nobody signed in? → stop
  ├─ first pass for this user: InFlight → Pending   (the app died mid-send last time)
+ ├─ "server is down" pause still running? → stop   (F4, §5b)
  ├─ Blocked → Pending                               (re-check everything that was waiting)
- └─ loop: take the OLDEST Pending row
+ └─ loop: take the OLDEST Pending row that isn't waiting after a server error
       ├─ must it wait?  (rules in §6)        → Blocked, next row
       ├─ its photo / pattern file missing?   → Failed, next row
       ├─ InFlight, send it (URL from EntityId, body from payload, Idempotency-Key header)
       ├─ 2xx  → HandleSuccess (§7)                 → next row
       ├─ 401  → Pending, stop the pass (not signed in)
+      ├─ 429  → Pending, "Too many requests right now. Will retry.", stop the pass (A10a; uploads: F10c)
+      ├─ 403 terms_required → Pending, "Waiting for the new terms to be accepted.", stop the pass (A10g)
       ├─ 404  → delete? done.  otherwise Failed + IsGoneOnServer   → next row
-      ├─ 5xx  → Pending, stop the pass (server trouble, retry later)
-      ├─ 4xx  → Failed (server's message saved)    → next row
+      ├─ 5xx  → count it: wait 30 s / 2 min / 5 min / 15 min, 5th in a row → Failed   → next row (§5b)
+      │         3 different rows in a row got a 5xx → "server down": take those back, pause the queue, stop
+      ├─ 4xx  → Failed (server's message saved)    → next row   (incl. 422 request_id_reused, F10a)
       └─ no connection → Pending, stop the pass
 ```
 
 Market, sale and expense rows are built and finished by `MarketSyncSteps`; everything else by `SyncEngine` itself.
+
+---
+
+## 5b. Server errors (5xx) — F4, 2026-12-01
+
+**The problem it fixed (B-2).** A 5xx used to put the row back and stop the pass. A change the server could *never* save (e.g. a
+101-character category name made Django crash) was then retried forever, and every change queued after it never went.
+
+**Now, one row with a 5xx:**
+1. `ServerErrorCount` + 1. It's "in a row": any other reply (yes, 4xx, 401, 429…) sets it back to 0.
+2. Under 5: the row stays Pending with `NextAttemptAt` = now + 30 s / 2 min / 5 min / 15 min (1st / 2nd / 3rd / 4th error).
+   While it waits, `GetNextPendingAsync` skips it and the pass **carries on** with the other rows.
+3. The 5th: **Failed**, "The server couldn't save this change (error N)." → Sync Issues (Retry gives it 5 fresh tries).
+
+**A waiting row counts as "stuck"** (like Failed / Blocked) for the rules in §6, and a later row about the *same* thing waits
+behind it. Why: before F4 nothing could overtake a 5xx row (the pass stopped). Now the pass carries on, so without this:
+a product would be sent with its phone-only category's `-5` id, a sale of an unsent market would get a 404 and be marked "gone",
+and an older rename would be sent after a newer one and win.
+
+**Many rows with a 5xx = the server is down, not the changes.** If **3 different rows in a row** get a 5xx in one pass
+(nothing else answered in between; rows that were only blocked don't count either way):
+- each of the 3 has that error **taken back** (`OutboxService.UndoServerErrorAsync`: count − 1, Pending, no wait, so they're first
+  again later). It re-reads the row from the database, so a change the user made meanwhile isn't overwritten.
+- the **whole queue pauses**: 30 s, then 2 min, 5 min, then every 15 min while it keeps happening. The first normal answer resets this.
+- so an outage never turns changes into Sync Issues.
+
+**Honest limits:** with only 1–2 rows queued, "server down" and "bad change" look the same, so those still turn Failed after 5
+errors (~22 min) → tap Retry. The pause lives in memory: an app restart ends it; a Retry tapped during a pause waits for it.
+All numbers: `SyncEngine.ServerErrorWaits`, `MaxServerErrorsPerEntry` (5), `MaxDifferentEntriesFailingInARow` (3).
 
 ---
 
@@ -133,14 +189,16 @@ Market, sale and expense rows are built and finished by `MarketSyncSteps`; every
 | Rule | Who waits |
 |---|---|
 | another row about the same thing got a 404 | every row about that thing |
-| it's about a phone-only thing whose create is Failed/Blocked | every non-create row (edits, stock taps, photos, sale edits, End, notes…) |
+| an earlier row about the same thing is waiting after a server error (F4) | any later row about that thing (keeps the order) |
+| it's about a phone-only thing whose create is stuck | every non-create row (edits, stock taps, photos, sale edits, End, notes…) |
 | it points at a phone-only category/subcategory whose create is stuck | CreateProduct / UpdateProduct |
 | its phone-only market's start is stuck | CreateSale, CreateExpense |
-| **any product it sells has a Failed/Blocked row** | CreateSale |
+| **any product it sells has a stuck row** | CreateSale |
 | an earlier sale of the same market is unsent | EndMarket |
 | an earlier EndMarket is unsent | StartMarket |
 
-Blocked counts as stuck, so problems chain (product → sale → sale edit → End) and un-chain together.
+"Stuck" = Failed, Blocked, or waiting after a server error (F4, §5b). Blocked counts as stuck, so problems chain
+(product → sale → sale edit → End) and un-chain together.
 
 ---
 
@@ -191,9 +249,33 @@ Pages showing a `-1` thing (`/market/-1`, `/sale/-3/edit`) ask `FindReplacementI
 
 - Every write endpoint has `@idempotent` (`idempotency.py`): same `Idempotency-Key` → the saved answer, no second
   sale / product / market. This is what makes "resend after a crash" harmless.
+  - **F10a (2026-12-02):** the key must look like a UUID (≤ 64 characters), else 400 `invalid_request_id` and nothing is done.
+    The app's `Guid.NewGuid()` keys always pass. A saved answer is only replayed for the **same endpoint** (its saved `path`);
+    the same key sent to a different endpoint → 422 `request_id_reused`, nothing done. In the app that would become a Sync
+    Issue with the server's sentence (it can only happen if an app bug reuses a key).
+- **F10c (2026-12-02): uploads have their own limit**, 200 an hour per user (photo upload, pattern add, pattern files; a pattern
+  *link* goes through the same endpoint, so it counts too), on top of the normal 1000/hour. Over it → 429 with `resend_in`. The
+  sync loop already treats 429 as "keep the change, write *Too many requests right now. Will retry.*, stop this round"; nothing is
+  lost, but every change queued **behind** that upload waits with it. That's why the number is 200, not 60.
 - Every write replies with the same JSON shape as the GETs, so the reply can be saved straight into the cache.
 - Market writes check everything first, then save inside `transaction.atomic()` (a sale and its stock change
   together or not at all).
+- **Every field is checked before anything is saved (F5a–c):** `readers.py` + `limits.py`, the same numbers as the app's
+  `FieldLimits` (`audit/limits-table.md`). A bad value is a 400 with a sentence (→ a Sync Issue), never a 500 (which would make
+  the row wait and retry, §5b). For a partial edit, every sent field is checked first, so one bad field changes nothing.
+- **One error shape (F5d):** every `/api/` error is JSON `{"error": "...", "code": "..."}`; a 500 also carries an `error_id` that
+  matches the server log line. The sync loop saves `error` as the Sync Issue's message.
+- **Stock is changed by the database, not copied (F3a):** each sale / stock tap locks the product row and runs one
+  `stock − n, never below 0` UPDATE (`inventory/stock.py`). Two phones selling at once can't lose a sale's stock change. Selling
+  more than the stock is allowed (stock stops at 0); the phone warns first (F3b: "Stock for X was lower than the amount sold").
+- **A product edit only sends the stock when you typed a new number (F3a-2)**, so an edit made offline can't put back an old
+  stock count after sales have been made.
+- **Database rules back up the checks (F3c):** one running market per user, money ≥ 0, sale-line quantity ≥ 1. Two phones
+  starting a market at the same moment → one market, the other gets the normal 400.
+- **The phone's time is kept (F3d):** a sale sends `sold_at` and a market its start time; the server accepts them inside the
+  market's window (clamps, never refuses). A market recorded offline and synced at home shows the real sale hours.
+- **Races answer like the normal check (F5x):** two requests creating the same SKU / name at once → the loser gets the same 400 as
+  the normal "already taken" check; a same-key request that lost a race gets the winner's saved answer (replay), not a 500.
 
 ---
 
@@ -204,6 +286,7 @@ Pages showing a `-1` thing (`/market/-1`, `/sale/-3/edit`) ask `FindReplacementI
 | Storage | `Services/offline/LocalDatabaseService.cs`, `UserSession.cs`, `ImageCacheService.cs`, `PendingFileService.cs` |
 | Outbox | `Models/Offline/OutboxEntry.cs`, `OutboxOperation.cs`, `OutboxStatus.cs`, `OutboxEntityKind.cs`, `OutboxOperationInfo.cs`, payload classes; `Services/offline/OutboxService.cs` |
 | Sync | `Services/offline/SyncEngine.cs`, `MarketSyncSteps.cs` |
+| Field limits | `Services/offline/FieldLimits.cs` (sizes + checkers, used by every write method), `NameRules.cs` (category names) |
 | Cache surgery | `Services/offline/CacheMaintenanceService.cs` (category/subcategory changes inside product rows), `CacheCompare.cs` |
 | Inventory | `Services/Products/ProductService.cs`, `ProductListBuilder.cs`, `Services/Categories/*`, `Services/SubCategories/*` |
 | Market | `Services/Markets/MarketService.cs`, `MarketStatsBuilder.cs`, `DashboardStatsBuilder.cs`, `MarketFormat.cs`, `Services/Sales/SaleService.cs` |

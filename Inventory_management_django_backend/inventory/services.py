@@ -260,7 +260,8 @@ def create_pattern_files(product, pattern_names, pattern_types, pattern_urls, pa
             file = pattern_files[file_idx] if file_idx < len(pattern_files) else None
             file_idx += 1
             if file:
-                PatternFile.objects.create(product=product, name=name, file=file)
+                # K2: file_bytes = the stored size, for the 1 GB storage quota
+                PatternFile.objects.create(product=product, name=name, file=file, file_bytes=file.size)
 
 
 # ═══════════════════════════════════════════════════════════════

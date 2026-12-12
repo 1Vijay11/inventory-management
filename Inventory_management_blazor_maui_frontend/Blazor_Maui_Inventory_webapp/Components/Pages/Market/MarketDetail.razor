@@ -254,7 +254,7 @@
                     <div class="rtabs-search toolbar rtabs-search--history">
                         <span class="toolbar__search">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" /><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-                            <input type="text" @bind="_historySearch" @bind:event="oninput" placeholder="Search time, payment…">
+                            <input type="text" maxlength="@FieldLimits.SearchTextMax" @bind="_historySearch" @bind:event="oninput" placeholder="Search time, payment…">
                         </span>
                         @if (_historySearch.Trim() != "")
                         {
@@ -267,7 +267,7 @@
                     <div class="rtabs-search toolbar rtabs-search--inventory">
                         <span class="toolbar__search">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" /><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-                            <input type="text" @bind="_inventorySearch" @bind:event="oninput" placeholder="Search product or SKU…">
+                            <input type="text" maxlength="@FieldLimits.SearchTextMax" @bind="_inventorySearch" @bind:event="oninput" placeholder="Search product or SKU…">
                         </span>
                         @if (_inventorySearch.Trim() != "")
                         {
@@ -307,7 +307,7 @@
                                             @foreach (var sale in filteredSales)
                                             {
                                                 <tr @onclick="() => ToggleSale(sale.Id)" style="cursor:pointer;">
-                                                    <td>@MarketFormat.TimeOnly(sale.CreatedAt)</td>
+                                                    <td>@MarketFormat.TimeOnly(sale.SaleTime)</td>
                                                     <td>
                                                         <span class="tag tag--@sale.PaymentMethod">@MarketFormat.PaymentLabel(sale.PaymentMethod)</span>
                                                         @if (sale.Id < 0)
@@ -475,7 +475,7 @@
                 </div>
                 <div class="panel__body">
                     <div class="mm-field" style="margin-bottom:0.85rem;">
-                        <textarea class="mm-input" rows="4" @bind="_notesText" placeholder="Log key takeaways, traffic patterns, or weather conditions…"></textarea>
+                        <textarea class="mm-input" rows="4" maxlength="@FieldLimits.MarketNotesMax" @bind="_notesText" placeholder="Log key takeaways, traffic patterns, or weather conditions…"></textarea>
                     </div>
                     <button type="button" class="btn-mm btn-mm--dark" disabled="@_busy" @onclick="SaveNotesAsync">Save Observations</button>
                 </div>
@@ -510,11 +510,11 @@
                     <div class="form-row" style="margin-top:0.85rem;">
                         <div class="mm-field">
                             <span class="mm-field__label">Description</span>
-                            <input type="text" class="mm-input" @bind="_expenseDescription" placeholder="e.g. Booth fee" />
+                            <input type="text" class="mm-input" maxlength="@FieldLimits.ExpenseDescriptionMax" @bind="_expenseDescription" placeholder="e.g. Booth fee" />
                         </div>
                         <div class="mm-field" style="max-width:160px;">
                             <span class="mm-field__label">Amount ($)</span>
-                            <input type="text" inputmode="decimal" class="mm-input" @bind="_expenseAmountText" placeholder="0.00" />
+                            <input type="text" inputmode="decimal" class="mm-input" maxlength="@FieldLimits.MoneyTextMax" @bind="_expenseAmountText" placeholder="0.00" />
                         </div>
                         <button type="button" class="btn-round" title="Add expense" disabled="@_busy" @onclick="AddExpenseAsync">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
@@ -849,7 +849,7 @@
         var result = new List<SaleModel>();
         foreach (var sale in sorted)
         {
-            var local = sale.CreatedAt.ToLocalTime();
+            var local = sale.SaleTime.ToLocalTime();   // F3d
             var hour12 = local.Hour % 12 == 0 ? 12 : local.Hour % 12;
 
             var isTimeMatch = int.TryParse(hourText, out var hour) && hour == hour12
@@ -875,7 +875,7 @@
             case "discount_amount": sorted = sales.OrderBy(s => s.DiscountAmount).ToList(); break;
             case "tip_amount": sorted = sales.OrderBy(s => s.TipAmount).ToList(); break;
             case "total": sorted = sales.OrderBy(s => s.Total).ToList(); break;
-            default: sorted = sales.OrderBy(s => s.CreatedAt).ToList(); break;
+            default: sorted = sales.OrderBy(s => s.SaleTime).ToList(); break;   // F3d: by when it happened
         }
 
         if (descending) sorted.Reverse();
@@ -953,6 +953,10 @@
 
     private async Task SaveNotesAsync()
     {
+        // F5e: the size limit (the box's maxlength already stops typing past it, this is the safety net)
+        var problem = FieldLimits.CheckText(_notesText, "Notes", 0, FieldLimits.MarketNotesMax);
+        if (problem is not null) { _messages?.Show(problem, "danger"); return; }
+
         _busy = true;
         try
         {
@@ -973,11 +977,15 @@
 
     private async Task AddExpenseAsync()
     {
-        // Same checks as the server
+        // Same checks as the server (F5e: FieldLimits)
         var description = _expenseDescription.Trim();
+        var problem = FieldLimits.CheckText(description, "Description", FieldLimits.ExpenseDescriptionMin, FieldLimits.ExpenseDescriptionMax);
+        if (problem is not null) { _messages?.Show(problem, "danger"); return; }
+
         var amount = MarketFormat.ReadMoney(_expenseAmountText);
-        if (description == "") { _messages?.Show("Description is required.", "danger"); return; }
         if (amount is null || _expenseAmountText.Trim() == "") { _messages?.Show("Amount must be a number, 0 or more.", "danger"); return; }
+        problem = FieldLimits.CheckMoney(amount.Value, "Amount", FieldLimits.ExpenseAmountMin, FieldLimits.ExpenseAmountMax);
+        if (problem is not null) { _messages?.Show(problem, "danger"); return; }
 
         _busy = true;
         try

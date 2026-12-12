@@ -21,7 +21,12 @@
     private Logger? _log;
 
     // Pages reachable without being logged in.
-    private static readonly string[] PublicPaths = { "/login", "/signup", "/check-email", "/verify-code" };
+    private static readonly string[] PublicPaths = { "/login", "/signup", "/verify-code", "/link-google", "/forgot-password" };
+
+    // A9f: pages a signed-in user can still open BEFORE agreeing to new terms.
+    // /account stays open so someone who doesn't agree can still download their data or delete their account.
+    // public so MainLayout can use the same list.
+    public static readonly string[] PathsAllowedBeforeTerms = { "/accept-terms", "/account" };
     protected override void OnInitialized()
     {
         _log = LogService.GetLogger(nameof(Routes));
@@ -49,6 +54,15 @@
             }
 
             // Logged in from here down.
+
+            // A9f: the terms changed and this user hasn't agreed yet -> only the terms page and /account.
+            if (AppState.NeedsTerms && !PathsAllowedBeforeTerms.Contains(path))
+            {
+                _log?.Info("New terms not accepted yet — redirecting {0} to /accept-terms.", path);
+                Nav.NavigateTo("/accept-terms", replace: true);
+                return;
+            }
+
             if (isPublicPath || path == "/")
             {
                 // Already authenticated — skip login/signup and the bare root, land on

@@ -11,6 +11,9 @@ public interface IImageCacheService
 	// Downloads any photos we don't have yet (used after the product list refreshes).
 	Task PrefetchImagesAsync(IEnumerable<string?> serverImagePaths);
 
+	// K3: a pattern file (or any file) from the server → its path on this device; null if offline and not cached
+	Task<string?> GetLocalFileAsync(string? serverFilePath);
+
 	// Removes one saved photo (the photo was replaced or removed).
 	void DeleteCachedImage(string? serverImagePath);
 

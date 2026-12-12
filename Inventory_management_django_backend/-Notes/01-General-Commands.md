@@ -17,11 +17,8 @@ The commands I always forget the exact syntax for. Run from the project root
 
 ```bash
 # Windows (PowerShell)
-venv\Scripts\Activate.ps1
+venv\Scripts\Activate
 
-# Windows (cmd)
-venv\Scripts\activate.bat
-```
 
 Prompt should now start with `(venv)`.
 

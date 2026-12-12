@@ -1,0 +1,12 @@
+# Visual Studio's own cache files: they change every time VS opens, they aren't code
+.vs/
+
+# Python's compiled files: rebuilt automatically
+__pycache__/
+
+# Uploaded product photos and pattern files: user content, never stored in git
+# (22 old test files were committed before this rule; they stay tracked until someone removes them on purpose)
+Inventory_management_django_backend/media/
+
+# Claude Code's personal settings for this machine
+.claude/settings.local.json

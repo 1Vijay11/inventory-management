@@ -119,7 +119,7 @@ public class CategoryService : ICategoryService
 
 	public async Task<(bool Success, CategoryModel? Category, string? Error)> CreateCategoryAsync(string name)
 	{
-		_log.Info("Creating category \"{0}\" locally.", name);
+		_log.Info("Creating category \"{0}\" locally.", FieldLimits.ShortForLog(name));
 		try
 		{
 			var clean = (name ?? "").Trim();   // the server trims too, so check what it will actually see
@@ -134,7 +134,7 @@ public class CategoryService : ICategoryService
 			var lowest = existing.Count == 0 ? 0 : existing.Min(c => c.Id);
 			var localId = Math.Min(lowest, 0) - 1;
 
-			var category = new CategoryModel { Id = localId, Name = NameRules.ToServerTitleCase(clean) };   // the name the server will save
+			var category = new CategoryModel { Id = localId, Name = clean };   // saved exactly as typed: the server doesn't change the capitals either (F5b P1)
 
 			await _outbox.EnqueueAsync(OutboxOperation.CreateCategory, localId, new CreateCategoryRequest { Name = clean });
 			await connection.InsertAsync(new CategoryCacheEntry { Id = category.Id, Name = category.Name });
@@ -144,14 +144,14 @@ public class CategoryService : ICategoryService
 		}
 		catch (Exception ex)
 		{
-			_log.Error(ex, "CreateCategoryAsync failed for \"{0}\".", name);
+			_log.Error(ex, "CreateCategoryAsync failed for \"{0}\".", FieldLimits.ShortForLog(name));
 			return (false, null, "Something went wrong saving the category. Please try again.");
 		}
 	}
 
 	public async Task<(bool Success, CategoryModel? Category, string? Error)> EditCategoryAsync(int id, string name)
 	{
-		_log.Info("Renaming category {0} -> \"{1}\" locally.", id, name);
+		_log.Info("Renaming category {0} -> \"{1}\" locally.", id, FieldLimits.ShortForLog(name));
 		try
 		{
 			var clean = (name ?? "").Trim();
@@ -164,7 +164,7 @@ public class CategoryService : ICategoryService
 			var problem = NameRules.Validate(clean, existing.Where(c => c.Id != id).Select(c => c.Name), "category");
 			if (problem is not null) return (false, null, problem);
 
-			var newName = NameRules.ToServerTitleCase(clean);
+			var newName = clean;   // saved exactly as typed (no title-casing, same as the server)
 
 			// EntityId is the id right now (maybe negative). If the create hasn't been sent yet, the id swap
 			// will re-point this rename at the real id later, and the engine always sends the create first.

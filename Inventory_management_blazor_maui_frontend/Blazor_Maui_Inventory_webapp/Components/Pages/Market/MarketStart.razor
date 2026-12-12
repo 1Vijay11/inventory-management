@@ -48,7 +48,7 @@
                     <div class="mm-field" style="margin-bottom: 1.25rem;">
                         <label class="mm-field__label">Market Name</label>
                         <input class="mm-input @(_nameError is not null ? "mm-input--error" : "")" type="text"
-                               @bind="_name" placeholder="e.g. Malla Market June 6-7th" />
+                               maxlength="@FieldLimits.MarketNameMax" @bind="_name" placeholder="e.g. Malla Market June 6-7th" />
                         @if (_nameError is not null)
                         {
                             <p class="sn-field-error">@_nameError</p>
@@ -57,7 +57,7 @@
 
                     <div class="mm-field" style="margin-bottom: 1.75rem;">
                         <label class="mm-field__label">Notes <span class="ms-optional">(optional)</span></label>
-                        <textarea class="mm-input" rows="3" @bind="_notes" placeholder="Location, table number, event details…"></textarea>
+                        <textarea class="mm-input" rows="3" maxlength="@FieldLimits.MarketNotesMax" @bind="_notes" placeholder="Location, table number, event details…"></textarea>
                     </div>
 
                     <div class="ms-actions">
@@ -92,19 +92,17 @@
 
     private async Task StartAsync()
     {
-        // Same checks as the server, so the user hears "no" straight away
+        // Same checks as the server (F5e: FieldLimits), so the user hears "no" straight away
         var name = _name.Trim();
-        if (name == "")
+        _nameError = FieldLimits.CheckText(name, "Market name", FieldLimits.MarketNameMin, FieldLimits.MarketNameMax);
+        if (_nameError is not null) return;
+
+        var notesProblem = FieldLimits.CheckText(_notes, "Notes", 0, FieldLimits.MarketNotesMax);
+        if (notesProblem is not null)
         {
-            _nameError = "Market name is required.";
+            _messages?.Show(notesProblem, "danger");
             return;
         }
-        if (name.Length > 255)
-        {
-            _nameError = "Market name must be under 255 characters.";
-            return;
-        }
-        _nameError = null;
 
         _saving = true;
         try

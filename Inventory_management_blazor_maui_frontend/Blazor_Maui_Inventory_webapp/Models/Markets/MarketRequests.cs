@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Blazor_Maui_Inventory_webapp.Models.Markets;
 
 // ═══════════════════════════════════════════════════════════════
@@ -11,6 +13,12 @@ public class StartMarketRequest
 {
 	public string Name { get; set; } = "";
 	public string Notes { get; set; } = "";
+
+	// F3d: when the market was started on this phone (it may reach the server much later, if offline).
+	// Saved in the outbox payload, so a retry sends the same time. A start queued by the OLD app version has none:
+	// then the key is left out (WhenWritingNull) and the server uses its own time, like before.
+	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+	public DateTime? StartedAt { get; set; }
 }
 
 // Reply from markets/create/: the new market AND the stock snapshots the server took for it
@@ -43,6 +51,11 @@ public class CreateSaleRequest
 	public decimal DiscountAmount { get; set; }
 	public decimal TipAmount { get; set; }
 	public List<SaleLineRequest> Items { get; set; } = new();
+
+	// F3d: when the sale was completed on this phone (same idea as StartMarketRequest.StartedAt: kept in the
+	// outbox payload so a retry sends the same time; missing in old queued sales -> the server uses its time).
+	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+	public DateTime? SoldAt { get; set; }
 }
 
 public class SaleLineRequest
@@ -68,6 +81,11 @@ public class SaleWithItemsResponse
 {
 	public SaleModel Sale { get; set; } = new();
 	public List<SaleItemModel> Items { get; set; } = new();
+
+	// F3a/F3b: products whose stock on the SERVER was lower than the quantity sold (it stopped at 0).
+	// Only sent by sales/create/ and sales/<id>/update/; empty otherwise. The app only logs it: the user
+	// already got a notice from the phone's own check when the sale was saved (SaleService.BuildStockNoticeAsync).
+	public List<int> StockClampedProductIds { get; set; } = new();
 }
 
 // One line of the cart on the "Log New Sale" page (the cart only lives on the phone)

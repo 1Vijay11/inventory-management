@@ -25,20 +25,38 @@
 
             <div class="login-form">
                 <div class="form-group">
-                    <label class="form-label" for="id_username">Username</label>
-                    <input class="form-input" type="text" id="id_username" placeholder="Enter your username"
-                           value="@_username" @oninput="OnUsernameChanged"
+                    @* F8c: the server accepts the username OR the email here, so the box allows an email's length *@
+                    <label class="form-label" for="id_username">Username or email</label>
+                    <input class="form-input" type="text" id="id_username" placeholder="Enter your username or email"
+                           maxlength="@FieldLimits.EmailMax" value="@_username" @oninput="OnUsernameChanged"
                            autocapitalize="none" autocorrect="off" spellcheck="false" autofocus />
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="id_password">Password</label>
                     <input class="form-input" type="password" id="id_password" placeholder="Enter your password"
-                           value="@_password" @oninput="OnPasswordChanged"
+                           maxlength="@FieldLimits.PasswordMax" value="@_password" @oninput="OnPasswordChanged"
                            autocapitalize="none" autocorrect="off" spellcheck="false" />
+                    <p class="form-hint" style="text-align:right;margin-top:4px;"><a href="/forgot-password">Forgot password?</a></p>
                 </div>
                 <button type="button" class="form-submit login-submit" @onclick="HandleLogin" disabled="@_busy">
                     Sign in
                 </button>
+                @if (_showGoogle)
+                {
+                    <p class="form-hint" style="text-align:center;margin:12px 0 4px;">or</p>
+
+                    <button type="button" class="form-submit" @onclick="HandleGoogle" disabled="@_busy">
+                        Continue with Google
+                    </button>
+
+                    <!-- G-g: a new Google account agrees on the Accept Terms page right after (two boxes, like signup), not here -->
+                    <p class="form-hint" style="text-align:center;">
+                        New here? You'll be asked to accept the
+                        <a href="" @onclick='() => _legalPage = "terms"' @onclick:preventDefault>Terms of Service</a> and
+                        <a href="" @onclick='() => _legalPage = "privacy"' @onclick:preventDefault>Privacy Policy</a>
+                        and confirm you're 18 or older before you start.
+                    </p>
+                }
             </div>
 
             <p class="login-card__switch">
@@ -50,18 +68,31 @@
     </div>
 </div>
 
+@* The Terms / Privacy Policy open in this panel, inside the app, over this page (so nothing typed here is lost) *@
+<LegalDocumentPanel Page="@_legalPage" OnClose="() => _legalPage = null" />
+
 @code {
+    private string? _legalPage;   // which legal document is open in the panel: "terms", "privacy", "delete-account" or null
     private Logger? _log;
     private string _username = "";
     private string _password = "";
     private string? _error;
     private bool _busy;
 
+    // MAUI's WebAuthenticator doesn't work on Windows, so only show the Google button on phones
+    private bool _showGoogle = true;
     protected override void OnInitialized()
     {
         _log = LogService.GetLogger(nameof(Login));
         // Arrived here because the server rejected our token? Say so once, then forget it.
-        if (SessionEvents.ShowExpiredMessage)
+        if (SessionEvents.AccountWasDeleted)
+        {
+            // G26: the account was deleted on another device, and MainLayout already removed its data from this one
+            _error = "This account was deleted on another device, so its data was removed from this one.";
+            SessionEvents.AccountWasDeleted = false;
+            SessionEvents.ShowExpiredMessage = false;
+        }
+        else if (SessionEvents.ShowExpiredMessage)
         {
             _error = "You were signed out (from another device, or after 30 days without use). Please sign in again.";
             SessionEvents.ShowExpiredMessage = false;
@@ -73,8 +104,16 @@
 
     private async Task HandleLogin()
     {
-        _busy = true;
         _error = null;
+
+        // F5e: the size limits (the boxes' maxlength already stop typing past them). Before _busy, so the button stays usable.
+        // F8c: username OR email, so the limit is the email's (254); usernames are 30 at most anyway
+        _error = FieldLimits.CheckText(_username, "Username or email", 0, FieldLimits.EmailMax);
+        if (_error is not null) return;
+        _error = FieldLimits.CheckPasswordLength(_password, "Password");
+        if (_error is not null) return;
+
+        _busy = true;
 
         try
         {
@@ -82,6 +121,7 @@
             if (AuthService.IsWaitingForCode)
             {
                 // Password was right: a code was emailed. The code page finishes signing in.
+                // F9c: also for an account that never verified its email: its code verifies the email too.
                 _log?.Info("Login page: code required, opening Verify Code.");
                 Nav.NavigateTo("/verify-code");
             }
@@ -89,10 +129,6 @@
             {
                 _log?.Info("Login page: sign-in succeeded, navigating away.");
                 Nav.NavigateTo("/");
-            }
-            else if (AuthService.PendingActivationUsername is not null)
-            {
-                Nav.NavigateTo("/check-email");
             }
             else
             {
@@ -103,6 +139,34 @@
         {
             _log?.Error(ex, "Login page: sign-in threw unexpectedly.");
             _error = "Something went wrong. Please try again.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+    private async Task HandleGoogle()
+    {
+        _error = null;
+        _busy = true;
+        try
+        {
+            var (success, errorMessage) = await AuthService.GoogleSignInAsync();
+            if (AuthService.IsWaitingForGoogleLink)
+            {
+                // A8: this Google email already belongs to an account: ask for that account's password to connect them
+                _log?.Info("Login page: Google email matches an existing account, opening Link Google.");
+                Nav.NavigateTo("/link-google");
+            }
+            else if (success)
+            {
+                _log?.Info("Login page: Google sign-in succeeded, navigating away.");
+                Nav.NavigateTo("/");
+            }
+            else if (errorMessage is not null)
+            {
+                _error = errorMessage;   // null means "cancelled": show nothing
+            }
         }
         finally
         {

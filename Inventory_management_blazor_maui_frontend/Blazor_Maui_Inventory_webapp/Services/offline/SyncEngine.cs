@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Text.Json;
 using System.Net;
 using System.Text;
@@ -19,9 +19,30 @@ public class SyncEngine : ISyncEngine
 	private readonly ICacheMaintenanceService _cache;   // swaps ids / names inside the cached rows after a category create or rename
 	private readonly MarketSyncSteps _marketSteps;      // builds + finishes market / sale / expense rows (market mode, step M9)
 
+	// ---------- F4: what happens after a server error (500 and above). All the numbers in one place (decision D10). ----------
+
+	// How long a row waits before it is tried again: after its 1st server error 30 s, 2nd 2 min, 3rd 5 min, 4th 15 min.
+	public static readonly TimeSpan[] ServerErrorWaits =
+	{
+		TimeSpan.FromSeconds(30),
+		TimeSpan.FromMinutes(2),
+		TimeSpan.FromMinutes(5),
+		TimeSpan.FromMinutes(15),
+	};
+
+	// The 5th server error in a row on the same row turns it Failed (it shows on Sync Issues for the user to decide).
+	public const int MaxServerErrorsPerEntry = 5;
+
+	// 3 DIFFERENT rows in a row getting a server error = the server itself is down, not those changes (used by DrainAsync, step R4).
+	public const int MaxDifferentEntriesFailingInARow = 3;
+
 	private readonly SemaphoreSlim _drainLock = new(1, 1);   // only one drain at a time
 	private bool _started;
 	private string? _resetForKey;   // the user whose stuck InFlight rows we have already reset
+
+	// F4: "the server is down" pause. While it lasts, DrainAsync sends nothing at all.
+	private DateTime? _pausedUntil;       // null = not paused (UTC)
+	private int _serverDownCount;         // how many times in a row the server looked down: picks the pause (30 s, 2 min, 5 min, 15 min)
 
 	public SyncEngine(HttpClient http, IOutboxService outbox, IProductService products, IUserSession session, ICacheMaintenanceService cache, IImageCacheService images, IPendingFileService pendingFiles, MarketSyncSteps marketSteps)
 	{
@@ -69,16 +90,51 @@ public class SyncEngine : ISyncEngine
 				_resetForKey = key;
 			}
 
+			// F4: the server looked down a moment ago. Leave it alone until the pause is over (the timer keeps ticking).
+			if (_pausedUntil is not null && DateTime.UtcNow < _pausedUntil.Value) return;
+
 			// Every pass, Blocked rows get checked again: if what they were waiting for has been fixed (retried and sent,
 			// or discarded) they can go now; if not, the checks in SendEntryAsync simply block them again.
 			await _outbox.UnblockAllAsync();
+
+			// F4: the rows that got a server error one after the other in this round, with no other reply in between.
+			// They are always DIFFERENT rows: after a server error a row waits, so it can't come back in the same round.
+			var serverErrorsInARow = new List<OutboxEntry>();
 
 			while (true)
 			{
 				var entry = await _outbox.GetNextPendingAsync();
 				if (entry is null) break;                 // nothing left to send
 
+				// F4: SendEntryAsync only answers "carry on or not". To learn what the server said, compare two counts
+				// before and after: AttemptCount goes up only when the row was really sent (not when it was just
+				// blocked), and ServerErrorCount goes up only on a server error (any other reply sets it to 0).
+				var attemptsBefore = entry.AttemptCount;
+				var serverErrorsBefore = entry.ServerErrorCount;
+
 				var keepGoing = await SendEntryAsync(entry);
+
+				var wasSent = entry.AttemptCount > attemptsBefore;
+				var gotServerError = entry.ServerErrorCount > serverErrorsBefore;
+
+				if (gotServerError)
+				{
+					serverErrorsInARow.Add(entry);
+					if (serverErrorsInARow.Count >= MaxDifferentEntriesFailingInARow)
+					{
+						await TreatAsServerDownAsync(serverErrorsInARow);
+						break;                            // stop this round; the pause holds off the next ones
+					}
+				}
+				else if (wasSent && keepGoing)
+				{
+					// The server answered something else, so it's working: the run is broken and the pause ladder starts over.
+					// A row that was only blocked (not sent) says nothing either way. Neither does one that stopped the round
+					// (keepGoing false): that's mostly "couldn't reach the server", where there was no answer at all.
+					serverErrorsInARow.Clear();
+					_serverDownCount = 0;
+				}
+
 				if (!keepGoing) break;                    // server unreachable, try next tick
 			}
 		}
@@ -90,6 +146,26 @@ public class SyncEngine : ISyncEngine
 		{
 			_drainLock.Release();
 		}
+	}
+
+	// F4: several different changes in a row got a server error. That's the server being down, not those changes
+	// being bad, so:
+	//   1. take their errors back (they don't move closer to Failed, and are first in line again afterwards)
+	//   2. pause the whole queue, a bit longer each time it happens again (30 s, 2 min, 5 min, then every 15 min)
+	// Without this, during a long outage the same oldest changes would be tried first every time and turn
+	// Failed after 5 errors, although nothing was wrong with them.
+	private async Task TreatAsServerDownAsync(List<OutboxEntry> rows)
+	{
+		foreach (var row in rows)
+		{
+			await _outbox.UndoServerErrorAsync(row.Id);
+		}
+
+		_serverDownCount++;
+		var pause = WaitAfterServerError(_serverDownCount);   // same waits as for one row
+		_pausedUntil = DateTime.UtcNow + pause;
+
+		_log.Warn("{0} different changes in a row got a server error: the server looks down. Pausing sync for {1} s.", rows.Count, pause.TotalSeconds);
 	}
 
 	// Returns true if the loop should carry on with the next entry
@@ -107,6 +183,16 @@ public class SyncEngine : ISyncEngine
 			await _outbox.SaveAsync(entry);
 			_log.Info("Outbox entry {0} blocked: {1} {2} no longer exists on the server (waiting for the user).", entry.Id, kind, entry.EntityId);
 			return true;
+		}
+
+		// F4: an earlier change to this same thing got a server error and is waiting to be retried. Wait behind it,
+		// so the server gets the changes in the order the user made them (and a create always goes before its edits).
+		if (await _outbox.HasEarlierWaitingRowAsync(entry))
+		{
+			entry.Status = OutboxStatus.Blocked;
+			await _outbox.SaveAsync(entry);
+			_log.Info("Outbox entry {0} blocked: an earlier change to {1} {2} is waiting after a server error.", entry.Id, kind, entry.EntityId);
+			return true;     // carry on with the entries behind it
 		}
 
 		if (entry.EntityId < 0 && !OutboxOperationInfo.IsCreate(entry.Operation))
@@ -162,12 +248,21 @@ public class SyncEngine : ISyncEngine
 		// Mark it InFlight first so the rest of the app knows it is being sent
 		entry.Status = OutboxStatus.InFlight;
 		entry.AttemptCount++;
+		entry.NextAttemptAt = null;     // F4: its wait (if it had one) is over, it's being sent now
 		await _outbox.SaveAsync(entry);
 		_log.Info("Sending outbox entry {0} ({1}), attempt {2}.", entry.Id, entry.Operation, entry.AttemptCount);
 
 		try
 		{
 			var response = await _http.SendAsync(BuildRequest(entry));
+
+			// F4: the server answered with something other than a server error, so it's working. The count is only for
+			// server errors IN A ROW, so it starts again from 0. (Each branch below saves the row, which saves this too.)
+			if ((int)response.StatusCode < 500)
+			{
+				entry.ServerErrorCount = 0;
+			}
+
 			if (response.IsSuccessStatusCode)
 			{
 				var keepGoing = await HandleSuccessAsync(entry, response);
@@ -181,6 +276,29 @@ public class SyncEngine : ISyncEngine
 				entry.Status = OutboxStatus.Pending;
 				await _outbox.SaveAsync(entry);
 				return false;
+			}
+
+			// A10a: rate limited (too many requests this hour). Nothing is wrong with the change itself: wait and retry.
+			if (response.StatusCode == HttpStatusCode.TooManyRequests)
+			{
+				entry.Status = OutboxStatus.Pending;
+				entry.LastError = "Too many requests right now. Will retry.";
+				await _outbox.SaveAsync(entry);
+				_log.Warn("Outbox entry {0} was rate limited (429). Will retry.", entry.Id);
+				return false;   // stop this round; the next tick tries again
+			}
+
+			// A10g: 403 "terms_required" = the user hasn't accepted the new terms yet. Keep it until they do.
+			if (response.StatusCode == HttpStatusCode.Forbidden)
+			{
+				var refusal = await response.Content.ReadJsonAsync<AuthStatusResponse>();
+				if (refusal?.Status == "terms_required")
+				{
+					entry.Status = OutboxStatus.Pending;
+					entry.LastError = "Waiting for the new terms to be accepted.";
+					await _outbox.SaveAsync(entry);
+					return false;
+				}
 			}
 
 			// 404 = the server doesn't have the thing this row is about.
@@ -206,14 +324,34 @@ public class SyncEngine : ISyncEngine
 				return true;    // carry on with the rows that don't depend on it
 			}
 
-			// 500 and above: the server had a problem, not the user. Retry later like a network failure.
+			// 500 and above: the server had a problem. Maybe it passes (retry later), maybe the server can never save
+			// this one change (a server bug). F4: count it, make this row wait, and carry on with the others.
+			// Before F4 this stopped the whole round, so one bad change blocked everything queued after it forever.
 			if ((int)response.StatusCode >= 500)
 			{
+				var statusCode = (int)response.StatusCode;
+				entry.ServerErrorCount++;
+
+				// The 5th in a row: retrying isn't helping. Hand it to the user (Sync Issues: Retry / Discard).
+				// Anything that depends on it now waits behind a Failed row, like for any other refusal.
+				if (entry.ServerErrorCount >= MaxServerErrorsPerEntry)
+				{
+					entry.Status = OutboxStatus.Failed;
+					entry.LastError = $"The server couldn't save this change (error {statusCode}).";
+					await _outbox.SaveAsync(entry);
+					_log.Warn("Outbox entry {0} failed: {1} server errors in a row (last {2}).", entry.Id, entry.ServerErrorCount, statusCode);
+					return true;     // carry on with the rows that don't depend on it
+				}
+
+				// Not yet: wait a bit longer each time, so a struggling server isn't hit again straight away.
+				// While it waits, GetNextPendingAsync skips it and the blocking rules hold back the rows that need it.
+				var wait = WaitAfterServerError(entry.ServerErrorCount);
 				entry.Status = OutboxStatus.Pending;
-				entry.LastError = $"Server error {(int)response.StatusCode}";
+				entry.NextAttemptAt = DateTime.UtcNow + wait;
+				entry.LastError = $"Server error {statusCode}. Will retry.";
 				await _outbox.SaveAsync(entry);
-				_log.Warn("Outbox entry {0} hit a server error ({1}). Will retry.", entry.Id, (int)response.StatusCode);
-				return false;   // server is struggling, so stop this round
+				_log.Warn("Outbox entry {0} hit server error {1} ({2} in a row). Will retry in {3} s.", entry.Id, statusCode, entry.ServerErrorCount, wait.TotalSeconds);
+				return true;     // carry on with the other rows
 			}
 			// Any other error: park it as Failed (step 4 will handle these properly)
 			var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
@@ -232,6 +370,15 @@ public class SyncEngine : ISyncEngine
 			_log.Info("Outbox entry {0} not sent ({1}). Will retry.", entry.Id, ex.GetType().Name);
 			return false;
 		}
+	}
+
+	// F4: the wait after the Nth server error in a row (1st = 30 s ...). If the list is ever shorter than the
+	// count, the last (longest) wait is used again instead of crashing.
+	private static TimeSpan WaitAfterServerError(int errorCount)
+	{
+		var index = errorCount - 1;                          // the list starts at 0, the count at 1
+		if (index >= ServerErrorWaits.Length) index = ServerErrorWaits.Length - 1;
+		return ServerErrorWaits[index];
 	}
 
 	// The text shown on the Sync Issues page for a 404

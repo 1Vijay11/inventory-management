@@ -6,6 +6,7 @@
 
 from django.urls import path
 from . import api_views
+from . import legal_views   # the legal documents for the app (same text as the public pages)
 
 urlpatterns = [
     # ── Auth ──
@@ -16,9 +17,23 @@ urlpatterns = [
     path('sessions/', api_views.device_session_list, name='api_device_session_list'),
     path('sessions/<int:session_id>/', api_views.device_session_delete, name='api_device_session_delete'),
     path('activate/<str:secret>/', api_views.activate_account, name='api_activate_account'),
-        path('activate/resend/', api_views.resend_activation, name='api_resend_activation'),
     path('login/verify/', api_views.login_verify, name='api_login_verify'),
     path('login/resend/', api_views.login_resend, name='api_login_resend'),
+    path('google/start/', api_views.google_start, name='api_google_start'),
+    path('google/callback/', api_views.google_callback, name='api_google_callback'),
+    path('google/exchange/', api_views.google_exchange, name='api_google_exchange'),
+    # (F6c: google/link-ticket/ is gone. Settings → Connect Google now sends its token + password to google/exchange/.)
+    path('google/link/confirm/', api_views.google_link_confirm, name='api_google_link_confirm'),  # A8: "account already exists" → password
+    path('google/disconnect/', api_views.google_disconnect, name='api_google_disconnect'),        # A8: Settings → Disconnect Google
+    path('password/change/', api_views.password_change, name='api_password_change'),             # A9: change password
+    path('password/set/start/', api_views.password_set_start, name='api_password_set_start'),    # A9: Google-only → email a code
+    path('password/set/', api_views.password_set, name='api_password_set'),                      # A9: code + new password
+    path('password/forgot/', api_views.password_forgot, name='api_password_forgot'),             # A9c: signed out → email a code
+    path('password/reset/', api_views.password_reset, name='api_password_reset'),                # A9c: code + new password
+    path('account/delete/start/', api_views.account_delete_start, name='api_account_delete_start'),  # A9d: Google-only → email a code
+    path('account/delete/', api_views.account_delete, name='api_account_delete'),                     # A9d: delete everything
+    path('account/export/', api_views.account_export, name='api_account_export'),                     # A9e: download my data (zip)
+    path('terms/accept/', api_views.terms_accept, name='api_terms_accept'),                           # A9f: agree to new terms
     # ── Inventory ──
     path('products/', api_views.product_list, name='api_product_list'),
     path('products/<int:product_id>/change-stock/', api_views.change_stock, name='api_change_stock'),
@@ -57,6 +72,15 @@ urlpatterns = [
     # ── Product Pattern Files ──
     path('products/<int:product_id>/patterns/add/', api_views.add_pattern, name='api_add_pattern'),
     path('products/<int:product_id>/patterns/<int:pattern_id>/', api_views.delete_pattern, name='api_delete_pattern'),
+
+    # ── Legal documents for the app to show inside itself (no login; same text as the /privacy/ web pages) ──
+    path('legal/<str:page>/', legal_views.legal_document_api, name='api_legal_document'),
+
+    # ── K1: private file downloads (owner only). The last part is "<fingerprint>.<ext>" for the app's photo cache. ──
+    # No trailing slash on purpose: the address must END in the real extension (".webp", ".pdf").
+    path('files/product-image/<int:product_id>/<str:file_label>', api_views.download_product_image, name='api_download_product_image'),
+    path('files/product-thumb/<int:product_id>/<str:file_label>', api_views.download_product_thumbnail, name='api_download_product_thumb'),   # K2
+    path('files/pattern/<int:pattern_id>/<str:file_label>', api_views.download_pattern_file, name='api_download_pattern'),
 
     # ── Market Mode ──
     # Every endpoint only sends model data; the app works out all stats itself.

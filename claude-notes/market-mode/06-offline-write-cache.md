@@ -159,7 +159,9 @@ was known. They now go to `/market/{id}`; `/` on launch goes straight to the run
 | `Blocked` | waiting on something Failed/Blocked | re-checked every pass; goes as soon as the problem is gone |
 | *(removed)* | the server accepted it | — |
 
-Network down / 500 → back to Pending, stop this round, try again in 10 s. 401 → Pending (not signed in).
+Network down → back to Pending, stop this round, try again in 10 s. 401 → Pending (not signed in).
+500 and above (F4, 2026-12-01) → Pending with a growing wait, the round carries on; 5th in a row → Failed; 3 different rows in a
+row → "server down" pause. Full story: `cache-flow-complete.md` §5b.
 
 ---
 
@@ -170,14 +172,16 @@ Checked in `SyncEngine.SendEntryAsync` before every send, in this order:
 | # | Rule | Applies to | Why |
 |---|---|---|---|
 | 1 | Another row about the same thing got a 404 | any row | the thing is gone; more rows would only get more 404s |
-| 2 | Row about a phone-only (`-1`) thing whose create is Failed/Blocked | any non-create | the server has never heard of `-1` *(existing product rule)* |
+| 1b | An earlier row about the same thing is waiting after a server error (F4) | any row | keeps the order of changes to one thing |
+| 2 | Row about a phone-only (`-1`) thing whose create is stuck | any non-create | the server has never heard of `-1` *(existing product rule)* |
 | 3 | Product points at a phone-only category/subcategory whose create is stuck | CreateProduct / UpdateProduct | *(existing)* |
 | 4 | **Sale's market is phone-only and its start is stuck** | CreateSale | nowhere to put the sale |
-| 5 | **Any product the sale sells has a Failed/Blocked row** (create rejected, 404 gone, or any rejected change) | CreateSale | products block market adds — you asked for this |
+| 5 | **Any product the sale sells has a stuck row** (create rejected, 404 gone, any rejected change, or waiting after a server error) | CreateSale | products block market adds — you asked for this |
 | 6 | **Expense's market is phone-only and its start is stuck** | CreateExpense | |
 | 7 | **An earlier sale of the same market is still unsent** | EndMarket | the server refuses sales on an ended market, so ending first would make them impossible |
 | 8 | **An earlier EndMarket is still unsent** | StartMarket | the server allows only one running market |
 
+"Stuck" (rules 2–6) = Failed, Blocked, or (F4) waiting after a server error.
 Rules 7–8 only matter when the earlier row is stuck: normally it's simply sent first (oldest first).
 Because rule 2 counts *Blocked* creates as stuck, a chain works: product rejected → sale blocked → its edits blocked
 → the market's End blocked. Fix (Retry) or Discard the first one and the whole chain clears within one pass.
@@ -231,6 +235,8 @@ After any discard the engine runs once straight away, so whatever was waiting on
 
 ## 8. Known limits (honest list)
 
+- F4: a product change waiting after a server error (even a stock tap) holds back sales of that product until it's sent,
+  Failed or discarded. Safe direction, same rule as for a Failed row.
 - A product **edit** that fails (e.g. SKU taken) also blocks sales of that product until fixed — stricter than
   strictly needed, but it's the simple "a product with a problem blocks its sales" rule you asked for.
 - A price changed on the website while offline: the phone's sale shows the phone's price until it syncs; the server

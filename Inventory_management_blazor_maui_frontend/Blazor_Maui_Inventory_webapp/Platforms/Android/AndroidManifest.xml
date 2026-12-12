@@ -2,10 +2,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 	<!-- allowBackup="false": never copy the login token or the local cache to a cloud backup.
 	     The network security config is no longer set here; MainApplication.cs adds it in Debug builds only. -->
+	<!-- Icon names must match the MauiIcon file in the .csproj (anotherlogo.png -> @mipmap/anotherlogo).
+	     If the .csproj icon file is renamed, rename these too or the Android build fails (APT2260). -->
 	<application android:allowBackup="false"
-                 android:icon="@mipmap/appicon"
-                 android:roundIcon="@mipmap/appicon_round"
+                 android:icon="@mipmap/anotherlogo"
+                 android:roundIcon="@mipmap/anotherlogo_round"
                  android:supportsRtl="true"></application>
 	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 	<uses-permission android:name="android.permission.INTERNET" />
+		<!-- Lets WebAuthenticator find the browser's secure tab (Chrome Custom Tabs) on Android 11+ -->
+	<queries>
+		<intent>
+			<action android:name="android.support.customtabs.action.CustomTabsService" />
+		</intent>
+	</queries>
 </manifest>

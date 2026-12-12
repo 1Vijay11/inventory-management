@@ -1,0 +1,170 @@
+@page "/accept-terms"
+@layout AuthLayout
+@inject IAppStateService AppState
+@inject IAccountService AccountService
+@inject IAuthService AuthService
+@inject NavigationManager Nav
+@inject LogService LogService
+@using NLog
+
+@* A9f: shown when we've changed the Terms of Service / Privacy Policy since this user last agreed.
+   G-g: ALSO shown to a brand-new Google account, which hasn't agreed to anything yet (only the wording at the top changes).
+   Agree -> carry on. Don't agree -> sign out, or go to Account to download your data / delete your account. *@
+
+<div class="login-page">
+    <div class="login-wrapper">
+        <div class="login-card">
+            @if (AppState.TermsNeverAccepted)
+            {
+                <h1 class="login-card__title">One last step</h1>
+                <p class="login-card__sub">
+                    Before you start, choose your username and accept the Terms of Service and Privacy Policy.
+                </p>
+            }
+            else
+            {
+                <h1 class="login-card__title">We've updated our terms</h1>
+                <p class="login-card__sub">
+                    Please review and accept the updated Terms of Service and Privacy Policy to keep using the app.
+                </p>
+
+                @* What's new in this version, written on the server next to TERMS_VERSION (settings.TERMS_CHANGES) *@
+                @if (!string.IsNullOrWhiteSpace(AppState.TermsChanges))
+                {
+                    <div class="card p-3 mb-3 small">
+                        <strong>What's changed</strong>
+                        <div class="mt-1">@AppState.TermsChanges</div>
+                    </div>
+                }
+            }
+
+            <p class="small mb-3">
+                Read them here:
+                <a href="" @onclick='() => _legalPage = "terms"' @onclick:preventDefault>Terms of Service</a> ·
+                <a href="" @onclick='() => _legalPage = "privacy"' @onclick:preventDefault>Privacy Policy</a>
+            </p>
+
+            @if (!string.IsNullOrEmpty(_error))
+            {
+                <div class="login-error">@_error</div>
+            }
+
+            <div class="login-form">
+                @* F8f: a brand-new Google account picks its own username here (prefilled with the one made from the email).
+                   Only on "One last step": the re-accept page never shows it, and the server refuses it after the first time. *@
+                @if (AppState.TermsNeverAccepted)
+                {
+                    <div class="form-group">
+                        <label class="form-label" for="id_username">Username</label>
+                        <input class="form-input" type="text" id="id_username"
+                               maxlength="@FieldLimits.UsernameMax" value="@_username" @oninput="OnUsernameChanged"
+                               autocapitalize="none" autocorrect="off" spellcheck="false" />
+                        <p class="form-hint">We suggested one from your email. Keep it or choose your own: 3–30 characters, letters,
+                            numbers, dots, underscores and dashes, starting with a letter or number.</p>
+                    </div>
+                }
+
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" @bind="_acceptTerms" />
+                        I agree to the
+                        <a href="" @onclick='() => _legalPage = "terms"' @onclick:preventDefault>Terms of Service</a>
+                        and
+                        <a href="" @onclick='() => _legalPage = "privacy"' @onclick:preventDefault>Privacy Policy</a>
+                    </label>
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" @bind="_confirm18Plus" />
+                        I'm 18 or older
+                    </label>
+                </div>
+
+                <button type="button" class="form-submit login-submit" @onclick="Accept" disabled="@_busy">
+                    Accept and continue
+                </button>
+            </div>
+
+            <p class="login-card__switch">
+                Don't agree? <a href="/account">Download your data or delete your account</a>, or
+                <a href="" @onclick="SignOut" @onclick:preventDefault>sign out</a>.
+            </p>
+        </div>
+    </div>
+</div>
+
+@* The Terms / Privacy Policy open in this panel, inside the app, over this page (so nothing typed here is lost) *@
+<LegalDocumentPanel Page="@_legalPage" OnClose="() => _legalPage = null" />
+
+@code {
+    private string? _legalPage;   // which legal document is open in the panel: "terms", "privacy", "delete-account" or null
+    private Logger? _log;
+    private bool _acceptTerms;
+    private bool _confirm18Plus;
+    private bool _busy;
+    private string? _error;
+    private string _username = "";   // F8f: the username box (only on "One last step")
+
+    protected override void OnInitialized()
+    {
+        _log = LogService.GetLogger(nameof(AcceptTerms));
+
+        // F8f: start with the suggestion the server made from the email. This page only says "One last step" once the
+        // profile (me/) has arrived, so AppState.Username is already that account's name.
+        _username = AppState.Username;
+    }
+
+    private void OnUsernameChanged(ChangeEventArgs e) => _username = e.Value?.ToString() ?? "";
+
+    private async Task Accept()
+    {
+        _error = null;
+
+        // F8f: the username rules first (the same ones and the same sentences as the server)
+        string? chosenUsername = null;   // null = not sent (every re-accept)
+        if (AppState.TermsNeverAccepted)
+        {
+            _error = FieldLimits.CheckUsername(_username);
+            if (_error is not null) return;
+            chosenUsername = _username.Trim();
+        }
+
+        // Same two checks as signup, done here first so the user gets the message without waiting on the server
+        if (!_acceptTerms)
+        {
+            _error = "Please accept the Terms of Service and Privacy Policy.";
+            return;
+        }
+        if (!_confirm18Plus)
+        {
+            _error = "You must be 18 or older to use the app.";
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var (success, errorMessage) = await AccountService.AcceptTermsAsync(chosenUsername);
+            if (!success)
+            {
+                _error = errorMessage;
+                return;
+            }
+
+            _log?.Info("User accepted the new terms.");
+            Nav.NavigateTo("/", replace: true);   // the route guard sends them to the market or home page
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task SignOut()
+    {
+        // Unsent changes stay saved on this device and send next time they sign in (same as the normal sign out).
+        await AuthService.LogoutAsync();
+        Nav.NavigateTo("/login", replace: true);
+    }
+}

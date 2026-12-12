@@ -18,8 +18,8 @@ public interface ISaleService
 
 	// ── Writing: saved on the phone straight away, queued in the outbox, sent by the sync engine (works offline) ──
 	// CreateSale turns the whole cart into one sale (and empties the cart). Stock in the product cache follows every write.
-	Task<(bool Success, SaleModel? Sale, string? Error)> CreateSaleAsync(int marketId, string paymentMethod, string customerType, decimal discountAmount, decimal tipAmount);
-	Task<(bool Success, SaleModel? Sale, string? Error)> UpdateSaleAsync(int saleId, UpdateSaleRequest request);
+	Task<(bool Success, SaleModel? Sale, string? Error, string? StockNotice)> CreateSaleAsync(int marketId, string paymentMethod, string customerType, decimal discountAmount, decimal tipAmount);
+	Task<(bool Success, SaleModel? Sale, string? Error, string? StockNotice)> UpdateSaleAsync(int saleId, UpdateSaleRequest request);
 	Task<(bool Success, string? Error)> DeleteSaleAsync(int saleId);
 	Task<(bool Success, SaleModel? Sale, string? Error)> RemoveSaleItemAsync(int saleItemId);
 

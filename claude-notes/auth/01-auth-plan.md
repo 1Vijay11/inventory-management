@@ -149,7 +149,7 @@ Once A4 makes every email proven and unique, rule 3 can't be abused either.
 |---|---|---|
 | S1 | **Buy a domain** (e.g. `vividlyhooked.ca`). Point `api.<domain>` at the Render service. Add Google Search Console verification (a DNS TXT record). | A7 (Google needs https on a domain you own) |
 | S2 | **Email provider**: the service that actually sends the app's emails (activation links, sign-in codes). Django can't reliably send email by itself, and a personal Gmail used from a server gets blocked or lands in spam. You sign up with a provider (Postmark, Resend, Amazon SES, Mailgun, Brevo…), it gives you SMTP settings, and Django sends through it. Send from `no-reply@<domain>`. Add **SPF, DKIM, DMARC** DNS records, or codes land in spam. Dev uses Django's console email (codes print in the terminal). | deploying A4 |
-| S3 | **Google Cloud dev project** (`vividlyhooked-dev`): consent screen **External / Testing**, scopes **only** `openid email profile`, add your Gmail(s) as **test users**, create a **"Web application"** OAuth client (*not* Android, because Django is the client), redirect URI = your ngrok address + `/api/auth/google/callback/`. Put the client id and secret in `.env`. **Never in the MAUI project.** | A7 |
+| S3 | **Google Cloud dev project** (`vividlyhooked-dev`): consent screen **External / Testing**, scopes **only** `openid email` (G-f: `profile` dropped 2026-11-28), add your Gmail(s) as **test users**, create a **"Web application"** OAuth client (*not* Android, because Django is the client), redirect URI = your ngrok address + `/api/auth/google/callback/`. Put the client id and secret in `.env`. **Never in the MAUI project.** | A7 |
 | S4 | **ngrok reserved domain** for dev, used as the app's Debug `BaseUrl` during auth work. The Android emulator's browser can't reach `10.0.2.2` the way Google needs, and Google needs a fixed https redirect address. Use an emulator image **with Google Play**. | A7 |
 | S5 | **Public static site** on `<domain>` (free hosts: Cloudflare Pages, GitHub Pages, Render static site): **Home** (what the app is, not just a login page), **Privacy Policy**, **Terms**, **Delete your account** (how to do it in the app + a request form/email for people who can't sign in), **Support**. The app links to these. | A11 (publishing) |
 | S6 | **Google Cloud prod project** + brand verification (§A11). | going public |
@@ -382,7 +382,7 @@ with no plain http and no debug URLs.
 | `AuthService` (three-way results, verify/resend, logout endpoint) | `Services/Account/` (changed) |
 | Request/reply models (`VerifyCodeRequest`, `AuthResult`, `ChallengeResponse`, `DeviceSessionModel`, `IdentityModel`...) | `Models/Account/` |
 | `AuthHeaderHandler` (401 → `SessionExpired`) | `Http/` (changed) |
-| `CheckEmail.razor`, `VerifyCode.razor`, `LinkAccount.razor`, `ForgotPassword.razor`, `Account.razor`, `TermsUpdate.razor` | `Components/Pages/` (auth pages use `AuthLayout`) |
+| ~~`CheckEmail.razor`~~ (removed in F9c, Stage 9), `VerifyCode.razor`, `LinkAccount.razor`, `ForgotPassword.razor`, `Account.razor`, `TermsUpdate.razor` | `Components/Pages/` (auth pages use `AuthLayout`) |
 | `GoogleCallbackActivity.cs` | `Platforms/Android/` |
 | `ApiConfig` (ngrok in Debug, real domain in Release) | `Configuration/` (changed) |
 

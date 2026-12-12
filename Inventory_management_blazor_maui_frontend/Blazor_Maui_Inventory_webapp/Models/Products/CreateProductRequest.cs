@@ -7,7 +7,12 @@ public class CreateProductRequest
 	public string Name { get; set; } = "";
 	public int Sku { get; set; }
 	public decimal Price { get; set; }
-	public int StockQuantity { get; set; }
+	// F3a-2: null = "the user didn't change the stock". Then the key is left out of the JSON completely
+	// (WhenWritingNull), and the server leaves the stock alone. Why: an edit queued on this phone must not
+	// overwrite sales made on another phone in the meantime. Add Product always fills it in.
+	// (Leave the key out, don't send null: the server answers 400 to "stock_quantity": null.)
+	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+	public int? StockQuantity { get; set; }
 	public bool Discontinued { get; set; }
 	public string? Description { get; set; }
 

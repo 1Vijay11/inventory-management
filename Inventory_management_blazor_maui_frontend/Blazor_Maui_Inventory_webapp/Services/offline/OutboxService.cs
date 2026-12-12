@@ -51,10 +51,26 @@ public class OutboxService : IOutboxService
 	public async Task<OutboxEntry?> GetNextPendingAsync()
 	{
 		var connection = await _localDb.GetConnectionAsync();
-		return await connection.Table<OutboxEntry>()
+		var pending = await connection.Table<OutboxEntry>()
 			.Where(e => e.Status == OutboxStatus.Pending)
 			.OrderBy(e => e.Id)               // oldest first = the order the user tapped
-			.FirstOrDefaultAsync();
+			.ToListAsync();
+
+		// F4: skip rows that are still waiting after a server error. Checked here in C# instead of inside the
+		// query, because the outbox is tiny and a plain loop is easier to read than a nullable-date query.
+		foreach (var entry in pending)
+		{
+			if (!IsWaitingAfterServerError(entry)) return entry;
+		}
+		return null;   // nothing to send right now (empty, or everything is waiting)
+	}
+
+	// F4: "waiting" = still Pending, but a server error told it to wait and that time hasn't come yet.
+	private static bool IsWaitingAfterServerError(OutboxEntry entry)
+	{
+		if (entry.Status != OutboxStatus.Pending) return false;
+		if (entry.NextAttemptAt is null) return false;
+		return entry.NextAttemptAt.Value > DateTime.UtcNow;
 	}
 
 	public async Task SaveAsync(OutboxEntry entry)
@@ -118,8 +134,29 @@ public class OutboxService : IOutboxService
 		entry.Status = OutboxStatus.Pending;    // the engine will pick it up on the next tick
 		entry.LastError = null;
 		entry.IsGoneOnServer = false;           // give it a fair try: if the server still says 404, the engine sets it again
+		entry.ServerErrorCount = 0;             // F4: the user asked for a fresh try, so it gets 5 server errors again
+		entry.NextAttemptAt = null;             // F4: and goes on the next tick, not after a wait
 		await connection.UpdateAsync(entry);
 		Changed?.Invoke();                      // tell listeners (the badge) something changed
+	}
+
+	// F4: the sync engine decided the server was down when this row got its server error, so that error shouldn't
+	// count against the change. Takes it back: one error less, Pending again (even if that error had just made it
+	// Failed), and no wait, so it is first in line when the engine's pause is over.
+	// Reads the row fresh from the database instead of using the engine's copy: the user may have edited the
+	// change since (e.g. a queued product losing a deleted category), and saving an old copy would undo that.
+	public async Task UndoServerErrorAsync(int id)
+	{
+		var connection = await _localDb.GetConnectionAsync();
+		var entry = await connection.FindAsync<OutboxEntry>(id);
+		if (entry is null) return;                      // removed meanwhile (e.g. its product was discarded): nothing to undo
+
+		if (entry.ServerErrorCount > 0) entry.ServerErrorCount--;
+		entry.Status = OutboxStatus.Pending;
+		entry.NextAttemptAt = null;
+		entry.LastError = "The server is having problems. Will retry.";
+		await connection.UpdateAsync(entry);
+		Changed?.Invoke();                              // it may have just left the Failed list (the badge)
 	}
 
 	// ---------- Product wrappers: kept so existing callers keep working, they just use the generic methods below ----------
@@ -213,13 +250,43 @@ public class OutboxService : IOutboxService
 
 	public async Task<bool> HasStuckCreateAsync(OutboxEntityKind kind, int id)
 	{
-		var connection = await _localDb.GetConnectionAsync();
-		var rows = await connection.Table<OutboxEntry>()
-			.Where(e => e.EntityId == id && (e.Status == OutboxStatus.Failed || e.Status == OutboxStatus.Blocked))
-			.ToListAsync();
+		var rows = await GetEntityEntriesAsync(kind, id);   // every row about this thing (the kind is already checked)
 
-		// SQLite can't run our helper methods, so the create/kind check happens here in C#.
-		return rows.Any(r => OutboxOperationInfo.IsCreate(r.Operation) && OutboxOperationInfo.KindOf(r.Operation) == kind);
+		// SQLite can't run our helper methods, so the create + "stuck" checks happen here in C#.
+		foreach (var row in rows)
+		{
+			if (OutboxOperationInfo.IsCreate(row.Operation) && IsStuck(row)) return true;
+		}
+		return false;
+	}
+
+	// F4: "stuck" = this row isn't going to the server right now, so anything that needs it must wait:
+	//   Failed  - the server said no, waiting for the user (Sync Issues)
+	//   Blocked - itself waiting on another stuck row
+	//   waiting after a server error - will be retried later by itself. Before F4 this couldn't happen (a server
+	//             error stopped the whole round), so nothing could overtake it. Now the round carries on, so the
+	//             rows that need it have to be told to wait, or they'd be sent with a phone-only id and be refused.
+	private static bool IsStuck(OutboxEntry row)
+	{
+		if (row.Status == OutboxStatus.Failed) return true;
+		if (row.Status == OutboxStatus.Blocked) return true;
+		return IsWaitingAfterServerError(row);
+	}
+
+	// F4: is an EARLIER row about the same thing waiting after a server error? Then this row waits too, so the
+	// changes to one thing still reach the server in the order the user made them. Without this, "rename to A"
+	// (waiting) then "rename to B" (sent) would end with A on the server once A is retried.
+	public async Task<bool> HasEarlierWaitingRowAsync(OutboxEntry entry)
+	{
+		var kind = OutboxOperationInfo.KindOf(entry.Operation);
+		var rows = await GetEntityEntriesAsync(kind, entry.EntityId);
+
+		foreach (var row in rows)
+		{
+			if (row.Id >= entry.Id) continue;                     // only rows tapped BEFORE this one
+			if (IsWaitingAfterServerError(row)) return true;
+		}
+		return false;
 	}
 
 	public async Task<bool> HasStuckDependencyAsync(OutboxEntry entry)
@@ -501,15 +568,20 @@ public class OutboxService : IOutboxService
 		return payload.MarketId < 0 && await HasStuckCreateAsync(OutboxEntityKind.Market, payload.MarketId);
 	}
 
-	// "Does this product have a problem?" = any of its rows is Failed or Blocked. That covers:
+	// "Does this product have a problem?" = any of its rows is stuck (Failed, Blocked, or waiting after a server error). That covers:
 	//   - its create was rejected or is itself waiting (it doesn't exist on the server yet)
 	//   - the server said 404 (it was deleted somewhere else, IsGoneOnServer)
 	//   - any other rejected change to it
-	// Until the user fixes (Retry) or discards it, every sale that sells this product waits.
+	//   - F4: one of its changes got a server error and will be retried later
+	// Until that's sorted (sent, Retry or Discard), every sale that sells this product waits.
 	private async Task<bool> HasProductProblemAsync(int productId)
 	{
 		var rows = await GetEntityEntriesAsync(OutboxEntityKind.Product, productId);
-		return rows.Any(r => r.Status == OutboxStatus.Failed || r.Status == OutboxStatus.Blocked);
+		foreach (var row in rows)
+		{
+			if (IsStuck(row)) return true;
+		}
+		return false;
 	}
 
 	// Is there a row of this operation queued BEFORE this entry (smaller Id = tapped earlier)?

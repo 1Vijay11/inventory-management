@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Razor">
+<Project Sdk="Microsoft.NET.Sdk.Razor">
 
 	<PropertyGroup>
 		<TargetFrameworks>net10.0-android</TargetFrameworks>
@@ -48,6 +48,17 @@
 		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
 	</PropertyGroup>
 
+	<!-- ANDROID ONLY: keep the build's temporary files in a SHORT folder.
+	     Why: Android's resource tool (aapt2.exe) can't handle long Windows paths (it ignores the "long paths" setting), and it
+	     failed with "xml_microsoft_maui_essentials_fileprovider_file_paths.xml.flat: error: failed to open file" because this
+	     project sits deep in folders: its output path was 252 characters, and aapt2 gives up just past ~245.
+	     %LocalAppData%\bmi\obj\... is about 48 characters instead of ~180, so there's plenty of room.
+	     Only the temporary build files move (IntermediateOutputPath). The project, bin\ and the Windows build are unchanged. -->
+	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+		<!-- (no $(TargetFramework) at the end: the build adds "net10.0-android\" by itself) -->
+		<IntermediateOutputPath>$(LocalAppData)\bmi\obj\$(Configuration)\</IntermediateOutputPath>
+	</PropertyGroup>
+
 	<ItemGroup>
         <!-- App Icon -->
 		<MauiIcon Include="Resources\AppIcon\anotherlogo.png" ForegroundScale="2" Color="#FFFFFF" />
@@ -65,9 +76,16 @@
 		<PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
 		<PackageReference Include="NLog" Version="6.2.0" />
-		<PackageReference Include="NLog.Targets.Network" Version="5.3.5" />
+		<!-- F10e: 6.0.0 = the version NuGet was already picking (the old "5.3.5" doesn't exist, which caused the NU1603
+		     warning). Its one user is the Logazmic target in LogService.cs, which is inside #if DEBUG, so a Release build
+		     never creates a network target (a released app never sends its log anywhere). No Debug-only Condition here:
+		     NuGet only supports TargetFramework conditions, and Visual Studio restores once for the active configuration,
+		     so a Configuration condition can leave the Debug build without the package after a Release build. -->
+		<PackageReference Include="NLog.Targets.Network" Version="6.0.0" />
 		<PackageReference Include="NLog.Extensions.Logging" Version="6.2.0" />
-		<PackageReference Include="sqlite-net-pcl" Version="1.9.172" />
+		<!-- A10j: 1.9.172 pulled in SQLitePCLRaw 2.1.2, which bundles SQLite older than 3.50.2 (CVE-2025-6965, GHSA-2m69-gcr7-jv3q,
+		     no fixed 2.x exists). 1.11.285 uses SQLitePCLRaw 3.0.3 + SourceGear.sqlite3 3.53.x, which has the fix. Same API. -->
+		<PackageReference Include="sqlite-net-pcl" Version="1.11.285" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -80,6 +98,13 @@
 	     App.xaml.cs sets it directly via AppWindow.SetIcon() using this file. -->
 	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
 		<Content Include="Resources\AppIcon\appicon.ico" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+	<!-- WinUIEx = Google sign-in on Windows (WebAuthenticator). Windows only.
+	     Stay on 2.7.0: it uses Windows App SDK 1.7, the same as MAUI 10.0.x. WinUIEx 2.8+ needs Windows App SDK 1.8,
+	     and mixing 1.7 + 1.8 breaks the Windows build (MSIX "CustomBeforeMicrosoftCommonTargets" error).
+	     Only upgrade WinUIEx when MAUI itself moves to Windows App SDK 1.8. -->
+	<ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0'">
+	  <PackageReference Include="WinUIEx" Version="2.7.0" />
 	</ItemGroup>
 
 </Project>

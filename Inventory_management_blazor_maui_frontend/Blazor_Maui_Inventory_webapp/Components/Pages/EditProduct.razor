@@ -7,6 +7,7 @@
 @inject IJSRuntime JS
 @inject IImageCacheService ImageCache
 @inject PendingPageMessage PendingMessage
+@inject IAppStateService AppState
 @implements IDisposable
 @using NLog
 @using Microsoft.AspNetCore.Components.Forms
@@ -76,7 +77,7 @@
                     <div class="edit-hero-right">
                         <p class="edit-section__label">Description</p>
                         <textarea class="form-input form-textarea"
-                                  placeholder="Yarn colour, hook size, time to make..." @bind="_description"></textarea>
+                                  placeholder="Yarn colour, hook size, time to make..." maxlength="@FieldLimits.DescriptionMax" @bind="_description"></textarea>
                     </div>
                 </div>
 
@@ -106,9 +107,23 @@
                                     @* A file that hasn't been uploaded yet has nothing to open *@
                                     <span class="pattern-item__name">@pattern.Name <small>(uploads when you're back online)</small></span>
                                 }
+                                else if (!string.IsNullOrEmpty(pattern.File))
+                                {
+                                    @* K3: a private file → download it with the login token, then open it in the default app *@
+                                    <a href="" @onclick="() => OpenPatternFile(pattern)" @onclick:preventDefault class="pattern-item__name">
+                                        @(_patternOpening == pattern.Id ? $"{pattern.Name} (opening…)" : pattern.Name)
+                                    </a>
+                                }
+                                else if (FieldLimits.IsWebLink(pattern.Url))
+                                {
+                                    @* A link pattern: opens in the browser, as before *@
+                                    <a href="@pattern.Url" target="_blank" rel="noopener" class="pattern-item__name">@pattern.Name</a>
+                                }
                                 else
                                 {
-                                    <a href="@(pattern.File ?? pattern.Url)" target="_blank" rel="noopener" class="pattern-item__name">@pattern.Name</a>
+                                    @* F5e: a stored link that isn't http(s) (e.g. "javascript:...", saved before the checks existed)
+                                       is shown as plain text, never as something you can click *@
+                                    <span class="pattern-item__name">@pattern.Name <small>(@pattern.Url is not a web link, so it can't be opened)</small></span>
                                 }
                             </div>
                             <button type="button" class="pattern-item__delete-btn" @onclick="() => HandleDeletePattern(pattern.Id)" disabled="@_patternDeleting.Contains(pattern.Id)">
@@ -154,12 +169,12 @@
                     <div class="pattern-upload-row">
                         <div class="form-group" style="margin:0; flex:1;">
                             <label class="form-label">File name</label>
-                            <input class="form-input" type="text" @bind="_pendingPatternName" @bind:event="oninput"
+                            <input class="form-input" type="text" maxlength="@FieldLimits.PatternNameMax" @bind="_pendingPatternName" @bind:event="oninput"
                                    placeholder="e.g. Main pattern pdf...">
                             </div>
                             <div class="form-group" style="margin:0; flex:1;">
                                 <label class="form-label">File</label>
-                                <InputFile class="form-input" OnChange="OnPatternFileSelected" />
+                                <InputFile class="form-input" accept="@UploadRules.PatternFileAccept" OnChange="OnPatternFileSelected" />
                             </div>
                         </div>
                     }
@@ -168,12 +183,12 @@
                         <div class="pattern-upload-row">
                             <div class="form-group" style="margin:0; flex:1;">
                                 <label class="form-label">Link name</label>
-                                <input class="form-input" type="text" @bind="_pendingLinkName" @bind:event="oninput"
+                                <input class="form-input" type="text" maxlength="@FieldLimits.PatternNameMax" @bind="_pendingLinkName" @bind:event="oninput"
                                        placeholder="e.g. Main pattern Website, YouTube tutorial...">
                                 </div>
                                 <div class="form-group" style="margin:0; flex:1;">
                                     <label class="form-label">URL</label>
-                                    <input class="form-input" type="url" @bind="_pendingLinkUrl" @bind:event="oninput" placeholder="https://...">
+                                    <input class="form-input" type="url" maxlength="@FieldLimits.WebLinkMax" @bind="_pendingLinkUrl" @bind:event="oninput" placeholder="https://...">
                                     </div>
                                 </div>
                             }
@@ -181,7 +196,7 @@
                             {
                                 <div>
                                     <textarea class="form-input form-textarea"
-                                              placeholder="Hook size, yarn weight, stitch count..." @bind="_patternDescription"></textarea>
+                                              placeholder="Hook size, yarn weight, stitch count..." maxlength="@FieldLimits.DescriptionMax" @bind="_patternDescription"></textarea>
                                 </div>
                             }
 
@@ -206,7 +221,7 @@
 
                                 <div class="form-group form-group--full">
                                     <label class="form-label" for="id_name">Product Name</label>
-                                    <input class="form-input" type="text" id="id_name" @bind="_name" @bind:event="oninput" @onkeydown="OnProductFieldKeyDown" />
+                                    <input class="form-input" type="text" id="id_name" maxlength="@FieldLimits.ProductNameMax" @bind="_name" @bind:event="oninput" @onkeydown="OnProductFieldKeyDown" />
                                     @if (NameErrorDisplay is not null)
                                     {
                                         <p class="form-error">@NameErrorDisplay</p>
@@ -215,7 +230,7 @@
 
                                 <div class="form-group">
                                     <label class="form-label" for="id_sku">SKU</label>
-                                    <input class="form-input" type="number" id="id_sku" autocomplete="off" @bind="_sku" @bind:event="oninput" @onkeydown="OnProductFieldKeyDown" />
+                                    <input class="form-input" type="number" id="id_sku" autocomplete="off" min="0" max="@FieldLimits.SkuMax" @bind="_sku" @bind:event="oninput" @onkeydown="OnProductFieldKeyDown" />
                                     @if (SkuErrorDisplay is not null)
                                     {
                                         <p class="form-error">@SkuErrorDisplay</p>
@@ -224,7 +239,7 @@
 
                                 <div class="form-group">
                                     <label class="form-label" for="id_price">Price ($)</label>
-                                    <input class="form-input" type="number" step="0.01" id="id_price" @bind="_price" @bind:event="oninput" @onkeydown="OnProductFieldKeyDown" />
+                                    <input class="form-input" type="number" step="0.01" min="0" max="@FieldLimits.PriceMax" id="id_price" @bind="_price" @bind:event="oninput" @onkeydown="OnProductFieldKeyDown" />
                                     @if (PriceErrorDisplay is not null)
                                     {
                                         <p class="form-error">@PriceErrorDisplay</p>
@@ -233,7 +248,7 @@
 
                                 <div class="form-group">
                                     <label class="form-label" for="id_stock_quantity">Quantity</label>
-                                    <input class="form-input" type="number" id="id_stock_quantity" @bind="_stock" @bind:event="oninput" @onkeydown="OnProductFieldKeyDown" />
+                                    <input class="form-input" type="number" min="0" max="@FieldLimits.StockMax" id="id_stock_quantity" @bind="_stock" @bind:event="oninput" @onkeydown="OnProductFieldKeyDown" />
                                     @if (StockErrorDisplay is not null)
                                     {
                                         <p class="form-error">@StockErrorDisplay</p>
@@ -326,6 +341,7 @@
     private int? _sku;
     private decimal? _price;
     private int? _stock;
+    private int _stockWhenLoaded;   // F3a-2: the stock when the page opened
     private bool _discontinued;
     private string _description = "";
     private string _patternDescription = "";
@@ -340,23 +356,44 @@
     private int? _suggestedSku;
     private readonly HashSet<int> _existingSkus = new();
 
-    private string? ComputeNameError() =>
-        string.IsNullOrWhiteSpace(_name) || _name.Trim().Length < 3 ? "Product name must be at least 3 characters." :
-        _name.Trim().Length > 255 ? "Product name must be under 255 characters." :
-        null;
+    // F5e: every limit comes from FieldLimits (the same numbers the service and the server use)
+    private string? ComputeNameError()
+    {
+        return FieldLimits.CheckText(_name, "Product name", FieldLimits.ProductNameMin, FieldLimits.ProductNameMax);
+    }
 
-    private string? ComputeSkuError() =>
-        _sku is null || _sku < 0 ? "SKU is required and must be 0 or greater." :
-        _existingSkus.Contains(_sku.Value) ? $"SKU {_sku} is already taken. Next available: {_suggestedSku}." :
-        null;
+    private string? ComputeSkuError()
+    {
+        if (_sku is null) return "SKU is required.";
 
-    private string? ComputePriceError() =>
-        _price is null || _price < 0 ? "Price is required and must be 0 or greater." :
-        _price > 9999.99m ? "Price cannot exceed $9,999.99." :
-        null;
+        var problem = FieldLimits.CheckWholeNumber(_sku.Value, "SKU", FieldLimits.SkuMin, FieldLimits.SkuMax);
+        if (problem is not null) return problem;
 
-    private string? ComputeStockError() =>
-        _stock is null || _stock < 0 ? "Stock quantity is required and must be 0 or greater." : null;
+        if (_existingSkus.Contains(_sku.Value)) return $"SKU {_sku} is already taken. Next available: {_suggestedSku}.";
+        return null;
+    }
+
+    private string? ComputePriceError()
+    {
+        if (_price is null) return "Price is required.";
+        return FieldLimits.CheckMoney(_price.Value, "Price", FieldLimits.PriceMin, FieldLimits.PriceMax);
+    }
+
+    private string? ComputeStockError()
+    {
+        if (_stock is null) return "Stock quantity is required.";
+        return FieldLimits.CheckWholeNumber(_stock.Value, "Stock", FieldLimits.StockMin, FieldLimits.StockMax);
+    }
+
+    // The two big text boxes have no error line of their own, so their problem shows in the red message under the form.
+    // (Their maxlength already stops typing past the limit, so this is only a safety net.)
+    private string? ComputeTextBoxesError()
+    {
+        var problem = FieldLimits.CheckText(_description, "Description", 0, FieldLimits.DescriptionMax);
+        if (problem is not null) return problem;
+
+        return FieldLimits.CheckText(_patternDescription, "Pattern notes", 0, FieldLimits.DescriptionMax);
+    }
 
     private string? NameErrorDisplay => _hasAttemptedSubmit ? ComputeNameError() : null;
     private string? SkuErrorDisplay => _hasAttemptedSubmit ? ComputeSkuError() : null;
@@ -405,6 +442,7 @@
                 _sku = _product.Sku;
                 _price = _product.Price;
                 _stock = _product.StockQuantity;
+                _stockWhenLoaded = _product.StockQuantity;   // F3a-2: to tell on save whether the user changed it
                 _discontinued = _product.Discontinued;
                 _description = _product.Description ?? "";
                 _patternDescription = _product.PatternDescription ?? "";
@@ -506,17 +544,29 @@
             return;
         }
 
+        _saveError = ComputeTextBoxesError();
+        if (_saveError is not null) return;
+
         _saving = true;
         _log?.Info("Save Changes clicked for product {0}.", ProductId);
 
         try
         {
+            // F3a-2: only send the stock if the user typed a different number.
+            // Otherwise this edit would put back the stock from when the page opened, and undo
+            // sales made since then (on another phone, or still waiting to sync on this one).
+            int? stockToSend = null;
+            if (_stock.Value != _stockWhenLoaded)
+            {
+                stockToSend = _stock.Value;
+            }
+
             var request = new CreateProductRequest
             {
                 Name = _name.Trim(),
                 Sku = _sku.Value,
                 Price = _price.Value,
-                StockQuantity = _stock.Value,
+                StockQuantity = stockToSend,
                 Discontinued = _discontinued,
                 Description = _description,
                 PatternDescription = _patternDescription,
@@ -610,19 +660,31 @@
         try
         {
             var file = e.File;
-            const long maxSize = 5 * 1024 * 1024; // 5 MB
+            const long maxSize = 15 * 1024 * 1024; // 15 MB, same as the server (K3: big photos are shrunk below first)
             if (file.Size > maxSize)
             {
-                _imageError = "Image must be under 5 MB.";
+                _imageError = "Image must be under 15 MB.";
                 return;
             }
 
             using var stream = file.OpenReadStream(maxSize);
             using var ms = new MemoryStream();
             await stream.CopyToAsync(ms);
-            var bytes = ms.ToArray();
 
-            var (success, imageUrl, error) = await ProductService.UploadProductImageAsync(ProductId, bytes, file.Name, file.ContentType);
+            // K3: shrink on the device first (≤1600 px JPEG, upright), so the upload is small. The server shrinks again anyway.
+            var photo = await PhotoShrinker.ShrinkForUploadAsync(ms.ToArray(), file.Name, file.ContentType);
+            _log?.Info("Photo for product {0}: {1} bytes picked, {2} bytes to upload.", ProductId, file.Size, photo.Bytes.Length);
+
+            // Same checks as the server, BEFORE it's queued: a refused photo shows its message here, never as a Sync Issue
+            var photoError = UploadRules.CheckPhoto(photo.Bytes)
+                             ?? UploadRules.CheckStorage(photo.Bytes.Length, AppState.StorageUsedBytes, AppState.StorageLimitBytes);
+            if (photoError is not null)
+            {
+                _imageError = photoError;
+                return;
+            }
+
+            var (success, imageUrl, error) = await ProductService.UploadProductImageAsync(ProductId, photo.Bytes, photo.FileName, photo.ContentType);
             if (success)
             {
                 if (_product is not null) _product.Image = imageUrl;             // remember the new server path
@@ -687,6 +749,24 @@
     private string? _patternError;
     private bool _addingPattern;
     private readonly HashSet<int> _patternDeleting = new();
+    private int? _patternOpening;   // K3: the pattern being downloaded/opened right now (shows "opening…")
+
+    // K3: pattern files are private, so the app downloads them with the login token, then opens them in the default app
+    private async Task OpenPatternFile(PatternFileResponse pattern)
+    {
+        if (_patternOpening is not null || string.IsNullOrEmpty(pattern.File)) return;   // one at a time
+        _patternError = null;
+        _patternOpening = pattern.Id;
+        try
+        {
+            var (success, error) = await ProductService.OpenPatternFileAsync(pattern.File, pattern.Name);
+            if (!success) _patternError = error;
+        }
+        finally
+        {
+            _patternOpening = null;
+        }
+    }
 
     private void ShowPatternFileMode() => _patternType = "file";
     private void ShowPatternLinkMode() => _patternType = "link";
@@ -695,14 +775,31 @@
     private async Task OnPatternFileSelected(InputFileChangeEventArgs e)
     {
         _patternError = null;
+        _pendingPatternFileBytes = null;   // forget any earlier pick, so a refused file can never be added
         try
         {
             var file = e.File;
-            const long maxSize = 10 * 1024 * 1024; // 10 MB — patterns can be PDFs
-            using var stream = file.OpenReadStream(maxSize);
+            if (file.Size > UploadRules.MaxPatternFileBytes)
+            {
+                _patternError = "That file is too big. The limit is 25 MB.";
+                return;
+            }
+            using var stream = file.OpenReadStream(UploadRules.MaxPatternFileBytes);
             using var ms = new MemoryStream();
             await stream.CopyToAsync(ms);
-            _pendingPatternFileBytes = ms.ToArray();
+            var bytes = ms.ToArray();
+
+            // Same checks as the server, BEFORE it can be queued: a refused file shows its message here, never as a Sync Issue
+            var error = UploadRules.CheckPatternFile(bytes, file.Name)
+                        ?? UploadRules.CheckStorage(bytes.Length, AppState.StorageUsedBytes, AppState.StorageLimitBytes);
+            if (error is not null)
+            {
+                _patternError = error;
+                _log?.Info("Pattern file \"{0}\" refused before upload: {1}", file.Name, error);
+                return;
+            }
+
+            _pendingPatternFileBytes = bytes;
             _pendingPatternFileName = file.Name;
             _pendingPatternContentType = file.ContentType;
         }
@@ -726,6 +823,9 @@
                 _patternError = "Please enter a file name.";
                 return;
             }
+            // F5e: the name's size limit
+            _patternError = FieldLimits.CheckText(_pendingPatternName, "Pattern name", FieldLimits.PatternNameMin, FieldLimits.PatternNameMax);
+            if (_patternError is not null) return;
             if (_pendingPatternFileBytes is null)
             {
                 _patternError = "Please choose a file.";
@@ -753,6 +853,11 @@
                 _patternError = "Please enter a URL.";
                 return;
             }
+            // F5e: the name's size limit, and the link must be http(s) and at most 500 characters
+            _patternError = FieldLimits.CheckText(_pendingLinkName, "Pattern name", FieldLimits.PatternNameMin, FieldLimits.PatternNameMax);
+            if (_patternError is not null) return;
+            _patternError = FieldLimits.CheckWebLink(_pendingLinkUrl);
+            if (_patternError is not null) return;
 
             item = new PatternQueueItem
             {

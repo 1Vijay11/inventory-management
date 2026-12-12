@@ -1,0 +1,89 @@
+/* =============================================================================
+   Poppins, stored inside the app (G-a, 2026-11-28)
+
+   Why: the app used to load fonts from Google Fonts every time it opened. That sent every user's IP address
+   to Google (a privacy problem for the Privacy Policy) and the text looked different when offline.
+   Now the font files live in wwwroot/fonts/poppins/, so the app never asks the internet for them.
+
+   Only the weights the app really uses are here: 400, 500, 600, 700, 800, each normal + italic
+   (app.css makes the whole app italic 500 by default, see the "html" rule).
+   If CSS ever asks for a weight that isn't here (e.g. 300), the browser uses the closest one.
+
+   Files: the "latin" set from Google Fonts (via the @fontsource/poppins 5.3.0 package). It covers English and
+   French letters (é, è, à, ç ...). Rare letters outside it fall back to the system's sans-serif font.
+   Licence: SIL Open Font License 1.1, see fonts/poppins/OFL.txt (it must ship with the font files).
+   ============================================================================= */
+
+/* ── Normal ─────────────────────────────────────────────────────────────── */
+@font-face {
+    font-family: "Poppins";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;   /* show text straight away, swap to Poppins as soon as it's loaded */
+    src: url("../fonts/poppins/poppins-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+    font-family: "Poppins";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("../fonts/poppins/poppins-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+    font-family: "Poppins";
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url("../fonts/poppins/poppins-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+    font-family: "Poppins";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("../fonts/poppins/poppins-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+    font-family: "Poppins";
+    font-style: normal;
+    font-weight: 800;
+    font-display: swap;
+    src: url("../fonts/poppins/poppins-latin-800-normal.woff2") format("woff2");
+}
+
+/* ── Italic ─────────────────────────────────────────────────────────────── */
+@font-face {
+    font-family: "Poppins";
+    font-style: italic;
+    font-weight: 400;
+    font-display: swap;
+    src: url("../fonts/poppins/poppins-latin-400-italic.woff2") format("woff2");
+}
+@font-face {
+    font-family: "Poppins";
+    font-style: italic;
+    font-weight: 500;
+    font-display: swap;
+    src: url("../fonts/poppins/poppins-latin-500-italic.woff2") format("woff2");
+}
+@font-face {
+    font-family: "Poppins";
+    font-style: italic;
+    font-weight: 600;
+    font-display: swap;
+    src: url("../fonts/poppins/poppins-latin-600-italic.woff2") format("woff2");
+}
+@font-face {
+    font-family: "Poppins";
+    font-style: italic;
+    font-weight: 700;
+    font-display: swap;
+    src: url("../fonts/poppins/poppins-latin-700-italic.woff2") format("woff2");
+}
+@font-face {
+    font-family: "Poppins";
+    font-style: italic;
+    font-weight: 800;
+    font-display: swap;
+    src: url("../fonts/poppins/poppins-latin-800-italic.woff2") format("woff2");
+}

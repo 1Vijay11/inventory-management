@@ -117,6 +117,15 @@ Example: completing a sale.
    - `POST sales/create/` with `PostJsonAsync` (the existing helper that dodges Django's chunked-body bug)
 3. **Django** checks everything, takes the price from its own product row, creates the Sale and SaleItems,
    takes stock off the products, and replies with the new sale + items.
+   *(F3a, 2026-11-30: "takes stock off" is now ONE database update per product, `stock = greatest(stock − quantity, 0)`,
+   in `inventory/stock.py`. Before, Django read the stock, subtracted in Python and saved the whole product row, so two phones
+   selling at once could both write "19" and one sale's stock change was lost. If the stock was lower than the quantity, it stops
+   at 0 and the reply lists that product in `stock_clamped_product_ids`.)*
+   *(F3b, 2026-11-30: since M9 this step happens later, in the background sync, so the page can't wait for that list. Instead,
+   when the sale is SAVED on the phone, `SaleService.BuildStockNoticeAsync` compares each quantity with the phone's cached stock
+   (before taking it off). Too low → the green message on the market page adds "Stock for X was lower than the amount sold —
+   check your count." When the sale later syncs, `MarketSyncSteps.LogStockClamped` writes the server's list to the app log.
+   Sale edits work the same way.)*
 4. **Back on the phone, if it worked:**
    - insert the sale and its items into `SaleCache` / `SaleItemCache`
    - take the sold quantities off each product in `ProductCacheV2` (`ProductService.AdjustCachedStockAsync`)

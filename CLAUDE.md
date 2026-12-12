@@ -21,3 +21,6 @@ This repo is an inventory + market-sales app being moved from a Django web app t
    and grouping (`ProductListBuilder`). New code should look like that code.
 4. **Keep the notes current.** After each step: update `project-status.md`, add to `decisions-log.md`,
    and update the matching flow doc so the user can look back and understand it.
+5. **Never touch the old Django web app** (its HTML pages: `inventory/views.py`, `inventory/urls.py`, `forms.py`,
+   `templates/inventory/`). It's being discontinued; only the MAUI app + the API exist. Don't change it, plan around it,
+   test it, or use it as a reason for anything. (User, 2026-11-28.)

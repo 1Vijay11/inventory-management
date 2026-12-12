@@ -1,0 +1,72 @@
+@inject ILegalDocumentService LegalDocuments
+
+@*
+    Shows the Privacy Policy, Terms or "Delete your account" INSIDE the app, as a full-screen panel over the current page.
+    A panel (not a separate page) on purpose: tapping "Terms" halfway through signing up must not throw away what was typed.
+
+    How a page uses it:
+        <LegalDocumentPanel Page="@_legalPage" OnClose="() => _legalPage = null" />
+        ... <a href="" @onclick='() => _legalPage = "terms"' @onclick:preventDefault>Terms of Service</a>
+    Page = null → nothing shown.
+*@
+
+@if (Page is not null)
+{
+    <div class="legal-panel">
+        <div class="legal-panel__header">
+            <span class="legal-panel__title">@(_document?.Title ?? "Loading…")</span>
+            <button type="button" class="legal-panel__close" @onclick="OnClose">Close</button>
+        </div>
+
+        <div class="legal-panel__body">
+            @if (_loading)
+            {
+                <p class="text-muted">Loading…</p>
+            }
+            else if (_document is null)
+            {
+                <p>Connect to the internet to read this the first time. After that it's saved on this device and works offline.</p>
+            }
+            else
+            {
+                @if (_document.IsDraft)
+                {
+                    <div class="legal-panel__note legal-panel__note--draft">
+                        <strong>Draft.</strong> This document hasn't been reviewed by a lawyer yet and may change.
+                        Highlighted items aren't decided yet.
+                    </div>
+                }
+                @if (_fromSavedCopy)
+                {
+                    <div class="legal-panel__note">You're offline, so this is the copy saved on this device.</div>
+                }
+
+                @* The server turned the document into HTML (our own text, not anything a user typed), so it's safe to show as-is *@
+                <div class="legal-panel__content">@((MarkupString)_document.Html)</div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string? Page { get; set; }          // "privacy", "terms", "delete-account", or null = closed
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private LegalDocumentResponse? _document;
+    private bool _fromSavedCopy;
+    private bool _loading;
+    private string? _loadedPage;   // which page _document is for (so it only loads again when a different one is opened)
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Page is null || Page == _loadedPage) return;
+
+        _loading = true;
+        _document = null;
+        _loadedPage = Page;
+        var (document, fromSavedCopy) = await LegalDocuments.GetDocumentAsync(Page);
+        _document = document;
+        _fromSavedCopy = fromSavedCopy;
+        _loading = false;
+    }
+}

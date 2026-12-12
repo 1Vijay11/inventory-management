@@ -15,6 +15,15 @@ public class AppStateService : IAppStateService
 	public bool IsAuthenticated { get; private set; }
 	public string Username { get; private set; } = "";
 	public string Email { get; private set; } = "";
+	public bool HasPassword { get; private set; } = true;       // A8 (assume yes until the server says otherwise)
+	public bool GoogleConnected { get; private set; }           // A8
+	public string GoogleEmail { get; private set; } = "";       // A8
+	public bool NeedsTerms { get; private set; }                // A9f (false until the server says otherwise)
+	public string RequiredTermsVersion { get; private set; } = "";   // A9f
+	public bool TermsNeverAccepted { get; private set; }             // G-g
+	public string TermsChanges { get; private set; } = "";          // what's new in this Terms version
+	public long StorageUsedBytes { get; private set; }               // K2
+	public long StorageLimitBytes { get; private set; }              // K2 (0 until the server says)
 	public bool HasActiveMarket => ActiveMarketId is not null;
 	public int? ActiveMarketId { get; private set; }
 	public string ActiveMarketName { get; private set; } = "";
@@ -49,6 +58,12 @@ public class AppStateService : IAppStateService
 		// Don't wait for the server here — this method runs on every page change.
 		_ = RefreshProfileInBackgroundAsync();
 	}
+	// A8: the Account page wants fresh details (e.g. right after connecting Google), so it waits for this one.
+	public Task RefreshProfileAsync()
+	{
+		return RefreshProfileInBackgroundAsync();
+	}
+
 	private async Task RefreshProfileInBackgroundAsync()
 	{
 		if (_profileRefreshRunning) return;
@@ -63,6 +78,18 @@ public class AppStateService : IAppStateService
 				if (user is not null) _session.SetUser(user.UserId);   // the server says who this token belongs to, so use that cache
 				Username = user?.Username ?? Username;
 				Email = user?.Email ?? Email;
+				if (user is not null)
+				{
+					HasPassword = user.HasPassword;           // A8: for the Account page
+					GoogleConnected = user.GoogleConnected;
+					GoogleEmail = user.GoogleEmail;
+					NeedsTerms = !user.TermsOk;                         // A9f: Routes + MainLayout send the user to /accept-terms
+					RequiredTermsVersion = user.TermsVersionRequired;
+					TermsNeverAccepted = user.TermsNeverAccepted;       // G-g: picks the wording on /accept-terms
+					TermsChanges = user.TermsChanges;                   // the "What's changed" box on Accept Terms
+					StorageUsedBytes = user.StorageUsedBytes;           // K2: Account page storage line
+					StorageLimitBytes = user.StorageLimitBytes;
+				}
 				Preferences.Default.Set("last_username", Username);   // remembered for the next offline start
 				Preferences.Default.Set("last_email", Email);
 				ProfileChanged?.Invoke();
@@ -81,6 +108,13 @@ public class AppStateService : IAppStateService
 			_profileRefreshRunning = false;
 		}
 	}
+	public void MarkTermsAccepted()
+	{
+		NeedsTerms = false;
+		TermsNeverAccepted = false;   // G-g: they have now
+		_log.Info("Terms version {0} accepted.", RequiredTermsVersion);
+	}
+
 	public event Action? ActiveMarketChanged;
 
 	public void SetActiveMarket(int? marketId, string name)

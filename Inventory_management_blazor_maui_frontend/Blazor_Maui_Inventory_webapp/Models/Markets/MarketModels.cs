@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Blazor_Maui_Inventory_webapp.Models.Markets;
 
 // ═══════════════════════════════════════════════════════════════
@@ -25,7 +27,13 @@ public class SaleModel
 {
 	public int Id { get; set; }
 	public int MarketId { get; set; }                 // which market this sale happened at
-	public DateTime CreatedAt { get; set; }
+	public DateTime CreatedAt { get; set; }           // when the SERVER saved it (an offline sale: when it synced)
+	public DateTime? SoldAt { get; set; }             // F3d: when the sale really happened (this phone's clock, checked by the server)
+
+	// F3d: the time to SHOW and COUNT a sale by (charts, sale list, sorting). Falls back to CreatedAt for a sale
+	// cached before this update (it has no SoldAt until the next refresh). Worked out, not stored or sent: [JsonIgnore].
+	[JsonIgnore]
+	public DateTime SaleTime => SoldAt ?? CreatedAt;
 	public string PaymentMethod { get; set; } = "";   // "cash" or "card" (same text Django uses)
 	public string CustomerType { get; set; } = "";    // "child", "teen", "young_adult" or "adult"
 	public decimal Subtotal { get; set; }

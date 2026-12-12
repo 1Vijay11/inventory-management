@@ -29,7 +29,19 @@ SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 # DEBUG = False
 
 DEBUG = os.getenv("DEBUG", "False") == "True" # use this after testing it
+
+# F1: on a crash, values marked with @sensitive_variables (passwords, codes, tokens) show as ******** on the error page
+# and in error logs. Django normally only does that with DEBUG off; this filter does it ALWAYS (inventory/error_page_filter.py).
+DEFAULT_EXCEPTION_REPORTER_FILTER = "inventory.error_page_filter.AlwaysHideSecretsFilter"
 ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+
+# G-d: where Django admin lives. On your PC it stays at /admin/ (the default). On the real server, set ADMIN_URL in the
+# environment to something nobody would guess (e.g. "manage-7f3k9q2x/"), so bots scanning for /admin/ find nothing.
+# This hides the door, it doesn't lock it: the admin login still needs a strong password, and axes (A10b) still locks it
+# after 5 wrong tries.
+ADMIN_URL = os.getenv("ADMIN_URL", "admin/")
+if not ADMIN_URL.endswith("/"):
+    ADMIN_URL = ADMIN_URL + "/"   # Django URL patterns here all end in "/", so add it if it was left off
 
 # Application definition
 
@@ -44,18 +56,85 @@ INSTALLED_APPS = [
     #add new apps here
     'inventory',
     'rest_framework',
-    'rest_framework.authtoken',
-    'knox',                       # login tokens: one per device, stored hashed, expire when unused
+    # F1: 'rest_framework.authtoken' removed. Its plain-text tokens were replaced by knox in A3; its table was emptied and
+    # dropped with "manage.py migrate authtoken zero" before this line went.
+    'knox',                      # login tokens: one per device, stored hashed, expire when unused
+    'axes',                       # A10b: locks out repeated wrong passwords (keeps its own tables: run migrate)
+]
+
+# A10b: axes' backend goes FIRST, so every authenticate() is checked for a lockout before the password is even looked at.
+AUTHENTICATION_BACKENDS = [
+    'axes.backends.AxesStandaloneBackend',
+    'django.contrib.auth.backends.ModelBackend',   # Django's normal username + password check
 ]
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'knox.auth.TokenAuthentication',   # checks the "Authorization: Token ..." header against knox's hashed tokens
-        'rest_framework.authentication.SessionAuthentication',
+        # checks the "Authorization: Token ..." header against knox's hashed tokens. G26: our subclass of knox's check,
+        # which also says "account_deleted" for a deleted account's device (inventory/authentication.py)
+        'inventory.authentication.TokenAuthWithDeletedCheck',
+        # G-d: SessionAuthentication removed. It let a browser that's signed in to Django admin / the old web pages call
+        # the API with its cookie. The app only ever sends a token, so the API now accepts ONLY tokens: one way in, and
+        # no cookie-based attacks (CSRF) on the API. Admin + the old web pages still use their own Django login, unaffected.
     ],
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
+        # Every view also needs the CURRENT Terms accepted, unless it says otherwise with its own @permission_classes
+        # (the account views: sign in, /me/, terms/accept, logout, devices, password, Google, export, delete).
+        # So a new view that forgets its permission line is too strict, never too open. inventory/checks.py double-checks.
+        'inventory.permissions.HasAcceptedTerms',
     ],
     'COERCE_DECIMAL_TO_STRING': False,
+
+    # F5d: the normal JSON renderer, plus: every error reply gets a `code` next to its `error` (inventory/renderers.py).
+    # The browsable HTML page is kept second, exactly as DRF's default list has it.
+    'DEFAULT_RENDERER_CLASSES': [
+        'inventory.renderers.ErrorCodeJSONRenderer',
+        'rest_framework.renderers.BrowsableAPIRenderer',
+    ],
+
+    # ── Rate limits (A9e + A10a) ──
+    # Every API view gets this one unless it sets its own @throttle_classes: 1000 requests an hour per user
+    # (per IP when signed out). Far above a normal day, even a big offline sync burst.
+    'DEFAULT_THROTTLE_CLASSES': ['rest_framework.throttling.UserRateThrottle'],
+    # The auth views set their own (see "Rate limits" in api_views.py). "/min" "/hour" "/day" are all allowed.
+    'DEFAULT_THROTTLE_RATES': {
+        'user': '1000/hour',
+        'auth_login': '10/min',            # per IP: password sign-in, Google link confirm
+        'auth_code_check': '10/min',       # per IP: typing a 6-digit code
+        'auth_code_send': '5/hour',        # per IP: "resend" buttons (each one sends an email)
+        'auth_signup': '5/hour',           # per IP: new accounts
+        'auth_google': '20/min',           # per IP: the Google sign-in steps
+        'auth_password_reset': '5/hour',   # per IP: forgot password (sends an email)
+        'account_sensitive': '20/hour',    # per USER: password change/set, delete account, connect/disconnect Google
+        'account_export': '3/day',         # per USER: download my data (the zip is heavy to build)
+        'file_download': '5000/hour',      # per USER, K1: photo + pattern downloads get their OWN budget, so the first load
+                                           # of hundreds of photos can't use up the 1000/hour the rest of the app needs
+        'file_upload': '200/hour',         # per USER, F10c: photo + pattern uploads (each one is compressed on the server).
+                                           # 200, not 60: uploads go through the app's queue, and an upload that is held
+                                           # back also holds back every change queued behind it (sales, edits...)
+    },
+    # How many proxies sit in front of Django (0 on your PC, 1 behind ngrok or Render). DRF uses it to find the
+    # visitor's REAL IP in the X-Forwarded-For header. Too low: everyone looks like the proxy and shares one limit.
+    # Too high: anyone can fake their IP by sending that header themselves.
+    'NUM_PROXIES': int(os.getenv("TRUSTED_PROXY_HOPS", "0")),
+    # A10a: turn "Request was throttled" into our usual {"error": "..."} shape so the app shows a friendly message.
+    'EXCEPTION_HANDLER': 'inventory.api_views.api_exception_handler',
+}
+
+# A10a: where the rate-limit counts live. A database table (not memory) so every gunicorn worker on Render shares
+# ONE count, and a restart/deploy doesn't reset them. Create the table once: python manage.py createcachetable
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+        'LOCATION': 'django_cache',
+        # F6y (2026-12-01): Django's default is 300 rows. Above that, EVERY new row makes Django delete a third of all rows
+        # (the alphabetically first ones), which wiped everyone's rate-limit counts after a few hundred requests from
+        # different IPs. With a huge limit that clean-out practically never runs; expired rows are deleted once a day
+        # instead (inventory/cleanup.py, step 6), so the table stays small.
+        'OPTIONS': {
+            'MAX_ENTRIES': 1_000_000,
+        },
+    }
 }
 # Knox token settings
 REST_KNOX = {
@@ -79,7 +158,69 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'inventory.middleware.DailyCleanupMiddleware',   # G-e: runs the daily clean-up (inventory/cleanup.py) in the background
+    'axes.middleware.AxesMiddleware',   # A10b: must be LAST. Turns a lockout into the lockout reply below.
 ]
+
+# ── A10b: lockouts (django-axes) ──
+AXES_FAILURE_LIMIT = 5                          # 5 wrong passwords...
+AXES_COOLOFF_TIME = timedelta(minutes=15)       # ...locks it for 15 minutes
+# Lock the PAIR (this username + this IP), not the username alone: otherwise a stranger could lock YOU out on
+# purpose just by typing your username wrong 5 times.
+AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
+AXES_RESET_ON_SUCCESS = True                    # the right password clears the count
+AXES_DISABLE_ACCESS_LOG = True                  # G-e: axes would also save EVERY successful sign-in (IP + browser) forever.
+                                                # Our audit log (AuthEvent) already records sign-ins for 90 days, so
+                                                # this was a second, never-deleted copy. Lockouts still work without it.
+AXES_LOCKOUT_CALLABLE = 'inventory.api_views.lockout_response'   # our JSON reply instead of axes' HTML page
+AXES_CLIENT_IP_CALLABLE = 'inventory.api_views.get_client_ip'    # same "real IP" rule as the rate limits
+
+# ── A10j: logging ──
+# Every log line goes to the console (the runserver terminal on your PC, the "Logs" tab on Render), passing through
+# BlankSecretsFilter first, so passwords / codes / tokens never end up in a log even by mistake.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,      # keep Django's own loggers working
+    'filters': {
+        'blank_secrets': {'()': 'inventory.logging_filters.BlankSecretsFilter'},
+    },
+    'formatters': {
+        'simple': {'format': '{asctime} {levelname} {name}: {message}', 'style': '{'},
+    },
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'filters': ['blank_secrets'],
+            'formatter': 'simple',
+        },
+    },
+    'root': {'handlers': ['console'], 'level': 'INFO'},   # INFO and above: info, warning, error
+    'loggers': {
+        # Django already prints one line per request in runserver; this keeps its warnings/errors without duplicates
+        'django': {'handlers': ['console'], 'level': 'WARNING', 'propagate': False},
+    },
+}
+
+# ── A10i: HTTPS-only settings (production) ──
+# Turned on with HTTPS_ONLY=True in Render's environment. Off on your PC, where runserver only speaks plain http
+# (with these on, every page would redirect to an https:// address that doesn't exist locally).
+HTTPS_ONLY = os.getenv("HTTPS_ONLY", "False") == "True"
+if HTTPS_ONLY:
+    # Render handles https itself and passes the request on to Django as plain http, adding the header
+    # "X-Forwarded-Proto: https". This tells Django to trust that header, so it knows the visitor really used https.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = True               # anyone arriving on http:// is sent to https://
+    SESSION_COOKIE_SECURE = True             # browser cookies (admin / old web pages) only travel over https
+    CSRF_COOKIE_SECURE = True
+    # HSTS: tells browsers "only ever use https for this site" for this many seconds. Hard to undo once a browser
+    # has it, so start small (1 hour), and raise it to a year (31536000) once everything works on https.
+    SECURE_HSTS_SECONDS = int(os.getenv("HSTS_SECONDS", "3600"))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False   # *.onrender.com belongs to Render, not us; revisit with your own domain
+    SECURE_HSTS_PRELOAD = False
+    # check --deploy warns about the two lines above. Both are deliberate while we're on *.onrender.com, so silence just those.
+    SILENCED_SYSTEM_CHECKS = ['security.W005', 'security.W021']
+# Already safe by default (Django 5.2), listed so you know they exist: SECURE_CONTENT_TYPE_NOSNIFF = True,
+# SECURE_REFERRER_POLICY = "same-origin", X_FRAME_OPTIONS = "DENY" (the clickjacking middleware above uses it).
 
 ROOT_URLCONF = 'inventory-management-webapp.urls'
 
@@ -122,12 +263,28 @@ DATABASES = {
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
 
+# A10e: how passwords are stored. Django uses the FIRST one for new passwords. The others stay so old passwords
+# (PBKDF2) still work; at your next sign-in Django re-saves yours as Argon2 automatically. Needs: pip install argon2-cffi
+PASSWORD_HASHERS = [
+    'django.contrib.auth.hashers.Argon2PasswordHasher',     # the current recommendation: slow + memory-hungry for attackers
+    'django.contrib.auth.hashers.PBKDF2PasswordHasher',     # Django's old default (what every password is today)
+    'django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher',
+]
+
+# Rules for NEW passwords (signup, change, set, reset). Existing passwords keep working even if they break them.
 AUTH_PASSWORD_VALIDATORS = [
+    {
+        'NAME': 'inventory.password_rules.PasswordMaxLength',   # F5a: at most 128 characters (first, so its sentence comes first)
+    },
     {
         'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
     },
     {
         'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        'OPTIONS': {'min_length': 12},                       # A10e: was Django's default of 8
+    },
+    {
+        'NAME': 'inventory.password_rules.PasswordCharacterRules',   # A10e: capital + lowercase + number + special
     },
     {
         'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
@@ -170,6 +327,9 @@ LOGOUT_REDIRECT_URL = 'login'
 # Media files (user uploaded content)
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+# F1: serve uploaded files straight from /media/ (no sign-in, no owner check)? Off unless .env says "True".
+# Only urls.py reads it. Leave it off: the app downloads files through /api/files/... instead.
+SERVE_MEDIA_LOCALLY = os.getenv("SERVE_MEDIA_LOCALLY", "False") == "True"
 
 # ── Email ──
 # Dev: the "console" backend PRINTS emails in the runserver terminal instead of sending them.
@@ -177,8 +337,28 @@ MEDIA_ROOT = BASE_DIR / 'media'
 EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "Vividly Hooked <no-reply@localhost>")
 
-# The address links in emails point at (the activation button). On the real server this is the https domain.
-PUBLIC_API_BASE = os.getenv("PUBLIC_API_BASE", "http://127.0.0.1:8000")
+# ── Terms of Service + Privacy Policy ──
+# How to publish a change to either document (legal_documents/*.md):
+#   1. edit the document(s), English AND French
+#   2. set TERMS_VERSION to the new date → every user must accept again before using inventory/market (A9f + A10g)
+#   3. write TERMS_CHANGES: one or two plain sentences saying what's new (shown on the app's "We've updated our terms" page)
+# Small fixes (a typo, a new contact email) don't need steps 2–3: just edit the document.
+TERMS_VERSION = "2026-11-28"   # the full (draft) Privacy Policy + Terms published in the app. Was "2026-12-01" (placeholder text only).
+# e.g. "New: Square card payments. We now store your Square merchant ID (see Privacy Policy section 3)."
+TERMS_CHANGES = ("The Privacy Policy and Terms of Service are now written out in full. "
+                 "They explain what we collect, why, how long we keep it, and your rights.")
 
-# Which version of the Terms/Privacy a user agrees to at signup. Change it when the Terms change.
-TERMS_VERSION = "2026-12-01"
+# False = the legal pages show a "Draft, not reviewed by a lawyer yet" banner. Set True after the lawyer review (L8).
+LEGAL_DOCUMENTS_FINAL = False
+
+# The app's name, used in emails and pages. One place to change it (the name isn't final yet).
+APP_NAME = os.getenv("APP_NAME", "UNNAMEDAPP")
+
+# ── Google sign-in ──
+# From the Google Cloud "Web application" client. The SECRET only ever lives on the server (.env), never in the app.
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
+GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")
+GOOGLE_REDIRECT_URI = os.getenv("GOOGLE_REDIRECT_URI", "")   # must match the one in Google Cloud exactly
+
+# Where the browser hands control back to the app at the end (the app registers this scheme in A7d)
+APP_CALLBACK_URL = "vividlyhooked://auth/callback"

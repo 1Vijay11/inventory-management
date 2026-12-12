@@ -333,12 +333,16 @@ public class MarketService : IMarketService
 
 	public async Task<(bool Success, MarketModel? Market, string? Error)> StartMarketAsync(string name, string notes)
 	{
-		_log.Info("Starting market \"{0}\" locally.", name);
+		_log.Info("Starting market \"{0}\" locally.", FieldLimits.ShortForLog(name));
 		try
 		{
+			// F5e: the size limits (FieldLimits), BEFORE anything goes into the cache or the outbox
+			var problem = FieldLimits.CheckText(name, "Market name", FieldLimits.MarketNameMin, FieldLimits.MarketNameMax);
+			if (problem is not null) return (false, null, problem);
+			problem = FieldLimits.CheckText(notes, "Notes", 0, FieldLimits.MarketNotesMax);
+			if (problem is not null) return (false, null, problem);
+
 			var cleanName = (name ?? "").Trim();
-			if (cleanName == "") return (false, null, "Market name is required.");
-			if (cleanName.Length > 255) return (false, null, "Market name must be under 255 characters.");
 
 			var connection = await _localDb.GetConnectionAsync();
 			var markets = await connection.Table<MarketCacheEntry>().ToListAsync();
@@ -366,7 +370,14 @@ public class MarketService : IMarketService
 			// takes its own snapshot, and that copy replaces ours (see ReplaceLocalMarketAsync).
 			var snapshotRows = await BuildLocalSnapshotsAsync(localId);
 
-			await _outbox.EnqueueAsync(OutboxOperation.StartMarket, localId, new StartMarketRequest { Name = market.Name, Notes = market.Notes ?? "" });
+			// F3d: StartedAt = when it was started HERE, so a market started offline keeps its real start time on the server
+			var startRequest = new StartMarketRequest
+			{
+				Name = market.Name,
+				Notes = market.Notes ?? "",
+				StartedAt = market.StartedAt,
+			};
+			await _outbox.EnqueueAsync(OutboxOperation.StartMarket, localId, startRequest);
 
 			var marketRow = ToCacheEntry(market);
 			await connection.RunInTransactionAsync(db =>
@@ -382,7 +393,7 @@ public class MarketService : IMarketService
 		}
 		catch (Exception ex)
 		{
-			_log.Error(ex, "StartMarketAsync failed for \"{0}\".", name);
+			_log.Error(ex, "StartMarketAsync failed for \"{0}\".", FieldLimits.ShortForLog(name));
 			return (false, null, "Something went wrong starting the market. Please try again.");
 		}
 	}
@@ -419,6 +430,10 @@ public class MarketService : IMarketService
 		_log.Info("Saving notes for market {0} locally.", marketId);
 		try
 		{
+			// F5e: the size limit, BEFORE anything goes into the cache or the outbox
+			var problem = FieldLimits.CheckText(notes, "Notes", 0, FieldLimits.MarketNotesMax);
+			if (problem is not null) return (false, null, problem);
+
 			var connection = await _localDb.GetConnectionAsync();
 			var row = await connection.FindAsync<MarketCacheEntry>(marketId);
 			if (row is null) return (false, null, "That market isn't on this device.");
@@ -441,14 +456,16 @@ public class MarketService : IMarketService
 
 	public async Task<(bool Success, MarketExpenseModel? Expense, string? Error)> AddExpenseAsync(int marketId, string description, decimal amount)
 	{
-		_log.Info("Adding expense \"{0}\" ({1}) to market {2} locally.", description, amount, marketId);
+		_log.Info("Adding expense \"{0}\" ({1}) to market {2} locally.", FieldLimits.ShortForLog(description), amount, marketId);
 		try
 		{
-			// Same rules as the server
+			// F5e: the size limits (FieldLimits), BEFORE anything goes into the cache or the outbox
+			var problem = FieldLimits.CheckText(description, "Description", FieldLimits.ExpenseDescriptionMin, FieldLimits.ExpenseDescriptionMax);
+			if (problem is not null) return (false, null, problem);
+			problem = FieldLimits.CheckMoney(amount, "Amount", FieldLimits.ExpenseAmountMin, FieldLimits.ExpenseAmountMax);
+			if (problem is not null) return (false, null, problem);
+
 			var cleanDescription = (description ?? "").Trim();
-			if (cleanDescription == "") return (false, null, "Description is required.");
-			if (cleanDescription.Length > 255) return (false, null, "Description must be under 255 characters.");
-			if (amount < 0) return (false, null, "Amount must be a number, 0 or more.");
 
 			var connection = await _localDb.GetConnectionAsync();
 			if (await connection.FindAsync<MarketCacheEntry>(marketId) is null) return (false, null, "That market isn't on this device.");

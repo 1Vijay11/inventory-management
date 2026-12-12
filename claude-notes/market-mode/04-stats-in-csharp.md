@@ -40,7 +40,7 @@ First step inside `Build`: keep only the rows for this market (`sale.MarketId ==
 | `items_sold` (by name + sku + price) | `BuildItemsSold` | group key = name\|sku\|price, add qty + line total, sort by qty desc |
 | `customer_breakdown` | `BuildCustomerBreakdown` | group sales by `CustomerType`: count + sum total, sort by count desc |
 | `category_stats` | `BuildCategoryStats` | for each item with a `ProductId`, find the product in the product cache, add qty/revenue to each of its categories; drop zero; sort by qty desc |
-| `hourly_stats` + `revenue_hours/values` | `BuildHourly` | hour label from `CreatedAt.ToLocalTime()` → `"9 AM"`, add revenue / sales / items; sort in clock order (Python's dashboard has a `_hour_sort_key`; the detail page just used first-seen order — C# will sort both by clock, which reads better) |
+| `hourly_stats` + `revenue_hours/values` | `BuildHourly` | hour label from `SaleTime.ToLocalTime()` (F3d: `SoldAt ?? CreatedAt`, when the sale really happened, not when it synced) → `"9 AM"`, add revenue / sales / items; sort in clock order (Python's dashboard has a `_hour_sort_key`; the detail page just used first-seen order — C# will sort both by clock, which reads better) |
 | `colour_stats` | `BuildColourStats` | fixed list pink/purple/green/blue/yellow; item name contains colour (ignore case) → add qty/revenue; sort by qty desc |
 | `top_products_grouped_by_qty/revenue` | `BuildGroupedTopProducts(sortBy)` | per product (sku+name+price) totals; product with no subcategory → its own row, otherwise add into its subcategory's group row with `Children`; sort rows and children; take top 10 |
 | `top_products_by_percentage_sold` | `BuildPercentSold` | qty sold per product ÷ that product's snapshot `StockAtStart` × 100; skip if no snapshot or start = 0; top 10 (match by `ProductId`, fall back to SKU) |
@@ -57,6 +57,9 @@ Not a builder job: this is page filtering, done in `MarketDetail.razor` the same
 - Inventory search: every word must appear in name, sku or subcategory name; a subcategory group keeps
   only matching children unless the group name itself matches.
 - Sale sort: by created_at / payment / subtotal / discount / tip / total, asc or desc.
+  (F3d, 2026-11-30: "created_at" sorting, the time column, the hour search, the hourly charts and the SaleEdit header all use
+  `SaleModel.SaleTime` = `SoldAt ?? CreatedAt`. A sale cached before the update has no SoldAt until the next refresh, so it
+  falls back to CreatedAt; on the server those two are equal for old sales anyway, from migration 0034.)
 
 ## B. `DashboardStatsBuilder.Build(markets, sales, saleItems, snapshots, expenses, products)`
 

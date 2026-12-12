@@ -78,6 +78,22 @@ public class ImageCacheService : IImageCacheService
 		}
 	}
 
+	// K3: the same cache, used for PATTERN files: returns the downloaded file's path on this device (downloading it first
+	// if needed, with the login token like photos), or null when it isn't cached and can't be downloaded (offline).
+	// Kept in the same per-user folder on purpose, so signing out / deleting the account clears pattern files too.
+	public async Task<string?> GetLocalFileAsync(string? serverFilePath)
+	{
+		if (string.IsNullOrEmpty(serverFilePath)) return null;
+
+		var localPath = GetLocalFilePath(serverFilePath);
+		if (!File.Exists(localPath))
+		{
+			var downloaded = await DownloadImageAsync(serverFilePath, localPath);   // works for any file, not only images
+			if (!downloaded) return null;
+		}
+		return localPath;
+	}
+
 	public async Task PrefetchImagesAsync(IEnumerable<string?> serverImagePaths)
 	{
 		foreach (var path in serverImagePaths.Where(p => !string.IsNullOrEmpty(p)).Distinct())
@@ -174,9 +190,17 @@ public class ImageCacheService : IImageCacheService
 		// A "pending:" photo only exists on this phone. There is nothing on the server to download.
 		if (PendingImageKey.IsPending(serverImagePath)) return false;
 
+		// F10d: only download addresses the server could have sent. Anything else counts as "no image".
+		var fullUrl = ToFullUrl(serverImagePath);
+		if (fullUrl is null)
+		{
+			_log.Warn("Not downloading {0}: the server only sends addresses that start with one '/', so this one isn't from our server.", serverImagePath);
+			return false;
+		}
+
 		try
 		{
-			var bytes = await _http.GetByteArrayAsync(ToFullUrl(serverImagePath));
+			var bytes = await _http.GetByteArrayAsync(fullUrl);
 
 			Directory.CreateDirectory(ImageFolder);   // does nothing if it already exists
 
@@ -201,11 +225,16 @@ public class ImageCacheService : IImageCacheService
 		return Path.Combine(ImageFolder, hash + Path.GetExtension(serverImagePath));
 	}
 
-	private static string ToFullUrl(string serverImagePath)
+	// F10d: turn the server's address into a full one, or null = "don't download this".
+	// The server only ever sends addresses that start with ONE "/" (e.g. "/api/files/product-image/12/....webp").
+	// Before F10d a full "https://other-site/..." address was used as it was, and the download goes through the app's
+	// HttpClient, so it would have reached another site (with the login token, before AuthHeaderHandler's F10d check).
+	// So anything that doesn't start with exactly one "/" ("https://...", "//other-site/...", "ftp:...", "photo.png") is refused.
+	private static string? ToFullUrl(string serverImagePath)
 	{
-		// Same rule the Edit page's old ResolveMediaUrl used.
-		if (serverImagePath.StartsWith("http://") || serverImagePath.StartsWith("https://"))
-			return serverImagePath;
+		bool startsWithOneSlash = serverImagePath.StartsWith('/') && !serverImagePath.StartsWith("//");
+		if (!startsWithOneSlash)
+			return null;
 
 		return ApiConfig.MediaBaseUrl.TrimEnd('/') + serverImagePath;
 	}

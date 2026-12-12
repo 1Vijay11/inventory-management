@@ -60,7 +60,7 @@
                         <div class="toolbar">
                             <div class="toolbar__search" style="flex:1;">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" /><path d="M20 20l-3-3" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-                                <input type="text" @bind="_search" @bind:event="oninput" placeholder="Search by name or SKU…" autocomplete="off" style="width:100%;">
+                                <input type="text" maxlength="@FieldLimits.SearchTextMax" @bind="_search" @bind:event="oninput" placeholder="Search by name or SKU…" autocomplete="off" style="width:100%;">
                             </div>
                         </div>
 
@@ -215,11 +215,11 @@
                                 <div class="form-row">
                                     <div class="mm-field">
                                         <label class="mm-field__label">Discount ($)</label>
-                                        <input type="text" inputmode="decimal" class="mm-input" @bind="_discountText" @bind:event="oninput" placeholder="0.00">
+                                        <input type="text" inputmode="decimal" class="mm-input" maxlength="@FieldLimits.MoneyTextMax" @bind="_discountText" @bind:event="oninput" placeholder="0.00">
                                     </div>
                                     <div class="mm-field">
                                         <label class="mm-field__label">Tip ($)</label>
-                                        <input type="text" inputmode="decimal" class="mm-input" @bind="_tipText" @bind:event="oninput" placeholder="0.00">
+                                        <input type="text" inputmode="decimal" class="mm-input" maxlength="@FieldLimits.MoneyTextMax" @bind="_tipText" @bind:event="oninput" placeholder="0.00">
                                     </div>
                                 </div>
                             </div>
@@ -332,6 +332,23 @@
 
     private async Task AddAsync(ProductDetailResponse product)
     {
+        // F5e: the cart follows the same limits the sale is checked against, so it can never hold a sale that can't be saved
+        CartLineModel? lineForProduct = null;
+        foreach (var line in _cart)
+        {
+            if (line.ProductId == product.Id) lineForProduct = line;
+        }
+        if (lineForProduct is null && _cart.Count >= FieldLimits.SaleLinesMax)
+        {
+            _messages?.Show($"A sale can have at most {FieldLimits.SaleLinesMax} different products.", "danger");
+            return;
+        }
+        if (lineForProduct is not null && lineForProduct.Quantity >= FieldLimits.SaleQuantityMax)
+        {
+            _messages?.Show($"A sale can have at most {FieldLimits.SaleQuantityMax} of one product.", "danger");
+            return;
+        }
+
         await SaleService.AddToCartAsync(product);
         _cart = await SaleService.GetCartAsync();
     }
@@ -351,12 +368,17 @@
         var tip = MarketFormat.ReadMoney(_tipText);
         if (discount is null) { _messages?.Show("Discount must be a number, 0 or more.", "danger"); return; }
         if (tip is null) { _messages?.Show("Tip must be a number, 0 or more.", "danger"); return; }
+        // F5e: the size limits (FieldLimits). The service also checks that the subtotal and total fit.
+        var problem = FieldLimits.CheckMoney(discount.Value, "Discount", FieldLimits.DiscountTipMin, FieldLimits.DiscountTipMax);
+        if (problem is not null) { _messages?.Show(problem, "danger"); return; }
+        problem = FieldLimits.CheckMoney(tip.Value, "Tip", FieldLimits.DiscountTipMin, FieldLimits.DiscountTipMax);
+        if (problem is not null) { _messages?.Show(problem, "danger"); return; }
         if (discount.Value > Subtotal()) { _messages?.Show("Discount can't be more than the subtotal.", "danger"); return; }
 
         _saving = true;
         try
         {
-            var (success, sale, error) = await SaleService.CreateSaleAsync(_market.Id, _paymentMethod, _customerType, discount.Value, tip.Value);
+            var (success, sale, error, stockNotice) = await SaleService.CreateSaleAsync(_market.Id, _paymentMethod, _customerType, discount.Value, tip.Value);
             if (!success || sale is null)
             {
                 _messages?.Show(error ?? "Couldn't save the sale.", "danger");
@@ -364,7 +386,12 @@
             }
 
             // Saved on the phone (and queued for the server), so no "#id" yet: a phone-only id would be negative
-            PendingMessage.Message = new PageMessage { Text = $"Sale completed — ${MarketFormat.Money(sale.Total)}", CssTag = "success" };
+            var text = $"Sale completed — ${MarketFormat.Money(sale.Total)}";
+            if (stockNotice is not null)
+            {
+                text = text + ". " + stockNotice;   // F3b: e.g. "Stock for Pink Whale was lower than the amount sold — check your count."
+            }
+            PendingMessage.Message = new PageMessage { Text = text, CssTag = "success" };
             Nav.NavigateTo($"/market/{_market.Id}");
         }
         catch (Exception ex)

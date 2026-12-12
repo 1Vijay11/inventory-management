@@ -53,6 +53,11 @@
 {"name": "Saturday Market", "notes": "Downtown pavilion"}
 ```
 `notes` is optional. Fails (400) if a market is already running, or the name is empty / over 255 characters.
+**F3d:** optional `"started_at": "2026-12-01T10:00:00Z"`, when the phone started it (offline starts sync later). Kept if it's
+between 7 days ago and 5 minutes from now; otherwise (or missing) the server's time.
+(F3c, 2026-11-30: "one running market" is also a database rule, `one_running_market_per_user`, so two starts at the same moment
+give one 201 and one of the same 400s, never two running markets or a 500. The database also refuses negative sale money, sale
+lines below quantity 1 and negative expenses, behind the views' own checks.)
 Also makes one stock snapshot per non-discontinued product. Reply (201):
 ```json
 {"market": {"id": 8, "name": "Saturday Market", "notes": "Downtown pavilion", "started_at": "...", "ended_at": null, "is_active": true},
@@ -125,10 +130,17 @@ No body. Reply: 204, empty.
 - `discount_amount` / `tip_amount` optional (default 0), must be 0 or more. Discount can't be bigger than the subtotal.
 - The market must be **running**. Every product must be yours and not discontinued. Quantity ≥ 1.
 - Same product listed twice → quantities are added into one line.
+- **F3d:** optional `"sold_at": "2026-12-01T15:04:05Z"`, when the phone completed the sale. Missing / not a date → now.
+  Earlier than market start − 5 min, or later than now + 5 min (or ended_at + 24 h) → moved to that edge and logged. Never
+  refused. Every sale reply (and `GET sales/`) now has `"sold_at"` next to `"created_at"` (= when the server saved it).
 - **Prices come from the server's products**, not the phone, and get copied into the snapshot fields.
-- Stock goes down by each quantity (never below 0).
+- Stock goes down by each quantity (never below 0). **F3a (2026-11-30):** the database does the subtraction
+  (`inventory/stock.py`, `remove_stock`), so two phones selling at the same moment never lose a stock change, and a sale
+  never overwrites a product edit made at the same moment. Selling more than the stock is still allowed (decision D1):
+  stock stops at 0 and the product's id goes into `stock_clamped_product_ids`.
 
-Reply (201):
+Reply (201) — plus, since F3a, `"stock_clamped_product_ids": [41]` (products whose stock was lower than the quantity sold;
+an empty list `[]` normally):
 ```json
 {"sale": {"id": 121, "market_id": 7, "created_at": "...", "payment_method": "cash", "customer_type": "adult",
           "subtotal": 45.0, "discount_amount": 0.0, "tip_amount": 2.0, "total": 47.0},
@@ -152,10 +164,12 @@ Reply (201):
   to drop a line use `sale-items/<id>/delete/`.
 - A quantity change moves stock by the difference (2 → 3 takes 1 more off stock; 3 → 1 puts 2 back).
 - Subtotal and total are worked out again. Works on ended markets too (fixing mistakes after the day).
-- Reply: `{"sale", "items"}` like create.
+- Reply: `{"sale", "items", "stock_clamped_product_ids"}` like create (F3a: a quantity raised past the stock stops at 0 and is listed).
 
 ### `DELETE sales/<id>/delete/`
 No body. Puts every line's quantity back into stock, deletes the sale and its lines. Reply: 204, empty.
+(F3a: the stock is put back by the database, `add_stock`, same for `sale-items/<id>/delete/` and `change-stock/`. The
+`change-stock/` reply is unchanged; its `+1` on the running market's snapshot is also done by the database now.)
 
 ---
 

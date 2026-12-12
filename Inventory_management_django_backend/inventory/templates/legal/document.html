@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="{{ language }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }}</title>
+    {# Everything is in this file: no outside fonts, scripts or cookies (the Privacy Policy promises that). #}
+    <style>
+        body { margin: 0; background: #f7f7f8; color: #1f2328; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.6; }
+        .page { max-width: 780px; margin: 0 auto; padding: 24px 16px 64px; }
+        .card { background: #fff; border: 1px solid #e3e5e8; border-radius: 12px; padding: 24px 28px; }
+        h1 { font-size: 1.9rem; margin: 0 0 4px; }
+        h2 { font-size: 1.25rem; margin-top: 2rem; border-top: 1px solid #eee; padding-top: 1.25rem; }
+        h3 { font-size: 1.05rem; margin-top: 1.4rem; }
+        a { color: #0b63c5; }
+        table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 0.95rem; display: block; overflow-x: auto; }
+        th, td { border: 1px solid #e3e5e8; padding: 8px 10px; text-align: left; vertical-align: top; }
+        th { background: #f2f4f6; }
+        blockquote { margin: 12px 0; padding: 8px 16px; background: #f6f8fa; border-left: 4px solid #c9d1d9; }
+        hr { border: none; border-top: 1px solid #eee; margin: 24px 0; }
+        mark.placeholder { background: #fff3bf; color: #7a5a00; padding: 0 4px; border-radius: 4px; font-family: Consolas, monospace; font-size: 0.85em; }
+        .draft { background: #fff4e5; border: 1px solid #f5c37a; color: #7a4b00; border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: 0.95rem; }
+        .language { text-align: right; font-size: 0.9rem; margin-bottom: 8px; }
+    </style>
+</head>
+<body>
+<div class="page">
+    {% if is_draft %}
+        <div class="draft">
+            {% if language == "fr" %}
+                <strong>Brouillon.</strong> Ce document n'a pas encore été révisé par un avocat et peut changer. Les éléments surlignés ne sont pas encore décidés.
+            {% else %}
+                <strong>Draft.</strong> This document hasn't been reviewed by a lawyer yet and may change. Highlighted items aren't decided yet.
+            {% endif %}
+        </div>
+    {% endif %}
+    <div class="language">
+        <a href="{{ other_language_url }}">{% if language == "fr" %}English{% else %}Français{% endif %}</a>
+    </div>
+    <div class="card">
+        {{ content|safe }}
+    </div>
+</div>
+</body>
+</html>

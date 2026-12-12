@@ -26,6 +26,7 @@ public interface IProductService
 	Task<(bool Success, ProductDetailResponse? Product, string? Error)> CreateProductAsync(CreateProductRequest request);
 	Task<int?> GetSuggestedSkuAsync();
 	Task<(bool Success, string? ImageUrl, string? Error)> UploadProductImageAsync(int productId, byte[] imageBytes, string fileName, string contentType);
+	Task<(bool Success, string? Error)> OpenPatternFileAsync(string fileAddress, string title);   // K3: download (with token) + open
 	Task<(bool Success, ProductDetailResponse? Product, string? Error)> AddPatternFilesAsync(int productId, List<PatternQueueItem> patterns);
 
 	Task<ProductDetailResponse?> GetProductAsync(int productId);

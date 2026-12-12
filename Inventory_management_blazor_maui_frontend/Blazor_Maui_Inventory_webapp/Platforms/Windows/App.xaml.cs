@@ -16,6 +16,12 @@ namespace Blazor_Maui_Inventory_webapp.WinUI
 		/// </summary>
 		public App()
 		{
+			// Google sign-in on Windows: when the browser opens "vividlyhooked://...", Windows starts a SECOND copy of this app.
+			// This check notices that, hands the address to the copy that's waiting for sign-in, and returns true.
+			// Then this second copy stops right here (it never opens a window).
+			if (WinUIEx.WebAuthenticator.CheckOAuthRedirectionActivation())
+				return;
+
 			this.InitializeComponent();
 		}
 

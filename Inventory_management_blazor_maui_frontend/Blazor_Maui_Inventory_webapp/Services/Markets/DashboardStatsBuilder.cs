@@ -208,7 +208,7 @@ public static class DashboardStatsBuilder
 
 		foreach (var sale in sales)
 		{
-			var hour = sale.CreatedAt.ToLocalTime().Hour;
+			var hour = sale.SaleTime.ToLocalTime().Hour;   // F3d: when it happened, not when it synced
 
 			revenueByHour[hour] = revenueByHour.GetValueOrDefault(hour) + sale.Total;
 			itemsByHour[hour] = itemsByHour.GetValueOrDefault(hour) + quantityBySaleId.GetValueOrDefault(sale.Id);

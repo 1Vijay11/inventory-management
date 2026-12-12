@@ -2,6 +2,11 @@
 
 *Written 2026-11-21, updated 2026-11-22 (activation button + sign-in code, 18+). Goes with `01-auth-plan.md`.*
 
+> **Changed by audit fix F6 (2026-12-01):** the Google parts below describe the OLD design. Now the callback only learns the
+> Google account, `google_exchange` decides who it is (after PKCE), and Settings → Connect Google sends its token + password to
+> `google/exchange/` (`intent: "connect"`). There is no `connect` link ticket, no `google/link-ticket/` endpoint and no
+> `link_user`. Current flow: `03-auth-flow-explained.md` §12–§13; decisions: `audit/06-fix-plan.md` "F6 REVISED".
+
 **Reminder:** this is reference detail. The user builds it himself from small snippets, one mini-step at a time, and the
 snippets keep the logic as plain as possible. Where this doc shows something more involved, the snippet can be simpler.
 
@@ -268,7 +273,7 @@ class LoginCode(models.Model):
 2. Make `state`, `nonce` (`secrets.token_urlsafe(32)` each) and Django's own PKCE verifier + challenge.
 3. Save the `OAuthAttempt` (**hash** of state, not state).
 4. Redirect to `https://accounts.google.com/o/oauth2/v2/auth` with `client_id`, `redirect_uri`, `response_type=code`,
-   `scope=openid email profile`, `state`, `nonce`, `code_challenge`, `code_challenge_method=S256`, `prompt=select_account`.
+   `scope=openid email` (G-f 2026-11-28: `profile` dropped, the name was never used), `state`, `nonce`, `code_challenge`, `code_challenge_method=S256`, `prompt=select_account`.
 
 ### `GET /api/auth/google/callback/` (Google sends the browser here)
 1. Find the attempt by `sha256(state)`: it must exist, be unused and unexpired. **Mark it used straight away** (even if later steps fail).

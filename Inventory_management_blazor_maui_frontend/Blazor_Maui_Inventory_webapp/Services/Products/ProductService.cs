@@ -405,15 +405,18 @@ public class ProductService : IProductService
 		var allSubCategories = await _subCategoryService.GetSubCategoriesAsync();
 		var subCategory = allSubCategories.FirstOrDefault(s => s.Id == request.SubCategory);
 
+		// F3a-2: an edit that didn't change the stock has no number here. UpdateProductAsync puts the cached stock back.
+		int stock = request.StockQuantity ?? 0;
+
 		return new ProductDetailResponse
 		{
 			Id = id,
 			Sku = request.Sku,
 			Name = request.Name,
 			Price = request.Price,
-			StockQuantity = request.StockQuantity,
+			StockQuantity = stock,
 			Discontinued = request.Discontinued,
-			TotalValue = request.Price * request.StockQuantity,
+			TotalValue = request.Price * stock,
 			Categories = allCategories.Where(c => request.Categories.Contains(c.Id)).ToList(),
 			SubCategoryId = request.SubCategory,
 			SubCategoryName = subCategory?.Name,
@@ -427,12 +430,18 @@ public class ProductService : IProductService
 
 	public async Task<(bool Success, ProductDetailResponse? Product, string? Error)> CreateProductAsync(CreateProductRequest request)
 	{
-		_log.Info("Creating product \"{0}\" (SKU {1}) locally.", request.Name, request.Sku);
+		_log.Info("Creating product \"{0}\" (SKU {1}) locally.", FieldLimits.ShortForLog(request.Name), request.Sku);
+
+		// F5e: tidy the text, then check the size limits, BEFORE anything goes into the cache or the outbox
+		CleanProductRequest(request);
+		var problem = CheckProductRequest(request);
+		if (problem is not null) return (false, null, problem);
+
 		try
 		{
 			var connection = await _localDb.GetConnectionAsync();
 
-			// temperary id creation 
+			// temperary id creation
 			var lowest = await connection.Table<ProductCacheEntry>().OrderBy(r => r.Id).FirstOrDefaultAsync();
 			var localId = Math.Min(lowest?.Id ?? 0, 0) - 1; // grab the lowest ids of the list then subtract 1 to get new unique id 
 
@@ -449,6 +458,51 @@ public class ProductService : IProductService
 			_log.Error(ex, "CreateProductAsync failed for \"{0}\" (SKU {1}).", request.Name, request.Sku);
 			return (false, null, "Something went wrong saving the product. Please try again.");
 		}
+	}
+
+	// F5e: spaces before or after a text are never saved, only spaces in the middle ("  Bunny  " -> "Bunny").
+	// The price is rounded to cents, like the server does when it saves (so the cache shows what the server will have).
+	// This changes the request the page passed in, so the outbox AND the cache both get the tidy values.
+	private static void CleanProductRequest(CreateProductRequest request)
+	{
+		request.Name = (request.Name ?? "").Trim();
+		request.Description = (request.Description ?? "").Trim();
+		request.PatternDescription = (request.PatternDescription ?? "").Trim();
+		request.Price = Math.Round(request.Price, 2);
+	}
+
+	// F5e: the size limits for every field of a product (Add and Edit both send this request).
+	// Same numbers and words as the server (FieldLimits / audit/limits-table.md). null = everything is fine.
+	private static string? CheckProductRequest(CreateProductRequest request)
+	{
+		var problem = FieldLimits.CheckText(request.Name, "Product name", FieldLimits.ProductNameMin, FieldLimits.ProductNameMax);
+		if (problem is not null) return problem;
+
+		problem = FieldLimits.CheckWholeNumber(request.Sku, "SKU", FieldLimits.SkuMin, FieldLimits.SkuMax);
+		if (problem is not null) return problem;
+
+		problem = FieldLimits.CheckMoney(request.Price, "Price", FieldLimits.PriceMin, FieldLimits.PriceMax);
+		if (problem is not null) return problem;
+
+		// null = the user didn't change the stock on Edit (F3a-2), so there's nothing to check
+		if (request.StockQuantity is not null)
+		{
+			problem = FieldLimits.CheckWholeNumber(request.StockQuantity.Value, "Stock", FieldLimits.StockMin, FieldLimits.StockMax);
+			if (problem is not null) return problem;
+		}
+
+		problem = FieldLimits.CheckText(request.Description, "Description", 0, FieldLimits.DescriptionMax);
+		if (problem is not null) return problem;
+
+		problem = FieldLimits.CheckText(request.PatternDescription, "Pattern notes", 0, FieldLimits.DescriptionMax);
+		if (problem is not null) return problem;
+
+		if (request.Categories.Count > FieldLimits.ProductCategoriesMax)
+		{
+			return $"A product can have at most {FieldLimits.ProductCategoriesMax} categories.";
+		}
+
+		return null;
 	}
 
 	// The next free SKU is just "highest SKU we have + 1", so we can work it out from the cache
@@ -548,6 +602,31 @@ public class ProductService : IProductService
 	// ═══════════════════════════════════════════════════════════════
 	//  IMAGE
 	// ═══════════════════════════════════════════════════════════════
+
+	// K3: pattern files are private (K1), so a plain link can't open them: the download needs the login token.
+	// So: download it with the app's HttpClient (which adds the token) into this user's cache folder, then hand the
+	// file to the phone's / PC's default app (a PDF viewer, the photo viewer...). Already downloaded once? It opens
+	// straight from the cache, so it also works offline.
+	public async Task<(bool Success, string? Error)> OpenPatternFileAsync(string fileAddress, string title)
+	{
+		var localPath = await _imageCache.GetLocalFileAsync(fileAddress);
+		if (localPath is null)
+		{
+			_log.Info("Pattern file {0} isn't on this device and couldn't be downloaded.", fileAddress);
+			return (false, "Couldn't download this pattern. Check your connection and try again.");
+		}
+
+		try
+		{
+			await Launcher.Default.OpenAsync(new OpenFileRequest(title, new ReadOnlyFile(localPath)));
+			return (true, null);
+		}
+		catch (Exception ex)
+		{
+			_log.Warn(ex, "Opening pattern file {0} failed.", fileAddress);
+			return (false, "There's no app on this device that can open this file.");
+		}
+	}
 
 	public async Task<(bool Success, string? ImageUrl, string? Error)> UploadProductImageAsync(int productId, byte[] imageBytes, string fileName, string contentType)
 	{
@@ -676,6 +755,13 @@ public class ProductService : IProductService
 	{
 		_log.Info("Queuing {0} pattern file(s)/link(s) for product {1}.", patterns.Count, productId);
 
+		// F5e: check them ALL first, so a bad one in the middle doesn't leave half of them queued
+		foreach (var pattern in patterns)
+		{
+			var problem = CheckPattern(pattern);
+			if (problem is not null) return (false, null, problem);
+		}
+
 		foreach (var pattern in patterns)
 		{
 			var (success, _, error) = await AddPatternAsync(productId, pattern);   // each one goes through the normal offline path
@@ -687,7 +773,14 @@ public class ProductService : IProductService
 
 	public async Task<(bool Success, PatternFileResponse? Pattern, string? Error)> AddPatternAsync(int productId, PatternQueueItem pattern)
 	{
-		_log.Info("Adding pattern \"{0}\" ({1}) for product {2} locally.", pattern.Name, pattern.Type, productId);
+		_log.Info("Adding pattern \"{0}\" ({1}) for product {2} locally.", FieldLimits.ShortForLog(pattern.Name), pattern.Type, productId);
+
+		// F5e: no spaces before or after the name or the link, then the size limits, BEFORE anything goes into the cache or the outbox
+		pattern.Name = (pattern.Name ?? "").Trim();
+		pattern.Url = pattern.Url?.Trim();
+		var problem = CheckPattern(pattern);
+		if (problem is not null) return (false, null, problem);
+
 		try
 		{
 			var connection = await _localDb.GetConnectionAsync();
@@ -744,6 +837,25 @@ public class ProductService : IProductService
 			_log.Error(ex, "AddPatternAsync failed for product {0}.", productId);
 			return (false, null, "Something went wrong saving the pattern. Please try again.");
 		}
+	}
+
+	// F5e: a pattern's name, and for a link the link itself (needed, http/https only, at most 500).
+	// A file's own size and type are checked by UploadRules when it's picked. null = fine.
+	private static string? CheckPattern(PatternQueueItem pattern)
+	{
+		var problem = FieldLimits.CheckText(pattern.Name, "Pattern name", FieldLimits.PatternNameMin, FieldLimits.PatternNameMax);
+		if (problem is not null) return problem;
+
+		if (pattern.Type == "link")
+		{
+			// A link pattern needs a link (the server refuses an empty one)
+			problem = FieldLimits.CheckText(pattern.Url, "Link", 1, FieldLimits.WebLinkMax);
+			if (problem is not null) return problem;
+
+			return FieldLimits.CheckWebLink(pattern.Url);
+		}
+
+		return null;
 	}
 
 	public async Task<(bool Success, string? Error)> DeletePatternAsync(int productId, int patternId)
@@ -881,6 +993,12 @@ public class ProductService : IProductService
 	public async Task<(bool Success, ProductDetailResponse? Product, string? Error)> UpdateProductAsync(int productId, CreateProductRequest request)
 	{
 		_log.Info("Updating product {0} locally.", productId);
+
+		// F5e: tidy the text, then check the size limits, BEFORE anything goes into the cache or the outbox
+		CleanProductRequest(request);
+		var problem = CheckProductRequest(request);
+		if (problem is not null) return (false, null, problem);
+
 		try
 		{
 			var connection = await _localDb.GetConnectionAsync();
@@ -888,6 +1006,14 @@ public class ProductService : IProductService
 			if (row is null) return (false, null, "That product couldn't be found.");
 
 			var product = await BuildProductFromRequestAsync(productId, request);
+
+			// F3a-2: the user didn't change the stock, so keep the number the cache has NOW
+			// (it may have changed since the edit page opened, e.g. a sale on this phone).
+			if (request.StockQuantity is null)
+			{
+				product.StockQuantity = row.StockQuantity;
+				product.TotalValue = product.Price * row.StockQuantity;
+			}
 
 			// The form doesn't touch the photo or pattern files, so carry them over from what we had
 			product.Image = row.Image;

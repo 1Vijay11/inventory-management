@@ -59,6 +59,8 @@ namespace Blazor_Maui_Inventory_webapp
 			});
 
 			builder.Services.AddSingleton<IAuthService, AuthService>();
+			builder.Services.AddSingleton<IAccountService, AccountService>();   // A9: Account page (devices, later passwords + delete)
+			builder.Services.AddSingleton<ILegalDocumentService, LegalDocumentService>();   // the Terms / Privacy Policy shown inside the app (+ offline copy)
 			builder.Services.AddSingleton<IProductService, ProductService>();
 			builder.Services.AddSingleton<ICategoryService, CategoryService>();
 			builder.Services.AddSingleton<ISubCategoryService, SubCategoryService>();

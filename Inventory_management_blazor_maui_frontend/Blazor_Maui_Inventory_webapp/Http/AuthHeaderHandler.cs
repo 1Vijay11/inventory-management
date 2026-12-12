@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using Blazor_Maui_Inventory_webapp.Auth;
+using Blazor_Maui_Inventory_webapp.Configuration;   // F10d: ApiConfig.BaseUrl = our server
 using NLog;
 using System.Net;   // for HttpStatusCode
 
@@ -21,10 +22,24 @@ public class AuthHeaderHandler : DelegatingHandler
 	protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
 	{
 		var token = await _tokenStore.GetTokenAsync();
-		if (!string.IsNullOrEmpty(token))
-			request.Headers.Authorization = new AuthenticationHeaderValue("Token", token);
-		else
+
+		// F10d: the token we actually put on THIS request. Stays null when we have none, or when the request goes
+		// somewhere other than our own server (the token must never leave for another site).
+		string? sentToken = null;
+
+		if (string.IsNullOrEmpty(token))
+		{
 			_log.Debug("No auth token on hand for {0} {1}.", request.Method, request.RequestUri);
+		}
+		else if (!IsOurServer(request))
+		{
+			_log.Warn("Not sending the login token to {0}: it isn't our server ({1}).", request.RequestUri, ApiConfig.BaseUrl);
+		}
+		else
+		{
+			request.Headers.Authorization = new AuthenticationHeaderValue("Token", token);
+			sentToken = token;
+		}
 
 		_log.Debug("HTTP {0} {1}", request.Method, request.RequestUri);
 
@@ -37,12 +52,22 @@ public class AuthHeaderHandler : DelegatingHandler
 
 			// 401 = the server no longer accepts our token (signed out from another phone, or 30 days unused).
 			// Only react if we actually SENT a token. With no token a 401 is expected (we're simply not signed in).
+			// F10d: "sent" really means sent: a 401 from another site (where we kept the token back) says nothing about our login.
 			// And skip the logout call itself: we're already leaving, there's no need to say "you were signed out".
 			if (response.StatusCode == HttpStatusCode.Unauthorized
-				&& !string.IsNullOrEmpty(token)
+				&& sentToken is not null
 				&& !IsLogoutRequest(request))
 			{
-				await HandleTokenRejectedAsync(token);
+				// G26: did the server say WHY? "account_deleted" = the account was deleted on another device.
+				bool accountDeleted = await BodyContainsAsync(response, "\"account_deleted\"");
+				await HandleTokenRejectedAsync(sentToken, accountDeleted);
+			}
+
+			// A10g: 403 "terms_required" = the terms changed and this user hasn't agreed yet. Tell MainLayout.
+			if (response.StatusCode == HttpStatusCode.Forbidden && await BodyContainsAsync(response, "\"terms_required\""))
+			{
+				_log.Info("Server says the new terms must be accepted first ({0}).", request.RequestUri);
+				_sessionEvents.RaiseTermsRequired();
 			}
 
 			return response;
@@ -58,13 +83,34 @@ public class AuthHeaderHandler : DelegatingHandler
 		}
 	}
 
+	// Does the reply's body contain this text? Used for 403 "terms_required" (A10g) and 401 "account_deleted" (G26).
+	private static async Task<bool> BodyContainsAsync(HttpResponseMessage response, string text)
+	{
+		// Buffer the body first so it can be read again by whoever made the request (normally it can be read only once)
+		await response.Content.LoadIntoBufferAsync();
+		var body = await response.Content.ReadAsStringAsync();
+		return body.Contains(text);
+	}
+
+	// F10d: is this request going to our own API server? Compares scheme + host + port, e.g. "http://127.0.0.1:8000",
+	// so another site, or another port on the same PC, never counts as ours.
+	private static bool IsOurServer(HttpRequestMessage request)
+	{
+		if (request.RequestUri is null || !request.RequestUri.IsAbsoluteUri)
+			return false;
+
+		var ourServer = new Uri(ApiConfig.BaseUrl).GetLeftPart(UriPartial.Authority);
+		var thisRequest = request.RequestUri.GetLeftPart(UriPartial.Authority);
+		return string.Equals(thisRequest, ourServer, StringComparison.OrdinalIgnoreCase);
+	}
+
 	private static bool IsLogoutRequest(HttpRequestMessage request)
 	{
 		var address = request.RequestUri?.ToString() ?? "";
 		return address.EndsWith("logout/");
 	}
 
-	private async Task HandleTokenRejectedAsync(string rejectedToken)
+	private async Task HandleTokenRejectedAsync(string rejectedToken, bool accountDeleted)
 	{
 		// Several calls can fail at the same moment (e.g. the sync engine and a page loading).
 		// Only the first one should do this: if the saved token is already gone (or is a newer one),
@@ -72,10 +118,20 @@ public class AuthHeaderHandler : DelegatingHandler
 		var savedToken = await _tokenStore.GetTokenAsync();
 		if (savedToken != rejectedToken) return;
 
-		_log.Warn("The server rejected our token (401). Clearing it so the user can sign in again. Cache and unsent changes are kept.");
-
-		// Only the token is removed. NOT a full logout: the user's cache file and outbox stay on the phone.
 		await _tokenStore.ClearTokenAsync();
+
+		if (accountDeleted)
+		{
+			// G26: the account no longer exists, so its cache and unsent changes belong to nobody.
+			// MainLayout wipes them (AuthService.ForgetDeletedAccountAsync), then opens the login page.
+			_log.Warn("The server says this account was deleted (401 account_deleted). Its data will be removed from this device.");
+			_sessionEvents.RaiseAccountDeleted();
+			return;
+		}
+
+		// Normal 401 (expired, or signed out from another device): only the token is removed. NOT a full logout:
+		// the user's cache file and outbox stay on the phone for when they sign back in.
+		_log.Warn("The server rejected our token (401). Clearing it so the user can sign in again. Cache and unsent changes are kept.");
 		_sessionEvents.RaiseSessionExpired();
 	}
 }

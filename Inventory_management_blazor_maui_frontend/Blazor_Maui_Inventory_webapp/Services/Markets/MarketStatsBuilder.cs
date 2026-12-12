@@ -47,7 +47,7 @@ public static class MarketStatsBuilder
 
 		// ── Step 2: work out each section ──
 		var stats = new MarketDetailStats { Market = market };
-		stats.Sales = sales.OrderByDescending(s => s.CreatedAt).ToList();
+		stats.Sales = sales.OrderByDescending(s => s.SaleTime).ToList();   // F3d: by when it happened
 		stats.Expenses = expenses.OrderBy(e => e.CreatedAt).ToList();
 
 		AddTotals(stats, sales, items, expenses);
@@ -168,7 +168,7 @@ public static class MarketStatsBuilder
 
 		foreach (var sale in sales)
 		{
-			var hour = sale.CreatedAt.ToLocalTime().Hour;   // 0-23
+			var hour = sale.SaleTime.ToLocalTime().Hour;   // 0-23 (F3d: when it happened, not when it synced)
 
 			if (!rowByHour.TryGetValue(hour, out var row))
 			{

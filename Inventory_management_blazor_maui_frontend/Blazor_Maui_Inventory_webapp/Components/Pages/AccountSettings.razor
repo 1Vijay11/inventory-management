@@ -1,0 +1,733 @@
+@page "/account"
+@implements IDisposable
+@inject IAppStateService AppState
+@inject IAuthService AuthService
+@inject IAccountService AccountService
+@inject IJSRuntime JS
+@inject IOutboxService Outbox
+@inject NavigationManager Nav
+@inject LogService LogService
+@using NLog
+
+@* A8: Account & security. Who you are + Connected accounts (Google).
+   A9 adds, step by step: signed-in devices (A9a), passwords, delete account, download my data. *@
+
+<h3>Account &amp; security</h3>
+
+<div class="card mb-3 p-3">
+    <div><strong>@AppState.Username</strong></div>
+    <div class="text-muted small">@AppState.Email</div>
+    @* F8c: say plainly what sign-in accepts. Only for accounts with a password: Google-only accounts don't type either one. *@
+    @if (AppState.HasPassword)
+    {
+        <div class="text-muted small mt-1">You can sign in with <strong>@AppState.Username</strong> or your email.</div>
+    }
+</div>
+
+<h5>Connected accounts</h5>
+<div class="card mb-3 p-3">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <strong>Google</strong>
+            <div class="text-muted small">
+                @(AppState.GoogleConnected ? $"Connected: {AppState.GoogleEmail}" : "Not connected")
+            </div>
+        </div>
+
+        @if (_action is null)
+        {
+            @if (AppState.GoogleConnected)
+            {
+                <!-- Disabled when Google is the only way in: removing it would lock the account -->
+                <button type="button" class="btn btn-sm btn-outline-danger" disabled="@(!AppState.HasPassword)"
+                        @onclick='() => StartAction("disconnect")'>
+                    Disconnect
+                </button>
+            }
+            else
+            {
+                <button type="button" class="btn btn-sm btn-primary" @onclick='() => StartAction("connect")'>
+                    Connect
+                </button>
+            }
+        }
+    </div>
+
+    @if (AppState.GoogleConnected && !AppState.HasPassword)
+    {
+        <p class="text-muted small mt-2 mb-0">
+            Google is the only way into this account, so it can't be disconnected. Set a password below first.
+        </p>
+    }
+
+    @if (_action is not null)
+    {
+        <!-- Both actions re-check the password: an unlocked phone alone shouldn't be enough to change how you sign in -->
+        <div class="mt-3">
+            <label class="form-label small" for="id_account_password">
+                Enter your password to @(_action == "connect" ? "connect" : "disconnect") Google
+            </label>
+            <input class="form-control" type="password" id="id_account_password"
+                   maxlength="@FieldLimits.PasswordMax" value="@_password" @oninput="OnPasswordChanged"
+                   autocapitalize="none" autocorrect="off" spellcheck="false" />
+            <div class="mt-2">
+                <button type="button" class="btn btn-sm btn-primary" @onclick="ConfirmAction" disabled="@_busy">
+                    @(_action == "connect" ? "Continue to Google" : "Disconnect")
+                </button>
+                <button type="button" class="btn btn-sm btn-link" @onclick="CancelAction" disabled="@_busy">Cancel</button>
+            </div>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(_error))
+    {
+        <div class="text-danger small mt-2">@_error</div>
+    }
+    @if (!string.IsNullOrEmpty(_message))
+    {
+        <div class="text-success small mt-2">@_message</div>
+    }
+</div>
+
+<h5>Password</h5>
+<div class="card mb-3 p-3">
+    @if (AppState.HasPassword)
+    {
+        @if (!_passwordFormOpen)
+        {
+            <div class="d-flex justify-content-between align-items-center">
+                <span class="text-muted small">Change the password you sign in with.</span>
+                <button type="button" class="btn btn-sm btn-primary" @onclick="OpenPasswordForm">Change password</button>
+            </div>
+        }
+        else
+        {
+            <!-- Change password: the current one proves it's you; saving signs out your OTHER devices -->
+            <label class="form-label small" for="id_current_password">Current password</label>
+            <input class="form-control mb-2" type="password" id="id_current_password"
+                   maxlength="@FieldLimits.PasswordMax" value="@_currentPassword" @oninput='e => _currentPassword = e.Value?.ToString() ?? ""' />
+        }
+    }
+    else
+    {
+        @if (!_passwordFormOpen)
+        {
+            <div class="d-flex justify-content-between align-items-center">
+                <span class="text-muted small">You sign in with Google only. Add a password to also sign in without it.</span>
+                <button type="button" class="btn btn-sm btn-primary" @onclick="StartSetPassword" disabled="@_passwordBusy">Set a password</button>
+            </div>
+        }
+        else
+        {
+            <!-- Set a password (Google-only): an emailed code proves it's really you -->
+            <p class="text-muted small mb-2">We emailed a 6-digit code to <strong>@_setPasswordEmailHint</strong>.</p>
+            <label class="form-label small" for="id_set_password_code">Code</label>
+            <input class="form-control mb-2" type="text" id="id_set_password_code" inputmode="numeric" autocomplete="one-time-code" maxlength="@FieldLimits.CodeLength"
+                   value="@_setPasswordCode" @oninput='e => _setPasswordCode = e.Value?.ToString() ?? ""' />
+        }
+    }
+
+    @if (_passwordFormOpen)
+    {
+        <label class="form-label small" for="id_new_password">New password</label>
+        <input class="form-control mb-2" type="password" id="id_new_password"
+               maxlength="@FieldLimits.PasswordMax" value="@_newPassword" @oninput='e => _newPassword = e.Value?.ToString() ?? ""' />
+        <label class="form-label small" for="id_new_password_confirm">New password again</label>
+        <input class="form-control mb-1" type="password" id="id_new_password_confirm"
+               maxlength="@FieldLimits.PasswordMax" value="@_newPasswordConfirm" @oninput='e => _newPasswordConfirm = e.Value?.ToString() ?? ""' />
+        <p class="form-hint small text-muted">At least 12 characters, with a capital, a lowercase letter, a number and a special character.</p>
+        <div>
+            <button type="button" class="btn btn-sm btn-primary" @onclick="SavePassword" disabled="@_passwordBusy">Save password</button>
+            <button type="button" class="btn btn-sm btn-link" @onclick="ClosePasswordForm" disabled="@_passwordBusy">Cancel</button>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(_passwordError))
+    {
+        <div class="text-danger small mt-2">@_passwordError</div>
+    }
+    @if (!string.IsNullOrEmpty(_passwordMessage))
+    {
+        <div class="text-success small mt-2">@_passwordMessage</div>
+    }
+</div>
+
+<h5>Signed-in devices</h5>
+<div class="card mb-3 p-3">
+    @if (_devicesLoading)
+    {
+        <p class="text-muted small mb-0">Loading…</p>
+    }
+    else if (_devicesError is not null)
+    {
+        <div class="text-danger small">@_devicesError</div>
+    }
+    else
+    {
+        @foreach (var device in _devices)
+        {
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                <div>
+                    <strong>@device.DeviceName</strong>
+                    @if (device.IsThisDevice)
+                    {
+                        <span class="badge bg-success ms-1">This device</span>
+                    }
+                    <div class="text-muted small">@device.Platform · signed in @FormatDate(device.SignedInAt)</div>
+                </div>
+
+                @if (!device.IsThisDevice)
+                {
+                    <!-- No button on "This device": use the normal Sign out for that -->
+                    <button type="button" class="btn btn-sm btn-outline-danger" disabled="@_devicesBusy"
+                            @onclick="() => SignOutDevice(device)">
+                        Sign out
+                    </button>
+                }
+            </div>
+        }
+
+        @if (_devices.Count > 1)
+        {
+            <button type="button" class="btn btn-sm btn-outline-danger mt-3" disabled="@_devicesBusy" @onclick="SignOutOtherDevices">
+                Sign out all other devices
+            </button>
+        }
+    }
+
+    @if (!string.IsNullOrEmpty(_devicesMessage))
+    {
+        <div class="text-success small mt-2">@_devicesMessage</div>
+    }
+</div>
+
+<h5>Your data</h5>
+@* K2: how much of the 1 GB the photos + pattern files use. Shown only once the server has told us the limit. *@
+@if (AppState.StorageLimitBytes > 0)
+{
+    <div class="card mb-3 p-3">
+        <div class="d-flex justify-content-between small">
+            <span>Storage for photos and pattern files</span>
+            <span>@FormatStorage(AppState.StorageUsedBytes) of @FormatStorage(AppState.StorageLimitBytes) used</span>
+        </div>
+        <div class="progress mt-2" style="height: 6px;">
+            <div class="progress-bar" role="progressbar" style="width: @StoragePercent()%"></div>
+        </div>
+    </div>
+}
+<div class="card mb-3 p-3">
+    <div class="d-flex justify-content-between align-items-center">
+        <span class="text-muted small">Download a copy of everything in your account (inventory, markets, sales) as spreadsheet files.</span>
+        <button type="button" class="btn btn-sm btn-outline-primary" @onclick="DownloadMyData" disabled="@_exportBusy">
+            @(_exportBusy ? "Preparing…" : "Download my data")
+        </button>
+    </div>
+    @if (!string.IsNullOrEmpty(_exportError))
+    {
+        <div class="text-danger small mt-2">@_exportError</div>
+    }
+    @if (!string.IsNullOrEmpty(_exportMessage))
+    {
+        <div class="text-success small mt-2">@_exportMessage</div>
+    }
+</div>
+
+<h5>Legal</h5>
+<div class="card mb-3 p-3 small">
+    <div class="d-flex flex-wrap gap-3">
+        <a href="" @onclick='() => _legalPage = "privacy"' @onclick:preventDefault>Privacy Policy</a>
+        <a href="" @onclick='() => _legalPage = "terms"' @onclick:preventDefault>Terms of Service</a>
+        <a href="" @onclick='() => _legalPage = "delete-account"' @onclick:preventDefault>What deleting your account removes</a>
+    </div>
+</div>
+
+<h5 class="text-danger">Delete account</h5>
+<div class="card mb-3 p-3 border-danger">
+    @if (!_deleteOpen)
+    {
+        <div class="d-flex justify-content-between align-items-center">
+            <span class="text-muted small">Permanently delete your account and everything in it.</span>
+            <button type="button" class="btn btn-sm btn-outline-danger" @onclick="OpenDelete">Delete my account</button>
+        </div>
+    }
+    else
+    {
+        <p class="small mb-2">
+            <strong>This can't be undone.</strong> Your account and everything in it are deleted for good: products,
+            categories, photos, pattern files, markets, sales and expenses, on every device.
+        </p>
+
+        @if (_unsentCount > 0)
+        {
+            <!-- Changes made offline that never reached the server are lost too -->
+            <p class="text-danger small mb-2">
+                ⚠ This device has @_unsentCount change(s) that haven't been sent yet. They will be lost.
+            </p>
+        }
+
+        @if (AppState.HasPassword)
+        {
+            <label class="form-label small" for="id_delete_password">Your password</label>
+            <input class="form-control mb-2" type="password" id="id_delete_password"
+                   maxlength="@FieldLimits.PasswordMax" value="@_deletePassword" @oninput='e => _deletePassword = e.Value?.ToString() ?? ""' />
+        }
+        else if (!_deleteCodeSent)
+        {
+            <p class="text-muted small mb-2">You sign in with Google only, so we'll email you a code to confirm.</p>
+            <button type="button" class="btn btn-sm btn-outline-secondary mb-2" @onclick="SendDeleteCode" disabled="@_deleteBusy">Email me a code</button>
+        }
+        else
+        {
+            <p class="text-muted small mb-2">We emailed a 6-digit code to <strong>@_deleteEmailHint</strong>.</p>
+            <label class="form-label small" for="id_delete_code">Code</label>
+            <input class="form-control mb-2" type="text" id="id_delete_code" inputmode="numeric" autocomplete="one-time-code" maxlength="@FieldLimits.CodeLength"
+                   value="@_deleteCode" @oninput='e => _deleteCode = e.Value?.ToString() ?? ""' />
+        }
+
+        <label class="form-label small" for="id_delete_confirm">Type <strong>DELETE</strong> to confirm</label>
+        <input class="form-control mb-2" type="text" id="id_delete_confirm" autocapitalize="characters" maxlength="@FieldLimits.DeleteWordLength"
+               value="@_deleteConfirmText" @oninput='e => _deleteConfirmText = e.Value?.ToString() ?? ""' />
+
+        <div>
+            <!-- Only clickable once DELETE is typed exactly -->
+            <button type="button" class="btn btn-sm btn-danger" @onclick="DeleteAccount"
+                    disabled='@(_deleteBusy || _deleteConfirmText != "DELETE")'>
+                Delete my account forever
+            </button>
+            <button type="button" class="btn btn-sm btn-link" @onclick="CloseDelete" disabled="@_deleteBusy">Cancel</button>
+        </div>
+
+        @if (!string.IsNullOrEmpty(_deleteError))
+        {
+            <div class="text-danger small mt-2">@_deleteError</div>
+        }
+    }
+</div>
+
+@* The Terms / Privacy Policy open in this panel, inside the app, over this page (so nothing typed here is lost) *@
+<LegalDocumentPanel Page="@_legalPage" OnClose="() => _legalPage = null" />
+
+@code {
+    private string? _legalPage;   // which legal document is open in the panel: "terms", "privacy", "delete-account" or null
+    // ── A9e: download my data ──
+    private bool _exportBusy;
+    private string? _exportError;
+    private string _exportMessage = "";
+
+    private async Task DownloadMyData()
+    {
+        _exportError = null;
+        _exportMessage = "";
+        _exportBusy = true;
+        try
+        {
+            var (success, filePath, errorMessage) = await AccountService.DownloadMyDataAsync();
+            if (!success || filePath is null)
+            {
+                _exportError = errorMessage;
+                return;
+            }
+
+            if (DeviceInfo.Current.Platform == DevicePlatform.WinUI)
+            {
+                _exportMessage = $"Saved to {filePath}";
+            }
+            else
+            {
+                // Phones: let the user choose where it goes (Files, Drive, email...)
+                await Share.Default.RequestAsync(new ShareFileRequest
+                {
+                    Title = "Your data",
+                    File = new ShareFile(filePath)
+                });
+            }
+        }
+        finally
+        {
+            _exportBusy = false;
+        }
+    }
+
+    // ── A9d: delete account ──
+    private bool _deleteOpen;
+    private bool _deleteBusy;
+    private bool _deleteCodeSent;
+    private string _deletePassword = "";
+    private string _deleteCode = "";
+    private string _deleteEmailHint = "";
+    private string _deleteConfirmText = "";
+    private string? _deleteError;
+    private int _unsentCount;   // offline changes on this device that would be lost
+
+    private async Task OpenDelete()
+    {
+        _deleteOpen = true;
+        _deleteError = null;
+        _unsentCount = await Outbox.CountPendingAsync();   // every queued change (pending, failed or blocked)
+    }
+
+    private void CloseDelete()
+    {
+        _deleteOpen = false;
+        _deleteCodeSent = false;
+        _deletePassword = "";
+        _deleteCode = "";
+        _deleteConfirmText = "";
+        _deleteError = null;
+    }
+
+    private async Task SendDeleteCode()
+    {
+        _deleteError = null;
+        _deleteBusy = true;
+        try
+        {
+            var (success, emailHint, errorMessage) = await AuthService.StartDeleteAccountCodeAsync();
+            if (success)
+            {
+                _deleteEmailHint = emailHint ?? "";
+                _deleteCodeSent = true;
+            }
+            else
+            {
+                _deleteError = errorMessage;
+            }
+        }
+        finally
+        {
+            _deleteBusy = false;
+        }
+    }
+
+    private async Task DeleteAccount()
+    {
+        _deleteError = null;
+        if (_deleteConfirmText != "DELETE")
+        {
+            _deleteError = "Type DELETE to confirm.";
+            return;
+        }
+        // F5e: the password's size limit, or the code (6 digits) for a Google-only account
+        if (AppState.HasPassword)
+        {
+            _deleteError = FieldLimits.CheckPasswordLength(_deletePassword, "Password");
+        }
+        else
+        {
+            _deleteError = FieldLimits.CheckCode(_deleteCode);
+        }
+        if (_deleteError is not null) return;
+
+        _deleteBusy = true;
+        try
+        {
+            var (success, errorMessage) = await AuthService.DeleteAccountAsync(_deletePassword, _deleteCode.Trim());
+            if (success)
+            {
+                _log?.Info("Account page: account deleted, going to the login page.");
+                Nav.NavigateTo("/login", replace: true);
+            }
+            else
+            {
+                _deleteError = errorMessage;
+                _deletePassword = "";
+                _deleteCode = "";
+            }
+        }
+        finally
+        {
+            _deleteBusy = false;
+        }
+    }
+
+    // ── A9b: password (change, or set for Google-only accounts) ──
+    private bool _passwordFormOpen;
+    private bool _passwordBusy;
+    private string _currentPassword = "";
+    private string _setPasswordCode = "";
+    private string _setPasswordEmailHint = "";
+    private string _newPassword = "";
+    private string _newPasswordConfirm = "";
+    private string? _passwordError;
+    private string _passwordMessage = "";
+
+    private void OpenPasswordForm()
+    {
+        _passwordFormOpen = true;
+        _passwordError = null;
+        _passwordMessage = "";
+    }
+
+    private void ClosePasswordForm()
+    {
+        _passwordFormOpen = false;
+        _currentPassword = "";
+        _setPasswordCode = "";
+        _newPassword = "";
+        _newPasswordConfirm = "";
+        _passwordError = null;
+    }
+
+    // Google-only: email a code first, then show the form
+    private async Task StartSetPassword()
+    {
+        _passwordError = null;
+        _passwordMessage = "";
+        _passwordBusy = true;
+        try
+        {
+            var (success, emailHint, errorMessage) = await AccountService.StartSetPasswordAsync();
+            if (success)
+            {
+                _setPasswordEmailHint = emailHint ?? "";
+                _passwordFormOpen = true;
+            }
+            else
+            {
+                _passwordError = errorMessage;
+            }
+        }
+        finally
+        {
+            _passwordBusy = false;
+        }
+    }
+
+    private async Task SavePassword()
+    {
+        _passwordError = null;
+        _passwordMessage = "";
+
+        // Quick checks here; the server checks everything again (and the full password rules)
+        // F5e: the current password's size limit, or the code (6 digits) when setting a first password
+        if (AppState.HasPassword)
+        {
+            _passwordError = FieldLimits.CheckPasswordLength(_currentPassword, "Current password");
+        }
+        else
+        {
+            _passwordError = FieldLimits.CheckCode(_setPasswordCode);
+        }
+        if (_passwordError is not null) return;
+        _passwordError = FieldLimits.CheckPasswordLength(_newPassword, "New password");
+        if (_passwordError is not null) return;
+
+        if (_newPassword != _newPasswordConfirm)
+        {
+            _passwordError = "The new passwords don't match.";
+            return;
+        }
+
+        _passwordBusy = true;
+        try
+        {
+            if (AppState.HasPassword)
+            {
+                var (success, signedOut, errorMessage) = await AccountService.ChangePasswordAsync(_currentPassword, _newPassword, _newPasswordConfirm);
+                if (success)
+                {
+                    ClosePasswordForm();
+                    _passwordMessage = $"Password changed. {signedOut} other device(s) were signed out.";
+                    await LoadDevicesAsync();   // the devices list now shows only this one (plus any that sign in again)
+                }
+                else
+                {
+                    _passwordError = errorMessage;
+                }
+            }
+            else
+            {
+                var (success, errorMessage) = await AccountService.SetPasswordAsync(_setPasswordCode.Trim(), _newPassword, _newPasswordConfirm);
+                if (success)
+                {
+                    ClosePasswordForm();
+                    _passwordMessage = "Password set. You can now also sign in with it.";
+                }
+                else
+                {
+                    _passwordError = errorMessage;
+                }
+            }
+        }
+        finally
+        {
+            _passwordBusy = false;
+        }
+    }
+
+    // ── A9: signed-in devices ──
+    private List<DeviceSessionModel> _devices = new();
+    private bool _devicesLoading = true;
+    private bool _devicesBusy;
+    private string? _devicesError;
+    private string _devicesMessage = "";
+
+    private async Task LoadDevicesAsync()
+    {
+        _devicesLoading = true;
+        var (success, devices, errorMessage) = await AccountService.GetDevicesAsync();
+        _devices = devices;
+        _devicesError = success ? null : errorMessage;
+        _devicesLoading = false;
+    }
+
+    private async Task SignOutDevice(DeviceSessionModel device)
+    {
+        _devicesMessage = "";
+        _devicesBusy = true;
+        try
+        {
+            var (success, errorMessage) = await AccountService.SignOutDeviceAsync(device.Id);
+            if (success)
+                _devicesMessage = $"{device.DeviceName} was signed out.";
+            else
+                _devicesError = errorMessage;
+            await LoadDevicesAsync();   // redraw the list from the server's point of view
+        }
+        finally
+        {
+            _devicesBusy = false;
+        }
+    }
+
+    private async Task SignOutOtherDevices()
+    {
+        // A simple "are you sure?" box (same as MainLayout's logout confirm)
+        bool sure = await JS.InvokeAsync<bool>("confirm", "Sign out every other device? They'll need to sign in again.");
+        if (!sure) return;
+
+        _devicesMessage = "";
+        _devicesBusy = true;
+        try
+        {
+            var (success, count, errorMessage) = await AccountService.SignOutOtherDevicesAsync();
+            if (success)
+                _devicesMessage = $"Signed out {count} other device(s).";
+            else
+                _devicesError = errorMessage;
+            await LoadDevicesAsync();
+        }
+        finally
+        {
+            _devicesBusy = false;
+        }
+    }
+
+    // "Nov 22, 2026 11:05 PM" in the phone's own time zone
+    private static string FormatDate(DateTimeOffset date)
+    {
+        return date.ToLocalTime().ToString("MMM d, yyyy h:mm tt");
+    }
+
+    // ── A8: connected accounts ──
+    private Logger? _log;
+    private string? _action;     // null = nothing open, "connect" or "disconnect" = the password box is showing
+    private string _password = "";
+    private string? _error;
+    private string _message = "";
+    private bool _busy;
+
+    // K2: bytes → "84 MB" / "1 GB" / "0.3 MB" for the storage line
+    private static string FormatStorage(long bytes)
+    {
+        double megabytes = bytes / (1024.0 * 1024.0);
+        if (megabytes >= 1024)
+            return $"{megabytes / 1024:0.#} GB";
+        if (megabytes >= 10)
+            return $"{megabytes:0} MB";
+        return $"{megabytes:0.#} MB";   // small amounts get one decimal so they don't all read "0 MB"
+    }
+
+    // K2: how full the bar is, 0–100 (as text with a dot, because CSS needs "12.5", not "12,5" in some languages)
+    private string StoragePercent()
+    {
+        double percent = 100.0 * AppState.StorageUsedBytes / AppState.StorageLimitBytes;
+        if (percent > 100) percent = 100;
+        return percent.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _log = LogService.GetLogger(nameof(AccountSettings));
+        AppState.ProfileChanged += OnProfileChanged;   // redraw when fresh account details arrive
+        await AppState.RefreshProfileAsync();           // make sure "Connected / Not connected" is up to date
+        await LoadDevicesAsync();                        // A9: the signed-in devices list
+    }
+
+    private void OnProfileChanged()
+    {
+        InvokeAsync(StateHasChanged);   // may fire from a background thread
+    }
+
+    private void OnPasswordChanged(ChangeEventArgs e) => _password = e.Value?.ToString() ?? "";
+
+    private void StartAction(string action)
+    {
+        _action = action;
+        _password = "";
+        _error = null;
+        _message = "";
+    }
+
+    private void CancelAction()
+    {
+        _action = null;
+        _password = "";
+        _error = null;
+    }
+
+    private async Task ConfirmAction()
+    {
+        _error = null;
+        _message = "";
+        if (string.IsNullOrEmpty(_password))
+        {
+            _error = "Enter your password.";
+            return;
+        }
+        // F5e: the size limit (the box's maxlength already stops typing past it)
+        _error = FieldLimits.CheckPasswordLength(_password, "Password");
+        if (_error is not null) return;
+
+        _busy = true;
+        try
+        {
+            if (_action == "connect")
+            {
+                var (success, errorMessage) = await AuthService.ConnectGoogleAsync(_password);
+                if (success)
+                {
+                    _message = "Google is connected. You can now sign in with Google too.";
+                    _action = null;
+                }
+                else if (errorMessage is not null)
+                {
+                    _error = errorMessage;   // null = cancelled in the browser: just leave the box open
+                }
+            }
+            else
+            {
+                var (success, errorMessage) = await AuthService.DisconnectGoogleAsync(_password);
+                if (success)
+                {
+                    _message = "Google is disconnected.";
+                    _action = null;
+                }
+                else
+                {
+                    _error = errorMessage;
+                }
+            }
+        }
+        finally
+        {
+            _busy = false;
+            _password = "";
+        }
+    }
+
+    public void Dispose()
+    {
+        AppState.ProfileChanged -= OnProfileChanged;   // AppState is a singleton, so always unsubscribe
+    }
+}

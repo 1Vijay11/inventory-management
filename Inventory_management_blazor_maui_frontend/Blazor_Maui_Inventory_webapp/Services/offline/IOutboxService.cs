@@ -21,6 +21,7 @@ public interface IOutboxService
 	Task<int> CountFailedAsync();           // how many need the user's attention
 	Task<List<OutboxEntry>> GetFailedAsync();
 	Task RetryAsync(int id);                // Failed -> Pending again
+	Task UndoServerErrorAsync(int id);      // F4: "the server was down" - take back this row's last server error
 
 	Task ReplaceProductIdAsync(int oldId, int newId);   // temporary product id -> real id once sucessfull create 
 
@@ -44,6 +45,9 @@ public interface IOutboxService
 
 	// True when a queued product create/edit points at a phone-only category/sub category whose create is stuck.
 	Task<bool> HasStuckDependencyAsync(OutboxEntry entry);
+
+	// F4: true when an earlier row about the same thing is waiting after a server error (keeps the order per thing).
+	Task<bool> HasEarlierWaitingRowAsync(OutboxEntry entry);
 
 	// How many rows (any status) are about this one entity. Used to decide whether a server answer is still up to date.
 	Task<int> CountForEntityAsync(OutboxEntityKind kind, int id);
