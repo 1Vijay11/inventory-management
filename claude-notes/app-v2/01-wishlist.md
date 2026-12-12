@@ -179,7 +179,7 @@ turn into generic "AI design".
 | PAY-2 | Works the same on Android, Apple and Windows. Apple requires its own payment for subscriptions. | Store rules in `02` |
 | PAY-3 | Coupons (ADMIN-4) give free months / years / lifetime and **never ask for a card**. | Store rules in `02` |
 | PAY-4 | **Cancelling keeps the time you paid for** (cancel mid-month = keep the rest of the month). Cancelling is easy. | Good news in `02`: the stores already work this way |
-| PAY-5 | **Free first, charge later, without it feeling mean.** Free promotions for new users until the app has users and has proven itself; charging must start one day. | ⭐ "Early access" plan in `02` → "P4 answer" |
+| PAY-5 | **Promotions (decided, P4):** (1) **lifetime market mode** for local businesses the owner contacts on Instagram (given as an admin grant to their email, applied at sign-up); (2) a **3-month free trial for every new user**. Charging starts after the trial. | `02` → "P4 answered" |
 | PAY-6 ⭐ | **One subscription answer on our server** fed by Apple, Google, the web checkout (Windows) and coupons, so the platforms never clash. | `02` → "P4 answer" |
 | PAY-7 | **Offline grace (decided, Q9):** market mode keeps working offline up to 7 days past the last known end date. **Market data is never lost**: a refused sale waits until they renew. | |
 | PAY-8 | **After market mode ends:** past markets and stats stay **viewable, not editable** (decided, Q9). Seeing them nudges people to renew. | |

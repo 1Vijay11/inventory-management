@@ -477,6 +477,17 @@ is your learning, and the "be able to rewrite every line" rule stays.
 | C-new-5 | "Please do this": each feature's plan includes its Privacy Policy update. | |
 | — | The user will answer the rest of this doc slowly; Claude brings up any unanswered question when a feature needs it. | |
 
+### P4 answered (2026-12-11): promotions
+- **No general "early access".** Instead:
+  1. **Lifetime market mode for businesses the user contacts** (Instagram messages to hundreds of local businesses they've vended
+     with). Claude's note: give these as an **admin grant to their email** (ADMIN-4 "assign to email", applied at sign-up). Nobody
+     types a code inside the app, so it works the same on iPhone without Apple's code rules getting involved.
+  2. **A 3-month free trial for every new user**, so they can try everything. Claude's pick (to confirm in the PAY research step): a
+     trial run by our server (starts when the account is created, no card, one trial per account across all platforms). Fallback if
+     Apple objects: Apple's own 3-month introductory offer (Apple allows 3-month free trials).
+- Charging starts when the trial ends, so **payments (PAY) are needed for the first release**. That matches Q29.
+- Concern: someone could make a new account for a new trial. Accepted for now (one per verified email); revisit if it happens.
+
 ## Part F · Big concerns before planning (2026-12-11)
 
 **C-new-1. Custom fields are riskier than the SKU change.** They touch the database, the phone cache, the outbox and sync, the

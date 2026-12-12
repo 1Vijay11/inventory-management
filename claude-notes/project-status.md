@@ -12,8 +12,11 @@ this app, "never again" design rules. **No code changed.**
 **Round 2 answered 2026-12-11** (Q6, Q7, Q8, Q9, Q10, Q11, Q27). Round 3 asked: Q28–Q34 + big concerns C-new-1…5
 (`02-gaps-and-questions.md` Part E/F).
 **Round 3 answered 2026-12-11** (Q28–Q34 + C-new-1…5). Baseline committed on branch `baseline/security-audit-done` (`6aebf23`).
-**▶ Next: Stage 4, the full plan** (order of work + one file per feature in `app-v2/features/`). Open: P4 early-access plan not
-confirmed; remaining questions raised when their feature needs them.
+**P4 answered** (lifetime grants for contacted businesses + 3-month trial for everyone). **Stage 4 plan written 2026-12-11:**
+`app-v2/06-master-plan.md` (phases 0–7, AD-1…AD-14, coverage table) + `features/P1-prep.md` and `features/DATA-1-optional-sku.md`
+(step by step) + `features/DATA-4-…` and `features/DATA-2-…` (design level).
+**▶ Next: the user reviews the master plan + the two detailed plans (OK / changes, AD picks, execution approach).** Then Phase 0
+(user: Phase 4 tests, OK to merge the baseline branch) and P1-prep on branch `v2/p1-prep`.
 
 ## ▶ Now (2026-11-30): Security & architecture audit
 Phases 1–3 done 2026-11-30, **no project code changed** (user: testing + planning only, no unit tests yet, git later).

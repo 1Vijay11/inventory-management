@@ -3,8 +3,13 @@
 Newest at the top. Each entry: what was decided, and why.
 
 ## Open — waiting on the user
-- App v2: P4 (early-access promotions plan) not confirmed yet. Other unanswered questions in `app-v2/02` get raised when a feature
-  needs them.
+- App v2 Stage 4: the master plan (`app-v2/06-master-plan.md`, incl. AD-1…AD-14) + `features/P1-prep.md` + `features/DATA-1-optional-sku.md`
+  wait for the user's OK. Other unanswered questions in `app-v2/02` get raised when a feature needs them.
+
+## 2026-12-11 — App v2 promotions (user, P4)
+- No general early access. **Lifetime market mode for local businesses the owner contacts** (Claude: as an admin grant to their
+  email, applied at sign-up, so no code is typed inside the iPhone app) + **a 3-month free trial for every new user** (Claude's pick:
+  run by our server, no card; confirmed or replaced in the PAY research step). Payments are needed for the first release.
 
 ## 2026-12-11 — App v2 planning, round 3 answers (user)
 - **Local data can be wiped**; Claude builds a seed command for a realistic dev account. Production Neon has ONE real account,

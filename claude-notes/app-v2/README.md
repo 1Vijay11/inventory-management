@@ -12,7 +12,7 @@ It started on **2026-12-11** from the user's notes app dump. Nothing in here is 
 | 1 | Clean up the user's notes into one tidy wishlist (`01-wishlist.md`) | ✅ draft written 2026-12-11, user to check |
 | 2 | Go through the project, find gaps, ask questions, make suggestions (`02-gaps-and-questions.md`) | ✅ rounds 1 + 2 answered 2026-12-11. **Round 3 open: Q28–Q34 + concerns C-new-1…5 (Part E/F)** |
 | 3 | Design research: skills to install, motion rules, design rules (`03-design-and-skills.md`) | ✅ draft written 2026-12-11 |
-| 4 | The full plan: order of work, one plan file per feature | ⬜ after the gaps are answered |
+| 4 | The full plan: order of work, one plan file per feature | ✅ written 2026-12-11, **waiting for the user's OK**: `06-master-plan.md` + `features/P1-prep.md`, `features/DATA-1-optional-sku.md` (detailed) + `features/DATA-4-…`, `features/DATA-2-…` (design level) |
 
 ## Files
 
@@ -23,7 +23,10 @@ It started on **2026-12-11** from the user's notes app dump. Nothing in here is 
 | `03-design-and-skills.md` | Design skills worth installing (and a warning about them), how each motion / UX law from the user's list applies to this app, and the "never again" design rules from the user's bad-UI list. |
 | `04-carried-over.md` | Everything still open from the old roadmap, audit and known issues: steps, questions, concerns, where test ideas live. |
 | `05-bug-and-test-log.md` | **Running log: every bug found during v2 gets a row the same day**, so a test can be written for it later. Plus test ideas from planning. |
-| `features/` | *(Stage 4)* One plan file per feature, e.g. `features/DATA-1-optional-sku.md`. |
+| `06-master-plan.md` | **The order of work**: the build loop, phases 0–7, architecture decisions AD-1…AD-14, where every wishlist id lands, risks. |
+| `features/` | One plan file per feature, written when its turn comes. Now: `P1-prep.md` + `DATA-1-optional-sku.md` (step by step), `DATA-4-settings-and-profiles.md` + `DATA-2-product-fields.md` (design + open questions). |
+| `flows/` | *(as features get built)* Plain-English flow doc per feature, for the user to read later. |
+| `minitests/` | *(as features get built)* Every mini test script, kept so it can become a real test in TEST-1 / TEST-2. |
 
 ## ⏰ Reminders for Claude
 
