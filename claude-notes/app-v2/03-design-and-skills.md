@@ -74,6 +74,18 @@ to install these. Before each install Claude reads the skill fully and reports w
 
 ---
 
+## 2b. Letting Claude see and use the app (user asked 2026-12-11)
+
+The app's screens are a web page inside a native window, which helps a lot:
+
+| Option | What Claude gets | Effort | When |
+|---|---|---|---|
+| ⭐ **Windows: WebView2 remote debugging + Playwright MCP** | Start the Debug app with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`; the Playwright MCP server connects to it (`--cdp-endpoint`). Claude can read the real page, click, type, take screenshots, and check layouts at phone width by resizing the window. | Small: one setting + one MCP server | Set up at the start of the DS stage (useful for bug checks before that too) |
+| **Android emulator + Chrome DevTools** | MAUI Debug builds allow web view debugging, so the same remote-debugging approach works through `adb` (plus `adb screencap` for screenshots). | Medium | When checking phone-only bugs (FIX-7, FIX-8) |
+| **Computer use** (already available) | Claude sees the whole desktop through screenshots and clicks with the mouse. Slower and less exact than the above, but needs no setup. | None | Quick one-off looks |
+| **Appium MCP** | Drives the native app on Windows / Android / iOS like your future Appium suite. | Medium | Near TEST-4 |
+| **iOS Simulator** | Only runs on macOS. Once the Mac arrives, the simulator also has a web inspector (Safari). | Needs the Mac | IOS stage |
+
 ## 3. "Never again" design rules (from your bad-UI list)
 
 These go into the project design skill so the revamp doesn't repeat them.

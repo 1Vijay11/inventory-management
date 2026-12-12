@@ -3,7 +3,20 @@
 Newest at the top. Each entry: what was decided, and why.
 
 ## Open — waiting on the user
-- App v2 round 3: Q28–Q34 + concerns C-new-1…5 in `app-v2/02-gaps-and-questions.md`; P4 (promotions plan) not confirmed yet.
+- App v2: P4 (early-access promotions plan) not confirmed yet. Other unanswered questions in `app-v2/02` get raised when a feature
+  needs them.
+
+## 2026-12-11 — App v2 planning, round 3 answers (user)
+- **Local data can be wiped**; Claude builds a seed command for a realistic dev account. Production Neon has ONE real account,
+  migrated together at production time with a backup (Claude has no access until then).
+- **Everything on the wishlist ships in the first release**; 6–12 months of building before the Apple release, no rush.
+- Paid = market mode (+ Square, advanced market stats). Nav hides the running-market shortcuts once the subscription ends.
+- App name / logo undecided (a designer is working on the logo); "unnamed app" is fine for now. English only for now.
+- Mac in ~2–3 weeks.
+- Risky features on their own git branch until proven; Claude may commit + branch freely. Baseline committed: branch
+  `baseline/security-audit-done`, commit `6aebf23` (+ root `.gitignore`, `.vs/` untracked).
+- "Please update" screen (ACC-5) must ship in the first published version.
+- User will later write their own short summary per file (Claude never writes them).
 
 ## 2026-12-11 — App v2 planning, round 2 answers (user)
 - Themes: one brand colour → generated light + dark palette (Claude's proposal accepted).

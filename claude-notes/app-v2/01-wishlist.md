@@ -138,6 +138,9 @@ turn into generic "AI design".
 | ACC-3 | **Account setup wizard** on the first sign-up. Every step can be skipped and falls back to defaults: 1) username / display name, business name, business type, logo → 2) theme → 3) inventory table → 4) which features you want (categories, subcategories, SKU, low stock, profit, other fields) → 5) import your existing data (IO-2) → 6) market mode offer: a clean video of market mode and a "claim coupon" button. Progress shown (DS-10). | |
 | ACC-4 | **Device setup** the first time an account signs in on a device: "copy from one of your devices" (theme and layout) or pick a theme. After sign-in, a notification suggests setting up this device's table (HOME-3). | → Q6 |
 
+| ACC-5 | **"Please update" screen (decided, C-new-2).** The app sends its version with every request; the server can answer "too old"; the app then shows "Please update to keep going", with offline work kept safe. Must be in the very first published version. | |
+| ACC-6 ⭐ | **Seed command for development (Q28):** one command that fills a fresh dev account with realistic products, categories, markets and sales, so every page and stat can be seen working. Also reused by tests and maybe the "demo inventory" idea. | Local data can be wiped freely |
+
 ## IO · Excel export and import
 
 | Id | What | Notes |
@@ -180,6 +183,8 @@ turn into generic "AI design".
 | PAY-6 ⭐ | **One subscription answer on our server** fed by Apple, Google, the web checkout (Windows) and coupons, so the platforms never clash. | `02` → "P4 answer" |
 | PAY-7 | **Offline grace (decided, Q9):** market mode keeps working offline up to 7 days past the last known end date. **Market data is never lost**: a refused sale waits until they renew. | |
 | PAY-8 | **After market mode ends:** past markets and stats stay **viewable, not editable** (decided, Q9). Seeing them nudges people to renew. | |
+| PAY-9 | **Nav after it ends (Q30):** if a market was left running when the subscription ended, hide the "current market" and "new sale" shortcuts in the nav; only "Market" stays. Three market links you can't use would be annoying. | Small question for later: can they still *end* that running market? |
+| PAY-10 | **What's paid (Q30):** market mode, Square and advanced market stats. Everything about inventory (fields, import / export, themes, setup) stays free. | |
 
 ## SQ · Square
 

@@ -459,6 +459,24 @@ is your learning, and the "be able to rewrite every line" rule stays.
 
 *(Add new questions here as they come up.)*
 
+### Round 3 answers (2026-12-11)
+
+| Q | Answer | What it means |
+|---|---|---|
+| Q28 | ONE real account lives on the production Neon database (Claude has no access yet). **Everything on the local machine can be wiped.** Claude makes a new dev account full of realistic data so every page and stat can be seen working. Migrating the real account happens at production time, together, with a backup first. | Dev migrations can be simple (wipe + reseed). A **seed command** (realistic products, categories, markets, sales) is an early task. A real-data migration + dry run belongs to the publishing steps |
+| Q29 | **Everything on the wishlist ships in the first release.** No rush: 6 months to a year of building before the Apple release. Competition is tough and a half-built app won't get chosen. | No "launch subset". Order is only about dependencies and risk |
+| Q30 | Agreed: only market mode (+ Square, advanced market stats) is paid; once it ends, only *changes* to markets are blocked. **Plus a nav rule:** if the subscription ended with a market still running, the "current market" and "new sale" shortcuts disappear from the nav; only "Market" stays. | PAY-9 |
+| Q31 | Not decided: "unnamed app" is fine. A designer is making the logo and SVGs; name chosen later. No rush to publish. | The design system must take a brand colour + logo later without rework. Default theme picked once the logo exists (or a placeholder until then) |
+| Q32 | English for now. | |
+| Q33 | Mac in about 2–3 weeks. Asked when to buy the Apple membership, and about Mac-free workarounds. | Answered in chat; summary: wait for the Mac, buy the membership when Apple-only features start (IOS) |
+| Q34 | Agreed. No big personal documentation; later, the user writes a **short summary per file, entirely in their own words**, to prove understanding. Not soon: once features are done. | Claude never writes those summaries |
+| C-new-1 | Agreed, plus: **risky features are built on a separate git branch** until they're proven to work, so going back is easy. Expect lots more planning for custom fields. | Working rule |
+| C-new-2 | Agreed: add the "please update" screen. | New item ACC-5 |
+| C-new-3 | OK with the order. | Backbone of Stage 4 |
+| C-new-4 | Claude may **commit and make branches whenever**. | Done 2026-12-11: branch `baseline/security-audit-done`, commit `6aebf23` |
+| C-new-5 | "Please do this": each feature's plan includes its Privacy Policy update. | |
+| — | The user will answer the rest of this doc slowly; Claude brings up any unanswered question when a feature needs it. | |
+
 ## Part F · Big concerns before planning (2026-12-11)
 
 **C-new-1. Custom fields are riskier than the SKU change.** They touch the database, the phone cache, the outbox and sync, the

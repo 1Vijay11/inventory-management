@@ -11,8 +11,9 @@ this app, "never again" design rules. **No code changed.**
 (old roadmap / audit items still open) and `app-v2/05-bug-and-test-log.md` (every bug gets a row the same day).
 **Round 2 answered 2026-12-11** (Q6, Q7, Q8, Q9, Q10, Q11, Q27). Round 3 asked: Q28–Q34 + big concerns C-new-1…5
 (`02-gaps-and-questions.md` Part E/F).
-**▶ Next: the user answers Q28–Q34 (+ confirms the P4 early-access plan)**, then Stage 4: the full plan, one file per feature in
-`app-v2/features/`.
+**Round 3 answered 2026-12-11** (Q28–Q34 + C-new-1…5). Baseline committed on branch `baseline/security-audit-done` (`6aebf23`).
+**▶ Next: Stage 4, the full plan** (order of work + one file per feature in `app-v2/features/`). Open: P4 early-access plan not
+confirmed; remaining questions raised when their feature needs them.
 
 ## ▶ Now (2026-11-30): Security & architecture audit
 Phases 1–3 done 2026-11-30, **no project code changed** (user: testing + planning only, no unit tests yet, git later).

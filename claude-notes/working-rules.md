@@ -34,12 +34,27 @@ These come straight from the user. Follow them in every chat.
 - The user will read it, rewrite parts in their own words and ask questions. Update the doc when the code changes.
 
 ## 6. Out of scope until the user says so
-~~Better auth~~ (now planned: `auth/`), CSV import/export, design/theme changes, and everything in `IdeasExplanied/RandomThoughts.md`.
+~~Better auth~~ (now planned: `auth/`). ~~CSV import/export, design/theme changes, RandomThoughts.md~~: all brought into scope by
+`app-v2/` on 2026-12-11 (still plan-first, step by step).
 
 ## 6b. The old web app does not exist for Claude (user, 2026-11-28)
 Never change the old Django web app (the HTML pages: `inventory/views.py`, `inventory/urls.py`, `forms.py`, `templates/inventory/`), and
 don't plan, test or reason around it. The user is discontinuing it; only the MAUI app and the API matter. Public pages the APP needs
 (legal pages, activation link, Google sign-in steps) belong to the app's backend, not to the old web app.
+
+## 6c. Git (user, 2026-12-11)
+- Claude may **commit and create branches whenever** (pushing still needs the user's OK).
+- **Risky features are built on their own branch** until they're proven to work, so going back is easy. `main` stays the
+  known-good version.
+- Never commit secrets (`.env`), uploaded media, or Visual Studio's `.vs/` cache (all in `.gitignore`).
+
+## 6d. App v2 working mode (user, 2026-12-11)
+- Small steps + mini tests stay. For **big rewrites** (whole pages, the stylesheet) Claude explains the new structure in the flow doc
+  and walks through the important parts, instead of pasting every line as a snippet.
+- Later (once features are done) the user writes a **short summary of each file entirely in their own words**. Claude never writes
+  these.
+- **Every bug found goes into `app-v2/05-bug-and-test-log.md` the same day.** Tests come after the main changes.
+- Each feature's plan includes its Privacy Policy update (EN + FR) when it adds new data.
 
 ## 7. Keep these notes alive
 After every step: update `project-status.md`, log decisions in `decisions-log.md`, update the flow doc.
