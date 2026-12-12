@@ -83,7 +83,7 @@ were lost that way). They become real tests when TEST-1 / TEST-2 start.
 | 3.6 | **Market pages**: dashboard redo, detail (Sale History phone table, chart times, best sellers), start, new sale (+/− cart, inline +), edit sale; pick your stats; more stats; profit | MKT-1…5, FIX-8/9/10/12/13/14 | XL |
 | 3.7 | **Setup wizard + device setup** (progress, skippable, video placeholders) | ACC-3, ACC-4, DS-10, DS-16 | L |
 | 3.8 | **Notification bell** (in-app): sync problems flash red, setup nudges, low stock, announcements later | NOTIF-1…7 | M–L |
-| 3.9 | **Excel export + import** (column matching, preview, problems list, duplicates, new categories, leftover column → custom field, undo). Replaces the old CSV endpoints (B-5, B-6) | IO-1, IO-2 (IO-3 AI later) | XL |
+| 3.9 | **Excel export + import**, built in the app (AD-8): column matching, preview, problems list, duplicates, new categories, leftover column → custom field, undo. The old CSV endpoints (B-5, B-6) are deleted, not rewritten | IO-1, IO-2 (IO-3 AI later) | XL |
 | 3.10 | Cache freshness + first full download + "not downloaded yet" offline states | DATA-6, KI-5 | M |
 
 ### Phase 4 · Apple
@@ -118,6 +118,12 @@ P-1 domain · P-2 real email · P-3 production settings · K4 R2 storage · K5 o
 
 ## 4. Architecture decisions (cross-feature) — ⭐ = Claude's pick, waiting for your OK
 
+**The backend rule above all of them (working rules §4, repeated by the user 2026-12-11):** the server hands out model data (one GET
+per model, only its fields) and checks writes. Anything the app can work out from its cache (suggestions, sorting, stats, totals,
+grouping, exports) is done in C#. New endpoints only for new models or writes that can't be done otherwise. The only server-side
+calculations in the whole plan are the ones the app **can't** have the data for: the admin page's numbers across all users (5.3) and
+the market mode access check (a security check, it must be on the server).
+
 | # | Decision | ⭐ Pick | Why / the other option |
 |---|---|---|---|
 | **AD-1** | Where account settings live | New server tables: `AccountSettings` (data rules) + `BusinessProfile` (who you are + logo), one row each per account, cached on the phone like products | Putting them in `/me/` mixes sign-in with settings; one JSON blob is harder to validate |
@@ -127,7 +133,7 @@ P-1 domain · P-2 real email · P-3 production settings · K4 R2 storage · K5 o
 | **AD-5** | Phone cache shape changes | `PRAGMA user_version` (a number SQLite keeps inside each cache file). Older → rebuild the cache from the server. **Before release** the rebuild may drop unsent changes (you allowed wiping local data); **from the first release on** every upgrade must keep the outbox | Needed now: SQLite would silently turn the text SKU `0009` into the number `9` in the old column |
 | **AD-6** | Theme engine | Palette worked out in C# from one brand colour (simple HSL maths + the WCAG contrast formula), written as CSS variables on the page; saved in the layout profile | A CSS-only approach can't check contrast; a library would be code you can't read line by line |
 | **AD-7** | Styling + components | Own Blazor components with their own CSS files (Blazor's per-component CSS) + one global `tokens.css`; Bootstrap removed page by page as each is rebuilt, gone by the end of Phase 3. Chart.js stays, coloured from the tokens | Keeping Bootstrap means fighting its styles forever; the 6,246-line `app.css` is replaced, not patched |
-| **AD-8** | Excel | Built on the server with `openpyxl` (export and reading imports); the app shows the preview + matching screens and downloads / uploads files | Doing it on the phone means an Excel library in C# on 3 platforms and slow phones parsing 2,000-row sheets |
+| **AD-8** | Excel | **Changed 2026-12-11 (backend rule):** built **in the app**. Export is made from the cache (works offline too); import is read and matched on the device. The server only gets what it truly can't avoid: saving many products in one request (a model write), because 2,000 single requests through the outbox would take ages. Library and the undo design get decided when 3.9 is planned | Was: built on the server with `openpyxl`. That's a calculation endpoint, against the rule |
 | **AD-9** | Market mode access | One server table per account (`MarketModeAccess`: source, until (empty = lifetime), store ids); one decorator on every market write view; the app caches it with the 7-day grace | Each platform checking its own store would clash (P4 answer) |
 | **AD-10** | Admin page | Compiled only into the Windows build (`#if WINDOWS`); `UserSecurity.is_app_admin`; authenticator codes with `pyotp`; a 15-minute admin unlock token; `/api/admin/...` endpoints | Decided with you (Q11) |
 | **AD-11** | Notifications | Server `Notification` table (one user or everyone) + "read" marks; sync problems are made on the phone; **in-app only first**, push later if wanted (Q12, asked at 3.8) | Push needs Firebase + Apple + Windows services: big, and not needed for most messages |

@@ -3,8 +3,17 @@
 Newest at the top. Each entry: what was decided, and why.
 
 ## Open — waiting on the user
-- App v2 Stage 4: the master plan (`app-v2/06-master-plan.md`, incl. AD-1…AD-14) + `features/P1-prep.md` + `features/DATA-1-optional-sku.md`
-  wait for the user's OK. Other unanswered questions in `app-v2/02` get raised when a feature needs them.
+- Unanswered questions in `app-v2/02` get raised when a feature needs them.
+
+## 2026-12-11 — App v2 plan approved, with one correction (user)
+- The user read the plan; only concern: **extra backend endpoints**. "The backend should truly just give us the data we need to
+  create the tables for the cache… only serializers and view checks should change, the main thing is the model changing."
+- Fixed the same day: DATA-1 deletes `suggested-sku` (the app suggests from its cache; the server's "taken" message loses its
+  "Next available" part, the app adds it); no server-side SKU rules or app = server cross-check. DATA-4: one GET per model, nothing
+  added to `/me/`. DATA-2: no bulk reorder endpoint (PATCH position). AD-8: Excel import / export built in the app; only a bulk
+  product save on the server. Rule written into `working-rules.md` §4 ("applies to plans too").
+- With that, the user said to continue → **P1-prep starts** on branch `v2/p1-prep` (off `baseline/security-audit-done`, which isn't
+  merged into `main` yet). Execution: Claude builds each task in the session, sends the snippets, the user reviews / tests.
 
 ## 2026-12-11 — App v2 promotions (user, P4)
 - No general early access. **Lifetime market mode for local businesses the owner contacts** (Claude: as an admin grant to their

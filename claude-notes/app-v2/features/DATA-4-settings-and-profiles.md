@@ -47,16 +47,17 @@ can't break it):
 ```
 (JSON on purpose: new layout options never need a database change. These are preferences, not business data.)
 
-**Endpoints** (all signed in + current terms, like every other view; bodies read through `readers`):
+**Endpoints** (backend rule, working rules §4: **one GET per model, only that model's fields**, plus the writes; all signed in +
+current terms, bodies read through `readers`):
 | Method + URL | Does |
 |---|---|
-| `GET account/settings/` | `{ "settings": {...}, "profile": {...}, "layout_profiles": [...] }`: one call at start-up |
-| `PATCH account/settings/` | change any account setting (partial) |
-| `PATCH account/profile/` | change display name / business name / type |
+| `GET account/settings/` · `PATCH account/settings/` | the `AccountSettings` row / change it (partial) |
+| `GET account/profile/` · `PATCH account/profile/` | the `BusinessProfile` row / change display name, business name, type |
 | `POST account/profile/logo/` · `DELETE account/profile/logo/` | upload (upload throttle + quota) / remove the logo |
-| `POST layout-profiles/` · `PATCH layout-profiles/<id>/` · `DELETE layout-profiles/<id>/` | create / change (idempotent, like products) / delete (refused for the last one) |
+| `GET layout-profiles/` · `POST` · `PATCH layout-profiles/<id>/` · `DELETE layout-profiles/<id>/` | list / create / change (idempotent, like products) / delete (refused for the last one) |
 
-`/me/` gains `display_name` so the top-left can show it before the settings load.
+No combined "everything at start-up" call and nothing added to `/me/`: the app reads each table into its cache, and the top-left
+reads the cached profile.
 
 ## 3. Phone
 

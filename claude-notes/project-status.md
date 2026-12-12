@@ -15,8 +15,9 @@ this app, "never again" design rules. **No code changed.**
 **P4 answered** (lifetime grants for contacted businesses + 3-month trial for everyone). **Stage 4 plan written 2026-12-11:**
 `app-v2/06-master-plan.md` (phases 0–7, AD-1…AD-14, coverage table) + `features/P1-prep.md` and `features/DATA-1-optional-sku.md`
 (step by step) + `features/DATA-4-…` and `features/DATA-2-…` (design level).
-**▶ Next: the user reviews the master plan + the two detailed plans (OK / changes, AD picks, execution approach).** Then Phase 0
-(user: Phase 4 tests, OK to merge the baseline branch) and P1-prep on branch `v2/p1-prep`.
+**Plan approved 2026-12-11 with one correction** (no extra backend endpoints: DATA-1 / DATA-4 / DATA-2 / AD-8 revised, rule in
+`working-rules.md` §4). **▶ Now: P1-prep** on branch `v2/p1-prep` (`features/P1-prep.md`), Task 1 first.
+Still with the user (Phase 0): the Phase 4 tests, and an OK to merge the baseline branch into `main`.
 
 ## ▶ Now (2026-11-30): Security & architecture audit
 Phases 1–3 done 2026-11-30, **no project code changed** (user: testing + planning only, no unit tests yet, git later).

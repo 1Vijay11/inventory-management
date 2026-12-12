@@ -51,9 +51,10 @@ the cost is edited later (Q26). Added here so sales start recording cost the day
   (never a 400: one stale value must not block the whole outbox, the lesson of audit B-2).
 - Product create / update: built-in fields as normal keys; `custom_values` **merges** per field (`null` removes one value).
 
-**Endpoints:** `GET fields/` · `POST fields/` (custom) · `PATCH fields/<id>/` (label, enabled, choices) · `PUT fields/order/` ·
-`DELETE fields/<id>/` (custom only). Field changes need internet (AD-2). Products: serializer + create + update carry the new columns
-and `custom_values`.
+**Endpoints** (backend rule: one GET per model + its writes, nothing calculated): `GET fields/` · `POST fields/` (custom) ·
+`PATCH fields/<id>/` (label, enabled, choices, **position**: reordering = the app sends the new position of each field that moved) ·
+`DELETE fields/<id>/` (custom only). Field changes need internet (AD-2). Products: model + serializer + the create / update checks carry
+the new columns and `custom_values`; no new product endpoints.
 
 **Migration:** existing accounts get the built-in rows with `enabled` = what they use today (SKU, description, photo, patterns **on**,
 so nothing disappears for the real account); new accounts get the defaults (SKU, description, photo on; the rest off).

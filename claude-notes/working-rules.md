@@ -26,6 +26,10 @@ These come straight from the user. Follow them in every chat.
 - **All stats/totals/grouping are done in C#**, not Django.
 - One exception kind is fine: when the C# model is shaped differently on purpose (e.g. Product + SubCategory grouping), the C# side owns that logic.
 - Endpoints that only existed to feed the old stats pages can be removed once the C# version is proven.
+- **Applies to plans too (user, 2026-12-11):** Claude's first DATA-1 plan kept a `suggested-sku` endpoint and DATA-4 had a combined
+  "everything at start-up" GET; both were wrong. The app is fully cached, so it works these out itself. For a data change, the server
+  side is normally just: **model + migration, serializer, view checks**. Before planning any new endpoint, ask: "could the app work
+  this out from its cache?" If yes, no endpoint.
 
 ## 5. Explain the flow
 - The user reviews all code and needs a **detailed understanding of the flow**.
