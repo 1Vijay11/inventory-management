@@ -317,6 +317,12 @@ def create_device_token(request, user):
     Every successful sign-in ends here (login and signup now, Google later), so the rules live in ONE place.
     Returns (token_row, raw_token), the same two things AuthToken.objects.create gives back.
     """
+    # Step 0 (bug B-2, P1-prep): read the device's name and platform FIRST, as text. The app always sends text, but a
+    # hand-made request could send a number or a list, and cutting a number with [:100] crashed with a 500 AFTER the token
+    # below was already made. str() turns anything into text; [:100] / [:30] cut off anything too long.
+    device_name = str(request.data.get('device_name') or '')[:100]
+    platform = str(request.data.get('platform') or '')[:30]
+
     # Step 1: tidy up. Delete this user's tokens that have already expired (their DeviceSession rows go with them).
     AuthToken.objects.filter(user=user, expiry__lt=timezone.now()).delete()
 
@@ -328,12 +334,12 @@ def create_device_token(request, user):
     # Step 3: make the new token (knox only stores its hash)
     token_row, raw_token = AuthToken.objects.create(user=user)
 
-    # Step 4: remember which device it is. The app sends these; [:100] / [:30] cut off anything too long.
+    # Step 4: remember which device it is (the two values read in step 0)
     DeviceSession.objects.create(
         user=user,
         token=token_row,
-        device_name=(request.data.get('device_name') or '')[:100],
-        platform=(request.data.get('platform') or '')[:30],
+        device_name=device_name,
+        platform=platform,
     )
 
     # Step 5 (A10c): record the sign-in. last_login is Django's own field; knox doesn't set it, so we do.
@@ -341,8 +347,8 @@ def create_device_token(request, user):
     user.last_login = timezone.now()
     user.save(update_fields=['last_login'])
     log_auth_event(request, "signed_in", user=user, metadata={
-        "device_name": (request.data.get('device_name') or '')[:100],
-        "platform": (request.data.get('platform') or '')[:30],
+        "device_name": device_name,
+        "platform": platform,
         "path": request.path,     # which sign-in it was: login/verify/, google/exchange/, google/link/confirm/
     })
 

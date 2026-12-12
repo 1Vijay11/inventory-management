@@ -87,12 +87,20 @@ public class SubCategoryService : ISubCategoryService
 		return JsonSerializer.Serialize(fresh) == JsonSerializer.Serialize(previouslyShown);
 	}
 
+	// Bug B-3 (P1-prep): delete + insert inside ONE transaction (same as products and categories), so a crash halfway can't
+	// leave the table empty.
 	private async Task SaveSubCategoriesToCacheAsync(List<SubCategoryModel> subCategories)
 	{
 		var connection = await _localDb.GetConnectionAsync();
-		await connection.DeleteAllAsync<SubCategoryCacheEntry>();
-		await connection.InsertAllAsync(subCategories.Select(s => new SubCategoryCacheEntry { Id = s.Id, Name = s.Name }));
-		_log.Debug("Saved {0} subcategor(y/ies) to the local cache.", subCategories.Count);
+		var rows = subCategories.Select(s => new SubCategoryCacheEntry { Id = s.Id, Name = s.Name }).ToList();
+
+		await connection.RunInTransactionAsync(db =>
+		{
+			db.DeleteAll<SubCategoryCacheEntry>();
+			db.InsertAll(rows);
+		});
+
+		_log.Debug("Saved {0} subcategor(y/ies) to the local cache.", rows.Count);
 	}
 
 	private async Task<List<SubCategoryModel>> LoadSubCategoriesFromCacheAsync()

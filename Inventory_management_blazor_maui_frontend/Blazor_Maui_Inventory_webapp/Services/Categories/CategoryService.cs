@@ -96,12 +96,21 @@ public class CategoryService : ICategoryService
 	}
 
 	// Wipes and re-saves the category cache — same "replace the whole snapshot" approach as products.
+	// Bug B-3 (P1-prep): both steps now run inside ONE transaction, exactly like SaveProductsToCacheAsync. Before, a crash
+	// between "delete all" and "insert all" left the table empty until the next refresh. Now it's both or neither.
 	private async Task SaveCategoriesToCacheAsync(List<CategoryModel> categories)
 	{
 		var connection = await _localDb.GetConnectionAsync();
-		await connection.DeleteAllAsync<CategoryCacheEntry>();
-		await connection.InsertAllAsync(categories.Select(c => new CategoryCacheEntry { Id = c.Id, Name = c.Name }));
-		_log.Debug("Saved {0} categor(y/ies) to the local cache.", categories.Count);
+		var rows = categories.Select(c => new CategoryCacheEntry { Id = c.Id, Name = c.Name }).ToList();
+
+		// Inside the transaction only use "db" (the rule in cache-flow-complete.md §1), never the async connection.
+		await connection.RunInTransactionAsync(db =>
+		{
+			db.DeleteAll<CategoryCacheEntry>();
+			db.InsertAll(rows);
+		});
+
+		_log.Debug("Saved {0} categor(y/ies) to the local cache.", rows.Count);
 	}
 
 	// Reads back whatever we last cached, in the same shape GetCategoriesAsync() normally returns.

@@ -64,8 +64,9 @@ running market adding more) that showed as "Failed to load: savePoint is not val
 A throwaway test with the app's exact pattern: old way 247 errors and 56 of 200 rounds with wrong rows; new way 0 and 0. Now
 every cache read and write waits its turn (milliseconds). Rule for new code: **inside a `RunInTransactionAsync(db => …)` body
 only use `db`**, never the async connection or `.Result` / `.Wait()` (that would wait for the lock it already holds).
-*(Small known gap, not fixed: Category/SubCategoryService replace their table with `DeleteAllAsync` + `InsertAllAsync`, not one
-transaction like §2 says; a crash exactly between the two leaves that table empty until the next refresh.)*
+*(Fixed 2026-12-11, bug B-3 (P1-prep): Category/SubCategoryService used to replace their table with `DeleteAllAsync` +
+`InsertAllAsync` outside a transaction, so a crash between the two left the table empty. They now use one `RunInTransactionAsync`
+like products.)*
 
 ## 1b. Cache versions (app v2, P1-prep, 2026-12-11)
 

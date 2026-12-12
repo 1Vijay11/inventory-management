@@ -47,9 +47,9 @@ the new account.
 
 ## Smaller items (from F6, 2026-12-01)
 
-- **KI-2** `create_device_token` (server) does `(request.data.get('device_name') or '')[:100]`: a hand-made sign-in with a number as
+- ~~**KI-2**~~ (fixed 2026-12-11 as app-v2 bug B-2) `create_device_token` (server) does `(request.data.get('device_name') or '')[:100]`: a hand-made sign-in with a number as
   `device_name` answers 500, on every sign-in path. The app always sends text. Fix: `str(...)` around it.
-- **KI-3** `CategoryService` / `SubCategoryService` replace their cache table with `DeleteAllAsync` + `InsertAllAsync`, not one
+- ~~**KI-3**~~ (fixed 2026-12-11 as app-v2 bug B-3) `CategoryService` / `SubCategoryService` replace their cache table with `DeleteAllAsync` + `InsertAllAsync`, not one
   transaction like every other list. A crash exactly between the two leaves that table empty until the next refresh.
 - **KI-4** (deployment) Custom-scheme interception: if something on a phone can read the `vividlyhooked://…?code=` address from a
   sign-in an attacker started, they can use that code. Real fix: a claimed https redirect (Android App Links), with W13.
