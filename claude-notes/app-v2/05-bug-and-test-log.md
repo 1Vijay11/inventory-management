@@ -14,7 +14,7 @@ later").*
 
 | Id | Found | Where | What happened | Status | Test to write |
 |---|---|---|---|---|---|
-| B-1 | 2026-12-11, user | FIX-12, market charts | Chart times in the wrong order (1 AM / 1 PM, 12 PM). Code sorts hours as numbers; suspected cause: a market that runs past midnight shows 12 AM / 1 AM first. | Open: waiting on which screen (Q16) | A market 6 PM → 1 AM: hourly chart and table read 6 PM … 1 AM |
+| B-1 | 2026-12-11, user | FIX-12, market charts | Chart times in the wrong order (1 AM / 1 PM, 12 PM). **Cause confirmed by reading (P1-prep):** `MarketStatsBuilder.BuildHourly` and `DashboardStatsBuilder.BuildAverageHourly` sort the hours 0–23 ("clock order"), so a market running 6 PM → 1 AM lists 12 AM first. The seeded "Night Market" (DemoShop) reproduces it. | Open → fixed in 3.6 (market pages) | A market 6 PM → 1 AM: hourly chart and table read 6 PM … 12 AM; the dashboard's average-by-hour still makes sense |
 | B-2 | 2026-12-01 (KI-2) | Server `create_device_token` | A sign-in with a number as `device_name` answers 500 on every sign-in path. | Open | Every sign-in path with `device_name` = number / list / null / 101 chars → never 500 |
 | B-3 | 2026-12-01 (KI-3) | App `CategoryService`, `SubCategoryService` | Cache table replaced with delete-all + insert-all outside one transaction: a crash between them leaves the table empty. | Open | Fail between the two steps → old rows still there |
 | B-4 | 2026-12-01 (KI-1) | App sign-out | Account B lands on account A's running market; A's filters and settings carry over. | Open → DATA-4 | Sign out A (running market) → sign in B → `/home`, default filters; back to A → A's market + settings |
