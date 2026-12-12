@@ -8,6 +8,9 @@ namespace Blazor_Maui_Inventory_webapp.Http;
 
 public class AuthHeaderHandler : DelegatingHandler
 {
+	// ACC-5: the header the server's AppVersionMiddleware reads (inventory/app_version.py)
+	private const string AppVersionHeader = "X-App-Version";
+
 	private readonly ITokenStore _tokenStore;
 	private readonly SessionEvents _sessionEvents;   // where we announce "the server rejected our token"
 	private readonly Logger _log;
@@ -26,6 +29,15 @@ public class AuthHeaderHandler : DelegatingHandler
 		// F10d: the token we actually put on THIS request. Stays null when we have none, or when the request goes
 		// somewhere other than our own server (the token must never leave for another site).
 		string? sentToken = null;
+
+		// ACC-5: tell our server which app version this is, on EVERY request (signed in or not), so it can answer
+		// "please update" (426) to a version that's too old. Only to our server: other sites have no use for it.
+		// AppInfo.Current.VersionString = ApplicationDisplayVersion in the .csproj (e.g. "1.0").
+		if (IsOurServer(request))
+		{
+			request.Headers.Remove(AppVersionHeader);   // a retried request already has it; never send it twice
+			request.Headers.Add(AppVersionHeader, AppInfo.Current.VersionString);
+		}
 
 		if (string.IsNullOrEmpty(token))
 		{
@@ -68,6 +80,14 @@ public class AuthHeaderHandler : DelegatingHandler
 			{
 				_log.Info("Server says the new terms must be accepted first ({0}).", request.RequestUri);
 				_sessionEvents.RaiseTermsRequired();
+			}
+
+			// ACC-5: 426 "app_update_required" = this app version is too old for the server. Show the update panel.
+			// (Checked by its code, not just the number, so a 426 from anywhere else can't trigger it.)
+			if ((int)response.StatusCode == 426 && await BodyContainsAsync(response, "\"app_update_required\""))
+			{
+				_log.Warn("Server says this app version ({0}) is too old: showing the update panel.", AppInfo.Current.VersionString);
+				_sessionEvents.RaiseUpdateRequired();
 			}
 
 			return response;

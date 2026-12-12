@@ -288,6 +288,17 @@ public class SyncEngine : ISyncEngine
 				return false;   // stop this round; the next tick tries again
 			}
 
+			// ACC-5: 426 = this app version is too old for the server. The change itself is fine and must not be lost or
+			// marked failed: it waits, safe on the phone, until the person installs the update (the update panel tells them).
+			if ((int)response.StatusCode == 426)
+			{
+				entry.Status = OutboxStatus.Pending;
+				entry.LastError = "Waiting for the app to be updated.";
+				await _outbox.SaveAsync(entry);
+				_log.Warn("Outbox entry {0}: the server needs a newer app version (426). Kept for later.", entry.Id);
+				return false;   // stop this round: every other row would get the same answer
+			}
+
 			// A10g: 403 "terms_required" = the user hasn't accepted the new terms yet. Keep it until they do.
 			if (response.StatusCode == HttpStatusCode.Forbidden)
 			{

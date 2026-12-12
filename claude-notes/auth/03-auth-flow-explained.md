@@ -918,3 +918,28 @@ per-account ones are exact database counts.
 New Google sign-in to an existing account (F7c) · 3 wrong sign-in codes (F7b) · code sign-in paused (F7b) · someone tried to sign
 up with your email, at most once a day (F8d) · Google connected (F6c). No marketing emails, ever (CASL).
 
+
+---
+
+## 21. "Please update" (app v2 ACC-5, P1-prep, 2026-12-11)
+
+**Why:** once the app is in the stores, people keep old versions for months. If the server ever changes in a way an old app can't
+handle, it needs a polite way to say "please update" instead of letting old phones break. A phone can only react to an answer it
+already understands, so this had to be built into the very first published version.
+
+**The flow:**
+1. Every request the app sends to OUR server carries `X-App-Version: 1.0` (`AuthHeaderHandler`; the number is
+   `ApplicationDisplayVersion` in the `.csproj`). Signed in or not. Never to other sites.
+2. The server's `AppVersionMiddleware` (`inventory/app_version.py`, runs before any view) compares it with `MIN_APP_VERSION`
+   from `.env`. Versions are compared **as numbers** (`10.0` is newer than `9.0`; as text it would look older).
+3. Too old → `426 {"error": "Please update the app to keep going.", "code": "app_update_required"}`.
+   Let through when: the switch is empty (normal), there's no header (Postman, scripts), or the header can't be read (logged; a
+   typo must never lock real people out). Pages outside `/api/` (legal pages, admin) are never blocked.
+4. The app sees the 426 (`AuthHeaderHandler`) → `SessionEvents.RaiseUpdateRequired()` → `UpdateRequiredPanel` (placed in
+   `Routes.razor`, outside every layout, so it also covers Login) covers the screen until the app is closed.
+5. The sync engine keeps every queued change **Pending** on a 426 ("Waiting for the app to be updated."), so nothing is lost or
+   marked failed; it all goes through after the update.
+
+**How to use it later:** put `MIN_APP_VERSION=1.3` in the server's environment when version 1.3 is the oldest one that still works,
+restart the server. Remove it (or leave it at the oldest supported version) the rest of the time. A store button on the panel gets
+added when the app is published.

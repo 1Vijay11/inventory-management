@@ -154,6 +154,7 @@ MIDDLEWARE = [
     'django.middleware.gzip.GZipMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
+    'inventory.app_version.AppVersionMiddleware',   # ACC-5: too-old app → 426 "please update" (before any view runs)
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
@@ -353,6 +354,10 @@ LEGAL_DOCUMENTS_FINAL = False
 
 # The app's name, used in emails and pages. One place to change it (the name isn't final yet).
 APP_NAME = os.getenv("APP_NAME", "UNNAMEDAPP")
+
+# ACC-5 (app v2): the oldest app version the API still accepts, e.g. "1.2". Older apps get "please update" (inventory/app_version.py).
+# Empty = switched off (the normal state until a server change really needs it).
+MIN_APP_VERSION = os.getenv("MIN_APP_VERSION", "")
 
 # ── Google sign-in ──
 # From the Google Cloud "Web application" client. The SECRET only ever lives on the server (.env), never in the app.

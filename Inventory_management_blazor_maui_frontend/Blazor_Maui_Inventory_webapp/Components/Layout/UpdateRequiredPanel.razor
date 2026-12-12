@@ -1,0 +1,36 @@
+@* ACC-5 (app v2, P1-prep Task 3): the full-screen "please update" panel.
+   Shown when the server answers 426 "app_update_required" (AuthHeaderHandler → SessionEvents.RaiseUpdateRequired).
+   It lives in Routes.razor, outside every layout, so it also covers Login / Verify Code when nobody is signed in.
+   No store button yet: the store links get added when the app is published. *@
+@using Blazor_Maui_Inventory_webapp.Auth
+@implements IDisposable
+@inject SessionEvents Sessions
+
+@if (Sessions.UpdateIsRequired)
+{
+    <div class="update-panel" role="alertdialog" aria-labelledby="update-panel-title">
+        <div class="update-panel__card">
+            <h1 id="update-panel-title" class="update-panel__title">Please update the app</h1>
+            <p class="update-panel__text">A newer version of the app is needed to keep going.</p>
+            <p class="update-panel__text">Your unsent changes are safe on this device and will be saved once you've updated.</p>
+        </div>
+    </div>
+}
+
+@code {
+    protected override void OnInitialized()
+    {
+        Sessions.UpdateRequired += OnUpdateRequired;
+    }
+
+    // The event can come from any thread (it's raised by an HTTP reply), so the redraw goes through InvokeAsync.
+    private void OnUpdateRequired()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        Sessions.UpdateRequired -= OnUpdateRequired;
+    }
+}

@@ -40,4 +40,16 @@ public class SessionEvents
 	{
 		TermsRequired?.Invoke();
 	}
+
+	// ACC-5: the server answered 426 "app_update_required": this app version is too old. The update panel (shown from
+	// Routes.razor, so it covers signed-in AND signed-out pages) subscribes. UpdateIsRequired stays true until the app is
+	// closed: a newer version has to be installed, nothing inside this one can fix it.
+	public event Action? UpdateRequired;
+	public bool UpdateIsRequired { get; private set; }
+
+	public void RaiseUpdateRequired()
+	{
+		UpdateIsRequired = true;
+		UpdateRequired?.Invoke();
+	}
 }
