@@ -67,6 +67,35 @@ only use `db`**, never the async connection or `.Result` / `.Wait()` (that would
 *(Small known gap, not fixed: Category/SubCategoryService replace their table with `DeleteAllAsync` + `InsertAllAsync`, not one
 transaction like §2 says; a crash exactly between the two leaves that table empty until the next refresh.)*
 
+## 1b. Cache versions (app v2, P1-prep, 2026-12-11)
+
+**The problem it solves:** `CreateTableAsync` can add a new column to an old table, but it can't change a column's type. When v2
+makes SKU text (DATA-1), the old SKU column holds whole numbers, and SQLite would quietly turn a saved `"0009"` into the number `9`.
+
+**How it works:** every cache file carries a number inside it (SQLite's `PRAGMA user_version`, 0 for files made before this).
+`CacheSchema.CurrentVersion` (in `Services/offline/CacheSchema.cs`) is the number this app version needs. When
+`LocalDatabaseService.GetConnectionAsync` opens a user's file it first calls `UpgradeIfNeededAsync`:
+
+1. Same number → nothing happens (every normal start).
+2. File **older** → log a warning that says how many unsent changes are about to go, drop every table listed in
+   `CacheSchema.CacheTableNames`, then (last) write the new number. The normal `CreateTableAsync` calls right after make the tables
+   again, empty, and the usual cache-first reads refill them from the server.
+3. File **newer** (someone went back to an older build) → left alone, warning in the log.
+
+The number is written **last** on purpose: if the app is closed in the middle of the drops, the file still has the old number and
+the next start simply rebuilds again.
+
+**When to raise `CurrentVersion`:** only when a change can't be done by `CreateTableAsync` alone (a column changes type, a table's key
+changes). Adding a new column or a new table does NOT need it. A new table's name also goes into `CacheTableNames`.
+
+⚠ **The release rule:** until the first public release, a rebuild may drop unsent changes (the user allowed wiping local data, Q28).
+**From the first release on, an upgrade must keep the outbox** (convert its rows if their shape changed): people's unsent sales must
+never disappear because they updated the app.
+
+Tested 2026-12-11 on Windows: an old file (0) rebuilt once and refilled from the server (82 Home rows), the next start didn't
+rebuild; a temporary version-2 build with one row in the outbox logged "1 unsent change(s) dropped"; going back to the version-1
+build logged "newer than this app's 1. Left as it is." (Mini test notes: `app-v2/minitests/p1-prep/cache_versions.md`.)
+
 ---
 
 ## 2. Reading (every list, same shape)

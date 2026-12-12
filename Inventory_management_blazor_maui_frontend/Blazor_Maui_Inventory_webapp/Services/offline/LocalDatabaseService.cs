@@ -77,6 +77,10 @@ public class LocalDatabaseService : ILocalDatabaseService
 			await connection.ExecuteAsync("DROP TABLE IF EXISTS ProductListStatsCache");
 			await connection.ExecuteAsync("DROP TABLE IF EXISTS ProductDetailCache");
 
+			// AD-5: if this file was made by an older app version whose cache had a different shape, rebuild it first.
+			// Must run BEFORE the CreateTableAsync calls below, so they create the tables in the new shape.
+			await UpgradeIfNeededAsync(connection, key);
+
 			// Creates each table if it doesn't already exist. Safe to call every time.
 			await connection.CreateTableAsync<ProductCacheEntry>();
 			await connection.CreateTableAsync<CategoryCacheEntry>();
@@ -100,6 +104,51 @@ public class LocalDatabaseService : ILocalDatabaseService
 		{
 			_setupLock.Release();
 		}
+	}
+
+	// AD-5 (P1-prep): compares the shape number stored inside this cache file with the one this app version needs.
+	// Older file → drop every cache table (CreateTableAsync makes them again, empty) and the app refills them from the server.
+	private async Task UpgradeIfNeededAsync(SQLiteAsyncConnection connection, string key)
+	{
+		// Step 1: the number SQLite keeps inside the file (0 for every file made before cache versions existed)
+		var fileVersion = await connection.ExecuteScalarAsync<int>("PRAGMA user_version");
+		if (fileVersion == CacheSchema.CurrentVersion)
+		{
+			return;   // the normal case: nothing to do
+		}
+
+		// A file NEWER than this app means someone went back to an older build. Dropping tables wouldn't help (this old app
+		// doesn't know the new shape either), so leave it alone and say so in the log.
+		if (fileVersion > CacheSchema.CurrentVersion)
+		{
+			_log.Warn("Cache for {0} is version {1}, newer than this app's {2}. Left as it is.", key, fileVersion, CacheSchema.CurrentVersion);
+			return;
+		}
+
+		// Step 2: how many unsent changes are about to be dropped, so the log says it loudly (pre-release rule, see CacheSchema).
+		// The outbox table may not exist yet in a brand-new file, so a failed count just means "none".
+		var unsentChanges = 0;
+		try
+		{
+			unsentChanges = await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM OutboxEntry");
+		}
+		catch (SQLiteException)
+		{
+			unsentChanges = 0;
+		}
+		_log.Warn("Cache for {0} is version {1}, app needs {2}: rebuilding from the server. {3} unsent change(s) dropped (pre-release rule).",
+			key, fileVersion, CacheSchema.CurrentVersion, unsentChanges);
+
+		// Step 3: drop every cache table. "IF EXISTS" so a table that was never made doesn't stop the rest.
+		foreach (var tableName in CacheSchema.CacheTableNames)
+		{
+			await connection.ExecuteAsync($"DROP TABLE IF EXISTS \"{tableName}\"");
+		}
+
+		// Step 4, LAST on purpose: save the new number. If the app is closed halfway through step 3, the file still has the
+		// old number, so the next start simply rebuilds again. (PRAGMA can't take a "?" parameter, so the number goes into the
+		// text: it's our own constant, never something a user typed.)
+		await connection.ExecuteAsync($"PRAGMA user_version = {CacheSchema.CurrentVersion}");
 	}
 
 	public async Task ClearAllCachesAsync()
