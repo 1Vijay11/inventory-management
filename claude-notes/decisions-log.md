@@ -5,6 +5,20 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-11 — P1-prep built (Claude's calls while building)
+- **Seed dates:** markets counted back from the last Saturday at least a week ago, 2–3 weeks apart (the plan's "2–4 weeks forward from
+  10 months ago" could put markets in the future); names without seasons (they'd mismatch the moving dates).
+- **Mini tests are kept as scripts** (`t_seed.py`, `t_app_version.py`, `t_device_name.py`) that exit with an error on a FAIL, so they
+  can become TEST-1 tests.
+- **Claude ran the Windows app itself** (start, wait, close, read the log) for the cache-version cases, using a dummy outbox row on the
+  dev cache (allowed: local data may be wiped), and put the file back to version 1 afterwards so DATA-1's bump still rebuilds it.
+- **The version header** goes on every request to our server, in its own check (the plan put it inside the token branch, which skips
+  signed-out requests like sign-in).
+- **B-2** values are read at the top of `create_device_token`: the old crash happened after the token was made (orphan token).
+- **Final review = self-review**: the user's setup says not to start helper agents unless asked; the user can ask for a fresh review.
+- Deferred minors: a brand-new cache file logs the "rebuilding" warning once; `t_seed.py` has the local demo password written in;
+  the update panel has no store button yet (planned).
+
 ## 2026-12-11 — App v2 plan approved, with one correction (user)
 - The user read the plan; only concern: **extra backend endpoints**. "The backend should truly just give us the data we need to
   create the tables for the cache… only serializers and view checks should change, the main thing is the model changing."

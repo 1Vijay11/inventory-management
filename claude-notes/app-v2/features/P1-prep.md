@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** written 2026-12-11, **waiting for the user's OK**. Branch: `v2/p1-prep`.
+**Status:** ✅ built 2026-12-11 on branch `v2/p1-prep` (Tasks 1–4 + regression check done; snippets: `snippets/P1-prep-snippets.md`). **Waiting for the user's app test** (Task 5), then merge.
 
 **Goal:** Get the ground ready for v2: a realistic dev account in one command, a phone cache that can safely change shape, a
 "please update" switch the first published version will already have, and two known bugs gone.

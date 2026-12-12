@@ -26,6 +26,7 @@ It started on **2026-12-11** from the user's notes app dump. Nothing in here is 
 | `06-master-plan.md` | **The order of work**: the build loop, phases 0–7, architecture decisions AD-1…AD-14, where every wishlist id lands, risks. |
 | `features/` | One plan file per feature, written when its turn comes. Now: `P1-prep.md` + `DATA-1-optional-sku.md` (step by step), `DATA-4-settings-and-profiles.md` + `DATA-2-product-fields.md` (design + open questions). |
 | `flows/` | *(as features get built)* Plain-English flow doc per feature, for the user to read later. |
+| `snippets/` | Every code change of a feature, with where / what / why (working rules §8). Now: `P1-prep-snippets.md`. |
 | `minitests/` | *(as features get built)* Every mini test script, kept so it can become a real test in TEST-1 / TEST-2. |
 
 ## ⏰ Reminders for Claude

@@ -16,7 +16,18 @@ this app, "never again" design rules. **No code changed.**
 `app-v2/06-master-plan.md` (phases 0–7, AD-1…AD-14, coverage table) + `features/P1-prep.md` and `features/DATA-1-optional-sku.md`
 (step by step) + `features/DATA-4-…` and `features/DATA-2-…` (design level).
 **Plan approved 2026-12-11 with one correction** (no extra backend endpoints: DATA-1 / DATA-4 / DATA-2 / AD-8 revised, rule in
-`working-rules.md` §4). **▶ Now: P1-prep** on branch `v2/p1-prep` (`features/P1-prep.md`), Task 1 first.
+`working-rules.md` §4).
+**✅ P1-prep built 2026-12-11** on branch `v2/p1-prep` (4 commits; every snippet in `app-v2/snippets/P1-prep-snippets.md`):
+- Task 1 `seed_demo`: local-only demo account **DemoShop** (150 products, 14 markets incl. a past-midnight "Night Market", 586 sales).
+  Mini test 9/9.
+- Task 2 cache versions (`CacheSchema.CurrentVersion = 1`, `PRAGMA user_version`): tested on Windows (rebuild once, no second rebuild,
+  "1 unsent change dropped" warning, newer file left alone). Flow doc `cache-flow-complete.md` §1b.
+- Task 3 "please update": server `AppVersionMiddleware` + `MIN_APP_VERSION` (8/8 + 1/1), app header + `UpdateRequiredPanel` + sync
+  keeps rows on 426. Flow doc `auth/03-auth-flow-explained.md` §21.
+- Task 4 bugs B-2 (device name types, old 6/7 → new 7/7) + B-3 (category cache transaction).
+- Regression: audit DB rebuilt, all scripts = Stage 12 exactly (83 PASS + 3 INFO + 2 known FAILs). Review: self-review (no agents).
+**▶ Next (user): the P1-prep app test** (list in the chat / `features/P1-prep.md` Task 5), then OK to merge. Then DATA-1
+(`features/DATA-1-optional-sku.md`) on branch `v2/data-1-sku`.
 Still with the user (Phase 0): the Phase 4 tests, and an OK to merge the baseline branch into `main`.
 
 ## ▶ Now (2026-11-30): Security & architecture audit
