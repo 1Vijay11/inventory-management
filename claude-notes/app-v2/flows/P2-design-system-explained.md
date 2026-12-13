@@ -73,9 +73,44 @@ tools, and that's what this uses.
     and its hover colour read at 4.5:1. That's why even pure yellow or near-white still gives a usable theme.
   - **Status colours never change** (green / amber / red mean the same whatever the brand), and a broken saved colour
     ("blue", "") quietly gives coral.
-  - **8 one-tap brand colours** (Claude's suggestion, waiting for your OK): coral, rose `#E88FAF`, lavender `#B9A5E8`, sky
+  - **8 one-tap brand colours** (OK'd by you): coral, rose `#E88FAF`, lavender `#B8A4E8`, sky
     `#7FB2E5`, teal `#5DB8AE`, sage `#8DBF8F`, butter `#E8C25F`, clay `#C27A5A`.
 - **`themecheck`** (`minitests/p2/themecheck`, `dotnet run`): 75 checks. The contrast formula (black on white = 21), reading hex
   (`#ABC`, capitals, "blue" refused), coral = the mockup table, and 23 brand colours (the swatches, pure yellow / blue / red /
   green, near-white, near-black, grey, broken values) × light and dark: 31 keys, every text pair ≥ 4.5:1, status colours
   unchanged, same answer twice. `dotnet run -- --preview shots/brands.html` draws each swatch as a tiny Home screen.
+- **Task 6: the theme reaches the screen.** How one colour choice becomes the page's look:
+  1. **`wwwroot/css/tokens.css`** holds every value the new look may use: the 31 `--color-*` (starting as coral, so the very
+     first frame is right), fonts and weights, the 7 text sizes, the 7 spacing steps, corners, shadows, and the 4 timings.
+     Light is the default; if the phone / computer is in dark mode, the dark coral is used until the app has read the profile.
+  2. **`MainLayout`** reads this device's layout profile (`GetCurrentAsync`) when the app opens, again when profiles change
+     (a save here, or a refresh brought a change from another device), and when someone else signs in. It hands the profile's
+     `theme` to **`ThemeService.ApplyAsync`**. Not awaited: on a brand-new device the profile may need the server, and the rest
+     of the start-up shouldn't wait for colours.
+  3. **`ThemeService`** works out BOTH palettes (`ThemePalette.Build(brand, false / true)`) and calls
+     **`appTheme.apply(light, dark, mode, reduceMotion)`** in **`wwwroot/js/theme.js`**.
+  4. **`theme.js`** picks light or dark ("system" = the phone / computer's setting, and it keeps following it), writes the 31
+     colours onto `<html>` (they win over tokens.css), and sets `<html data-mode="light|dark" data-reduce-motion="true|false">`.
+     When the look really changes (light ↔ dark, or another brand) it cross-fades with the browser's View Transitions; not the
+     first time, and not with reduce motion.
+  - **Reduce motion:** a new profile setting `theme.reduce_motion` (true / false, server checks it). On, **or** the phone's own
+    "reduce motion" setting on, makes every `--dur-*` `0ms`, so everything built with the timing tokens simply jumps.
+  - **Old profiles:** before Phase 2 there was no brand picker, but every Home save stored the whole theme, so profiles hold
+    the old placeholder lavender `#B9A5E8` without anyone picking it. The app reads that one colour as "never chosen" = coral.
+    The lavender swatch you CAN pick is `#B8A4E8` (one step away, looks the same), so a real pick is never mistaken for it.
+  - **Fonts:** Nunito (600, 700) and Nunito Sans (400-700) are stored in the app (`wwwroot/fonts/`, from the fontsource 5.3.1
+    packages, OFL licence files included), like Poppins: no downloads, same look offline. Poppins stays until every page moves.
+  - **`/design`** (not in any menu; type the address): the 31 colours with their light / dark values, the text sizes, and
+    buttons to try System / Light / Dark, Reduce motion and the 8 brand colours. **Trying here doesn't save anything**;
+    "Back to my theme" or restarting puts your profile's theme back. Later tasks add every component here.
+  - **Today's app.css** has a second, older copy of its first part from the "BASE VIEW CSS" line (~4490). The copies are only
+    about half the same, and the later one wins, so deleting either would change today's pages. It stays until each page moves
+    to the new look (Phase 3, with screenshots); a note at both places says to edit the second copy.
+  - **Next to the old CSS:** today's app.css makes the whole app italic, so new-look pages set `font-style: normal` on their
+    root, and Blazor's "focus the title after a page change" gets no ring on new titles (it isn't something you did).
+- **Checks for Task 6:** server `minitests/p2/t_layout_reduce_motion.py` 9/9 (and DATA-4 `t_api` 31/31); `layoutcheck` 33/33
+  (reduce motion read / written, the old lavender reads as coral, the new lavender is kept); `themecheck` 78/78 (+ no swatch is
+  the old placeholder, tokens.css's coral blocks = `ThemePalette`); **`uicheck/t_theme_live.mjs`** on the running app 13/13
+  (Dark / Light / System change the colours to the palette's values, reduce motion → `0ms` and back, tokens loaded, Nunito
+  loaded from the app, no italics, no title ring). `uicheck /design`: everything on the page is ≥ 44 px; the only small
+  targets are today's top bar (the same on `/home`), which Task 13 rebuilds. Every check failed first.

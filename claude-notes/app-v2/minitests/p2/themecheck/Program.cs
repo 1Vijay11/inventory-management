@@ -88,6 +88,46 @@ Check("DefaultBrand is today's coral #E8927C", ThemePalette.DefaultBrand == "#E8
 var savedDefault = new Blazor_Maui_Inventory_webapp.Models.Settings.ThemeLayout().Brand;
 Check($"a new layout profile's brand is the same coral [got {savedDefault}]", savedDefault == ThemePalette.DefaultBrand);
 
+// ── 3b. tokens.css starts with the same coral colours (so the first frame, before the script runs, is already right) ──
+// tokens.css has two marked blocks: /*LIGHT*/ ... /*END LIGHT*/ and /*DARK*/ ... /*END DARK*/, each "--color-x: #RRGGBB;" lines
+var tokensPath = Path.Combine(Directory.GetCurrentDirectory(), "..", "..", "..", "..", "..",
+	"Inventory_management_blazor_maui_frontend", "Blazor_Maui_Inventory_webapp", "wwwroot", "css", "tokens.css");
+if (!File.Exists(tokensPath))
+{
+	Check("tokens.css exists", false);
+}
+else
+{
+	var tokensText = File.ReadAllText(tokensPath);
+	foreach (var dark in new[] { false, true })
+	{
+		var mode = dark ? "DARK" : "LIGHT";
+		var start = tokensText.IndexOf($"/*{mode}*/");
+		var end = tokensText.IndexOf($"/*END {mode}*/");
+		var differences = new List<string>();
+		if (start < 0 || end < start)
+		{
+			differences.Add($"no /*{mode}*/ ... /*END {mode}*/ block");
+		}
+		else
+		{
+			var block = tokensText.Substring(start, end - start);
+			var built = ThemePalette.Build(ThemePalette.DefaultBrand, dark);
+			var found = 0;
+			foreach (Match line in Regex.Matches(block, @"--(color-[a-z0-9-]+):\s*(#[0-9A-Fa-f]{6})\s*;"))
+			{
+				found++;
+				var key = line.Groups[1].Value;
+				var value = line.Groups[2].Value.ToUpperInvariant();
+				if (!built.ContainsKey(key)) differences.Add($"{key} isn't a palette colour");
+				else if (built[key] != value) differences.Add($"{key} {value}, palette {built[key]}");
+			}
+			if (found != built.Count) differences.Add($"{found} colours in the block, the palette has {built.Count}");
+		}
+		Check($"tokens.css {mode.ToLowerInvariant()} colours = ThemePalette.Build(coral){(differences.Count > 0 ? ": " + string.Join("; ", differences.Take(5)) : "")}", differences.Count == 0);
+	}
+}
+
 // ── 4. every brand, light and dark: a full, readable palette ──
 var allKeys = new List<string>
 {

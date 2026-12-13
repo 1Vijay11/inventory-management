@@ -12,6 +12,8 @@
 @inject IAccountSettingsService AccountSettings
 @inject IJSRuntime JS
 @inject SessionEvents SessionEvents
+@inject ILayoutProfileService LayoutProfiles
+@inject IThemeService AppTheme
 <header class="card mb-3">
     <nav class="navbar inventory-navbar">
         <div class="container-fluid px-4 nav-container nav-inner">
@@ -263,6 +265,33 @@
     }
     private int _attentionCount;    // number of failed changes
 
+    // Phase 2 (Task 6): put this device's layout profile theme (brand colour, light / dark, reduce motion) on the page.
+    // Called when the app opens, when the profiles change (a save, or a refresh brought one from another device) and when
+    // another person signs in. Never awaited by its callers' main work: on a brand-new device GetCurrentAsync may wait for
+    // the server, and the rest of the start-up shouldn't wait for colours.
+    private async Task ApplyProfileThemeAsync()
+    {
+        try
+        {
+            // Nobody signed in, or in the middle of a switch: no profile to read. The page keeps the theme it has.
+            if (!AppState.IsAuthenticated || string.IsNullOrEmpty(AppState.Username)) return;
+
+            var profile = await LayoutProfiles.GetCurrentAsync();
+            await AppTheme.ApplyAsync(profile.Settings.Theme);
+        }
+        catch (Exception ex)
+        {
+            // The starting colours in tokens.css (coral, following the computer's light / dark) stay: still a usable app
+            _log?.Warn(ex, "Couldn't apply the layout profile's theme; keeping the one on the page.");
+        }
+    }
+
+    // ProfilesChanged can fire on a background thread: hop onto the UI thread (theme.js runs in the page)
+    private void OnLayoutProfilesChanged()
+    {
+        _ = InvokeAsync(ApplyProfileThemeAsync);
+    }
+
     private static readonly string[] MarketRoutePrefixes = { "market", "sale" };
 
     protected override async Task OnInitializedAsync()
@@ -280,6 +309,9 @@
         _userEmail = AppState.Email;
         AccountSettings.Changed += OnAccountSettingsChanged;   // DATA-4: the display name
         await LoadDisplayNameAsync();
+
+        LayoutProfiles.ProfilesChanged += OnLayoutProfilesChanged;   // Phase 2: the theme
+        _ = ApplyProfileThemeAsync();                                // not awaited: see ApplyProfileThemeAsync
 
         Outbox.Changed += OnOutboxChanged;
         await RefreshAttentionCountAsync();
@@ -313,6 +345,7 @@
             _username = AppState.Username;
             _userEmail = AppState.Email;
             if (personChanged) await LoadDisplayNameAsync();
+            if (personChanged) _ = InvokeAsync(ApplyProfileThemeAsync);   // Phase 2: their theme, not the last person's
             await InvokeAsync(StateHasChanged);   // redraw the avatar/name when the real one arrives
 
             // A9f: the profile arrives in the background AFTER the route guard already ran, so check the terms here too.
@@ -376,6 +409,7 @@
         Outbox.Changed -= OnOutboxChanged;
         AppState.ActiveMarketChanged -= OnActiveMarketChanged;
         AccountSettings.Changed -= OnAccountSettingsChanged;
+        LayoutProfiles.ProfilesChanged -= OnLayoutProfilesChanged;
     }
 
     

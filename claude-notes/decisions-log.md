@@ -1473,3 +1473,21 @@ adds, real 404s block until resolved, discarding warns that the product's market
 - **Soft outlines stay** (text-box outline 1.38:1, coral fills 2.38:1 against white): the user's pick. The skill now says don't
   darken them or add a stronger outline.
 - **The 8 brand swatches are OK'd:** coral, rose, lavender, sky, teal, sage, butter, clay.
+
+## 2026-12-13 — Phase 2 Task 6: tokens, theme switching, dark mode, reduce motion
+- **The old placeholder lavender `#B9A5E8` = "never chosen" → coral.** No brand picker existed before Phase 2, yet every Home
+  save stored the whole theme, so a saved `#B9A5E8` was never a real pick. The lavender swatch moved one step to `#B8A4E8`
+  (looks the same) so a real lavender pick is kept. Checked by layoutcheck + themecheck.
+- **app.css's duplicate is NOT deleted yet** (the plan said delete it here). The two copies are only ~56% the same and the
+  second one wins where they differ, so deleting either changes today's pages. Notes at the top and at the second copy say
+  which one to edit; each page drops its old styles when it moves to the new look (Phase 3, compared with screenshots).
+- **`/design` buttons only preview** (nothing is saved). It's a page for checking the look, not a settings screen; the real
+  theme setting comes with the settings page.
+- **`ThemeService` is Scoped** (not Singleton like the other services) because it needs `IJSRuntime`, which belongs to the
+  web view. One window = one ThemeService anyway.
+- **MainLayout doesn't wait for the theme** while starting (a new device may need the server to pick its profile).
+- **Fonts stored in the app:** Nunito 600 + 700, Nunito Sans 400-700, latin only, upright only (fontsource 5.3.1, OFL).
+- **New-look pages next to the old CSS:** `font-style: normal` on their root (app.css makes everything italic); no focus
+  ring on a title Blazor focuses after a page change.
+- **`uicheck /design`** "fails" only on today's top bar (42 × 38 menu button etc., the same on `/home`); the `/design`
+  content is all ≥ 44 px. Task 13 replaces the top bar.

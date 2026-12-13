@@ -9,6 +9,8 @@
     <!-- G-a: fonts + Bootstrap are stored inside the app, so opening the app never contacts Google Fonts or jsDelivr
          (no user IPs sent to them, and the app looks the same offline). Bootstrap is the same 5.3.8 file as before. -->
     <link rel="stylesheet" href="css/fonts.css" />
+    <!-- Phase 2: the design tokens (colours, sizes, timings). Before app.css, so today's pages keep their look. -->
+    <link rel="stylesheet" href="css/tokens.css" />
     <link rel="stylesheet" href="css/vendor/bootstrap.min.css" />
 
     <link rel="stylesheet" href="app.css" />
@@ -42,6 +44,8 @@
     <!-- Charts for the market pages. Chart.js is stored in the app (not a CDN) so charts work offline. -->
     <script src="js/vendor/chart.umd.min.js"></script>
     <script src="js/charts.js"></script>
+    <!-- Phase 2: puts the profile's theme on the page (ThemeService calls appTheme.apply). Before Blazor, so it's ready. -->
+    <script src="js/theme.js"></script>
     <script src="_framework/blazor.webview.js" autostart="false"></script>
 
     <script>

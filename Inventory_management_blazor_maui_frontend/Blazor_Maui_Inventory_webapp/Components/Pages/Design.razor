@@ -1,0 +1,178 @@
+@page "/design"
+@implements IDisposable
+@inject IThemeService AppTheme
+@inject ILayoutProfileService LayoutProfiles
+@inject LogService LogService
+@using NLog
+
+@* Phase 2 (Task 6): the design system's own page. Not in any menu: open it by its address (/design).
+   It shows every colour token and the type scale, and lets you try light / dark / system, reduce motion and the brand
+   swatches. Trying something here only changes what's on screen; nothing is saved to the layout profile.
+   "Back to my theme" (or restarting the app) puts the profile's own theme back.
+   Later tasks add every component here, in every state (plan Feature 4). Uses ONLY tokens.css values. *@
+
+<div class="ds-page">
+    <h1 class="ds-title">Design</h1>
+    <p class="ds-lead">Every colour and text size the new look uses. Trying a theme here doesn't save it.</p>
+
+    <section class="ds-section" aria-labelledby="ds-theme-heading">
+        <h2 class="ds-heading" id="ds-theme-heading">Theme</h2>
+
+        <div class="ds-row" role="group" aria-label="Light or dark">
+            @foreach (var mode in Modes)
+            {
+                var chosen = _shown.Mode == mode.Value;
+                <button type="button" class="ds-choice @(chosen ? "is-on" : "")" aria-pressed="@(chosen ? "true" : "false")"
+                        data-test="mode-@mode.Value" @onclick="() => TryModeAsync(mode.Value)">@mode.Label</button>
+            }
+        </div>
+
+        <div class="ds-row">
+            <button type="button" class="ds-choice @(_shown.ReduceMotion ? "is-on" : "")"
+                    aria-pressed="@(_shown.ReduceMotion ? "true" : "false")" data-test="reduce-motion"
+                    @onclick="TryReduceMotionAsync">Reduce motion</button>
+        </div>
+
+        <div class="ds-row" role="group" aria-label="Brand colour">
+            @foreach (var swatch in _swatches)
+            {
+                var chosen = string.Equals(_shown.Brand, swatch, StringComparison.OrdinalIgnoreCase);
+                <button type="button" class="ds-swatch-button @(chosen ? "is-on" : "")" style="background:@swatch"
+                        aria-pressed="@(chosen ? "true" : "false")" aria-label="Brand colour @swatch" title="@swatch"
+                        @onclick="() => TryBrandAsync(swatch)"></button>
+            }
+        </div>
+
+        <div class="ds-row">
+            <button type="button" class="ds-choice" data-test="back-to-profile" @onclick="BackToProfileAsync">Back to my theme</button>
+        </div>
+        @if (!string.IsNullOrEmpty(_problem))
+        {
+            <p class="ds-problem" role="alert">@_problem</p>
+        }
+    </section>
+
+    <section class="ds-section" aria-labelledby="ds-colours-heading">
+        <h2 class="ds-heading" id="ds-colours-heading">Colours</h2>
+        <p class="ds-hint">Brand @_shown.Brand. Each box shows the colour on screen now; the numbers are its light and dark values.</p>
+        <ul class="ds-colours">
+            @foreach (var name in _light.Keys)
+            {
+                <li class="ds-colour">
+                    <span class="ds-colour-box" style="background:var(--@name)"></span>
+                    <span class="ds-colour-name">--@name</span>
+                    <span class="ds-colour-values">@_light[name] / @_dark[name]</span>
+                </li>
+            }
+        </ul>
+    </section>
+
+    <section class="ds-section" aria-labelledby="ds-type-heading">
+        <h2 class="ds-heading" id="ds-type-heading">Text sizes</h2>
+        <p class="ds-type ds-type-3xl">$1,284 <span class="ds-type-label">--text-3xl, 44 px</span></p>
+        <p class="ds-type ds-type-2xl">Inventory <span class="ds-type-label">--text-2xl, 28 px</span></p>
+        <p class="ds-type ds-type-xl">Edit product <span class="ds-type-label">--text-xl, 20 px</span></p>
+        <p class="ds-type ds-type-lg">No products yet <span class="ds-type-label">--text-lg, 18 px</span></p>
+        <p class="ds-type ds-type-base">Tulip bouquet, 12 in stock <span class="ds-type-label">--text-base, 16 px</span></p>
+        <p class="ds-type ds-type-sm">Saved on this device <span class="ds-type-label">--text-sm, 15 px</span></p>
+        <p class="ds-type ds-type-xs">SKU FL-001 <span class="ds-type-label">--text-xs, 13 px</span></p>
+    </section>
+</div>
+
+@code {
+    private Logger? _log;
+
+    // The light / dark choices, in the order they show
+    private static readonly (string Value, string Label)[] Modes =
+    {
+        ("system", "System"),
+        ("light", "Light"),
+        ("dark", "Dark")
+    };
+
+    private ThemeLayout _shown = new();                    // what's on screen (may be a preview, not the profile's)
+    private List<string> _swatches = ThemePalette.Swatches;
+    private Dictionary<string, string> _light = new();      // the shown brand's colours, for the labels
+    private Dictionary<string, string> _dark = new();
+    private string _problem = "";
+
+    protected override void OnInitialized()
+    {
+        _log = LogService.GetLogger("DesignPage");
+        _shown = AppTheme.Current;
+        WorkOutLabels();
+        AppTheme.Changed += OnThemeChanged;
+    }
+
+    private void WorkOutLabels()
+    {
+        _light = ThemePalette.Build(_shown.Brand, false);
+        _dark = ThemePalette.Build(_shown.Brand, true);
+    }
+
+    // MainLayout (re)applied the profile's theme, or a button here did: show what's on screen now
+    private void OnThemeChanged()
+    {
+        _ = InvokeAsync(() =>
+        {
+            _shown = AppTheme.Current;
+            WorkOutLabels();
+            StateHasChanged();
+        });
+    }
+
+    private async Task TryModeAsync(string mode)
+    {
+        var theme = AppTheme.Current;
+        theme.Mode = mode;
+        await TryAsync(theme);
+    }
+
+    private async Task TryReduceMotionAsync()
+    {
+        var theme = AppTheme.Current;
+        theme.ReduceMotion = !theme.ReduceMotion;
+        await TryAsync(theme);
+    }
+
+    private async Task TryBrandAsync(string brand)
+    {
+        var theme = AppTheme.Current;
+        theme.Brand = brand;
+        await TryAsync(theme);
+    }
+
+    private async Task TryAsync(ThemeLayout theme)
+    {
+        try
+        {
+            _problem = "";
+            await AppTheme.ApplyAsync(theme);   // Changed redraws this page
+        }
+        catch (Exception ex)
+        {
+            _log?.Warn(ex, "Couldn't try a theme on /design.");
+            _problem = "Couldn't change the theme. Try again.";
+        }
+    }
+
+    private async Task BackToProfileAsync()
+    {
+        try
+        {
+            _problem = "";
+            var profile = await LayoutProfiles.GetCurrentAsync();
+            await AppTheme.ApplyAsync(profile.Settings.Theme);
+        }
+        catch (Exception ex)
+        {
+            _log?.Warn(ex, "Couldn't put the profile's theme back on /design.");
+            _problem = "Couldn't read your layout profile. Restart the app to get your theme back.";
+        }
+    }
+
+    public void Dispose()
+    {
+        AppTheme.Changed -= OnThemeChanged;   // the service lives longer than this page
+    }
+}

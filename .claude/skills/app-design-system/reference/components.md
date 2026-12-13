@@ -126,3 +126,14 @@ a dim shade (`--dur-page`). Windows: a centred dialog. Escape or tapping the sha
 | Reduce motion | Everything becomes an instant change |
 
 Nothing loops on its own (except a loading shimmer), nothing blocks a second tap.
+
+## Living next to the old CSS (until every page has moved, Phase 3)
+
+- Today's `app.css` makes the whole app **italic** (the `html` rule). A new-look page or component sets `font-style: normal`
+  on its root. (Task 13's new layout can drop the italic for good.)
+- Blazor focuses the page's `h1` after every page change (`FocusOnNavigate`, for screen readers). A new-look title gets
+  `:focus { outline: none; }`: that focus wasn't the user's doing. Real controls keep their `:focus-visible` ring.
+- `app.css` has a second, older copy of its first part (from "BASE VIEW CSS"); the second one wins. Don't add to either:
+  new styles go in `tokens.css` values + the component's own `.razor.css`.
+- Try a theme on `/design` (preview only, nothing saved). Every new component gets a section there (plan Feature 4).
+

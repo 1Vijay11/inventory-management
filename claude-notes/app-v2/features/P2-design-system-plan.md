@@ -218,6 +218,10 @@ too, so you can open it on your phone).
 >
 > **Found 2026-12-13:** today's `wwwroot/app.css` (6246 lines) has a second copy of itself from about line 4497 (`:root`,
 > `.sku-badge`, `.category-tag` all appear twice). Delete the copy while moving to tokens; don't edit both.
+>
+> **Done in Task 6 (2026-12-13):** `#B9A5E8` = never chosen → coral; the lavender swatch is `#B8A4E8`. The app.css copy is
+> NOT deleted: the copies differ (~56% the same, the later one wins), so deleting changes today's pages. Notes in app.css say
+> to edit the second copy; each page drops its old styles when it moves (Phase 3). See decisions log.
 
 **Files:**
 - Create: `wwwroot/css/tokens.css`, `wwwroot/js/theme.js`, `Services/Theme/IThemeService.cs`, `Services/Theme/ThemeService.cs`
@@ -240,12 +244,12 @@ too, so you can open it on your phone).
     when it changes), writes the variables on `<html>`, fades with the View Transitions API (P2-D9).
   - C#: `IThemeService.ApplyAsync(ThemeLayout theme) -> Task`; `IThemeService.Current -> ThemeLayout`.
 
-- [ ] **Step 1 (server, test first):** `t_layout_reduce_motion.py`: saving a profile with `theme.reduce_motion: true` keeps it;
+- [x] **Step 1 (server, test first):** `t_layout_reduce_motion.py`: saving a profile with `theme.reduce_motion: true` keeps it;
       `"yes"` → 400 naming the key; a profile without it reads `false`. Run → fails (key dropped). Add the key; run → PASS; DATA-4
       `t_api` still 31/31.
-- [ ] **Step 2:** `tokens.css`, `theme.js`, `ThemeService`, the `ReduceMotion` property, MainLayout wiring. A first `/design` page
+- [x] **Step 2:** `tokens.css`, `theme.js`, `ThemeService`, the `ReduceMotion` property, MainLayout wiring. A first `/design` page
       shows the 31 colours as labelled swatches + the type scale, with buttons for light / dark / system and reduce motion.
-- [ ] **Step 3:** `uicheck /design` at 390 and 1280 → PASS. Through the debug port: switch dark → `getComputedStyle(html)`
+- [x] **Step 3:** `uicheck /design` at 390 and 1280 → PASS (the page itself; today's top bar fails as on `/home`, Task 13). Through the debug port: switch dark → `getComputedStyle(html)`
       `--color-bg` equals `Build(brand, true)["color-bg"]`; set reduce motion → `--dur-page` is `0ms`.
 - [ ] **Step 4:** Windows + Android build 0 errors. Commit; one reviewer; your look at `/design`; merge.
 

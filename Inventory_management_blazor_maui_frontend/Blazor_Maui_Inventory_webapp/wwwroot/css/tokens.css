@@ -1,0 +1,172 @@
+/* =============================================================================
+   Design tokens: every colour, size, corner, shadow and timing the new look may use (Phase 2, Task 6)
+
+   The rules for using them are in .claude/skills/app-design-system/ (tokens.md says what each one is for).
+   Pages built in Phase 3 use ONLY these names; today's pages still use app.css and don't read any of them yet.
+
+   Colours: the 31 --color-* values below are today's coral, so the very first frame is already right.
+   As soon as the app knows the profile's brand colour, theme.js writes the real 31 values (worked out by ThemePalette.cs)
+   straight onto <html>, which wins over this file. themecheck checks that the two blocks here match ThemePalette's coral.
+   Light or dark: before the script runs, the phone / computer setting decides (the media rule further down).
+   After that, theme.js sets <html data-mode="light|dark"> and writes the matching colours.
+   ============================================================================= */
+
+:root {
+    /* ── Colours, light (coral). Keep the LIGHT / END LIGHT markers: themecheck reads between them. ── */
+    /*LIGHT*/
+    --color-bg: #FFFAF7;
+    --color-surface: #FFFFFF;
+    --color-surface-raised: #FFFFFF;
+    --color-bar: #FFECEB;
+    --color-accent-soft: #FDF1EE;
+    --color-row-group: #FFF1EE;
+    --color-row-group-child: #FFF9F7;
+    --color-card-1: #FAF1EF;
+    --color-card-2: #F9F2E9;
+    --color-card-3: #FAF6EF;
+    --color-tag: #FAF0F0;
+    --color-tag-border: #F2DCC4;
+    --color-border: #F0D6CC;
+    --color-border-soft: #F6E6E0;
+    --color-accent-line: #E8B4A8;
+    --color-text: #2C1A0E;
+    --color-text-muted: #7F5646;
+    --color-accent-text: #A64B35;
+    --color-focus: #A64B35;
+    --color-accent: #E8927C;
+    --color-accent-hover: #E2836B;
+    --color-on-accent: #2C1A0E;
+    --color-toast: #2C1A0E;
+    --color-on-toast: #FFF6F2;
+    --color-toast-action: #F4B19F;
+    --color-success: #25704A;
+    --color-success-soft: #E3F3E9;
+    --color-warning: #9A6000;
+    --color-warning-soft: #FCF0D6;
+    --color-danger: #B3261E;
+    --color-danger-soft: #FBE9E7;
+    /*END LIGHT*/
+
+    /* ── Fonts (css/fonts.css loads them; both are stored inside the app) ── */
+    --font-head: "Nunito", system-ui, sans-serif;        /* titles, big numbers */
+    --font-body: "Nunito Sans", system-ui, sans-serif;   /* everything else */
+    --weight-text: 400;
+    --weight-mid: 500;
+    --weight-strong: 600;
+    --weight-head: 700;
+
+    /* ── Text sizes ── */
+    --text-xs: 13px;
+    --text-sm: 15px;
+    --text-base: 16px;   /* 16 or more stops the iPhone zooming into a text box */
+    --text-lg: 18px;
+    --text-xl: 20px;
+    --text-2xl: 28px;
+    --text-3xl: 44px;
+
+    /* ── Spacing: these 7 steps and nothing in between ── */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;
+    --space-7: 48px;
+
+    /* ── Corners ── */
+    --radius-sm: 6px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+    --radius-xl: 24px;
+    --radius-full: 999px;
+
+    /* ── Shadows, light (warm, one light from above) ── */
+    --shadow-1: 0 0 0 1px rgba(120,60,40,.06), 0 1px 2px rgba(120,60,40,.06), 0 4px 12px rgba(120,60,40,.05);
+    --shadow-2: 0 1px 0 var(--color-border), 0 4px 14px rgba(120,60,40,.06);
+    --shadow-3: 0 0 0 1px rgba(120,60,40,.06), 0 8px 24px rgba(120,60,40,.14), 0 2px 6px rgba(120,60,40,.08);
+    --glow-accent: rgba(232,146,124,.30);
+    --glow-danger: rgba(179,38,30,.15);
+
+    /* ── Motion ── */
+    --dur-press: 100ms;
+    --dur-small: 180ms;
+    --dur-page: 280ms;
+    --dur-big: 500ms;
+    --ease-out: cubic-bezier(.2,.8,.2,1);
+    --ease-in-out: cubic-bezier(.32,.72,0,1);
+    --ease-spring: cubic-bezier(.25,1.25,.4,1);
+}
+
+/* ── Dark, before theme.js has run: only when the phone / computer is in dark mode ──
+   ":not([data-mode=light])" so that once the app has picked Light, this rule can't bring dark back. */
+@media (prefers-color-scheme: dark) {
+    :root:not([data-mode="light"]) {
+        /*DARK*/
+        --color-bg: #1A1311;
+        --color-surface: #241B18;
+        --color-surface-raised: #2B201C;
+        --color-bar: #2B201C;
+        --color-accent-soft: #33271F;
+        --color-row-group: #2E221E;
+        --color-row-group-child: #281E1B;
+        --color-card-1: #2C201D;
+        --color-card-2: #2C231B;
+        --color-card-3: #29241C;
+        --color-tag: #33251F;
+        --color-tag-border: #4B3A2D;
+        --color-border: #45352E;
+        --color-border-soft: #382A24;
+        --color-accent-line: #7A4A3C;
+        --color-text: #F7EBE5;
+        --color-text-muted: #CDB2A6;
+        --color-accent-text: #F3A992;
+        --color-focus: #F3A992;
+        --color-accent: #EE9C86;
+        --color-accent-hover: #F2AA96;
+        --color-on-accent: #2C1A0E;
+        --color-toast: #F7EBE5;
+        --color-on-toast: #2C1A0E;
+        --color-toast-action: #A64B35;
+        --color-success: #7FD4A0;
+        --color-success-soft: #1D3326;
+        --color-warning: #F2C26B;
+        --color-warning-soft: #3A2E15;
+        --color-danger: #F4A49C;
+        --color-danger-soft: #3F201D;
+        /*END DARK*/
+    }
+}
+
+/* Shadows and glows for dark. theme.js only writes colours, so these follow data-mode (which theme.js sets). */
+:root[data-mode="dark"] {
+    --shadow-1: 0 0 0 1px rgba(255,235,225,.06), 0 1px 2px rgba(0,0,0,.4);
+    --shadow-2: 0 1px 0 var(--color-border), 0 4px 14px rgba(0,0,0,.3);
+    --shadow-3: 0 0 0 1px rgba(255,235,225,.08), 0 12px 32px rgba(0,0,0,.55);
+    --glow-accent: rgba(238,156,134,.22);
+    --glow-danger: rgba(244,164,156,.18);
+}
+
+/* ── Reduce motion: every timing becomes 0, so anything built with the --dur-* tokens just jumps to its end ──
+   Two ways in: the app's own switch (theme.reduce_motion in the layout profile; theme.js sets data-reduce-motion), or
+   the phone / computer's own "reduce motion" setting. Either one is enough. */
+:root[data-reduce-motion="true"] {
+    --dur-press: 0ms;
+    --dur-small: 0ms;
+    --dur-page: 0ms;
+    --dur-big: 0ms;
+}
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --dur-press: 0ms;
+        --dur-small: 0ms;
+        --dur-page: 0ms;
+        --dur-big: 0ms;
+    }
+}
+
+/* The theme cross-fade (theme.js uses the View Transitions API): the page-sized timing, so reduce motion makes it instant too */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: var(--dur-page);
+    animation-timing-function: var(--ease-out);
+}

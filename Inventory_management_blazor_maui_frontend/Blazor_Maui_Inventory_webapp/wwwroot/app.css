@@ -1,3 +1,5 @@
+/* NOTE (Phase 2): a second, older copy of the top of this file starts at the "BASE VIEW CSS" line (about line 4490) and wins
+   where the two differ. Read the note there before changing a style here. */
 :root {
     /* — Brand accent colors — */
     --accent: #e8927c; /* Primary CTA, active states, icons */
@@ -4484,6 +4486,11 @@ login Page
 
 
 
+/* NOTE (Phase 2, 2026-12-13): from here to the end is an OLDER, slightly different copy of the top of this file. Because it
+   comes later, it WINS wherever the two copies differ, so this is the part that shapes today's pages. Deleting either copy
+   would change how pages look, so it stays until each page moves to the new look (Phase 3, checked with screenshots).
+   Until then: if you must change an old style, change it HERE (a change to the first copy may do nothing). New styles go in
+   css/tokens.css and the new components, not in this file. */
 /*=================================================== BASE VIEW CSS*/
 :root {
     /* — Brand accent colors — */

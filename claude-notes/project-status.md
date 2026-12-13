@@ -1,10 +1,16 @@
 # Project Status
 
-*Last updated: 2026-12-13 (Phase 2: DS-tools merged; design mockups round 3)*
+*Last updated: 2026-12-13 (Phase 2: Task 6, theme on screen)*
 
-## ▶ Now (2026-12-13): Phase 2 Task 5 ✅ on `v2/ds-tokens`: colour maths + palette engine, `themecheck` 75/75.
-`v2/ds-direction` reviewed (no Critical, 5 Important fixed) and merged into main. **Waiting on the user:** OK the 8 brand
-swatches; the soft text-box outline question. **Next:** Task 6 (tokens.css, theme switching, dark mode, reduce motion).
+## ▶ Now (2026-12-13): Phase 2 Task 6 ✅ on `v2/ds-tokens`: tokens.css, theme.js + ThemeService, dark mode, reduce motion.
+The profile's theme now reaches the screen (MainLayout → ThemeService → theme.js); new setting `theme.reduce_motion`; Nunito
+fonts stored in the app; first `/design` page (type the address). An old saved `#B9A5E8` reads as coral (lavender swatch is
+now `#B8A4E8`). app.css's duplicate kept for now (deleting changes today's look). Checks: server 9/9 + t_api 31/31,
+layoutcheck 33/33, themecheck 78/78, live `t_theme_live` 13/13; Windows + Android 0 errors.
+**Next:** one reviewer on `v2/ds-tokens`, fix, **your look at `/design`**, merge. Then Feature 4 (DS-components, Task 7).
+
+### Before: Phase 2 Task 5 ✅ on `v2/ds-tokens`: colour maths + palette engine, `themecheck` 75/75.
+Soft outlines kept and the 8 swatches OK'd by the user.
 
 ### Before: Phase 2 Task 4 ✅ written: our design skill `.claude/skills/app-design-system/`.
 The look (Task 3, round 4): coral, **Nunito + Nunito Sans**, today's top bar + menu, plain − / +, low / out of stock = amber /
