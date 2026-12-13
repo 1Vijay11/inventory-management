@@ -1,8 +1,16 @@
 # Project Status
 
-*Last updated: 2026-12-12 (DATA-2 step plan written)*
+*Last updated: 2026-12-13 (DATA-2 Task 5: phone side of the data)*
 
-## ▶ Now (2026-12-13): DATA-2 on `v2/data-2-fields`: server side done (Tasks 1–4 ✅) → next: Task 5 (phone)
+## ▶ Now (2026-12-13): DATA-2 on `v2/data-2-fields`: Tasks 1–5 ✅ → next: Task 6 (Product fields section on /settings)
+**Task 5 ✅** (`7425da6`): phone `FieldValueRules` (same rules + sentences as the server; `fieldcheck` 59/59), `FieldService`
+(cache-first list, `IsOn`, create / update / move / delete online only with the AD-2 message, `CountValuesAsync` from the product
+cache), `ProductCustomValues` (JSON ↔ Dictionary, merge). Product cache / response / request carry low stock, cost, colour, size,
+created at (create only) and custom values (an edit sends ONLY the changed ones and merges them into the cached row at once). Sale
+lines get `UnitCostSnapshot` (empty for a phone-made sale until the server's copy arrives). No cache bump (D15): `cachecheck` 14/14
+on a copy of the real Windows cache (new columns + table added, products + outbox kept). Windows + Android build 0 errors.
+Known (ruling): an edit queued by the OLD app sends empty low stock / cost / colour / size, which would clear a value set on
+another device before it syncs.
 **Task 2 ✅** (`9d842ca`): `field_values.py` (`clean_custom_value`, `merge_custom_values`, `custom_fields_by_id`) + readers
 `read_decimal`, `read_date`, `read_choice_list`. `t_field_values` 68/68.
 **Task 3 ✅** (`eec94b8`): `fields/`, `fields/create/`, `fields/<id>/update/`, `fields/<id>/delete/` (30-field cap with the user-row
