@@ -4305,3 +4305,200 @@ def download_business_logo(request, file_label):
     if profile is None or not profile.logo:
         raise Http404
     return send_stored_file(profile.logo)
+
+
+# ═══════════════════════════════════════════════════════════════
+#  DATA-2 (app v2): the product field list ("the menu")
+#  Built-in fields: turn on/off, rename, move. Custom fields: also make, change the pick list, delete.
+#  All of these need internet (AD-2); the app caches the list and works out everything else itself.
+# ═══════════════════════════════════════════════════════════════
+
+from .models import FieldDefinition   # DATA-2
+
+
+def field_to_json(field):
+    return {
+        "id": field.id,
+        "key": field.key,               # "sku", "cost"... for built-ins; "" for custom fields
+        "label": field.label,
+        "kind": field.kind,
+        "choices": field.choices,       # the pick-list options ([] for other kinds)
+        "enabled": field.enabled,
+        "position": field.position,
+        "is_builtin": field.is_builtin,
+        "updated_at": field.updated_at,
+    }
+
+
+def field_label_taken(user, label, except_id=None):
+    """Is this name already used by another of this account's fields (built-in or custom)? Capitals ignored (D14)."""
+    others = FieldDefinition.objects.filter(user=user, label__iexact=label)
+    if except_id is not None:
+        others = others.exclude(id=except_id)
+    return others.exists()
+
+
+def field_label_taken_response(label):
+    return Response({"error": f"A field called {label} already exists."}, status=400)
+
+
+def read_field_options(value):
+    """The options of a pick-list field: the shared reader, plus "at least one" (a pick list with nothing to pick is useless)."""
+    options, problem = readers.read_choice_list(value)
+    if problem is not None:
+        return None, problem
+    if len(options) == 0:
+        return None, "A pick list needs at least one option."
+    return options, None
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated, HasAcceptedTerms])
+def field_list(request):
+    """
+    GET /api/fields/ : every product field of this account, in form order (position, then id).
+    The built-in rows are made the first time (a brand-new account has none yet), so there's no sign-up step.
+    """
+    FieldDefinition.ensure_builtins(request.user)
+    fields = FieldDefinition.objects.filter(user=request.user).order_by("position", "id")
+    return Response([field_to_json(field) for field in fields])
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated, HasAcceptedTerms])
+@idempotent
+def field_create(request):
+    """
+    POST /api/fields/create/
+    Body: {"label": "Yarn weight", "kind": "choice", "choices": ["DK", "Chunky"]}   (choices only for kind "choice")
+    Makes a CUSTOM field, switched on and put last on the form. Returns it (201).
+    """
+    data, bad_body = readers.body_as_dict(request)
+    if bad_body is not None:
+        return bad_body
+
+    label, problem = readers.read_text(data.get("label"), "Field name", limits.FIELD_LABEL_MIN, limits.FIELD_LABEL_MAX)
+    if problem is not None:
+        return Response({"error": problem}, status=400)
+
+    kind = data.get("kind")
+    if kind not in limits.FIELD_KINDS:
+        return Response({"error": "Kind must be one of: " + ", ".join(limits.FIELD_KINDS) + "."}, status=400)
+
+    # Only a pick list has options; for any other kind "choices" is ignored
+    choices = []
+    if kind == "choice":
+        choices, problem = read_field_options(data.get("choices"))
+        if problem is not None:
+            return Response({"error": problem}, status=400)
+
+    with transaction.atomic():
+        # Lock this account's user row: two creates at the same moment can't both see "29 fields" and both make a 30th + 31st,
+        # and can't both take the same name.
+        user_limits.lock_user_row(request.user)
+        if FieldDefinition.objects.filter(user=request.user, is_builtin=False).count() >= limits.CUSTOM_FIELDS_MAX:
+            return Response({"error": f"You can have at most {limits.CUSTOM_FIELDS_MAX} custom fields."}, status=400)
+        if field_label_taken(request.user, label):
+            return field_label_taken_response(label)
+
+        # Last on the form: one more than the biggest position so far
+        biggest = FieldDefinition.objects.filter(user=request.user).aggregate(Max("position"))["position__max"]
+        if biggest is None:
+            biggest = 0
+        field = FieldDefinition.objects.create(user=request.user, key="", label=label, kind=kind, choices=choices,
+                                               enabled=True, position=biggest + 1, is_builtin=False)
+
+    return Response(field_to_json(field), status=201)
+
+
+@api_view(['PUT'])
+@permission_classes([IsAuthenticated, HasAcceptedTerms])
+@idempotent
+def field_update(request, field_id):
+    """
+    PUT /api/fields/<field_id>/update/
+    Body (send any of them): {"label": "Yarn colour", "enabled": false, "choices": ["DK", "Aran"], "position": 3}
+    - Turning a field off keeps every product's value for it (hidden, not deleted).
+    - "choices" only for a custom pick list. Removing an option leaves products that use it alone (Q-F4).
+    - The kind never changes (delete + make a new field instead), so "kind" is ignored.
+    - Moving: the app sends the new position of each field that moved (two calls for a swap).
+    Returns the field.
+    """
+    data, bad_body = readers.body_as_dict(request)
+    if bad_body is not None:
+        return bad_body
+
+    with transaction.atomic():
+        # The same lock as create: a rename can't race a create into the same name
+        user_limits.lock_user_row(request.user)
+        field = get_object_or_404(FieldDefinition, id=field_id, user=request.user)   # someone else's → 404
+
+        # Step 1: read everything that was sent; nothing is saved until all of it is fine
+        changed_fields = []
+        if "label" in data:
+            label, problem = readers.read_text(data.get("label"), "Field name", limits.FIELD_LABEL_MIN, limits.FIELD_LABEL_MAX)
+            if problem is not None:
+                return Response({"error": problem}, status=400)
+            if field_label_taken(request.user, label, except_id=field.id):
+                return field_label_taken_response(label)
+            field.label = label
+            changed_fields.append("label")
+
+        if "enabled" in data:
+            enabled, problem = readers.read_yes_no(data.get("enabled"), "Enabled")
+            if problem is not None:
+                return Response({"error": problem}, status=400)
+            field.enabled = enabled
+            changed_fields.append("enabled")
+
+        if "choices" in data:
+            if field.kind != "choice":
+                return Response({"error": "Only pick-list fields have options."}, status=400)
+            choices, problem = read_field_options(data.get("choices"))
+            if problem is not None:
+                return Response({"error": problem}, status=400)
+            field.choices = choices
+            changed_fields.append("choices")
+
+        if "position" in data:
+            position, problem = readers.read_whole_number(data.get("position"), "Position", 0, limits.FIELD_POSITION_MAX)
+            if problem is not None:
+                return Response({"error": problem}, status=400)
+            field.position = position
+            changed_fields.append("position")
+
+        # Step 2: save only what changed
+        field.save(update_fields=changed_fields + ["updated_at"])
+
+    return Response(field_to_json(field))
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated, HasAcceptedTerms])
+@idempotent
+def field_delete(request, field_id):
+    """
+    DELETE /api/fields/<field_id>/delete/
+    Deletes a CUSTOM field and removes its value from every product of this account, in one transaction (all or nothing).
+    Built-in fields can't be deleted, only turned off.
+    Returns {"success": true, "values_removed": <how many products had a value>}.
+    """
+    with transaction.atomic():
+        user_limits.lock_user_row(request.user)
+        field = get_object_or_404(FieldDefinition, id=field_id, user=request.user)
+        if field.is_builtin:
+            return Response({"error": "Built-in fields can be turned off, not deleted."}, status=400)
+
+        # The value is stored under the field's id, as text (field_values.py)
+        key = str(field.id)
+        values_removed = 0
+        # has_key = only products whose custom_values contains this key (PostgreSQL looks inside the JSON for us)
+        for product in Product.objects.filter(user=request.user, custom_values__has_key=key):
+            product.custom_values.pop(key, None)
+            # Only this column: a full save could undo a stock change made at the same moment
+            product.save(update_fields=["custom_values"])
+            values_removed += 1
+
+        field.delete()
+
+    return Response({"success": True, "values_removed": values_removed})

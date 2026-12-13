@@ -110,6 +110,7 @@ FIELD_DATE_MAX_YEAR = 2100
 CHOICES_MAX = 50                           # kind "choice": options in the pick list
 CHOICE_MIN = 1                             # characters in one option
 CHOICE_MAX = 50
+FIELD_POSITION_MAX = 10_000                # a field's place on the form (0 = first)
 
 # The kinds a person can pick for a CUSTOM field. (Built-ins also use "photo" and "patterns", which can't be picked.)
 FIELD_KINDS = ["text", "long_text", "whole_number", "decimal", "money", "yes_no", "date", "choice"]

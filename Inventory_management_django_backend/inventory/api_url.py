@@ -124,4 +124,10 @@ urlpatterns = [
     path('layout-profiles/create/', api_views.layout_profile_create, name='api_layout_profile_create'),
     path('layout-profiles/<int:profile_id>/update/', api_views.layout_profile_update, name='api_layout_profile_update'),
     path('layout-profiles/<int:profile_id>/delete/', api_views.layout_profile_delete, name='api_layout_profile_delete'),
+
+    # DATA-2: the product field list
+    path('fields/', api_views.field_list, name='api_field_list'),
+    path('fields/create/', api_views.field_create, name='api_field_create'),
+    path('fields/<int:field_id>/update/', api_views.field_update, name='api_field_update'),
+    path('fields/<int:field_id>/delete/', api_views.field_delete, name='api_field_delete'),
 ]
