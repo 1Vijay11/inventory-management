@@ -81,6 +81,18 @@ public static class ProductFormFields
 		return FieldValueRules.Check(field.Kind, text, field.Label);
 	}
 
+	// The problem to show under one box on the page (null = fine). Review fix: a custom value that wasn't changed is never a
+	// problem, the same rule as FillRequest (which only sends changed values). Otherwise a value the app can't check (a kind
+	// only a newer app knows, shown read-only) would block Save on Edit.
+	//   loadedCustomValues = the product's custom values when the page opened ({} on Add)
+	public static string? CheckBox(FieldDefinitionModel field, Dictionary<string, string> values, Dictionary<string, string> loadedCustomValues)
+	{
+		var key = ValueKey(field);
+		var text = ValueOf(values, key);
+		if (!field.IsBuiltin && text.Trim() == ValueOf(loadedCustomValues, key)) return null;   // unchanged
+		return CheckValue(field, text);
+	}
+
 	// Save: puts the boxes' values into the request. Returns the first problem (and then the request must not be sent), or null.
 	//   loadedCustomValues = the product's custom values when the page opened ({} on Add): only values that differ are sent.
 	public static string? FillRequest(CreateProductRequest request, Dictionary<string, string> values,

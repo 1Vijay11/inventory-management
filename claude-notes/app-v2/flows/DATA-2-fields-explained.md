@@ -101,7 +101,13 @@ capitals; colour / size 50; cost 0.00–9,999.99; low stock 0–100,000. Full ta
 
 - **Orphan key race:** a product update landing at the very moment a field is deleted can leave that field's key in
   `custom_values`. Harmless: nothing shows a key whose field doesn't exist, and ids are never reused.
-- **Old queued edits:** an edit queued by the app *before* this version sends empty low stock / cost / colour / size (it didn't know
-  them). That would clear a value set on another device before the old edit syncs. Practically impossible (new fields, 1 account).
+- **Low stock / cost / colour / size are "last save wins"** (review, corrected): unlike your own fields, Save always sends all four,
+  like the name, price and description. So if phone A sets Colour while offline and phone B (which still had the old colour) saves
+  any change to the same product, whichever syncs LAST decides the colour. An edit queued by the app before this version does the
+  same with empty values. Changing this means sending every product field only when changed (a bigger change, see the decisions log).
+- **A half-finished move:** ↑/↓ sends two small updates. If the second fails, both fields have the same position and sort by id, so
+  the move can look undone (with an error shown). The next move fixes it.
+- **Not yet done (review minors, deferred):** two syncs of the same product in the same few milliseconds can lose one custom value
+  (no row lock on the merge); a custom field named like a product column (e.g. "price") gives the export two columns with that name.
 - **Switches are read when a page opens:** a field switched on another device shows on the product form after reopening it.
 - **A sale made on the phone** has no cost on its line until the server's copy comes back.

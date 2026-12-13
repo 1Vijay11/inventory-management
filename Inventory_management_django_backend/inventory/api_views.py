@@ -4493,6 +4493,10 @@ def field_create(request):
     if bad_body is not None:
         return bad_body
 
+    # Review fix: make sure the built-ins exist FIRST (a new account may create before it ever asked for the list).
+    # Otherwise a custom field called "Cost" would take that name, and the built-in Cost could never be added.
+    FieldDefinition.ensure_builtins(request.user)
+
     label, problem = readers.read_text(data.get("label"), "Field name", limits.FIELD_LABEL_MIN, limits.FIELD_LABEL_MAX)
     if problem is not None:
         return Response({"error": problem}, status=400)

@@ -444,16 +444,14 @@
     private string? FieldErrorDisplay(FieldDefinitionModel field)
     {
         if (!_hasAttemptedSubmit) return null;
-        _fieldValues.TryGetValue(ProductFormFields.ValueKey(field), out var text);
-        return ProductFormFields.CheckValue(field, text);
+        return ProductFormFields.CheckBox(field, _fieldValues, _loadedCustomValues);
     }
 
     private bool AnyFieldError()
     {
         foreach (var field in _moreFields)
         {
-            _fieldValues.TryGetValue(ProductFormFields.ValueKey(field), out var text);
-            if (ProductFormFields.CheckValue(field, text) is not null) return true;
+            if (ProductFormFields.CheckBox(field, _fieldValues, _loadedCustomValues) is not null) return true;
         }
         return false;
     }

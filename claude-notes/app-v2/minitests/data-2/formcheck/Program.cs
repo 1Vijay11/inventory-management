@@ -100,4 +100,19 @@ addValues["low_stock_level"] = "-1";
 problem = ProductFormFields.FillRequest(new CreateProductRequest(), addValues, fields, new Dictionary<string, string>());
 Check($"bad low stock stops the save [{problem}]", problem == "Low stock level must be a whole number from 0 to 100,000.");
 
+// ── review fix: an UNCHANGED value is never a problem (e.g. a kind this app version doesn't know yet) ──
+var unknownKind = Custom(40, "Website", "url", true, 13);
+var withUnknown = new List<FieldDefinitionModel>(fields) { unknownKind };
+var loaded = new Dictionary<string, string> { ["40"] = "x" };
+var boxValues = new Dictionary<string, string> { ["40"] = "x" };
+Check("unchanged value of an unknown kind -> no problem (Save works)",
+	ProductFormFields.CheckBox(unknownKind, boxValues, loaded) == null);
+Check("a CHANGED value is still checked",
+	ProductFormFields.CheckBox(fields[10], new Dictionary<string, string> { ["18"] = "0.1255" }, new Dictionary<string, string>()) != null);
+Check("built-ins are always checked",
+	ProductFormFields.CheckBox(fields[4], new Dictionary<string, string> { ["low_stock_level"] = "abc" }, new Dictionary<string, string>()) != null);
+request = new CreateProductRequest();
+problem = ProductFormFields.FillRequest(request, boxValues, withUnknown, loaded);
+Check($"edit with an unknown-kind field saves [{problem}]", problem == null && request.CustomValues is null);
+
 Console.WriteLine($"{passed}/{total} passed");

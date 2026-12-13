@@ -11,8 +11,15 @@ Newest at the top. Each entry: what was decided, and why.
   own reader; `seed_demo` fills sale-line costs; `ProductCustomValues` + `ProductFormFields` helpers on the phone (testable);
   `IsOn` before the first download = SKU / description / photo / patterns on; moving a field swaps two positions; Low stock / Cost
   on the product form use their own limits; Home sorts by name when SKUs are off but the layout says SKU.
-- Accepted gaps: an orphan key if an update races a field delete (harmless); an edit queued by the OLD app sends empty low stock /
-  cost / colour / size; switches are read when a page opens.
+- Accepted gaps: an orphan key if an update races a field delete (harmless); switches are read when a page opens.
+- **Review (one reviewer, branch diff):** no Critical. Fixed: an Edit with a value of a kind this app doesn't know couldn't be saved
+  (`CheckBox`: unchanged values are never a problem; formcheck 25/25); a new account creating "Cost" before its first field list
+  blocked the built-in Cost forever (`field_create` now calls `ensure_builtins`; `t_review_fixes` 4/4).
+  **Corrected ruling:** low stock / cost / colour / size are always sent, so between two up-to-date devices the last save wins (not
+  only for edits queued by the old app, as first written). Same as name / price / description today. **Asked the user** whether
+  to make all product fields "send only what changed" later.
+  Deferred minors: no row lock on the custom-values merge (ms-simultaneous syncs), a field delete re-saving a row read earlier,
+  duplicate export column names, half-finished move, stale cached names in the phone's label check.
 - Terms bumped to 2026-12-13 (Privacy Policy EN + FR: cost, low stock, colour, size, date added, your own fields and their values).
 
 ## 2026-12-13 — DATA-2 step plan approved (user)
