@@ -5,6 +5,12 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-13 — DATA-2 step plan approved (user)
+- `app-v2/features/DATA-2-step-plan.md` approved as written: Q-F1…Q-F9 with Claude's picks, D1–D17 as listed (custom values as
+  text, edits send only changed custom values + server merge, stale values ignored, plain form with a "More fields" section, no cache
+  bump). The user asked for a plain explanation of how custom fields work on the server; it was given in the chat and goes into
+  `flows/DATA-2-fields-explained.md` in Task 8.
+
 ## 2026-12-12 — DATA-4 built (settings, business profile, layout profiles; Claude's calls)
 - Plan approved with D1–D10 (`app-v2/features/DATA-4-step-plan.md`); the two that changed the design: **D3** making / renaming /
   deleting a layout profile needs the internet (only a profile's settings change offline: no negative ids, no id swap), **D6** only

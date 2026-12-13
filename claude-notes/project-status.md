@@ -2,7 +2,9 @@
 
 *Last updated: 2026-12-12 (DATA-2 step plan written)*
 
-## ▶ Now (2026-12-12): DATA-2 step plan written, WAITING FOR THE USER'S OK
+## ▶ Now (2026-12-13): DATA-2 step plan APPROVED → next: Task 1 on `v2/data-2-fields`
+(Approved 2026-12-13 as written. Original note below.)
+## 2026-12-12: DATA-2 step plan written
 `app-v2/features/DATA-2-step-plan.md`: 8 tasks (server models 0045 → value rules → field endpoints → products / sales carry the
 values → phone cache + `FieldService` → fields on `/settings` → plain dynamic Add / Edit Product + SKU off → finish). Needs the user's
 eye: Q-F1…Q-F9 (picks unchanged from the design) and new D1–D17, mainly **D2** (every custom value travels and is stored as text),
