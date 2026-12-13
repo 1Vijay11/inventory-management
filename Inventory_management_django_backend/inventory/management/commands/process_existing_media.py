@@ -50,7 +50,9 @@ class Command(BaseCommand):
                 product.thumbnail = thumbnail
                 product.image_bytes = full_photo.size
                 product.thumbnail_bytes = thumbnail.size
-                product.save()
+                # Review fix (2026-12-12): photo columns only. Each photo takes a second or two, and the product was read
+                # before that: a full save would undo any sale / edit made in between (stock, price, name...).
+                product.save(update_fields=["image", "thumbnail", "image_bytes", "thumbnail_bytes"])
                 product.image.storage.delete(old_name)   # the original, now replaced
                 done += 1
             except Exception as error:
@@ -81,7 +83,7 @@ class Command(BaseCommand):
                 old_name = pattern.file.name
                 pattern.file = new_file
                 pattern.file_bytes = new_file.size
-                pattern.save()
+                pattern.save(update_fields=["file", "file_bytes"])   # review fix: only what changed
                 pattern.file.storage.delete(old_name)
                 done += 1
             except Exception as error:

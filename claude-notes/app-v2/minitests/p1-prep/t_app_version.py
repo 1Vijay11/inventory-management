@@ -56,6 +56,11 @@ else:
     check("1.10 -> 426 (1.10 is older than 2.0)", get("/api/me/", "1.10")[0] == 426)
     check("banana -> let through (and a warning in the server log)", get("/api/me/", "banana")[0] == 401)
     check("a page outside /api/ is never blocked", get("/privacy/", "1.0")[0] == 200)
+    # Review fixes (2026-12-12): versions of different lengths, and a crafted header
+    check("2 -> let through (same as 2.0)", get("/api/me/", "2")[0] == 401)
+    check("2.0.0.0 (Windows style) -> let through", get("/api/me/", "2.0.0.0")[0] == 401)
+    check("1.9.9.9 -> 426", get("/api/me/", "1.9.9.9")[0] == 426)
+    check("'²' (superscript two) -> let through, not a 500", get("/api/me/", "²")[0] == 401)
 
 print(f"{sum(results)}/{len(results)} passed")
 if sum(results) != len(results):

@@ -6,7 +6,7 @@ handle, we need a way to tell those phones "please update" instead of letting th
 FIRST published version, because a phone can only react to an answer it already knows about.
 
 How:
-  - the app sends its version in a header on every request: X-App-Version: 1.0
+  - the app sends its version in a header on every request: X-App-Version: 1.0 (Windows sends 4 parts, 1.0.0.1; padding makes them equal)
   - settings.MIN_APP_VERSION (from .env, empty = switched off) is the oldest version we still accept
   - an older app gets 426 {"error": "Please update the app to keep going.", "code": "app_update_required"}
     and shows a full-screen "please update" panel; its unsent changes stay safe on the phone.
@@ -35,10 +35,27 @@ def parse_version(text):
 
     numbers = []
     for part in text.strip().split("."):
-        if not part.isdigit():   # isdigit() is False for "", "x", "-1" and "1a"
+        # isdigit() is False for "", "x", "-1" and "1a". isascii() too, because isdigit() says True for "²" and int("²")
+        # would crash (review fix, 2026-12-12): a header we can't read must be let through, never a 500.
+        if not (part.isascii() and part.isdigit()):
             return None
         numbers.append(int(part))
     return tuple(numbers)
+
+
+def same_length(first, second):
+    """
+    Review fix (2026-12-12): pad the shorter version with zeros, so "1.2", "1.2.0" and "1.2.0.0" are all the same version.
+    Without it Python says (1, 2) < (1, 2, 0), and a phone on "1.2" would be told to update when MIN_APP_VERSION is "1.2.0".
+    (Android and iPhone send the 2-part ApplicationDisplayVersion, e.g. "1.0"; Windows sends 4 parts, e.g. "1.0.0.1".)
+    """
+    first = list(first)
+    second = list(second)
+    while len(first) < len(second):
+        first.append(0)
+    while len(second) < len(first):
+        second.append(0)
+    return tuple(first), tuple(second)
 
 
 class AppVersionMiddleware:
@@ -46,6 +63,10 @@ class AppVersionMiddleware:
 
     def __init__(self, get_response):
         self.get_response = get_response
+        # Review fix: a typo in MIN_APP_VERSION (e.g. "v1.3") would silently switch the check off. Say so once, at start-up.
+        if settings.MIN_APP_VERSION and parse_version(settings.MIN_APP_VERSION) is None:
+            logger.warning("MIN_APP_VERSION=%r can't be read, so the update check is OFF. Use numbers and dots, e.g. 1.2",
+                           settings.MIN_APP_VERSION)
 
     def __call__(self, request):
         if self.is_too_old(request):
@@ -73,5 +94,6 @@ class AppVersionMiddleware:
             logger.warning("Unreadable X-App-Version header %r on %s; let through.", sent[:40], request.path)
             return False
 
-        # Step 5: older than the minimum?
+        # Step 5: older than the minimum? (same length first: "1.2" == "1.2.0")
+        version, minimum = same_length(version, minimum)
         return version < minimum

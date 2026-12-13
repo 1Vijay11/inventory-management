@@ -388,6 +388,10 @@ class DecoyChallenge(models.Model):
     expires_at = models.DateTimeField()                             # 10 minutes after the last pretend email
     # Never set: a decoy can't be used. It's only here so the shared use_attempt() helper (one_time.py) works on this table.
     used_at = models.DateTimeField(null=True, blank=True)
+    # Review fix (2026-12-12): which screen this decoy pretends to be, the same kinds as EmailCode.purpose ("verify_email" from
+    # signup, "password_reset" from forgot-password). A real code is only found on its own screen, so a decoy must be too;
+    # otherwise trying a challenge on the "wrong" screen showed whether it was real or a decoy (= whether the email exists).
+    purpose = models.CharField(max_length=20, default="verify_email")
 
 class SocialIdentity(models.Model):
     # "This Google account belongs to this user". Matched by Google's permanent id (sub), NEVER by email.

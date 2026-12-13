@@ -239,12 +239,16 @@ def find_open_login_code(raw_challenge, purposes):
 # ═══════════════════════════════════════════════════════════════
 
 @sensitive_variables("raw_challenge")   # F1: hidden on Django's error page
-def start_decoy_challenge():
-    """Saves a new decoy (only its hash, like a real code) and returns the raw challenge for the reply. Sends nothing."""
+def start_decoy_challenge(purpose):
+    """
+    Saves a new decoy (only its hash, like a real code) and returns the raw challenge for the reply. Sends nothing.
+    purpose: the kind of real code it stands in for ("verify_email" or "password_reset"), see DecoyChallenge.purpose.
+    """
     raw_challenge = secrets.token_urlsafe(32)        # the same length and look as a real challenge
     now = timezone.now()
     DecoyChallenge.objects.create(
         challenge_hash=hash_secret(raw_challenge),
+        purpose=purpose,
         last_sent_at=now,
         expires_at=now + timedelta(minutes=CODE_LIFETIME_MINUTES),
     )
@@ -252,9 +256,12 @@ def start_decoy_challenge():
 
 
 @sensitive_variables("raw_challenge")   # F1: hidden on Django's error page
-def find_open_decoy(raw_challenge):
-    """The DecoyChallenge for this challenge, or None if it's unknown, expired or out of tries (the same rules as a real code)."""
-    decoy = DecoyChallenge.objects.filter(challenge_hash=hash_secret(raw_challenge)).first()
+def find_open_decoy(raw_challenge, purposes):
+    """
+    The DecoyChallenge for this challenge, or None if it's unknown, expired or out of tries (the same rules as a real code).
+    purposes: the same list the screen gives find_open_login_code, so a decoy is only found where a real code would be.
+    """
+    decoy = DecoyChallenge.objects.filter(challenge_hash=hash_secret(raw_challenge), purpose__in=purposes).first()
     if decoy is None:
         return None
     if decoy.expires_at < timezone.now() or decoy.attempts >= MAX_CODE_ATTEMPTS:
@@ -320,8 +327,9 @@ def create_device_token(request, user):
     # Step 0 (bug B-2, P1-prep): read the device's name and platform FIRST, as text. The app always sends text, but a
     # hand-made request could send a number or a list, and cutting a number with [:100] crashed with a 500 AFTER the token
     # below was already made. str() turns anything into text; [:100] / [:30] cut off anything too long.
-    device_name = str(request.data.get('device_name') or '')[:100]
-    platform = str(request.data.get('platform') or '')[:30]
+    # Review fix (2026-12-12): NUL characters taken out too, because Postgres refuses them (it was still a 500 + orphan token)
+    device_name = str(request.data.get('device_name') or '').replace('\x00', '')[:100]
+    platform = str(request.data.get('platform') or '').replace('\x00', '')[:30]
 
     # Step 1: tidy up. Delete this user's tokens that have already expired (their DeviceSession rows go with them).
     AuthToken.objects.filter(user=user, expiry__lt=timezone.now()).delete()
@@ -661,7 +669,7 @@ def login_verify(request):
     row = find_open_login_code(raw_challenge, ["login", "verify_email"])
     if row is None:
         # F8d: a decoy from signup (an email that already has an account) answers like a real code: wrong, tries counting down
-        decoy = find_open_decoy(raw_challenge)
+        decoy = find_open_decoy(raw_challenge, ["login", "verify_email"])
         if decoy is not None:
             return decoy_wrong_code_reply(decoy, "Please sign in again.")
         return Response({"status": "start_again", "error": "This code has expired. Please sign in again."}, status=400)
@@ -734,7 +742,7 @@ def login_resend(request):
     row = find_open_login_code(raw_challenge, ["login", "verify_email"])
     if row is None:
         # F8d: a decoy gets the same waits and limits as a real code, but nothing is emailed
-        decoy = find_open_decoy(raw_challenge)
+        decoy = find_open_decoy(raw_challenge, ["login", "verify_email"])
         if decoy is not None:
             return decoy_resend_reply(decoy)
         return Response({"status": "start_again", "error": "This code has expired. Please sign in again."}, status=400)
@@ -1353,6 +1361,13 @@ def google_link_confirm(request):
     if not use_attempt(LinkTicket, ticket.id, MAX_LINK_PASSWORD_ATTEMPTS):
         return start_again
 
+    # Review fix (2026-12-12): one Google account per user (models.py, one_identity_per_provider_per_user). If this account
+    # already has a DIFFERENT Google account connected, connecting a second one would crash (500) on every try. Say why instead.
+    if SocialIdentity.objects.filter(user=account, provider="google").exists():
+        return Response({"status": "start_again",
+                         "error": "This account already has a different Google account connected. Sign in with your "
+                                  "password, and change it in Settings if you want to."}, status=400)
+
     # Step 3b: the account's password
     user_ok, locked_out = check_password(request, account.username, password)   # A10b
     if locked_out:
@@ -1374,8 +1389,14 @@ def google_link_confirm(request):
         # Inside the transaction: if anything below fails, the claim is undone too and the ticket still works.
         if not use_once(LinkTicket, ticket.id):
             return start_again
-        SocialIdentity.objects.create(user=account, provider="google", subject=ticket.google_sub,
-                                      email_at_link=ticket.google_email)
+        try:
+            # Review fix: a savepoint, so a link made by another request at the same moment is a clean "start again", not a 500
+            with transaction.atomic():
+                SocialIdentity.objects.create(user=account, provider="google", subject=ticket.google_sub,
+                                              email_at_link=ticket.google_email)
+        except IntegrityError:
+            transaction.set_rollback(True)   # undo the ticket claim too, like any other failure in this block
+            return start_again
         security = get_user_security(account)
         if not security.activated:
             security.activated = True
@@ -1616,7 +1637,7 @@ def password_forgot(request):
     """
     # The decoy reply is built only when it's needed (each one saves a DecoyChallenge row), so it's a small function.
     def decoy():
-        return Response({"status": "sent_if_exists", "challenge_token": start_decoy_challenge(),
+        return Response({"status": "sent_if_exists", "challenge_token": start_decoy_challenge("password_reset"),
                          "resend_in": RESEND_WAIT_SECONDS})
 
     # Step 1: find the account (none, or no email on it → the decoy reply).
@@ -1668,7 +1689,7 @@ def password_reset(request):
     if row is None:
         # F8d (decision X12): a decoy from forgot-password (an email with no account) answers like a real code: the new
         # password is checked first (as below), then the code is always wrong, with tries counting down.
-        decoy = find_open_decoy(raw_challenge)
+        decoy = find_open_decoy(raw_challenge, ["password_reset"])
         if decoy is not None:
             # No account, so the rules get an empty unsaved User (only "too similar to your username/email" can differ)
             error = check_new_password(User(), request.data.get('new_password') or '',
@@ -2574,9 +2595,15 @@ def delete_subcategory(request, subcategory_id):
     DELETE /api/subcategories/<id>/
     Deletes a subcategory. Returns 204 No Content on success.
     """
-    deleted_count, _ = SubCategory.objects.filter(id=subcategory_id, user=request.user).delete()
-    if deleted_count == 0:
+    subcategory = SubCategory.objects.filter(id=subcategory_id, user=request.user).first()
+    if subcategory is None:
         return Response({"error": "Subcategory not found."}, status=404)
+
+    # Review fix (2026-12-12): deleting a subcategory deletes its products too (on_delete=CASCADE). Their photo + pattern
+    # files must go as well (like delete_product, K1), or they'd stay in storage forever and stop counting toward the 1 GB.
+    for product in Product.objects.filter(subCategory=subcategory, user=request.user):
+        delete_product_files(product)
+    subcategory.delete()
     return Response(status=204)
 
 
@@ -2683,6 +2710,10 @@ def update_product(request, product_id):
     if bad_body is not None:
         return bad_body
 
+    # Review fix (2026-12-12): the columns this request really changes. Only these are saved, so a sale that takes stock
+    # off at the same moment isn't undone by writing back the old stock we read above.
+    changed_fields = []
+
     # F5b: step 1 = read every field that was sent. The values are only put on the product in memory; NOTHING is saved
     # until all of them are fine, so one bad field means no change at all (the old code could save some and then crash).
     # The sentences are the app's (audit/limits-table.md).
@@ -2692,18 +2723,21 @@ def update_product(request, product_id):
         if problem is not None:
             return Response({"error": problem}, status=400)
         product.name = name
+        changed_fields.append('name')
 
     if 'price' in data:
         price, problem = readers.read_money(data.get('price'), "Price", limits.PRICE_MIN, limits.PRICE_MAX)
         if problem is not None:
             return Response({"error": problem}, status=400)
         product.price = price
+        changed_fields.append('price')
 
     if 'stock_quantity' in data:
         stock, problem = readers.read_whole_number(data.get('stock_quantity'), "Stock", limits.STOCK_MIN, limits.STOCK_MAX)
         if problem is not None:
             return Response({"error": problem}, status=400)
         product.stock_quantity = stock
+        changed_fields.append('stock_quantity')
 
     # SKU change — check for duplicates (excluding self)
     # (compare to the product's own current SKU — the URL now carries the id, not the SKU)
@@ -2715,24 +2749,28 @@ def update_product(request, product_id):
             if Product.objects.filter(sku=new_sku, user=request.user).exclude(pk=product.pk).exists():
                 return sku_taken_response(request.user, new_sku)
             product.sku = new_sku
+            changed_fields.append('sku')
 
     if 'discontinued' in data:
         discontinued, problem = readers.read_yes_no(data.get('discontinued'), "Discontinued")
         if problem is not None:
             return Response({"error": problem}, status=400)
         product.discontinued = discontinued
+        changed_fields.append('discontinued')
 
     if 'description' in data:
         description, problem = readers.read_text(data.get('description'), "Description", 0, limits.DESCRIPTION_MAX)
         if problem is not None:
             return Response({"error": problem}, status=400)
         product.description = description
+        changed_fields.append('description')
 
     if 'patternDescription' in data:
         pattern_description, problem = readers.read_text(data.get('patternDescription'), "Pattern notes", 0, limits.DESCRIPTION_MAX)
         if problem is not None:
             return Response({"error": problem}, status=400)
         product.patternDescription = pattern_description
+        changed_fields.append('patternDescription')
 
     # None = "leave the categories alone". A list (even an empty one) replaces them. "categories": null is refused:
     # it would be easy to wipe a product's categories by accident.
@@ -2757,7 +2795,7 @@ def update_product(request, product_id):
     # check above (anything else is a real bug: re-raised).
     try:
         with transaction.atomic():
-            product.save()
+            product.save(update_fields=changed_fields)   # an empty list saves nothing
     except IntegrityError:
         if 'sku' in data and Product.objects.filter(sku=product.sku, user=request.user).exclude(pk=product.pk).exists():
             return sku_taken_response(request.user, product.sku)
@@ -2775,7 +2813,7 @@ def update_product(request, product_id):
             product.subCategory = SubCategory.objects.filter(id=sub_category_id, user=request.user).first()
         else:
             product.subCategory = None
-        product.save()
+        product.save(update_fields=['subCategory'])
 
     serializer = ProductDetailSerializer(product)
     return Response(serializer.data)
@@ -2845,7 +2883,9 @@ def upload_product_image(request, product_id):
     product.thumbnail = thumbnail
     product.image_bytes = full_photo.size
     product.thumbnail_bytes = thumbnail.size
-    product.save()
+    # Review fix: only the photo columns. Shrinking the photo takes seconds; a full save would write back the stock (and
+    # everything else) as it was when this request started, undoing any sale made in between.
+    product.save(update_fields=['image', 'thumbnail', 'image_bytes', 'thumbnail_bytes'])
     # K1: the private addresses (the app's photo cache downloads them with the login token)
     return Response({
         "success": True,
@@ -2871,7 +2911,7 @@ def remove_product_image(request, product_id):
         product.thumbnail = None
     product.image_bytes = 0                    # K2: that space is free again
     product.thumbnail_bytes = 0
-    product.save()
+    product.save(update_fields=['image', 'thumbnail', 'image_bytes', 'thumbnail_bytes'])   # review fix: photo columns only
 
     return Response({"success": True})
 
@@ -3245,7 +3285,8 @@ def market_update(request, market_id):
             return Response({"error": problem}, status=400)
         market.notes = notes
 
-    market.save()
+    # Review fix: only name + notes. A full save could write is_active=True back over a market_end that ran at the same time.
+    market.save(update_fields=['name', 'notes'])
     return Response(market_to_json(market))
 
 
@@ -3265,7 +3306,7 @@ def market_end(request, market_id):
 
     market.is_active = False
     market.ended_at = timezone.now()
-    market.save()
+    market.save(update_fields=['is_active', 'ended_at'])   # review fix: only what ending changes
     return Response(market_to_json(market))
 
 
@@ -3396,7 +3437,11 @@ def sale_create(request):
     if problem is not None:
         return Response({"error": problem}, status=400)
     market = get_object_or_404(Market, id=market_id, user=request.user)
-    if not market.is_active:
+    # Review fix (2026-12-12), the approved rule in audit/04-change-plan.md item 7: an ENDED market still takes sales for 24
+    # hours after it ended, because a second device may have recorded sales offline before it heard about the end. Without
+    # this those real sales were refused for good (only "Discard" was left). read_sold_at then keeps the sale's time inside
+    # the market's window. After 24 hours it's refused as before.
+    if not market.is_active and timezone.now() > market.ended_at + timedelta(hours=24):
         return Response({"error": "This market has ended. Sales can only be added to a running market."}, status=400)
 
     # ── 2. Payment, customer, discount, tip ──
@@ -3534,7 +3579,17 @@ def sale_update(request, sale_id):
 
     Returns: {"sale": {...}, "items": [{...}, ...]}
     """
-    sale = get_object_or_404(Sale, id=sale_id, market__user=request.user)
+    # Review fix (2026-12-12): lock this sale's row first, inside one transaction. A second request for the SAME sale (another
+    # device, or two outboxes flushing at once) now waits here until this one is finished, then sees the new state. Without
+    # it, two deletes could both put the stock back, or an edit could bring back a line that was just deleted.
+    # of=("self",): lock only the sale row, not the market row it's joined to.
+    with transaction.atomic():
+        sale = get_object_or_404(Sale.objects.select_for_update(of=("self",)), id=sale_id, market__user=request.user)
+        return update_locked_sale(request, sale)
+
+
+def update_locked_sale(request, sale):
+    """The work of sale_update, run while the sale's row is locked (see sale_update)."""
     data, bad_body = readers.body_as_dict(request)
     if bad_body is not None:
         return bad_body
@@ -3646,9 +3701,14 @@ def sale_delete(request, sale_id):
     Deletes the sale and its lines, and puts each line's quantity back into stock.
     Returns 204 (no body).
     """
-    sale = get_object_or_404(Sale, id=sale_id, market__user=request.user)
-
+    # Review fix (2026-12-12): lock this sale's row first, inside one transaction. A second request for the SAME sale (another
+    # device, or two outboxes flushing at once) now waits here until this one is finished, then sees the new state. Without
+    # it, two deletes could both put the stock back, or an edit could bring back a line that was just deleted.
+    # of=("self",): lock only the sale row, not the market row it's joined to.
     with transaction.atomic():
+        # A sale another request deleted while we waited is simply gone now: 404, and its stock isn't put back twice.
+        sale = get_object_or_404(Sale.objects.select_for_update(of=("self",)), id=sale_id, market__user=request.user)
+
         # F3a: the database puts each line's quantity back (no product.save()).
         # order_by('product_id'): same locking order as the other sale views (no deadlock, see stock.py).
         for item in sale.items.order_by('product_id'):
@@ -3686,8 +3746,22 @@ def sale_item_delete(request, item_id):
     Returns: {"sale": {...}, "items": [{...}, ...]}
     """
     item = get_object_or_404(SaleItem, id=item_id, sale__market__user=request.user)
-    sale = item.sale
 
+    # Review fix (2026-12-12): lock this sale's row first, inside one transaction. A second request for the SAME sale (another
+    # device, or two outboxes flushing at once) now waits here until this one is finished, then sees the new state. Without
+    # it, two deletes could both put the stock back, or an edit could bring back a line that was just deleted.
+    # of=("self",): lock only the sale row, not the market row it's joined to.
+    with transaction.atomic():
+        sale = Sale.objects.select_for_update(of=("self",)).filter(id=item.sale_id).first()
+        # Read the line again now that we hold the lock: another request may have deleted it (or the whole sale) while we waited.
+        item = SaleItem.objects.filter(id=item_id, sale_id=item.sale_id).first()
+        if sale is None or item is None:
+            return Response({"error": "Not found."}, status=404)
+        return delete_item_of_locked_sale(item, sale)
+
+
+def delete_item_of_locked_sale(item, sale):
+    """The work of sale_item_delete, run while the sale's row is locked (see sale_item_delete)."""
     if sale.items.count() <= 1:
         return Response({"error": "Can't remove the last item. Delete the whole sale instead."}, status=400)
 
@@ -3725,7 +3799,7 @@ def signup_existing_email_reply(request, existing_account, email, password):
     make_password(password)
 
     # Step 2: a decoy that acts like a real code on the code page (wrong codes count down, resend waits, it expires)
-    challenge = start_decoy_challenge()
+    challenge = start_decoy_challenge("verify_email")
 
     # Step 3: log it for the admin, and tell the owner (at most once a day)
     log_auth_event(request, "signup_existing_email", user=existing_account)   # A10c

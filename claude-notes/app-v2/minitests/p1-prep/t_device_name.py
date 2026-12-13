@@ -42,6 +42,7 @@ cases = [
     ("null", {"device_name": None, "platform": None}, "", ""),
     ("left out", {}, "", ""),
     ("300 characters", {"device_name": "x" * 300, "platform": "y" * 300}, "x" * 100, "y" * 30),
+    ("a NUL character (review fix)", {"device_name": "Pix\x00el", "platform": "And\x00roid"}, "Pixel", "Android"),
     ("normal text (unchanged)", {"device_name": "Pixel 7", "platform": "Android"}, "Pixel 7", "Android"),
 ]
 
