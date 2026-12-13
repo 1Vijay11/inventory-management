@@ -86,5 +86,7 @@ class ProductDetailSerializer(serializers.ModelSerializer):
             'discontinued', 'total_value',
             'categories', 'sub_category_name',
             'image', 'thumbnail', 'description', 'patternDescription',
-            'patterns', 'sub_category_id'
+            'patterns', 'sub_category_id',
+            # DATA-2: the built-in suggested fields (empty = null / "") and the custom field values ({"17": "Chunky"})
+            'low_stock_level', 'cost', 'colour', 'size', 'created_at', 'custom_values',
         ]

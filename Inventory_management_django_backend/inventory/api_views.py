@@ -43,6 +43,7 @@ from . import limits    # F5b: the size limits (the same numbers as the app's Fi
 from . import readers   # F5a: checks one value from a request body; also the phone's times (read_sold_at...). Called as readers.read_xxx(...)
 from . import user_limits   # F7b: per-account limits on emailed codes (daily budgets, warning, pause). Called as user_limits.xxx(...)
 from . import account_rules   # F8: who an account is (username rules, Google usernames). Called as account_rules.xxx(...)
+from . import field_values    # DATA-2: checks and merges custom field values. Called as field_values.xxx(...)
 from .models import Product, Category, SubCategory, PatternFile, Market, Sale, SaleItem, StockSnapshot, MarketExpense, DeviceSession,EmailCode, SocialIdentity,AppLoginCode, OAuthAttempt, LinkTicket, AuthEvent
 from .models import DecoyChallenge   # F8d: pretend code challenges (see the model)
 from .models import TermsAcceptance   # F11: the history of every Terms acceptance (see the model)
@@ -1948,18 +1949,35 @@ def account_export(request):
         add_csv_to_zip(zip_file, "subcategories.csv", ["id", "name"],
                        [[s.id, s.name] for s in SubCategory.objects.filter(user=user).order_by('name')])
 
+        # DATA-2: the account's product fields (built-in + custom), in form order
+        product_fields = list(FieldDefinition.objects.filter(user=user).order_by('position', 'id'))
+        add_csv_to_zip(zip_file, "fields.csv", ["id", "label", "built_in_key", "kind", "options", "enabled", "position"],
+                       [[f.id, f.label, f.key, f.kind, "; ".join(f.choices), f.enabled, f.position] for f in product_fields])
+
+        # DATA-2: one extra column per custom field, headed by its name, so the file reads like the product form
+        custom_fields = []
+        for field in product_fields:
+            if not field.is_builtin:
+                custom_fields.append(field)
+
         product_rows = []
         for p in products:
             category_names = "; ".join(c.name for c in p.categories.all())
-            product_rows.append([
+            row = [
                 p.id, p.sku, p.name, p.price, p.stock_quantity, p.discontinued,
                 category_names, p.subCategory.name if p.subCategory else "",
                 p.description, p.patternDescription, p.image.name if p.image else "",
-            ])
-        add_csv_to_zip(zip_file, "products.csv",
-                       ["id", "sku", "name", "price", "stock_quantity", "discontinued",
-                        "categories", "subcategory", "description", "pattern_description", "photo_file"],
-                       product_rows)
+                p.low_stock_level, p.cost, p.colour, p.size, p.created_at,
+            ]
+            for field in custom_fields:
+                row.append(p.custom_values.get(str(field.id), ""))
+            product_rows.append(row)
+        product_header = ["id", "sku", "name", "price", "stock_quantity", "discontinued",
+                          "categories", "subcategory", "description", "pattern_description", "photo_file",
+                          "low_stock_level", "cost", "colour", "size", "created_at"]
+        for field in custom_fields:
+            product_header.append(field.label)
+        add_csv_to_zip(zip_file, "products.csv", product_header, product_rows)
 
         add_csv_to_zip(zip_file, "pattern_files.csv", ["product_sku", "name", "link", "file", "added_at"],
                        [[pf.product.sku, pf.name, pf.url, pf.file.name if pf.file else "", pf.uploaded_at]
@@ -1977,9 +1995,9 @@ def account_export(request):
                         for s in Sale.objects.filter(market__user=user).order_by('created_at')])
 
         add_csv_to_zip(zip_file, "sale_items.csv",
-                       ["sale_id", "product_sku", "product_name", "unit_price", "quantity", "line_total"],
+                       ["sale_id", "product_sku", "product_name", "unit_price", "unit_cost", "quantity", "line_total"],
                        [[i.sale_id, i.product_sku_snapshot, i.product_name_snapshot, i.unit_price_snapshot,
-                         i.quantity, i.line_total]
+                         i.unit_cost_snapshot, i.quantity, i.line_total]
                         for i in SaleItem.objects.filter(sale__market__user=user).order_by('sale_id', 'id')])
 
         add_csv_to_zip(zip_file, "expenses.csv", ["market_id", "description", "amount", "created_at"],
@@ -2302,6 +2320,57 @@ def sku_taken_response(user, sku):
     return Response({"error": f"SKU {sku} is already taken."}, status=400)
 
 
+def read_product_extra_fields(data):
+    """
+    DATA-2: reads the built-in fields a person types in (low stock level, cost, colour, size) for create AND update.
+    Only the fields that were SENT are in the answer, so an update leaves the others alone.
+    null (or "" for colour / size) empties a field. Returns (values, None) or (None, problem).
+    """
+    values = {}
+
+    if 'low_stock_level' in data:
+        if data.get('low_stock_level') is None:
+            values['low_stock_level'] = None   # empty = use the account's low-stock default
+        else:
+            level, problem = readers.read_whole_number(data.get('low_stock_level'), "Low stock level",
+                                                       limits.LOW_STOCK_MIN, limits.LOW_STOCK_MAX)
+            if problem is not None:
+                return None, problem
+            values['low_stock_level'] = level
+
+    if 'cost' in data:
+        if data.get('cost') is None:
+            values['cost'] = None
+        else:
+            cost, problem = readers.read_money(data.get('cost'), "Cost", limits.COST_MIN, limits.COST_MAX)
+            if problem is not None:
+                return None, problem
+            values['cost'] = cost
+
+    if 'colour' in data:
+        colour, problem = readers.read_text(data.get('colour'), "Colour", 0, limits.COLOUR_SIZE_MAX)   # null counts as ""
+        if problem is not None:
+            return None, problem
+        values['colour'] = colour
+
+    if 'size' in data:
+        size, problem = readers.read_text(data.get('size'), "Size", 0, limits.COLOUR_SIZE_MAX)
+        if problem is not None:
+            return None, problem
+        values['size'] = size
+
+    return values, None
+
+
+def log_ignored_custom_values(which_product, ignored_ids):
+    """
+    DATA-2 (D7): values sent for custom fields this account no longer has (deleted while an edit waited offline) are
+    skipped, never refused. Write it down so it can be found later. Only the ids, never the values (they're the person's data).
+    """
+    if len(ignored_ids) > 0:
+        logger.warning(f"Product {which_product}: ignored values for unknown custom field ids {ignored_ids}")
+
+
 @api_view(['POST'])
 @permission_classes([IsAuthenticated, HasAcceptedTerms])   # A10g
 @idempotent
@@ -2364,6 +2433,23 @@ def create_product(request):
         if problem is not None:
             return Response({"error": problem}, status=400)
 
+    # DATA-2: the built-in fields low stock level, cost, colour, size (only the ones sent)
+    extras, problem = read_product_extra_fields(data)
+    if problem is not None:
+        return Response({"error": problem}, status=400)
+
+    # DATA-2: custom field values. A new product starts with none, so the merge starts from {}.
+    custom_values = {}
+    if 'custom_values' in data:
+        custom_values, problem, ignored_ids = field_values.merge_custom_values(
+            {}, data.get('custom_values'), field_values.custom_fields_by_id(request.user))
+        if problem is not None:
+            return Response({"error": problem}, status=400)
+        log_ignored_custom_values("new product", ignored_ids)
+
+    # DATA-2 (D8): when it was made, as the phone recorded it (made offline = earlier than now). Never changed afterwards.
+    created_at = readers.read_product_created_at(data.get('created_at'))
+
     # ── Create the product ──
     # F5x: the check above can't stop two creates for the same SKU arriving at the same moment (both see "free" before either
     # saves). The database rule (user + sku) refuses the second one; we turn that refusal into the same 400 as the check above.
@@ -2379,6 +2465,13 @@ def create_product(request):
                 discontinued=discontinued,
                 description=description,
                 patternDescription=pattern_description,
+                # DATA-2: a value that wasn't sent stays empty
+                low_stock_level=extras.get('low_stock_level'),
+                cost=extras.get('cost'),
+                colour=extras.get('colour', ""),
+                size=extras.get('size', ""),
+                created_at=created_at,
+                custom_values=custom_values,
             )
     except IntegrityError:
         if sku != "" and Product.objects.filter(sku=sku, user=request.user).exists():
@@ -2782,6 +2875,26 @@ def update_product(request, product_id):
         if problem is not None:
             return Response({"error": problem}, status=400)
 
+    # DATA-2: low stock level, cost, colour, size: only the ones sent
+    extras, problem = read_product_extra_fields(data)
+    if problem is not None:
+        return Response({"error": problem}, status=400)
+    for column_name, value in extras.items():
+        setattr(product, column_name, value)   # e.g. product.cost = value
+        changed_fields.append(column_name)
+
+    # DATA-2 (D6): custom values. The app sends only the ones that changed; they're MERGED into the stored ones, so a value
+    # another device changed meanwhile isn't wiped. "created_at" is never read here: it can't be changed (Q-F9).
+    if 'custom_values' in data:
+        merged, problem, ignored_ids = field_values.merge_custom_values(
+            product.custom_values, data.get('custom_values'), field_values.custom_fields_by_id(request.user))
+        if problem is not None:
+            return Response({"error": problem}, status=400)
+        log_ignored_custom_values(product.id, ignored_ids)
+        if merged != product.custom_values:   # nothing to save when every sent value was the same (or ignored)
+            product.custom_values = merged
+            changed_fields.append('custom_values')
+
     # Step 2 = everything was fine, now save.
     # F5x: if another request took the same new SKU a moment ago, the database refuses the save: answer the same 400 as the
     # check above (anything else is a real bug: re-raised).
@@ -3119,6 +3232,8 @@ def sale_item_to_json(item):
         "product_name_snapshot": item.product_name_snapshot,
         "product_sku_snapshot": item.product_sku_snapshot,
         "unit_price_snapshot": float(item.unit_price_snapshot),
+        # DATA-2: None = no cost known (a sale from before DATA-2, or a product without a cost)
+        "unit_cost_snapshot": float(item.unit_cost_snapshot) if item.unit_cost_snapshot is not None else None,
         "quantity": item.quantity,
         "line_total": float(item.line_total),
     }
@@ -3538,6 +3653,7 @@ def sale_create(request):
                 product_name_snapshot=product.name,
                 product_sku_snapshot=product.sku,
                 unit_price_snapshot=product.price,
+                unit_cost_snapshot=product.cost,   # DATA-2 (Q26): the cost now, so later cost changes never alter old profit
                 quantity=quantity,
                 line_total=product.price * quantity,
             )

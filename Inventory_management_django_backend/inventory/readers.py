@@ -349,6 +349,24 @@ def read_market_started_at(value):
     return started_at
 
 
+def read_product_created_at(value):
+    """
+    DATA-2 (D8): when a product was made, as the phone recorded it (it may have been made offline and synced later).
+    The same window as a market's start: 7 days back up to 5 minutes ahead, anything else -> the server's time now.
+    """
+    now = timezone.now()
+    created_at = read_device_time(value)
+    if created_at is None:
+        return now
+
+    earliest = now - timedelta(days=7)
+    latest = now + timedelta(minutes=5)
+    if created_at < earliest or created_at > latest:
+        logger.info("Product created time %s from the phone is outside %s .. %s; using the server's time.", created_at, earliest, latest)
+        return now
+    return created_at
+
+
 def read_sold_at(value, market):
     """
     When a sale happened, as the phone recorded it (decision D2).

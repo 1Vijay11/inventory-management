@@ -35,6 +35,7 @@ from inventory.account_rules import check_username, delete_user_account
 from inventory.api_views import recalculate_sale_totals   # the API's own total maths, so seeded sales add up exactly like real ones
 from inventory.models import (
     Category, SubCategory, Product, Market, Sale, SaleItem, StockSnapshot, MarketExpense, UserSecurity, TermsAcceptance,
+    FieldDefinition,   # DATA-2
 )
 
 
@@ -137,6 +138,7 @@ class Command(BaseCommand):
         with transaction.atomic():
             user = self.create_account(username, email, password)
             products = self.create_products(user, rng)
+            self.add_product_fields(user, products)   # DATA-2: cost, low stock and 2 custom fields to test with
             counts = self.create_markets(user, products, rng, options["running_market"])
 
         self.stdout.write(self.style.SUCCESS(
@@ -144,6 +146,33 @@ class Command(BaseCommand):
             f"{counts['markets']} markets (1 past midnight), {counts['sales']} sales, {counts['lines']} sale lines, "
             f"{counts['expenses']} expenses."
         ))
+
+    def add_product_fields(self, user, products):
+        """
+        DATA-2: switches on Patterns, Low stock level and Cost, makes 2 custom fields ("Yarn weight" pick list and
+        "Hook size" decimal) and fills some values in, so the app test has field data.
+        Uses its OWN random numbers (not the main rng): the markets and sales made after this stay exactly the same.
+        """
+        field_rng = random.Random(2027)
+        FieldDefinition.ensure_builtins(user)
+        FieldDefinition.objects.filter(user=user, key__in=["patterns", "low_stock_level", "cost"]).update(enabled=True)
+        yarn = FieldDefinition.objects.create(user=user, label="Yarn weight", kind="choice", choices=["DK", "Aran", "Chunky"],
+                                              enabled=True, position=10)
+        hook = FieldDefinition.objects.create(user=user, label="Hook size", kind="decimal", enabled=True, position=11)
+
+        for product in products:
+            # Cost: about a third of the price, for ~70 % of products (the rest have none, like a real account)
+            if field_rng.random() < 0.7:
+                product.cost = (product.price * Decimal("0.3")).quantize(Decimal("0.01"))
+            if field_rng.random() < 0.3:
+                product.low_stock_level = field_rng.randint(2, 5)
+            values = {}
+            if field_rng.random() < 0.6:
+                values[str(yarn.id)] = field_rng.choice(["DK", "Aran", "Chunky"])
+            if field_rng.random() < 0.4:
+                values[str(hook.id)] = field_rng.choice(["3.5", "4", "4.5", "5", "6"])
+            product.custom_values = values
+            product.save(update_fields=["cost", "low_stock_level", "custom_values"])
 
     # ───────────────────────────────────────────────────────────────────────────────────────
 
@@ -303,6 +332,7 @@ class Command(BaseCommand):
                     product_name_snapshot=product.name,
                     product_sku_snapshot=product.sku,
                     unit_price_snapshot=product.price,
+                    unit_cost_snapshot=product.cost,   # DATA-2: like a real sale (empty when the product has no cost)
                     quantity=quantity,
                     line_total=line_total,
                 )
