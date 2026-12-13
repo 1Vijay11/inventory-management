@@ -77,7 +77,7 @@
                                             </div>
                                             <div class="sn-product-text">
                                                 <span class="sn-product-name">@product.Name</span>
-                                                <span class="sn-product-meta">SKU @product.Sku &middot; @product.StockQuantity in stock</span>
+                                                <span class="sn-product-meta">@(product.Sku != "" ? $"SKU {product.Sku} · " : "")@product.StockQuantity in stock</span>
                                             </div>
                                         </div>
                                         <div class="sn-product-right">
@@ -137,7 +137,7 @@
                                             <tr>
                                                 <td>
                                                     <span class="sn-cart-name">@line.Name</span>
-                                                    <span class="sn-cart-sku">SKU @line.Sku</span>
+                                                    @if (line.Sku != "") { <span class="sn-cart-sku">SKU @line.Sku</span> }
                                                 </td>
                                                 <td class="num">$@MarketFormat.Money(line.UnitPrice)</td>
                                                 <td class="num">@line.Quantity</td>
@@ -303,7 +303,7 @@
         foreach (var product in _sellableProducts)
         {
             var name = product.Name.ToLower();
-            var sku = product.Sku.ToString();
+            var sku = product.Sku.ToLower();   // DATA-1: text now, capitals ignored like the name
             var subCategory = (product.SubCategoryName ?? "").ToLower();
 
             var matchesEveryWord = true;

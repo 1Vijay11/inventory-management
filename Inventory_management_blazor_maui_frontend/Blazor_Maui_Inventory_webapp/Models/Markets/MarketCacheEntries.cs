@@ -59,7 +59,7 @@ public class SaleItemCacheEntry
 
 	public int? ProductId { get; set; }
 	public string ProductNameSnapshot { get; set; } = "";
-	public int ProductSkuSnapshot { get; set; }
+	public string ProductSkuSnapshot { get; set; } = "";   // DATA-1: text, the SKU it was sold under
 	public decimal UnitPriceSnapshot { get; set; }
 	public int Quantity { get; set; }
 	public decimal LineTotal { get; set; }
@@ -76,7 +76,7 @@ public class StockSnapshotCacheEntry
 
 	public int? ProductId { get; set; }
 	public string ProductNameSnapshot { get; set; } = "";
-	public int ProductSkuSnapshot { get; set; }
+	public string ProductSkuSnapshot { get; set; } = "";   // DATA-1: text, the SKU it was sold under
 	public int StockAtStart { get; set; }
 }
 
@@ -104,7 +104,7 @@ public class CartLineCacheEntry
 	[PrimaryKey]
 	public int ProductId { get; set; }
 
-	public int Sku { get; set; }
+	public string Sku { get; set; } = "";   // DATA-1: optional text ("" = no SKU)
 	public string Name { get; set; } = "";
 
 	// Only for showing the running total on screen. The server uses its OWN price when the sale is saved.

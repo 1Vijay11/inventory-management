@@ -92,7 +92,7 @@ public class SaleWithItemsResponse
 public class CartLineModel
 {
 	public int ProductId { get; set; }
-	public int Sku { get; set; }
+	public string Sku { get; set; } = "";   // DATA-1: optional text ("" = no SKU)
 	public string Name { get; set; } = "";
 	public decimal UnitPrice { get; set; }    // for showing the total only; the server uses its own price
 	public int Quantity { get; set; }

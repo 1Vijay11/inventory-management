@@ -51,7 +51,7 @@ public class SaleItemModel
 	public int SaleId { get; set; }                   // which sale this line belongs to
 	public int? ProductId { get; set; }               // null if the product was deleted later
 	public string ProductNameSnapshot { get; set; } = "";
-	public int ProductSkuSnapshot { get; set; }
+	public string ProductSkuSnapshot { get; set; } = "";   // DATA-1: text, the SKU it was sold under
 	public decimal UnitPriceSnapshot { get; set; }
 	public int Quantity { get; set; }
 	public decimal LineTotal { get; set; }
@@ -65,7 +65,7 @@ public class StockSnapshotModel
 	public int MarketId { get; set; }
 	public int? ProductId { get; set; }               // null if the product was deleted later
 	public string ProductNameSnapshot { get; set; } = "";
-	public int ProductSkuSnapshot { get; set; }
+	public string ProductSkuSnapshot { get; set; } = "";   // DATA-1: text, the SKU it was sold under
 	public int StockAtStart { get; set; }
 }
 

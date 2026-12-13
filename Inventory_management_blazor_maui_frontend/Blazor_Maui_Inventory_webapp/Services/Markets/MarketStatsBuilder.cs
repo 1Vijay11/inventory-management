@@ -244,7 +244,7 @@ public static class MarketStatsBuilder
 
 		foreach (var item in items)
 		{
-			var key = ProductKey(item.ProductId, item.ProductSkuSnapshot);
+			var key = ProductKey(item.ProductId, item.ProductSkuSnapshot, item.ProductNameSnapshot);
 
 			if (!productRowByKey.TryGetValue(key, out var row))
 			{
@@ -342,7 +342,7 @@ public static class MarketStatsBuilder
 		var nameByKey = new Dictionary<string, string>();
 		foreach (var item in items)
 		{
-			var key = ProductKey(item.ProductId, item.ProductSkuSnapshot);
+			var key = ProductKey(item.ProductId, item.ProductSkuSnapshot, item.ProductNameSnapshot);
 			quantityByKey[key] = quantityByKey.GetValueOrDefault(key) + item.Quantity;
 			nameByKey[key] = item.ProductNameSnapshot;
 		}
@@ -351,7 +351,7 @@ public static class MarketStatsBuilder
 		var startingStockByKey = new Dictionary<string, int>();
 		foreach (var snapshot in snapshots)
 		{
-			startingStockByKey[ProductKey(snapshot.ProductId, snapshot.ProductSkuSnapshot)] = snapshot.StockAtStart;
+			startingStockByKey[ProductKey(snapshot.ProductId, snapshot.ProductSkuSnapshot, snapshot.ProductNameSnapshot)] = snapshot.StockAtStart;
 		}
 
 		// Step 3: the percentage for each product that has a starting stock
@@ -391,10 +391,11 @@ public static class MarketStatsBuilder
 
 	// What makes two sale lines / snapshots "the same product".
 	// Normally the product id (it never changes, even if the SKU or name does).
-	// If the product was deleted (id is null), fall back to the SKU that was saved with the sale.
-	public static string ProductKey(int? productId, int sku)
+	// If the product was deleted (id is null), fall back to the SKU + name that were saved with the sale.
+	// DATA-1: the name too, because SKUs are optional now: two deleted products with no SKU must not merge into one row.
+	public static string ProductKey(int? productId, string sku, string name)
 	{
 		if (productId is not null) return "id:" + productId.Value;
-		return "sku:" + sku;
+		return "gone:" + sku + "|" + name;
 	}
 }

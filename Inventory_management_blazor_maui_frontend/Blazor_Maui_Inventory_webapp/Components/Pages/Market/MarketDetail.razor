@@ -370,7 +370,7 @@
                                                                         {
                                                                             <tr>
                                                                                 <td>@item.ProductNameSnapshot</td>
-                                                                                <td class="d-none d-sm-table-cell"><span class="sku-badge">@item.ProductSkuSnapshot</span></td>
+                                                                                <td class="d-none d-sm-table-cell">@if (item.ProductSkuSnapshot != "") { <span class="sku-badge">@item.ProductSkuSnapshot</span> }</td>
                                                                                 <td class="num">$@MarketFormat.Money(item.UnitPriceSnapshot)</td>
                                                                                 <td class="num">@item.Quantity</td>
                                                                                 <td class="num">$@MarketFormat.Money(item.LineTotal)</td>
@@ -900,7 +900,7 @@
         {
             if (row.Type == "product")
             {
-                if (MatchesAllWords(words, row.Name, row.Sku.ToString(), "")) result.Add(row);
+                if (MatchesAllWords(words, row.Name, row.Sku, "")) result.Add(row);
                 continue;
             }
 
@@ -913,7 +913,7 @@
             var matchingChildren = new List<SoldRow>();
             foreach (var child in row.Children)
             {
-                if (MatchesAllWords(words, child.Name, child.Sku.ToString(), row.Name)) matchingChildren.Add(child);
+                if (MatchesAllWords(words, child.Name, child.Sku, row.Name)) matchingChildren.Add(child);
             }
             if (matchingChildren.Count > 0)
             {

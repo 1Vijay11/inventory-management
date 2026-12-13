@@ -252,9 +252,26 @@ public class SyncEngine : ISyncEngine
 		await _outbox.SaveAsync(entry);
 		_log.Info("Sending outbox entry {0} ({1}), attempt {2}.", entry.Id, entry.Operation, entry.AttemptCount);
 
+		// B-23: build the request in its OWN try. A payload that can't be read (e.g. saved by an older app version with a different
+		// shape) fails the same way every time, so retrying is pointless: it goes straight to Sync Issues, and the rest carry on.
+		// (Before, this fell into the "couldn't reach the server" catch below and stopped every round, forever.)
+		HttpRequestMessage request;
 		try
 		{
-			var response = await _http.SendAsync(BuildRequest(entry));
+			request = BuildRequest(entry);
+		}
+		catch (Exception ex)
+		{
+			entry.Status = OutboxStatus.Failed;
+			entry.LastError = "This change couldn't be read, so it can't be sent. Discard it here.";
+			await _outbox.SaveAsync(entry);
+			_log.Warn(ex, "Outbox entry {0} ({1}): payload couldn't be read, now Failed.", entry.Id, entry.Operation);
+			return true;
+		}
+
+		try
+		{
+			var response = await _http.SendAsync(request);
 
 			// F4: the server answered with something other than a server error, so it's working. The count is only for
 			// server errors IN A ROW, so it starts again from 0. (Each branch below saves the row, which saves this too.)
@@ -385,6 +402,33 @@ public class SyncEngine : ISyncEngine
 
 	// F4: the wait after the Nth server error in a row (1st = 30 s ...). If the list is ever shorter than the
 	// count, the last (longest) wait is used again instead of crashing.
+	// B-23 (review 2026-12-12, done in DATA-1): the server said yes, but its answer couldn't be read (e.g. a field type this app
+	// version doesn't know). Before, the row went back to Pending and the round STOPPED: every 10 s the same reply, the same
+	// failure, and nothing behind it was ever sent, while the screen said "Couldn't reach the server".
+	// Now it's treated like a server error: wait a little longer each time and carry on with the other rows, and after 5 times
+	// hand it to the user (Sync Issues). The retry uses the same idempotency key, so the server only replays its answer.
+	// Static so MarketSyncSteps uses the very same rule.
+	internal static async Task<bool> KeepAfterUnreadableReplyAsync(OutboxEntry entry, IOutboxService outbox, Logger log)
+	{
+		entry.UnreadableReplyCount++;
+		if (entry.UnreadableReplyCount >= MaxServerErrorsPerEntry)
+		{
+			entry.Status = OutboxStatus.Failed;
+			entry.LastError = "The server saved this change, but this app couldn't read its answer. Updating the app should fix it.";
+			log.Warn("Outbox entry {0} ({1}): reply unreadable {2} times, now Failed.", entry.Id, entry.Operation, entry.UnreadableReplyCount);
+		}
+		else
+		{
+			entry.Status = OutboxStatus.Pending;
+			entry.NextAttemptAt = DateTime.UtcNow + WaitAfterServerError(entry.UnreadableReplyCount);
+			entry.LastError = "The server's answer couldn't be read. Will retry.";
+			log.Warn("Outbox entry {0} ({1}): server said yes but the reply couldn't be read ({2} time(s)). Will retry.",
+				entry.Id, entry.Operation, entry.UnreadableReplyCount);
+		}
+		await outbox.SaveAsync(entry);
+		return true;     // carry on with the other rows
+	}
+
 	private static TimeSpan WaitAfterServerError(int errorCount)
 	{
 		var index = errorCount - 1;                          // the list starts at 0, the count at 1
@@ -489,10 +533,7 @@ public class SyncEngine : ISyncEngine
 					var created = await response.Content.ReadJsonAsync<ProductDetailResponse>();
 					if (created is null)
 					{
-						// Server said yes but we can't read the answer: keep the entry and try again later
-						entry.Status = OutboxStatus.Pending;
-						await _outbox.SaveAsync(entry);
-						return false;
+						return await KeepAfterUnreadableReplyAsync(entry, _outbox, _log);   // B-23
 					}
 
 					// Order matters. Each step is safe to run twice if the app dies in between.
@@ -522,10 +563,7 @@ public class SyncEngine : ISyncEngine
 					var created = await response.Content.ReadJsonAsync<CategoryModel>();
 					if (created is null)
 					{
-						// Server said yes but we can't read the answer: keep the entry and try again later
-						entry.Status = OutboxStatus.Pending;
-						await _outbox.SaveAsync(entry);
-						return false;
+						return await KeepAfterUnreadableReplyAsync(entry, _outbox, _log);   // B-23
 					}
 
 					// Same order as products. Each step is safe to run twice if the app dies in between.
@@ -557,9 +595,7 @@ public class SyncEngine : ISyncEngine
 					var created = await response.Content.ReadJsonAsync<SubCategoryModel>();
 					if (created is null)
 					{
-						entry.Status = OutboxStatus.Pending;
-						await _outbox.SaveAsync(entry);
-						return false;
+						return await KeepAfterUnreadableReplyAsync(entry, _outbox, _log);   // B-23
 					}
 
 					await _cache.ReplaceSubCategoryIdAsync(entry.EntityId, created);

@@ -77,7 +77,7 @@ public class SoldRow
 {
 	public string Type { get; set; } = "product";   // "product" or "subcategory"
 	public string Name { get; set; } = "";
-	public int Sku { get; set; }                    // product rows only
+	public string Sku { get; set; } = "";   // DATA-1: optional text ("" = no SKU)                    // product rows only
 	public int? SubCategoryId { get; set; }         // group row: its own id (the expand/collapse key). Product row: the group it's in (null = none)
 	public decimal UnitPrice { get; set; }          // product: its price. Group: the cheapest child.
 	public int TotalQty { get; set; }

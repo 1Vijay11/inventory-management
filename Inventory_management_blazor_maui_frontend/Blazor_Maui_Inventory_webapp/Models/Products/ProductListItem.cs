@@ -8,7 +8,7 @@ public class ProductListItem
 
 	public string Type { get; set; } = "";
 	public string Name { get; set; } = "";
-	public int Sku { get; set; }
+	public string Sku { get; set; } = "";   // DATA-1: optional text ("" = no SKU)
 	public decimal Price { get; set; }
 	public int StockQuantity { get; set; }
 	public decimal TotalValue { get; set; }

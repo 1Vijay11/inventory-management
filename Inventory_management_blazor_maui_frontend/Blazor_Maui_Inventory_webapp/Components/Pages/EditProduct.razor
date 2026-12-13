@@ -230,7 +230,12 @@
 
                                 <div class="form-group">
                                     <label class="form-label" for="id_sku">SKU</label>
-                                    <input class="form-input" type="number" id="id_sku" autocomplete="off" min="0" max="@FieldLimits.SkuMax" @bind="_sku" @bind:event="oninput" @onkeydown="OnProductFieldKeyDown" />
+                                    <input class="form-input" type="text" id="id_sku" autocomplete="off" maxlength="50" placeholder="Optional" @bind="_sku" @bind:event="oninput" @onkeydown="OnProductFieldKeyDown" />
+                                    @* DATA-1: optional text. Empty = no SKU. The button fills in the next free one. *@
+                                    @if (_suggestedSku != "" && _sku.Trim() == "")
+                                    {
+                                        <button type="button" class="btn btn-link btn-sm p-0" @onclick="() => _sku = _suggestedSku">Use @_suggestedSku</button>
+                                    }
                                     @if (SkuErrorDisplay is not null)
                                     {
                                         <p class="form-error">@SkuErrorDisplay</p>
@@ -338,7 +343,7 @@
 
     // ── Product Details fields ──
     private string _name = "";
-    private int? _sku;
+    private string _sku = "";   // DATA-1: optional text
     private decimal? _price;
     private int? _stock;
     private int _stockWhenLoaded;   // F3a-2: the stock when the page opened
@@ -353,8 +358,8 @@
     private string? _saveSuccess;
     private bool _deleting;
     private bool _hasAttemptedSubmit;
-    private int? _suggestedSku;
-    private readonly HashSet<int> _existingSkus = new();
+    private string _suggestedSku = "";                                         // DATA-1: from the cache (SkuRules.SuggestNext)
+    private readonly HashSet<string> _existingSkus = new(StringComparer.Ordinal);   // exact text, like the server
 
     // F5e: every limit comes from FieldLimits (the same numbers the service and the server use)
     private string? ComputeNameError()
@@ -364,12 +369,12 @@
 
     private string? ComputeSkuError()
     {
-        if (_sku is null) return "SKU is required.";
-
-        var problem = FieldLimits.CheckWholeNumber(_sku.Value, "SKU", FieldLimits.SkuMin, FieldLimits.SkuMax);
+        // DATA-1: empty = no SKU, that's allowed. Filled in = at most 50 characters and not used by another product.
+        var sku = _sku.Trim();
+        var problem = FieldLimits.CheckText(sku, "SKU", 0, FieldLimits.SkuMaxLength);
         if (problem is not null) return problem;
 
-        if (_existingSkus.Contains(_sku.Value)) return $"SKU {_sku} is already taken. Next available: {_suggestedSku}.";
+        if (sku != "" && _existingSkus.Contains(sku)) return $"SKU {sku} is already taken. Next available: {_suggestedSku}.";
         return null;
     }
 
@@ -480,10 +485,10 @@
             {
                 foreach (var child in item.Children)
                 {
-                    if (child.Id != ProductId) _existingSkus.Add(child.Sku);
+                    if (child.Id != ProductId && child.Sku != "") _existingSkus.Add(child.Sku);   // no SKU is never "taken"
                 }
             }
-            else if (item.Id != ProductId)
+            else if (item.Id != ProductId && item.Sku != "")
             {
                 _existingSkus.Add(item.Sku);
             }
@@ -564,7 +569,7 @@
             var request = new CreateProductRequest
             {
                 Name = _name.Trim(),
-                Sku = _sku.Value,
+                Sku = _sku.Trim(),
                 Price = _price.Value,
                 StockQuantity = stockToSend,
                 Discontinued = _discontinued,
@@ -580,7 +585,7 @@
             {
                 PendingMessage.Message = new PageMessage
                 {
-                    Text = $"Saved changes to \"{updated.Name}\" (SKU {updated.Sku}).",
+                    Text = $"Saved changes to \"{updated.Name}\" {SkuRules.ForMessage(updated.Sku)}.",
                     CssTag = "success",
                 };
 

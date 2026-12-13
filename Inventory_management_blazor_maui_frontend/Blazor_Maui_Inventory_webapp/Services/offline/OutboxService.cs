@@ -135,6 +135,7 @@ public class OutboxService : IOutboxService
 		entry.LastError = null;
 		entry.IsGoneOnServer = false;           // give it a fair try: if the server still says 404, the engine sets it again
 		entry.ServerErrorCount = 0;             // F4: the user asked for a fresh try, so it gets 5 server errors again
+		entry.UnreadableReplyCount = 0;         // B-23: and 5 unreadable replies again
 		entry.NextAttemptAt = null;             // F4: and goes on the next tick, not after a wait
 		await connection.UpdateAsync(entry);
 		Changed?.Invoke();                      // tell listeners (the badge) something changed

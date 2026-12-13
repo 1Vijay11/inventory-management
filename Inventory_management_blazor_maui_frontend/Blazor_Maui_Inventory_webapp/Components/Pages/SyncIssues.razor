@@ -91,10 +91,10 @@ else
 		{
 			case OutboxOperation.CreateProduct:
 				var request = JsonSerializer.Deserialize<CreateProductRequest>(entry.PayloadJson);
-				return $"New product \"{request?.Name}\" (SKU {request?.Sku})";
+				return $"New product \"{request?.Name}\"{SkuRules.ForMessage(request?.Sku)}";
 			case OutboxOperation.UpdateProduct:
 				var edit = JsonSerializer.Deserialize<CreateProductRequest>(entry.PayloadJson);
-				return $"Edit to \"{edit?.Name}\" (SKU {edit?.Sku})";
+				return $"Edit to \"{edit?.Name}\"{SkuRules.ForMessage(edit?.Sku)}";
 			case OutboxOperation.DeleteProduct:
 				return $"Delete product #{entry.EntityId}";
 			case OutboxOperation.CreateCategory:

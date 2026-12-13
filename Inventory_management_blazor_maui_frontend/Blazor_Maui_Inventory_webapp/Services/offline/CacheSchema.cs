@@ -18,7 +18,7 @@ public static class CacheSchema
 {
 	// 1 = the first numbered version (P1-prep). Files made before this have the number 0, so they are rebuilt once.
 	// DATA-1 raises it to 2 (SKU becomes text).
-	public const int CurrentVersion = 1;
+	public const int CurrentVersion = 2;   // 2 = DATA-1: SKU columns became text ("0009" must not turn into 9)
 
 	// Every table LocalDatabaseService creates. A rebuild drops all of them; CreateTableAsync then makes them again, empty,
 	// and the normal cache-first reads fill them from the server. Add a new table's name here when you add the table.

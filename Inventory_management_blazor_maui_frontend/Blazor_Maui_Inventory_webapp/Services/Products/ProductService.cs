@@ -438,7 +438,7 @@ public class ProductService : IProductService
 
 	public async Task<(bool Success, ProductDetailResponse? Product, string? Error)> CreateProductAsync(CreateProductRequest request)
 	{
-		_log.Info("Creating product \"{0}\" (SKU {1}) locally.", FieldLimits.ShortForLog(request.Name), request.Sku);
+		_log.Info("Creating product \"{0}\"{1} locally.", FieldLimits.ShortForLog(request.Name), SkuRules.ForMessage(request.Sku));
 
 		// F5e: tidy the text, then check the size limits, BEFORE anything goes into the cache or the outbox
 		CleanProductRequest(request);
@@ -463,7 +463,7 @@ public class ProductService : IProductService
 		}
 		catch (Exception ex)
 		{
-			_log.Error(ex, "CreateProductAsync failed for \"{0}\" (SKU {1}).", request.Name, request.Sku);
+			_log.Error(ex, "CreateProductAsync failed for \"{0}\"{1}.", request.Name, SkuRules.ForMessage(request.Sku));
 			return (false, null, "Something went wrong saving the product. Please try again.");
 		}
 	}
@@ -474,6 +474,7 @@ public class ProductService : IProductService
 	private static void CleanProductRequest(CreateProductRequest request)
 	{
 		request.Name = (request.Name ?? "").Trim();
+		request.Sku = (request.Sku ?? "").Trim();   // DATA-1: "" = no SKU
 		request.Description = (request.Description ?? "").Trim();
 		request.PatternDescription = (request.PatternDescription ?? "").Trim();
 		request.Price = Math.Round(request.Price, 2);
@@ -486,7 +487,7 @@ public class ProductService : IProductService
 		var problem = FieldLimits.CheckText(request.Name, "Product name", FieldLimits.ProductNameMin, FieldLimits.ProductNameMax);
 		if (problem is not null) return problem;
 
-		problem = FieldLimits.CheckWholeNumber(request.Sku, "SKU", FieldLimits.SkuMin, FieldLimits.SkuMax);
+		problem = FieldLimits.CheckText(request.Sku, "SKU", 0, FieldLimits.SkuMaxLength);   // DATA-1: optional text, 0-50
 		if (problem is not null) return problem;
 
 		problem = FieldLimits.CheckMoney(request.Price, "Price", FieldLimits.PriceMin, FieldLimits.PriceMax);
@@ -513,42 +514,38 @@ public class ProductService : IProductService
 		return null;
 	}
 
-	// The next free SKU is just "highest SKU we have + 1", so we can work it out from the cache
-	// without asking the server (it only asks the server if the cache is empty).
-	public async Task<int?> GetSuggestedSkuAsync()
+	// DATA-1: the SKU to suggest on Add Product, worked out from the cache only (the server no longer has an endpoint for it:
+	// backend rule). SkuRules.SuggestNext follows the NEWEST product's style, so the SKUs go in newest first:
+	//   1. phone-made products (negative ids), most negative first: -3 was made after -1
+	//   2. then synced products by id, highest first (the server hands out ids in order)
+	// An empty cache just means no products yet -> "1".
+	public async Task<string> GetSuggestedSkuAsync()
 	{
 		try
 		{
 			var connection = await _localDb.GetConnectionAsync();
-			var highest = await connection.Table<ProductCacheEntry>().OrderByDescending(r => r.Sku).FirstOrDefaultAsync();
-			if (highest is not null) return highest.Sku + 1;
+			var rows = await connection.Table<ProductCacheEntry>().ToListAsync();
+
+			var phoneMade = new List<ProductCacheEntry>();
+			var synced = new List<ProductCacheEntry>();
+			foreach (var row in rows)
+			{
+				if (row.Id < 0) phoneMade.Add(row);
+				else synced.Add(row);
+			}
+			phoneMade.Sort((a, b) => a.Id.CompareTo(b.Id));   // -3, -2, -1
+			synced.Sort((a, b) => b.Id.CompareTo(a.Id));      // 150, 149, ...
+
+			var skusNewestFirst = new List<string>();
+			foreach (var row in phoneMade) skusNewestFirst.Add(row.Sku);
+			foreach (var row in synced) skusNewestFirst.Add(row.Sku);
+
+			return SkuRules.SuggestNext(skusNewestFirst);
 		}
 		catch (Exception ex)
 		{
 			_log.Warn(ex, "Couldn't work out the suggested SKU from the cache.");
-		}
-
-		return await GetSuggestedSkuFromServerAsync();
-	}
-
-	private async Task<int?> GetSuggestedSkuFromServerAsync()
-	{
-		try
-		{
-			var response = await _http.GetAsync("products/suggested-sku/");
-			if (!response.IsSuccessStatusCode)
-			{
-				_log.Warn("GetSuggestedSkuFromServerAsync got HTTP {0}.", (int)response.StatusCode);
-				return null;
-			}
-
-			var result = await response.Content.ReadJsonAsync<SuggestedSkuResponse>();
-			return result?.SuggestedSku;
-		}
-		catch (Exception ex)
-		{
-			_log.Error(ex, "GetSuggestedSkuFromServerAsync failed.");
-			return null;
+			return "";   // the box just stays empty (no SKU is fine)
 		}
 	}
 

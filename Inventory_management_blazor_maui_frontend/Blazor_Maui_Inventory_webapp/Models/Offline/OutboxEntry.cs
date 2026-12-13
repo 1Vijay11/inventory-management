@@ -32,4 +32,8 @@ public class OutboxEntry
 	// F4: after a server error the row waits until this time before it is sent again (30 s, 2 min, 5 min, 15 min).
 	// null = no wait, send it whenever its turn comes. Saved in UTC. New column: old rows get null.
 	public DateTime? NextAttemptAt { get; set; }
+
+	// B-23 (DATA-1): how many times the server said yes but the app couldn't read its answer. Counted apart from
+	// ServerErrorCount, because every non-5xx reply resets that one to 0. At 5 the row turns Failed (Sync Issues).
+	public int UnreadableReplyCount { get; set; }
 }

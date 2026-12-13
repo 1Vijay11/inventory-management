@@ -245,7 +245,7 @@ else if (_data is not null)
                                         <div class="discontinued-pill">discontinued</div>
                                     }
                                 </td>
-                                <td class="d-none d-md-table-cell"><span class="sku-badge">@item.Sku</span></td>
+                                <td class="d-none d-md-table-cell">@if (item.Sku != "") { <span class="sku-badge">@item.Sku</span> }</td>
                                 <td class="price-cell">@item.Price.ToString("C")</td>
                                 <td>
                                     <div class="stock-control">
@@ -303,7 +303,7 @@ else if (_data is not null)
                                             <span class="discontinued-pill">discontinued</span>
                                         }
                                     </td>
-                                    <td class="d-none d-md-table-cell"><span class="sku-badge">@child.Sku</span></td>
+                                    <td class="d-none d-md-table-cell">@if (child.Sku != "") { <span class="sku-badge">@child.Sku</span> }</td>
                                     <td class="price-cell">@child.Price.ToString("C")</td>
                                     <td>
                                         <div class="stock-control">
@@ -530,10 +530,23 @@ else if (_data is not null)
         var reverse = sortKey.StartsWith("-");
         var field = reverse ? sortKey[1..] : sortKey;
 
+        // DATA-1: SKUs are text, so they get "natural" order (2 before 10, sku2 before sku10) from SkuRules.Compare instead of
+        // the plain text order. Products with no SKU stay at the bottom in BOTH directions (only the real SKUs flip).
+        if (field == "sku")
+        {
+            var sorted = new List<ProductListItem>(_data.Products);
+            sorted.Sort((a, b) =>
+            {
+                if (reverse && a.Sku != "" && b.Sku != "") return SkuRules.Compare(b.Sku, a.Sku);
+                return SkuRules.Compare(a.Sku, b.Sku);
+            });
+            _data.Products = sorted;
+            return;
+        }
+
         Func<ProductListItem, IComparable> selector = field switch
         {
             "name" => item => item.Name,
-            "sku" => item => item.Sku,
             "price" => item => item.Price,
             "stock_quantity" => item => item.StockQuantity,
             _ => item => item.Name,
@@ -588,7 +601,7 @@ else if (_data is not null)
             var lowerTerm = term.ToLowerInvariant();
 
             var nameMatch = item.Name.ToLowerInvariant().Contains(lowerTerm);
-            var skuMatch = int.TryParse(term, out var termSku) && item.Sku == termSku;
+            var skuMatch = SkuRules.Matches(item.Sku, lowerTerm);   // DATA-1: contains, capitals ignored ("hat-3" finds "HAT-3")
             var subCategoryMatch = subCategoryName is not null &&
                                     subCategoryName.ToLowerInvariant().Contains(lowerTerm);
 

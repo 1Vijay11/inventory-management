@@ -62,7 +62,7 @@
                                         <tr>
                                             <td>
                                                 <span class="sn-cart-name">@item.ProductNameSnapshot</span>
-                                                <span class="sn-cart-sku">SKU @item.ProductSkuSnapshot</span>
+                                                @if (item.ProductSkuSnapshot != "") { <span class="sn-cart-sku">SKU @item.ProductSkuSnapshot</span> }
                                             </td>
                                             <td class="num">$@MarketFormat.Money(item.UnitPriceSnapshot)</td>
                                             <td class="num">

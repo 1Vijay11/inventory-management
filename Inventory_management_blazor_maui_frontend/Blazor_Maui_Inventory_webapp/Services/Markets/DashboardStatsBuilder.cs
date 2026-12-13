@@ -150,7 +150,7 @@ public static class DashboardStatsBuilder
 		var quantityByMarketAndProduct = new Dictionary<string, int>();
 		foreach (var item in items)
 		{
-			var key = marketIdBySaleId[item.SaleId] + "|" + MarketStatsBuilder.ProductKey(item.ProductId, item.ProductSkuSnapshot);
+			var key = marketIdBySaleId[item.SaleId] + "|" + MarketStatsBuilder.ProductKey(item.ProductId, item.ProductSkuSnapshot, item.ProductNameSnapshot);
 			quantityByMarketAndProduct[key] = quantityByMarketAndProduct.GetValueOrDefault(key) + item.Quantity;
 		}
 
@@ -160,7 +160,7 @@ public static class DashboardStatsBuilder
 		{
 			if (snapshot.StockAtStart == 0) continue;   // can't divide by 0
 
-			var productKey = MarketStatsBuilder.ProductKey(snapshot.ProductId, snapshot.ProductSkuSnapshot);
+			var productKey = MarketStatsBuilder.ProductKey(snapshot.ProductId, snapshot.ProductSkuSnapshot, snapshot.ProductNameSnapshot);
 			var quantitySold = quantityByMarketAndProduct.GetValueOrDefault(snapshot.MarketId + "|" + productKey);
 
 			if (!bucketByProduct.TryGetValue(productKey, out var bucket))

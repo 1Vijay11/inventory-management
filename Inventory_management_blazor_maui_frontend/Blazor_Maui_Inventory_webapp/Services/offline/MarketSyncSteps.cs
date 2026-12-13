@@ -159,12 +159,10 @@ public class MarketSyncSteps
 
 	// The server said yes but we can't read its answer: put the row back and try again next round.
 	// (The retry uses the same idempotency key, so the server just replays the same answer.)
-	private async Task<bool> KeepForLaterAsync(OutboxEntry entry)
+	// B-23: the same rule as SyncEngine (wait, carry on with the other rows, Failed after 5), so it can't stall the queue.
+	private Task<bool> KeepForLaterAsync(OutboxEntry entry)
 	{
-		_log.Warn("Outbox entry {0} ({1}): server said yes but the reply couldn't be read. Will retry.", entry.Id, entry.Operation);
-		entry.Status = OutboxStatus.Pending;
-		await _outbox.SaveAsync(entry);
-		return false;
+		return SyncEngine.KeepAfterUnreadableReplyAsync(entry, _outbox, _log);
 	}
 
 	// Phone-only line id -> real line id. Lines are matched by product: a sale never has the same product twice

@@ -21,8 +21,6 @@ public static class FieldLimits
 	public const int ProductNameMax = 255;          // the database column size
 
 	public const int SkuMaxLength = 50;             // DATA-1: SKU = optional text, 0-50 characters (limits.SKU_MAX_LENGTH)
-	public const int SkuMin = 0;                     // DATA-1: old whole-number limits, removed in Task 4 when nothing uses them
-	public const int SkuMax = int.MaxValue;         // 2,147,483,647: the biggest number the database column holds
 
 	public const decimal PriceMin = 0m;
 	public const decimal PriceMax = 9999.99m;       // the column holds 4 digits + 2 decimals

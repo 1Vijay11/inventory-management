@@ -30,7 +30,7 @@ public static class ProductListBuilder
 				Id = group.Key,                                   // the SUBCATEGORY id
 				Type = "subcategory",
 				Name = group.First().SubCategoryName ?? "",
-				Sku = children.Min(c => c.Sku),                   // lowest child SKU, same as Django did
+				Sku = LowestSku(children),                        // DATA-1: lowest child SKU in natural order (SkuRules.Compare)
 				Price = children.Min(c => c.Price),               // cheapest child, same as Django did
 				StockQuantity = children.Sum(c => c.StockQuantity),
 				TotalValue = children.Sum(c => c.TotalValue),
@@ -68,4 +68,16 @@ public static class ProductListBuilder
 	}
 
 
+
+	// DATA-1: the subcategory row shows its "first" child SKU in natural order ("2" before "10"). Products without a SKU sort last
+	// (SkuRules.Compare), so this is "" only when no child has a SKU.
+	private static string LowestSku(List<ProductListItem> children)
+	{
+		var lowest = "";
+		foreach (var child in children)
+		{
+			if (SkuRules.Compare(child.Sku, lowest) < 0) lowest = child.Sku;
+		}
+		return lowest;
+	}
 }
