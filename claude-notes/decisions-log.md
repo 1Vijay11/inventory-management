@@ -5,6 +5,11 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-13 — DATA-2 merged (user)
+- User tested the app: "it seemed to work". **Low stock / cost / colour / size stay "last save wins"** across devices, like name /
+  price / description (user: "leave it as is"). Merged `v2/data-2-fields` into main (fast-forward), not pushed.
+- Still owed: push + migrations 0043 + 0044 + 0045 to Neon together, after a backup, only with the user's OK.
+
 ## 2026-12-13 — DATA-2 built (product fields; Claude's calls during Tasks 1–7)
 - As planned (D1–D17). Calls made on the way (all in the ledger, summarised in `flows/DATA-2-fields-explained.md`):
   the built-in list copied into migration 0045 (a migration must not import code that can change); `read_product_created_at` as its

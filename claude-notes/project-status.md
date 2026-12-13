@@ -2,7 +2,9 @@
 
 *Last updated: 2026-12-13 (DATA-2 Task 8: docs, privacy, review fixes)*
 
-## ▶ Now (2026-12-13): DATA-2 on `v2/data-2-fields`: built + reviewed → waiting for the USER'S APP TEST (a–h), then merge
+## ▶ Now (2026-12-13): DATA-2 ✅ merged into main (user's app test passed). Not pushed.
+**Next:** push + Neon migrations 0043 + 0044 + 0045 together after a backup (needs the user's OK), then the next feature.
+User kept low stock / cost / colour / size as "last save wins" (like name / price).
 **Task 8 (so far)** (`76f0901`, `3e57eec`): flow doc `app-v2/flows/DATA-2-fields-explained.md`, Privacy Policy EN + FR,
 `TERMS_VERSION` 2026-12-13 (DemoShop's terms updated on the dev DB), limits table, T-6, decisions log. One reviewer: no Critical;
 fixed 2 (unknown field kind blocked Save on Edit → formcheck 25/25; a first create named like a built-in → `t_review_fixes` 4/4).
