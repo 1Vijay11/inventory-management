@@ -56,12 +56,17 @@ stored, synced and editable on the temporary `/settings` page; the 3.x page rewr
   - `SaveSettingsAsync`: queue an `UpdateLayoutProfile` outbox row with the **whole** settings, then change the cache row, then
     `ProfilesChanged` (the page redraws at once). Last change wins on the server.
   - `RefreshAsync`: replaces the cached profiles with the server's list, **except** the settings of a profile that still has a
-    queued change (checked inside the same database transaction, so a change saved a moment earlier can't slip through).
+    queued change or is newer than the server's answer (checked inside the same database transaction, see the refresh rule below).
   - `CreateAsync` / `RenameAsync` / `DeleteAsync`: online only (D3), name checked first like the server does.
   - `GetCurrentAsync`: which profile this device uses (next section). One at a time (`_pickLock`), so two pages on a new device
     can't make two profiles.
-- **Sync engine:** `UpdateLayoutProfile` = one PUT of the settings. Success just removes the row (the cache already shows it). A 404
-  (profile deleted on another device) counts as **done**, not a Sync Issue: the device moves on at its next refresh (D5).
+- **Sync engine:** `UpdateLayoutProfile` = one PUT of the settings. On success the row is removed and the server's reply (with its
+  **new `updated_at`**) is written into the cache (`ApplyServerReplyAsync`, skipped if a newer change is queued). A 404 (profile
+  deleted on another device) counts as **done**, not a Sync Issue: the device moves on at its next refresh (D5).
+- **Refresh rule (`LayoutCacheRules.KeepCachedSettings`, review fix B-26):** keep our settings when a change is still queued **or**
+  our copy is newer than the server's answer (a slow GET answered before our PUT was saved). Otherwise the server's copy wins.
+- **Dates from the cache are marked UTC again** (`SpecifyKind`, review fix B-25): SQLite forgets it, and without it the profile
+  never "matched" the server's copy, so refreshes never stopped.
 
 ### Which profile this device uses (`LayoutProfilePicker.Pick`)
 1. The profile this device used before (`DeviceState`), if it still exists.
@@ -94,3 +99,8 @@ device's chosen profile stays on the device. `TERMS_VERSION` = `2026-12-12`, so 
 
 ## Production (Neon)
 Migration 0044 goes to production **together with DATA-1's 0043**, after a backup, when you say so (only additive here).
+
+## Review (one reviewer on the branch diff, 2026-12-12): "ready with fixes"
+Fixed: B-25 (critical, endless profile refresh) and B-26 (important, slow refresh restoring an old layout). Deferred minors, in the
+bug log: B-27 (two logo uploads at once), B-28 (late refresh after switching accounts), B-29 (stale name written back), B-30 (two
+same-platform devices first-starting at once).

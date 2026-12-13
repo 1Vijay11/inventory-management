@@ -6,8 +6,9 @@
 All 8 plan tasks done (`app-v2/features/DATA-4-step-plan.md`): migration 0044, endpoints + `layout_settings.py`, logo, phone cache +
 services + layout sync, device picks its profile (Home uses it, `AppSettingsService` removed), KI-1 reset, temporary `/settings`,
 Privacy Policy EN + FR + `TERMS_VERSION` 2026-12-12. Mini tests: t_models 8/8, t_api 31/31, t_logo 12/12, layoutcheck 21/21.
-Flow doc: `app-v2/flows/DATA-4-settings-explained.md`. **Next:** one reviewer on the branch diff, fixes, merge, then the user's
-app test (cases a–h, in the chat). Migration 0044 goes to Neon together with 0043, after a backup.
+Reviewed (1 reviewer, "ready with fixes"): B-25 + B-26 fixed, minors B-27…B-30 in the bug log. Merged into `main` (not pushed).
+Flow doc: `app-v2/flows/DATA-4-settings-explained.md`. **Next (user):** the DATA-4 app test (cases a–h, in the chat), then the DATA-1
+one. Migration 0044 goes to Neon together with 0043, after a backup. **Next feature:** DATA-2 step plan (design exists).
 
 ## 2026-12-12: DATA-1 (optional text SKU) merged into `main` (not pushed)
 Built on `v2/data-1-sku`: migration 0043, API checks, `SkuRules` (suggest / natural sort / search), app models and pages, cache v2,
