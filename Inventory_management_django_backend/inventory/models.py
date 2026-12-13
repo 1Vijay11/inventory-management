@@ -42,7 +42,7 @@ class SubCategory(models.Model):
     def sku(self):
         return self.products.filter(user=self.user).aggregate(
             sku=Min("sku")
-        )["sku"] or 0
+        )["sku"] or ""   # DATA-1: SKUs are text now (Min = first in alphabetical order; the app sorts properly itself)
 
     @property
     def total_stock(self):
@@ -88,7 +88,9 @@ def product_thumbnail_path(instance, filename):   # K2
 class Product(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, null=True)
 
-    sku = models.IntegerField()
+    # DATA-1 (app v2): optional text, e.g. "sku00001", "HAT-3", "0009" or "" (no SKU). Was a whole number.
+    # Unique per account only when filled in (product_sku_unique_when_set below), so any number of products can have none.
+    sku = models.CharField(max_length=50, blank=True, default="")
     name = models.CharField(max_length=255)
     price = models.DecimalField(max_digits=6, decimal_places=2)
     stock_quantity = models.IntegerField(default=0)
@@ -122,9 +124,10 @@ class Product(models.Model):
         constraints = [
             CheckConstraint(condition=Q(price__gte=0), name="price_must_be_gte_0"),
             CheckConstraint(condition=Q(stock_quantity__gte=0), name="stock_must_be_gte_0"),
-            CheckConstraint(condition=Q(sku__gte=0), name="sku_must_be_gte_0"),
+            # DATA-1: the old "sku >= 0" check and unique_together (user, sku) are gone. Same text twice is refused, but
+            # empty SKUs don't count, so many products can have no SKU.
+            models.UniqueConstraint(fields=["user", "sku"], condition=~Q(sku=""), name="product_sku_unique_when_set"),
         ]
-        unique_together = ('user', 'sku')
 
 class PatternFile(models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='patterns')
@@ -210,7 +213,7 @@ class SaleItem(models.Model):
 
     # Historical snapshots — these never change after the sale is recorded
     product_name_snapshot = models.CharField(max_length=255)
-    product_sku_snapshot = models.IntegerField()
+    product_sku_snapshot = models.CharField(max_length=50, blank=True, default="")   # DATA-1: text, like Product.sku
     unit_price_snapshot = models.DecimalField(max_digits=6, decimal_places=2)
 
     quantity = models.IntegerField()
@@ -255,7 +258,7 @@ class StockSnapshot(models.Model):
     market = models.ForeignKey(Market, on_delete=models.CASCADE, related_name='stock_snapshots')
     product = models.ForeignKey(Product, null=True, blank=True, on_delete=models.SET_NULL)
     product_name_snapshot = models.CharField(max_length=255)
-    product_sku_snapshot = models.IntegerField()
+    product_sku_snapshot = models.CharField(max_length=50, blank=True, default="")   # DATA-1: text, like Product.sku
     stock_at_start = models.IntegerField()
 
     def __str__(self):

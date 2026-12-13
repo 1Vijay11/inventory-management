@@ -20,8 +20,7 @@ from decimal import Decimal   # money limits are Decimal, so they compare exactl
 PRODUCT_NAME_MIN = 3
 PRODUCT_NAME_MAX = 255             # the database column size
 
-SKU_MIN = 0
-SKU_MAX = 2_147_483_647            # the biggest number the database column holds
+SKU_MAX_LENGTH = 50                # DATA-1: optional text, 0-50 characters (the database column size)
 
 PRICE_MIN = Decimal("0.00")
 PRICE_MAX = Decimal("9999.99")     # the column holds 4 digits + 2 decimals
