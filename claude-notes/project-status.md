@@ -3,7 +3,8 @@
 *Last updated: 2026-12-13 (DATA-2 Task 8: docs, privacy, review fixes)*
 
 ## ▶ Now (2026-12-13): DATA-2 ✅ merged into main (user's app test passed). Not pushed.
-**Next:** push + Neon migrations 0043 + 0044 + 0045 together after a backup (needs the user's OK), then the next feature.
+**Next:** Phase 2 (design system): plan written, `app-v2/features/P2-design-system-plan.md`, **waiting for the user's OK** (and Q20
+before Task 3). Also open: push + Neon migrations 0043 + 0044 + 0045 together after a backup (needs the user's OK).
 User kept low stock / cost / colour / size as "last save wins" (like name / price).
 **Task 8 (so far)** (`76f0901`, `3e57eec`): flow doc `app-v2/flows/DATA-2-fields-explained.md`, Privacy Policy EN + FR,
 `TERMS_VERSION` 2026-12-13 (DemoShop's terms updated on the dev DB), limits table, T-6, decisions log. One reviewer: no Critical;
