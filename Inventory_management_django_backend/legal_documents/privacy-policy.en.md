@@ -48,7 +48,10 @@ your information (section 6).
 - **Wrong-password counters** (username + IP address) used to lock an account for 15 minutes after 5 wrong passwords.
 
 ### 3.3 Your business data (what you put into the app)
-- **Inventory:** products (SKU, name, price, stock, descriptions, pattern notes), categories and subcategories.
+- **Inventory:** products (SKU, name, price, stock, descriptions, pattern notes), categories and subcategories. If you use them,
+  also each product's **cost**, low-stock level, colour, size and the date it was added, and the **product fields** you make yourself
+  (their names, kinds and pick-list options) with the values you type into them. These are kept like the rest of your inventory:
+  they're in your data download and are deleted with your account.
 - **Product photos** you upload. We shrink them and **remove hidden information such as the GPS location** stored
   inside photos before saving them.
 - **Pattern files** you upload (PDFs, images, and documents such as Word, Excel, PowerPoint, OpenDocument or text files) and pattern links. These are private: only you can open them.
@@ -58,7 +61,7 @@ your information (section 6).
 - **Settings and layouts:** your account settings (for example whether you use categories) and your **layout profiles**: how the
   app looks on your devices (colours, light or dark, which columns and totals show, sort order, filters). These are preferences
   about the app, not information about you.
-- **Markets and sales:** market sessions, sales, items sold, payment type (cash/card), discounts, tips, expenses, notes, stock counts,
+- **Markets and sales:** market sessions, sales, items sold (with the product's cost at the time, if you set one), payment type (cash/card), discounts, tips, expenses, notes, stock counts,
   and your in-progress cart.
 - **Customer age group:** when you record a sale, you can pick a rough age group for the buyer (child, teen, young adult, adult)
   for your own sales statistics. It's your guess, it's never linked to a name or any other detail about that person, and we

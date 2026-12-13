@@ -5,6 +5,16 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-13 — DATA-2 built (product fields; Claude's calls during Tasks 1–7)
+- As planned (D1–D17). Calls made on the way (all in the ledger, summarised in `flows/DATA-2-fields-explained.md`):
+  the built-in list copied into migration 0045 (a migration must not import code that can change); `read_product_created_at` as its
+  own reader; `seed_demo` fills sale-line costs; `ProductCustomValues` + `ProductFormFields` helpers on the phone (testable);
+  `IsOn` before the first download = SKU / description / photo / patterns on; moving a field swaps two positions; Low stock / Cost
+  on the product form use their own limits; Home sorts by name when SKUs are off but the layout says SKU.
+- Accepted gaps: an orphan key if an update races a field delete (harmless); an edit queued by the OLD app sends empty low stock /
+  cost / colour / size; switches are read when a page opens.
+- Terms bumped to 2026-12-13 (Privacy Policy EN + FR: cost, low stock, colour, size, date added, your own fields and their values).
+
 ## 2026-12-13 — DATA-2 step plan approved (user)
 - `app-v2/features/DATA-2-step-plan.md` approved as written: Q-F1…Q-F9 with Claude's picks, D1–D17 as listed (custom values as
   text, edits send only changed custom values + server merge, stale values ignored, plain form with a "More fields" section, no cache

@@ -344,10 +344,10 @@ DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "Vividly Hooked <no-reply@l
 #   2. set TERMS_VERSION to the new date → every user must accept again before using inventory/market (A9f + A10g)
 #   3. write TERMS_CHANGES: one or two plain sentences saying what's new (shown on the app's "We've updated our terms" page)
 # Small fixes (a typo, a new contact email) don't need steps 2–3: just edit the document.
-TERMS_VERSION = "2026-12-12"   # DATA-4: business profile, logo, settings and layout profiles added to the Privacy Policy. Was "2026-11-28".
+TERMS_VERSION = "2026-12-13"   # DATA-2: product cost, low stock, colour, size, date added and custom product fields added to the Privacy Policy. Was "2026-12-12".
 # e.g. "New: Square card payments. We now store your Square merchant ID (see Privacy Policy section 3)."
-TERMS_CHANGES = ("The Privacy Policy now covers your business profile (display name, business name and type, logo) "
-                 "and your settings and layout profiles (how the app looks on your devices).")
+TERMS_CHANGES = ("The Privacy Policy now covers the new product details you can fill in (cost, low-stock level, colour, size, "
+                 "the date a product was added) and the product fields you make yourself, with their values.")
 
 # False = the legal pages show a "Draft, not reviewed by a lawyer yet" banner. Set True after the lawyer review (L8).
 LEGAL_DOCUMENTS_FINAL = False

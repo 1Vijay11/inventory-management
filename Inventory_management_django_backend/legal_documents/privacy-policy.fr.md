@@ -54,7 +54,11 @@ l'extérieur du Canada traitent vos renseignements (section 6).
   5 mauvais mots de passe.
 
 ### 3.3 Vos données d'entreprise (ce que vous entrez dans l'application)
-- **Inventaire :** produits (UGS, nom, prix, stock, descriptions, notes de patron), catégories et sous-catégories.
+- **Inventaire :** produits (UGS, nom, prix, stock, descriptions, notes de patron), catégories et sous-catégories. Si vous les
+  utilisez, aussi le **coût** de chaque produit, son seuil de stock bas, sa couleur, sa taille et la date de son ajout, ainsi que les
+  **champs de produit** que vous créez vous-même (leur nom, leur type et les choix de leurs listes) avec les valeurs que vous y
+  inscrivez. Ils sont conservés comme le reste de votre inventaire : ils font partie du téléchargement de vos données et sont
+  supprimés avec votre compte.
 - **Photos de produits** que vous téléversez. Nous les réduisons et **retirons les renseignements cachés, comme la
   position GPS**, enregistrés dans les photos avant de les sauvegarder.
 - **Fichiers de patrons** que vous téléversez (PDF, images et documents comme Word, Excel, PowerPoint, OpenDocument ou fichiers texte) et liens vers des patrons. Ils sont privés : vous seul
@@ -65,7 +69,7 @@ l'extérieur du Canada traitent vos renseignements (section 6).
 - **Paramètres et dispositions :** les paramètres de votre compte (par exemple, si vous utilisez les catégories) et vos **profils de
   disposition** : l'apparence de l'application sur vos appareils (couleurs, mode clair ou sombre, colonnes et totaux affichés, ordre
   de tri, filtres). Ce sont des préférences sur l'application, pas des renseignements sur vous.
-- **Marchés et ventes :** séances de marché, ventes, articles vendus, mode de paiement (comptant/carte), rabais, pourboires, dépenses,
+- **Marchés et ventes :** séances de marché, ventes, articles vendus (avec le coût du produit à ce moment, si vous en avez indiqué un), mode de paiement (comptant/carte), rabais, pourboires, dépenses,
   notes, inventaires et votre panier en cours.
 - **Groupe d'âge du client :** quand vous enregistrez une vente, vous pouvez choisir un groupe d'âge approximatif pour l'acheteur
   (enfant, adolescent, jeune adulte, adulte) pour vos propres statistiques de ventes. C'est votre estimation; elle n'est jamais liée

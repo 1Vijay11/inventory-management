@@ -58,6 +58,13 @@ are gone, so the phone shows what the server stores. Names saved before this kee
 | layout profile name (DATA-4) | 1–40 characters, unique per account ignoring capitals; at most 10 profiles | `LayoutNameMin/Max`, `LayoutProfilesMax` | Settings (temporary) |
 | layout settings JSON (DATA-4) | ≤ 20 KB; unknown keys dropped; wrong type → refused naming the key; list items ≤ 40 characters, ≤ 30 items; page size 10–500 | *server: `layout_settings.py`* (the app builds it from `LayoutSettings`) | — |
 | business logo (DATA-4) | a real JPEG/PNG/WebP ≤ 15 MB, stored as a 512 px WebP, counts towards the 1 GB | `UploadRules.CheckPhoto` + `CheckStorage` | Settings (temporary) |
+| field name (DATA-2) | 1–40 characters, unique per account ignoring capitals (built-ins too); at most 30 custom fields | `FieldLabelMin/Max`, `CustomFieldsMax` | Settings (temporary) |
+| pick-list options (DATA-2) | 1–50 options, each 1–50 characters, none twice ignoring capitals; a pick list needs at least 1 | `ChoicesMax`, `ChoiceMin/Max` (`FieldValueRules.CleanOptions`) | Settings (temporary) |
+| custom value: text / long text (DATA-2) | 0–500 / 0–5,000 characters | `FieldTextMax`, `FieldLongTextMax` | Add / Edit Product |
+| custom value: whole number / decimal (DATA-2) | −1,000,000 to 1,000,000; decimal at most 3 places (refused, never rounded), plain form only (no `1e3`) | `FieldNumberMin/Max`, `FieldDecimalPlaces` | Add / Edit Product |
+| custom value: money (DATA-2) | 0.00–999,999.99 (rounded to cents) | `FieldMoneyMin/Max` | Add / Edit Product |
+| custom value: yes/no, date, pick list (DATA-2) | `true` / `false`; `2026-12-31` form, years 1900–2100; 1–50 characters (an old option is kept) | `FieldDateMinYear/MaxYear`, `ChoiceMin/Max` | Add / Edit Product |
+| product cost / low stock / colour / size (DATA-2) | 0.00–9,999.99 / 0–100,000 / 0–50 / 0–50 characters, all optional | `CostMin/Max`, `LowStockMin/Max`, `ColourSizeMax` | Add / Edit Product |
 
 ## The sentences (the server's readers must use the same words)
 
