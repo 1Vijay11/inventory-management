@@ -15,3 +15,7 @@ Inventory_management_django_backend/media/
 claude-notes/audit/retest/emails/
 claude-notes/audit/retest/media/
 claude-notes/audit/retest/results.jsonl
+
+# Mini test console projects: build output
+claude-notes/app-v2/minitests/**/bin/
+claude-notes/app-v2/minitests/**/obj/
