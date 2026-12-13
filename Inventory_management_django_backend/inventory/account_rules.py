@@ -15,7 +15,7 @@ from django.contrib.auth.models import User
 
 from . import limits
 from .files import delete_product_files   # F8e: delete_user_account removes photos + pattern files first
-from .models import Market, Product, SocialIdentity, UserSecurity
+from .models import BusinessProfile, Market, Product, SocialIdentity, UserSecurity   # DATA-4: BusinessProfile (the logo)
 
 
 # The characters a username may use (V1). Plain a-z on purpose: accented and look-alike letters (é, or the Cyrillic "а"
@@ -214,6 +214,10 @@ def delete_user_account(user):
     # so remove every product photo and pattern file first (K1: the same helper delete_product uses).
     for product in Product.objects.filter(user=user):
         delete_product_files(product)
+    # DATA-4: the business logo too
+    for profile in BusinessProfile.objects.filter(user=user):
+        if profile.logo:
+            profile.logo.delete(save=False)
 
     # Step 2: the account itself. Every table that points at the user uses on_delete=CASCADE, so this also deletes
     # products, categories, markets (and their sales, expenses, snapshots), tokens, device rows, codes, Google links...

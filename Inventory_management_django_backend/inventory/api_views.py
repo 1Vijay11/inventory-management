@@ -53,6 +53,8 @@ from .files import (   # K1/K2: upload checks, private addresses, serving + dele
     delete_product_files, quota_error, storage_used_bytes, STORAGE_QUOTA_BYTES,
 )
 from .media_processing import process_product_photo, process_pattern_file   # K2: compression
+from .media_processing import process_logo   # DATA-4
+from .files import logo_address              # DATA-4
 from .permissions import HasAcceptedTerms   # A10g: accepted the current Terms? (also the default for every view)
 from knox.models import AuthToken   # knox's token table (stores a hash, not the real token)
 from .models import Product, Category, SubCategory, DeviceSession, UserSecurity, DeletedAccountToken   # G26
@@ -4022,7 +4024,7 @@ def business_profile_to_json(profile):
         "display_name": profile.display_name,
         "business_name": profile.business_name,
         "business_type": profile.business_type,
-        "logo_url": None,   # Task 3 fills this in (the logo's private address)
+        "logo_url": logo_address(profile),   # the private download address, or None
         "updated_at": profile.updated_at,
     }
 
@@ -4240,3 +4242,66 @@ def layout_profile_delete(request, profile_id):
         profile.delete()
 
     return Response({"success": True})
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated, HasAcceptedTerms])
+@throttle_classes([UserRateThrottle, UploadThrottle])   # uploads have their own hourly limit (F10c)
+@idempotent   # a retried upload (reply lost) must not store the logo twice
+def business_logo_upload(request):
+    """
+    POST /api/account/profile/logo/
+    Content-Type: multipart/form-data, form field: image
+    Replaces any logo. Returns the profile. (The same steps as upload_product_image.)
+    """
+    profile = BusinessProfile.for_user(request.user)
+
+    image_file = request.FILES.get("image")
+    if not image_file:
+        return Response({"error": "No image provided"}, status=400)
+
+    # K1: a real JPEG/PNG/WebP, 15 MB at most. Checked BEFORE the old logo is deleted, so a bad file changes nothing.
+    error = check_image_upload(image_file)
+    if error:
+        return Response({"error": error}, status=400)
+
+    # A 512 px WebP, upright, with the hidden data removed
+    logo = process_logo(image_file)
+
+    # Does it fit in the 1 GB? The old logo's space comes back, so it doesn't count.
+    error = quota_error(request.user, logo.size, freed_bytes=profile.logo_bytes)
+    if error:
+        return Response({"error": error}, status=400)
+
+    if profile.logo:
+        profile.logo.delete(save=False)
+    profile.logo = logo
+    profile.logo_bytes = logo.size
+    # Only the logo columns: a full save could undo a name change made while the picture was being shrunk
+    profile.save(update_fields=["logo", "logo_bytes", "updated_at"])
+    return Response(business_profile_to_json(profile))
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated, HasAcceptedTerms])
+@idempotent
+def business_logo_remove(request):
+    """DELETE /api/account/profile/logo/remove/ : removes the logo (its space is free again). Returns the profile."""
+    profile = BusinessProfile.for_user(request.user)
+    if profile.logo:
+        profile.logo.delete(save=False)
+        profile.logo = None
+    profile.logo_bytes = 0
+    profile.save(update_fields=["logo", "logo_bytes", "updated_at"])
+    return Response(business_profile_to_json(profile))
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated, HasAcceptedTerms])
+@throttle_classes([FileDownloadThrottle])
+def download_business_logo(request, file_label):
+    """GET /api/files/logo/<fingerprint>.webp : the signed-in account's OWN logo (there's no way to ask for someone else's)."""
+    profile = BusinessProfile.objects.filter(user=request.user).first()
+    if profile is None or not profile.logo:
+        raise Http404
+    return send_stored_file(profile.logo)

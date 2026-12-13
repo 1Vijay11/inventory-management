@@ -285,6 +285,15 @@ def pattern_file_address(pattern):
     return f"/api/files/pattern/{pattern.id}/{fingerprint(name)}{file_extension(name)}"
 
 
+def logo_address(profile):
+    """DATA-4: /api/files/logo/3f9a1c2b7d4e.webp, or None when there's no logo. No id in it: you can only ever
+    download your OWN logo (the login token says whose)."""
+    if not profile.logo:
+        return None
+    name = profile.logo.name
+    return f"/api/files/logo/{fingerprint(name)}{file_extension(name)}"
+
+
 def content_type_for(stored_name):
     """(content type, download?) for serving a stored file. Unknown types are always a plain download."""
     content_type = CONTENT_TYPES.get(file_extension(stored_name))
@@ -320,12 +329,14 @@ def storage_used_bytes(user):
     How many bytes of storage this user's files take: photos + thumbnails + pattern files.
     The sizes are saved on the rows when a file is stored, so this is one quick sum (no looking at files).
     """
-    from inventory.models import PatternFile, Product   # imported here: models.py imports this file at startup
+    from inventory.models import BusinessProfile, PatternFile, Product   # imported here: models.py imports this file at startup
 
     photo_totals = Product.objects.filter(user=user).aggregate(images=Sum("image_bytes"), thumbs=Sum("thumbnail_bytes"))
     pattern_totals = PatternFile.objects.filter(product__user=user).aggregate(files=Sum("file_bytes"))
+    logo_total = BusinessProfile.objects.filter(user=user).aggregate(logo=Sum("logo_bytes"))   # DATA-4
     # Sum() gives None when there are no rows, so "or 0"
-    return (photo_totals["images"] or 0) + (photo_totals["thumbs"] or 0) + (pattern_totals["files"] or 0)
+    return ((photo_totals["images"] or 0) + (photo_totals["thumbs"] or 0) + (pattern_totals["files"] or 0)
+            + (logo_total["logo"] or 0))
 
 
 def quota_error(user, new_bytes, freed_bytes=0):

@@ -18,6 +18,8 @@ import logging
 from django.core.files.base import ContentFile
 from PIL import Image, ImageOps
 
+from . import limits   # DATA-4: LOGO_MAX_SIDE
+
 logger = logging.getLogger(__name__)
 
 PHOTO_MAX_SIDE = 1600
@@ -26,6 +28,7 @@ THUMB_MAX_SIDE = 400
 THUMB_QUALITY = 75
 PATTERN_IMAGE_MAX_SIDE = 2400
 PATTERN_IMAGE_QUALITY = 85
+LOGO_QUALITY = 85   # DATA-4 (its size, 512 px, is limits.LOGO_MAX_SIDE)
 
 
 def process_product_photo(uploaded_file):
@@ -33,6 +36,11 @@ def process_product_photo(uploaded_file):
     full = make_webp(uploaded_file, PHOTO_MAX_SIDE, PHOTO_QUALITY)
     thumbnail = make_webp(uploaded_file, THUMB_MAX_SIDE, THUMB_QUALITY)
     return full, thumbnail
+
+
+def process_logo(uploaded_file):
+    """DATA-4: the business logo, max 512 px (it's only ever shown small), quality 85 (a logo has sharp edges and text)."""
+    return make_webp(uploaded_file, limits.LOGO_MAX_SIDE, LOGO_QUALITY)
 
 
 def process_pattern_file(uploaded_file):
