@@ -37,5 +37,6 @@ public static class CacheSchema
 		"AccountSettingsCache",      // DATA-4 (new tables only, so no version bump: CreateTableAsync just adds them)
 		"BusinessProfileCache",
 		"LayoutProfileCache",
+		"FieldDefinitionCache",      // DATA-2 (a new table + new nullable columns, so no version bump either: D15)
 	};
 }

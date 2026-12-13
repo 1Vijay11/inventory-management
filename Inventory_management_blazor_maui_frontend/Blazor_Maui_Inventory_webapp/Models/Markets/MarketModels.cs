@@ -55,6 +55,9 @@ public class SaleItemModel
 	public decimal UnitPriceSnapshot { get; set; }
 	public int Quantity { get; set; }
 	public decimal LineTotal { get; set; }
+	// DATA-2: what one item COST to make when it was sold (the product's Cost at that moment). null = no cost was set,
+	// or the sale was made on this phone and the server's copy hasn't come back yet (the server fills it when it saves the sale).
+	public decimal? UnitCostSnapshot { get; set; }
 }
 
 // GET stock-snapshots/

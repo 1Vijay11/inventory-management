@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- DATA-2 Task 5 Step 4 (D15): opens a COPY of a real Windows cache file with the NEW table classes (linked, no copies),
+       the same CreateTableAsync calls LocalDatabaseService makes, and checks nothing was lost. Run: dotnet run, then the path of the copy -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="sqlite-net-pcl" Version="1.11.285" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Products/ProductCacheEntry.cs" Link="ProductCacheEntry.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Products/FieldDefinitionCacheEntry.cs" Link="FieldDefinitionCacheEntry.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Products/CreateProductRequest.cs" Link="CreateProductRequest.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Markets/MarketCacheEntries.cs" Link="MarketCacheEntries.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Offline/OutboxEntry.cs" Link="OutboxEntry.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Offline/OutboxOperation.cs" Link="OutboxOperation.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Offline/OutboxStatus.cs" Link="OutboxStatus.cs" />
+  </ItemGroup>
+</Project>

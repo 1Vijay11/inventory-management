@@ -77,6 +77,26 @@ public static class FieldLimits
 	public const int LayoutNameMax = 40;
 	public const int LayoutProfilesMax = 10;
 
+	// DATA-2: product fields (limits.py has the same numbers; FieldValueRules uses them for the custom values)
+	public const int FieldLabelMin = 1;
+	public const int FieldLabelMax = 40;
+	public const int CustomFieldsMax = 30;               // custom fields per account (built-ins don't count)
+	public const int FieldTextMax = 500;                 // kind "text"
+	public const int FieldLongTextMax = 5000;            // kind "long_text"
+	public const int FieldNumberMin = -1_000_000;        // kinds "whole_number" and "decimal"
+	public const int FieldNumberMax = 1_000_000;
+	public const int FieldDecimalPlaces = 3;             // kind "decimal": at most 3 digits after the point
+	public const decimal FieldMoneyMin = 0m;             // kind "money"
+	public const decimal FieldMoneyMax = 999999.99m;
+	public const int FieldDateMinYear = 1900;            // kind "date"
+	public const int FieldDateMaxYear = 2100;
+	public const int ChoicesMax = 50;                    // kind "choice": options in the pick list
+	public const int ChoiceMin = 1;                      // characters in one option
+	public const int ChoiceMax = 50;
+	public const int ColourSizeMax = 50;                 // the built-in Colour and Size boxes
+	public const decimal CostMin = 0m;                   // the built-in Cost (same column size as the price)
+	public const decimal CostMax = 9999.99m;
+
 	// ── Sign-in boxes ───────────────────────────────────────────────────────────────────
 	public const int UsernameMin = 3;       // F8a: the full rules are in CheckUsername below
 	public const int UsernameMax = 30;      // D5

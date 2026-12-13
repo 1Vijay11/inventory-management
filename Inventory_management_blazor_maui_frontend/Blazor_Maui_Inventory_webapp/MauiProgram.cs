@@ -62,6 +62,7 @@ namespace Blazor_Maui_Inventory_webapp
 			builder.Services.AddSingleton<ICategoryService, CategoryService>();
 			builder.Services.AddSingleton<IAccountSettingsService, AccountSettingsService>();   // DATA-4
 			builder.Services.AddSingleton<ILayoutProfileService, LayoutProfileService>();       // DATA-4
+			builder.Services.AddSingleton<IFieldService, FieldService>();                       // DATA-2: product fields
 			builder.Services.AddSingleton<ISubCategoryService, SubCategoryService>();
 			builder.Services.AddSingleton<IAppStateService, AppStateService>();
 			builder.Services.AddSingleton<PendingPageMessage>();

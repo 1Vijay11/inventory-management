@@ -18,7 +18,8 @@ public class ProductService : IProductService
 	private readonly ICategoryService _categoryService;
 	private readonly ISubCategoryService _subCategoryService;
 	private readonly IPendingFileService _pendingFiles;   // holds pattern files until they can be uploaded
-	public ProductService(HttpClient http, LogService logService, ILocalDatabaseService localDb, IImageCacheService imageCache, IOutboxService outbox, ICategoryService categoryService, ISubCategoryService subCategoryService, ICacheMaintenanceService cacheMaintenance, IPendingFileService pendingFiles)
+	private readonly IFieldService _fieldService;         // DATA-2: the field list, to check custom values before saving
+	public ProductService(HttpClient http, LogService logService, ILocalDatabaseService localDb, IImageCacheService imageCache, IOutboxService outbox, ICategoryService categoryService, ISubCategoryService subCategoryService, ICacheMaintenanceService cacheMaintenance, IPendingFileService pendingFiles, IFieldService fieldService)
 	{
 		_http = http;
 		_log = logService.GetLogger(nameof(ProductService));
@@ -28,6 +29,7 @@ public class ProductService : IProductService
 		_categoryService = categoryService;              
 		_subCategoryService = subCategoryService;        
 		_pendingFiles = pendingFiles;
+		_fieldService = fieldService;
 
 		// A category rename / id swap / sub category delete edits product rows behind our back.
 		// When that happens, tell the pages so the list redraws.
@@ -278,6 +280,13 @@ public class ProductService : IProductService
 			PatternDescription = product.PatternDescription,
 			CategoriesJson = JsonSerializer.Serialize(product.Categories),   // list -> JSON text
 			PatternsJson = JsonSerializer.Serialize(product.Patterns),
+			// DATA-2
+			LowStockLevel = product.LowStockLevel,
+			Cost = product.Cost,
+			Colour = product.Colour,
+			Size = product.Size,
+			CreatedAt = product.CreatedAt,
+			CustomValuesJson = ProductCustomValues.ToJson(product.CustomValues),
 		};
 	}
 
@@ -300,7 +309,21 @@ public class ProductService : IProductService
 			PatternDescription = entry.PatternDescription,
 			Categories = JsonSerializer.Deserialize<List<CategoryModel>>(entry.CategoriesJson) ?? new(),   // JSON text -> list
 			Patterns = JsonSerializer.Deserialize<List<PatternFileResponse>>(entry.PatternsJson) ?? new(),
+			// DATA-2. A row saved before this version has null in the new columns (D15): that reads as "not filled in".
+			LowStockLevel = entry.LowStockLevel,
+			Cost = entry.Cost,
+			Colour = entry.Colour ?? "",
+			Size = entry.Size ?? "",
+			CreatedAt = AsUtc(entry.CreatedAt),
+			CustomValues = ProductCustomValues.FromJson(entry.CustomValuesJson),
 		};
+	}
+
+	// SQLite forgets a date was UTC (see AccountSettingsService); put that back so it matches the server's copy
+	private static DateTime? AsUtc(DateTime? value)
+	{
+		if (value is null) return null;
+		return DateTime.SpecifyKind(value.Value, DateTimeKind.Utc);
 	}
 
 	// ═══════════════════════════════════════════════════════════════
@@ -430,6 +453,13 @@ public class ProductService : IProductService
 			SubCategoryName = subCategory?.Name,
 			Description = request.Description,
 			PatternDescription = request.PatternDescription,
+			// DATA-2
+			LowStockLevel = request.LowStockLevel,
+			Cost = request.Cost,
+			Colour = request.Colour,
+			Size = request.Size,
+			CreatedAt = request.CreatedAt,   // null on an edit: UpdateProductAsync puts the cached one back
+			CustomValues = ProductCustomValues.Merge(new Dictionary<string, string>(), request.CustomValues),   // an edit merges again
 		};
 	}
 	// ═══════════════════════════════════════════════════════════════
@@ -442,8 +472,11 @@ public class ProductService : IProductService
 
 		// F5e: tidy the text, then check the size limits, BEFORE anything goes into the cache or the outbox
 		CleanProductRequest(request);
-		var problem = CheckProductRequest(request);
+		var problem = CheckProductRequest(request) ?? await CleanCustomValuesAsync(request);
 		if (problem is not null) return (false, null, problem);
+
+		// DATA-2: when the product was made = now, on this phone. The server keeps it if it's within its window (D8).
+		request.CreatedAt = DateTime.UtcNow;
 
 		try
 		{
@@ -478,6 +511,10 @@ public class ProductService : IProductService
 		request.Description = (request.Description ?? "").Trim();
 		request.PatternDescription = (request.PatternDescription ?? "").Trim();
 		request.Price = Math.Round(request.Price, 2);
+		// DATA-2: the built-in suggested fields, tidied the same way
+		request.Colour = (request.Colour ?? "").Trim();
+		request.Size = (request.Size ?? "").Trim();
+		if (request.Cost is decimal cost) request.Cost = Math.Round(cost, 2);
 	}
 
 	// F5e: the size limits for every field of a product (Add and Edit both send this request).
@@ -511,6 +548,62 @@ public class ProductService : IProductService
 			return $"A product can have at most {FieldLimits.ProductCategoriesMax} categories.";
 		}
 
+		// DATA-2: the built-in suggested fields (null / "" = not filled in, always fine)
+		if (request.LowStockLevel is int lowStock)
+		{
+			problem = FieldLimits.CheckWholeNumber(lowStock, "Low stock level", FieldLimits.LowStockMin, FieldLimits.LowStockMax);
+			if (problem is not null) return problem;
+		}
+
+		if (request.Cost is decimal cost)
+		{
+			problem = FieldLimits.CheckMoney(cost, "Cost", FieldLimits.CostMin, FieldLimits.CostMax);
+			if (problem is not null) return problem;
+		}
+
+		problem = FieldLimits.CheckText(request.Colour, "Colour", 0, FieldLimits.ColourSizeMax);
+		if (problem is not null) return problem;
+
+		problem = FieldLimits.CheckText(request.Size, "Size", 0, FieldLimits.ColourSizeMax);
+		if (problem is not null) return problem;
+
+		return null;
+	}
+
+	// DATA-2: checks each changed custom value with its field's rules (the same sentences as the server) and puts the
+	// cleaned text back into the request ("4.50" -> "4.5" for a decimal; an emptied box -> "" = remove).
+	// A value for a field this phone doesn't know (deleted on another device) is dropped: the server would ignore it anyway (D7).
+	// Returns the problem sentence, or null when everything is fine.
+	private async Task<string?> CleanCustomValuesAsync(CreateProductRequest request)
+	{
+		if (request.CustomValues is null || request.CustomValues.Count == 0)
+		{
+			request.CustomValues = null;   // nothing changed: the key is left out of the JSON
+			return null;
+		}
+
+		// Look up the custom fields by id as text, like the server's custom_fields_by_id
+		var fieldsById = new Dictionary<string, FieldDefinitionModel>();
+		foreach (var field in await _fieldService.GetFieldsAsync())
+		{
+			if (!field.IsBuiltin) fieldsById[field.Id.ToString()] = field;
+		}
+
+		var cleaned = new Dictionary<string, string>();
+		foreach (var pair in request.CustomValues)
+		{
+			if (!fieldsById.TryGetValue(pair.Key, out var field))
+			{
+				_log.Info("Dropping a value for product field {0}: it isn't in the field list any more.", pair.Key);
+				continue;
+			}
+
+			var (value, problem) = FieldValueRules.Clean(field.Kind, pair.Value, field.Label);
+			if (problem is not null) return problem;
+			cleaned[pair.Key] = value ?? "";   // null = the box was emptied -> "" tells the server to remove it
+		}
+
+		request.CustomValues = cleaned.Count == 0 ? null : cleaned;
 		return null;
 	}
 
@@ -1001,8 +1094,10 @@ public class ProductService : IProductService
 
 		// F5e: tidy the text, then check the size limits, BEFORE anything goes into the cache or the outbox
 		CleanProductRequest(request);
-		var problem = CheckProductRequest(request);
+		var problem = CheckProductRequest(request) ?? await CleanCustomValuesAsync(request);
 		if (problem is not null) return (false, null, problem);
+
+		request.CreatedAt = null;   // DATA-2: an edit never changes when the product was made (the key is left out)
 
 		try
 		{
@@ -1023,6 +1118,11 @@ public class ProductService : IProductService
 			// The form doesn't touch the photo or pattern files, so carry them over from what we had
 			product.Image = row.Image;
 			product.Patterns = JsonSerializer.Deserialize<List<PatternFileResponse>>(row.PatternsJson) ?? new();
+
+			// DATA-2: keep when it was made, and merge ONLY the changed custom values into the cached ones (D6), the same way
+			// the server will. So the page shows the new values straight away, even offline.
+			product.CreatedAt = AsUtc(row.CreatedAt);
+			product.CustomValues = ProductCustomValues.Merge(ProductCustomValues.FromJson(row.CustomValuesJson), request.CustomValues);
 
 			await _outbox.EnqueueAsync(OutboxOperation.UpdateProduct, productId, request);   // queue first
 			await connection.InsertOrReplaceAsync(ToCacheEntry(product));                     // then show it locally

@@ -220,6 +220,7 @@ public class SaleService : ISaleService
 			UnitPriceSnapshot = item.UnitPriceSnapshot,
 			Quantity = item.Quantity,
 			LineTotal = item.LineTotal,
+			UnitCostSnapshot = item.UnitCostSnapshot,   // DATA-2
 		};
 	}
 
@@ -235,6 +236,7 @@ public class SaleService : ISaleService
 			UnitPriceSnapshot = row.UnitPriceSnapshot,
 			Quantity = row.Quantity,
 			LineTotal = row.LineTotal,
+			UnitCostSnapshot = row.UnitCostSnapshot,   // DATA-2
 		};
 	}
 
@@ -417,6 +419,8 @@ public class SaleService : ISaleService
 					UnitPriceSnapshot = product.Price,
 					Quantity = line.Quantity,
 					LineTotal = product.Price * line.Quantity,
+					// DATA-2: UnitCostSnapshot stays empty here. The server copies the product's cost when it saves the sale,
+					// and its copy replaces this row after the sync.
 				});
 				payload.Request.Items.Add(new SaleLineRequest { ProductId = product.Id, Quantity = line.Quantity });
 				payload.LocalItemIds.Add(nextItemId);

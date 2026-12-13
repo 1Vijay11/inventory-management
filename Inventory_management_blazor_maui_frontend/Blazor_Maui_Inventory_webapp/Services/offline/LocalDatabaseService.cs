@@ -101,6 +101,10 @@ public class LocalDatabaseService : ILocalDatabaseService
 			await connection.CreateTableAsync<LayoutProfileCacheEntry>();
 			await connection.CreateTableAsync<DeviceStateEntry>();   // which layout profile this device uses (phone-only)
 
+			// DATA-2: the product field list. (The new product + sale line columns need nothing here: CreateTableAsync above
+			// already adds missing columns to an existing table.)
+			await connection.CreateTableAsync<FieldDefinitionCacheEntry>();
+
 			// Publish it LAST, so nobody ever receives a connection whose tables are not ready.
 			_open = new OpenDatabase(key, connection);
 			_log.Info("Opened local database for {0}: {1}", key, Path.GetFileName(databasePath));

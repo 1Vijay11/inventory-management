@@ -35,5 +35,15 @@ public class ProductCacheEntry
 	public string CategoriesJson { get; set; } = "[]";
 	public string PatternsJson { get; set; } = "[]";
 
+	// DATA-2: the built-in suggested fields, and the custom field values as JSON text ({"17": "Chunky"}).
+	// New columns: sqlite-net adds them to an old cache file, and old rows read null here (ToDetailResponse turns that into
+	// "" / {}), which is what the server has for those products anyway (D15: no cache rebuild).
+	public int? LowStockLevel { get; set; }
+	public decimal? Cost { get; set; }
+	public string? Colour { get; set; }
+	public string? Size { get; set; }
+	public DateTime? CreatedAt { get; set; }
+	public string? CustomValuesJson { get; set; }
+
 	// TotalValue is NOT stored — it is always Price * StockQuantity, so we work it out on read.
 }

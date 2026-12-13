@@ -63,6 +63,7 @@ public class SaleItemCacheEntry
 	public decimal UnitPriceSnapshot { get; set; }
 	public int Quantity { get; set; }
 	public decimal LineTotal { get; set; }
+	public decimal? UnitCostSnapshot { get; set; }   // DATA-2: a new nullable column, so old rows just read null (no cache rebuild)
 }
 
 [Table("StockSnapshotCache")]

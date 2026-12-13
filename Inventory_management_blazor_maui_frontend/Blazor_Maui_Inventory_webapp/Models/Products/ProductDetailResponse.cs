@@ -21,4 +21,15 @@ public class ProductDetailResponse
 	public string? PatternDescription { get; set; }
 	public int? SubCategoryId { get; set; }
 	public List<PatternFileResponse> Patterns { get; set; } = new();
+
+	// DATA-2: the built-in suggested fields (null / "" = not filled in)
+	public int? LowStockLevel { get; set; }
+	public decimal? Cost { get; set; }
+	public string Colour { get; set; } = "";
+	public string Size { get; set; } = "";
+	public DateTime? CreatedAt { get; set; }   // when the product was first saved (on the phone that made it)
+
+	// DATA-2: the custom field values, keyed by the field's id as text: {"17": "Chunky", "18": "4.5"}.
+	// Always text (D2); FieldValueRules knows how to read each kind. A key whose field no longer exists is just ignored.
+	public Dictionary<string, string> CustomValues { get; set; } = new();
 }

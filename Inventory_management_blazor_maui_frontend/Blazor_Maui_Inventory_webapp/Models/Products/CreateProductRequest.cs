@@ -22,4 +22,21 @@ public class CreateProductRequest
 
 	public List<int> Categories { get; set; } = new();
 	public int? SubCategory { get; set; }
+
+	// DATA-2: the built-in suggested fields. Always sent: null / "" clears the value (like the description).
+	public int? LowStockLevel { get; set; }
+	public decimal? Cost { get; set; }
+	public string Colour { get; set; } = "";
+	public string Size { get; set; } = "";
+
+	// DATA-2: when the product was made. Add Product only (ProductService fills it in); an edit leaves it null, so the key
+	// is left out and the server never changes it.
+	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+	public DateTime? CreatedAt { get; set; }
+
+	// DATA-2 (D6): ONLY the custom values the person changed, keyed by field id: {"18": "5"}. "" = remove that value.
+	// The server mixes them into what it has, so an edit made offline can't wipe a value changed on another phone.
+	// null (nothing changed) = the key is left out.
+	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+	public Dictionary<string, string>? CustomValues { get; set; }
 }
