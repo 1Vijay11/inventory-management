@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject IAccountSettingsService AccountSettings
 @inject ILayoutProfileService LayoutProfiles
+@inject IFieldService Fields
 @inject IImageCacheService ImageCache
 @inject IAppStateService AppState
 @inject LogService LogService
@@ -126,6 +127,67 @@ else
             Delete this layout profile
         </button>
     </div>
+
+    @* ── 4. DATA-2: product fields (online only, D12). Which boxes Add / Edit Product show, and your own extra fields. ── *@
+    <h5>Product fields</h5>
+    <p class="text-muted small mb-1">Which boxes the product form shows. The same on all your devices. Needs the internet to change.</p>
+    <div class="card mb-3 p-3">
+        @for (var i = 0; i < _fields.Count; i++)
+        {
+            var field = _fields[i];
+            var isFirst = i == 0;
+            var isLast = i == _fields.Count - 1;
+            <div class="border-bottom pb-2 mb-2">
+                <div class="d-flex gap-2 align-items-center">
+                    <input type="checkbox" class="form-check-input" checked="@field.Enabled" disabled="@_busy"
+                           @onchange="e => SetFieldOn(field.Id, (bool)(e.Value ?? false))" title="Show on the product form" />
+                    <input class="form-control form-control-sm" maxlength="@FieldLimits.FieldLabelMax" @bind="_labelDrafts[field.Id]" />
+                    <button type="button" class="btn btn-sm btn-outline-primary" disabled="@_busy" @onclick="() => RenameField(field.Id)">Save name</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" disabled="@(_busy || isFirst)" @onclick="() => MoveField(field.Id, true)">↑</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" disabled="@(_busy || isLast)" @onclick="() => MoveField(field.Id, false)">↓</button>
+                </div>
+                <div class="text-muted small">@KindName(field.Kind)@(field.IsBuiltin ? " · built-in" : " · your own field")</div>
+
+                @if (field.Kind == FieldValueRules.KindChoice)
+                {
+                    <label class="small mt-1">Options (one per line)</label>
+                    <textarea class="form-control form-control-sm" rows="3" @bind="_optionDrafts[field.Id]"></textarea>
+                    <button type="button" class="btn btn-sm btn-outline-primary mt-1" disabled="@_busy" @onclick="() => SaveFieldOptions(field.Id)">Save options</button>
+                }
+
+                @if (!field.IsBuiltin)
+                {
+                    @if (_confirmDeleteId == field.Id)
+                    {
+                        <div class="alert alert-warning py-1 px-2 mt-1 mb-0 small">
+                            @_confirmDeleteText
+                            <button type="button" class="btn btn-sm btn-danger ms-2" disabled="@_busy" @onclick="() => DeleteField(field.Id)">Yes, delete</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ms-1" @onclick="CancelDelete">Cancel</button>
+                        </div>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-danger mt-1" disabled="@_busy" @onclick="() => AskDeleteField(field)">Delete</button>
+                    }
+                }
+            </div>
+        }
+
+        <label class="mt-2">Add your own field</label>
+        <input class="form-control" placeholder="Field name, e.g. Yarn weight" maxlength="@FieldLimits.FieldLabelMax" @bind="_newFieldLabel" />
+        <select class="form-select mt-1" @bind="_newFieldKind">
+            @foreach (var (value, label) in KindChoices)
+            {
+                <option value="@value">@label</option>
+            }
+        </select>
+        @if (_newFieldKind == FieldValueRules.KindChoice)
+        {
+            <label class="small mt-1">Options (one per line)</label>
+            <textarea class="form-control" rows="3" @bind="_newFieldOptions"></textarea>
+        }
+        <button type="button" class="btn btn-outline-primary mt-2" disabled="@_busy" @onclick="AddField">Add field</button>
+    </div>
 }
 
 @code {
@@ -151,6 +213,29 @@ else
     private string _renameTo = "";
     private string _newName = "";
 
+    // 4. product fields (DATA-2). The boxes change these drafts; a button sends one change.
+    private List<FieldDefinitionModel> _fields = new();
+    private Dictionary<int, string> _labelDrafts = new();     // field id -> the name typed in its box
+    private Dictionary<int, string> _optionDrafts = new();    // field id -> its pick-list options, one per line
+    private int? _confirmDeleteId;                            // the custom field whose "Delete?" question is showing
+    private string _confirmDeleteText = "";
+    private string _newFieldLabel = "";
+    private string _newFieldKind = FieldValueRules.KindText;
+    private string _newFieldOptions = "";
+
+    // The kinds a person can pick for their own field (the server's limits.FIELD_KINDS), with plain names
+    private static readonly (string Value, string Label)[] KindChoices =
+    {
+        (FieldValueRules.KindText, "Short text"),
+        (FieldValueRules.KindLongText, "Long text"),
+        (FieldValueRules.KindWholeNumber, "Whole number"),
+        (FieldValueRules.KindDecimal, "Number with decimals"),
+        (FieldValueRules.KindMoney, "Money"),
+        (FieldValueRules.KindYesNo, "Yes / no"),
+        (FieldValueRules.KindDate, "Date"),
+        (FieldValueRules.KindChoice, "Pick list"),
+    };
+
     // The same sort keys Home's column menus use
     private static readonly (string Value, string Label)[] SortChoices =
     {
@@ -165,6 +250,7 @@ else
         _log = LogService.GetLogger("SettingsTemp");
         AccountSettings.Changed += OnSomethingChanged;
         LayoutProfiles.ProfilesChanged += OnSomethingChanged;
+        Fields.Changed += OnSomethingChanged;
         await LoadAllAsync();
         _loading = false;
     }
@@ -185,6 +271,16 @@ else
             _profiles = await LayoutProfiles.GetProfilesAsync();
             _layout = _current.Settings.Copy();
             _renameTo = _current.Name;
+
+            // DATA-2: the field list, and fresh drafts for its boxes (anything typed but not saved is dropped, like the rest)
+            _fields = await Fields.GetFieldsAsync();
+            _labelDrafts = new Dictionary<int, string>();
+            _optionDrafts = new Dictionary<int, string>();
+            foreach (var field in _fields)
+            {
+                _labelDrafts[field.Id] = field.Label;
+                _optionDrafts[field.Id] = string.Join("\n", field.Choices);
+            }
         }
         catch (Exception ex)
         {
@@ -321,6 +417,91 @@ else
         }
     }
 
+    // ── 4. product fields (DATA-2): every action is one call to FieldService, online only ──
+
+    private Task SetFieldOn(int fieldId, bool on)
+    {
+        return RunAsync(() => Fields.UpdateAsync(fieldId, new UpdateFieldRequest { Enabled = on }),
+            on ? "Field switched on." : "Field switched off. Its values are kept.");
+    }
+
+    private Task RenameField(int fieldId)
+    {
+        var label = _labelDrafts[fieldId];
+        return RunAsync(() => Fields.UpdateAsync(fieldId, new UpdateFieldRequest { Label = label }), "Field renamed.");
+    }
+
+    private Task SaveFieldOptions(int fieldId)
+    {
+        var options = OptionsFromText(_optionDrafts[fieldId]);
+        return RunAsync(() => Fields.UpdateAsync(fieldId, new UpdateFieldRequest { Choices = options }), "Options saved.");
+    }
+
+    private Task MoveField(int fieldId, bool up)
+    {
+        return RunAsync(() => Fields.MoveAsync(fieldId, up), "Field moved.");
+    }
+
+    // D13: first ask, with how many products have a value (counted on the phone)
+    private async Task AskDeleteField(FieldDefinitionModel field)
+    {
+        var count = await Fields.CountValuesAsync(field.Id);
+        var products = count == 1 ? "1 product" : $"{count} products";
+        _confirmDeleteText = $"Delete {field.Label}? This removes it from {products}.";
+        _confirmDeleteId = field.Id;
+    }
+
+    private void CancelDelete()
+    {
+        _confirmDeleteId = null;
+    }
+
+    private async Task DeleteField(int fieldId)
+    {
+        _confirmDeleteId = null;
+        await RunAsync(() => Fields.DeleteAsync(fieldId), "Field deleted.");
+    }
+
+    private async Task AddField()
+    {
+        // Options only mean something for a pick list
+        List<string>? options = null;
+        if (_newFieldKind == FieldValueRules.KindChoice) options = OptionsFromText(_newFieldOptions);
+
+        var label = _newFieldLabel;
+        var kind = _newFieldKind;
+        await RunAsync(() => Fields.CreateAsync(label, kind, options), $"Added \"{label.Trim()}\".");
+        if (!_messageIsError)
+        {
+            _newFieldLabel = "";
+            _newFieldOptions = "";
+        }
+    }
+
+    // The options box has one option per line. Empty lines are skipped (a blank line at the end is normal typing).
+    private static List<string> OptionsFromText(string text)
+    {
+        var options = new List<string>();
+        foreach (var line in (text ?? "").Split('\n'))
+        {
+            var clean = line.Trim();
+            if (clean != "") options.Add(clean);
+        }
+        return options;
+    }
+
+    // The plain name of a kind, for the small grey line under each field
+    private static string KindName(string kind)
+    {
+        foreach (var (value, label) in KindChoices)
+        {
+            if (value == kind) return label;
+        }
+        if (kind == "photo") return "Photo";
+        if (kind == "patterns") return "Pattern files";
+        return kind;
+    }
+
     // One save at a time; shows the service's message, then reloads everything from the cache
     private async Task RunAsync(Func<Task<(bool Success, string? Error)>> save, string doneMessage)
     {
@@ -348,5 +529,6 @@ else
     {
         AccountSettings.Changed -= OnSomethingChanged;
         LayoutProfiles.ProfilesChanged -= OnSomethingChanged;
+        Fields.Changed -= OnSomethingChanged;
     }
 }
