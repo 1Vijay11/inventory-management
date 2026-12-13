@@ -1398,3 +1398,29 @@ adds, real 404s block until resolved, discarding warns that the product's market
   exact coral `#E8927C` but uses dark text on it (7.0:1) and darker greys (`#7F5646`). Safe area: `index.html` already has
   `viewport-fit=cover`, but nothing pads for `env(safe-area-inset-top)`, which is why the camera can cover the bar.
 - Round 2 page: `claude-notes/app-v2/design/direction-mockups.html` ("Today's app, polished"), `check-mockups.mjs` 11/11.
+
+## 2026-12-13 — Phase 2 direction, round 3: the user's notes on round 2
+- **No ⋯ on product rows.** Tapping anywhere on a row opens the product page, except the − / + buttons. Those get a big invisible
+  hit area (48 × 52 px around a 30 px circle) so a tap meant for them never opens the product. Checked by `check-mockups.mjs`
+  (it taps + near the edge of its hit area and expects the stock to change and no page to open).
+- **Sort headers are plain buttons again** (not today's dropdowns): one click sorts, the same header again flips it. They keep
+  today's hover pill (that's what shows they can be clicked); the sorted one has a coral edge and an arrow.
+- **Subcategories keep their own colour, softer than today:** group row `#FFF1EE` (today `#FFEBEB`), its products `#FFF9F7`.
+  Indent the name, not the row, so the price and stock columns stay in line.
+- **Rounder dropdowns, round ticks:** menus radius 18, rows radius 12, round checkboxes that fill coral and draw a tick
+  (Categories, the filter sheet, the column picker).
+- **Text boxes move a little:** the label and ring warm to coral on focus, an error slides in under the box, Save while wrong
+  gives one small shake.
+- **Lighter type:** only four weights (400 / 500 / 600 / 700). Headings 700, buttons 600, names 500; SKU badge 400.
+- **Low / out of stock = a tinted number** (amber / red pill behind the count) instead of extra words under the name.
+- **Account & security merged into your name:** the name box in the menu is the button that opens it; the separate menu item is gone.
+- **Category pills and the SKU badge look like today's** (same pale pink + peach edge), the SKU just lighter.
+- **Top-left = business name** (+ logo). With no business name it shows the **app's name** and icon (changes ACC-1, which said
+  "the display name").
+- **Notifications (for later, NOTIF-8):** colour-coded by kind (sync problems red, low stock amber), and an option to vibrate /
+  pulse the bell for major problems like sync.
+- Found for Tasks 5–6: today's `wwwroot/app.css` (6246 lines) **contains a second copy of itself** (`:root` at lines 10 and
+  4497, `.sku-badge` at 910 and 5246, `.category-tag` at 977 and 5313). The token rewrite must delete the copy, not edit both.
+- `check-mockups.mjs` now 35 colour pairs (adds the subcategory and pill colours) and taps through sort, row open, + / −, folding,
+  menus, the price box and the Windows row. Proved it can fail: with + also opening the product it reports
+  "tapping + opened the product page".

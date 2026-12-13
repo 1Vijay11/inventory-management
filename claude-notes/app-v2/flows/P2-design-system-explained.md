@@ -36,6 +36,11 @@ tools, and that's what this uses.
 
 ## 2. DS-direction: picking the look (branch `v2/ds-direction`)
 
+- **Round 3 (2026-12-13): your notes on round 2.** No ⋯ on rows: tap a row to open the product, − / + have big hit areas and never
+  open it. Header buttons sort with one click (today's hover pill kept). Subcategory rows keep a softer pink and fold open. Round
+  ticks in rounder dropdowns. Text boxes warm up on focus and shake once if you Save while wrong. Only four font weights. Low / out
+  of stock tint the number. Your name opens Account & security. Top-left shows the business name, or the app's name if none.
+  `check-mockups.mjs` (35 colour pairs, taps everything) 11/11. Why each: decisions log, "round 3".
 - **Round 2 (2026-12-13): "Today's app, polished".** Round 1 (new themes, tab bar, side rail) strayed too far; you wanted a major
   polish of today's app. The page now shows today's Home on a phone and on Windows with the polish applied, and lists the 7 changes
   beside the phone. Round 1 below is kept for the record (it's in git history).

@@ -196,6 +196,9 @@ too, so you can open it on your phone).
 
 ### Task 6: Tokens, theme switching, dark mode, reduce motion
 
+> **Found 2026-12-13:** today's `wwwroot/app.css` (6246 lines) has a second copy of itself from about line 4497 (`:root`,
+> `.sku-badge`, `.category-tag` all appear twice). Delete the copy while moving to tokens; don't edit both.
+
 **Files:**
 - Create: `wwwroot/css/tokens.css`, `wwwroot/js/theme.js`, `Services/Theme/IThemeService.cs`, `Services/Theme/ThemeService.cs`
 - Modify: `wwwroot/index.html` (load `tokens.css` **before** `app.css`, `theme.js` before Blazor), `MauiProgram.cs` (register),

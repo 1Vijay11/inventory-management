@@ -133,7 +133,7 @@ turn into generic "AI design".
 
 | Id | What | Notes |
 |---|---|---|
-| ACC-1 | **Display name.** You choose the name you go by, not the Google-made name or a messy email. **Decided (Q7):** top-left shows the business name + logo when set, otherwise the display name. One account = one business (no team sign-ins planned; a helper at a market uses the same device). | |
+| ACC-1 | **Display name.** You choose the name you go by, not the Google-made name or a messy email. **Decided (Q7):** top-left shows the business name + logo when set, otherwise ~~the display name~~ the app's name + icon (changed 2026-12-13, design round 3). One account = one business (no team sign-ins planned; a helper at a market uses the same device). | |
 | ACC-2 | **Business profile:** business name, logo (defaults to the app logo), maybe business type. Links to other features later. | → Q23 |
 | ACC-3 | **Account setup wizard** on the first sign-up. Every step can be skipped and falls back to defaults: 1) username / display name, business name, business type, logo → 2) theme → 3) inventory table → 4) which features you want (categories, subcategories, SKU, low stock, profit, other fields) → 5) import your existing data (IO-2) → 6) market mode offer: a clean video of market mode and a "claim coupon" button. Progress shown (DS-10). | |
 | ACC-4 | **Device setup** the first time an account signs in on a device: "copy from one of your devices" (theme and layout) or pick a theme. After sign-in, a notification suggests setting up this device's table (HOME-3). | → Q6 |
@@ -160,6 +160,7 @@ turn into generic "AI design".
 | NOTIF-5 | Planned server downtime: "your devices won't sync for X". | Sent from ADMIN |
 | NOTIF-6 | Setup nudges: features not set up yet (e.g. this device's table). | |
 | NOTIF-7 ⭐ | Low stock alerts (needs DATA-2a). | |
+| NOTIF-8 | **Colour-coded** by kind (sync problems red, low stock amber, news neutral), and an **option to vibrate / pulse** the bell for major problems like sync. (User, 2026-12-13, while reviewing the design mockups.) | |
 
 ## ADMIN · Owner's dashboard
 

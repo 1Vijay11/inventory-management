@@ -4,17 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pick a starting look</title>
-<meta name="claude:search" content="A design-polish page for a crafter's inventory and market-sales app. It shows the existing app's Home screen polished on a phone and on Windows: safe area under the iPhone camera, compact stat cards, a filters sheet, row and column menus, plus text fields, toasts, empty states, clickable motion examples and font choices. Like a before-and-after style guide you can tap through.">
+<meta name="claude:search" content="A design-polish page for a crafter's inventory and market-sales app. It shows the existing app's Home screen polished on a phone and on Windows: safe area under the iPhone camera, compact stat cards, a filters sheet, sortable headers, tappable rows that open a product page, subcategory groups, plus text fields, toasts, empty states, clickable motion examples and font choices. Like a before-and-after style guide you can tap through.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Nunito+Sans:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,500;1,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700&family=Nunito+Sans:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,500;1,700&display=swap" rel="stylesheet">
 <style>
 /* ── the page around the mockups: plain and neutral ── */
 :root{color-scheme:light dark;
   --pbg:light-dark(#f6f6f4,#121212);--pcard:light-dark(#ffffff,#1c1c1c);--pink:light-dark(#1d1d1f,#f2f2f2);
   --pmuted:light-dark(#5e5e63,#a8a8ad);--pline:light-dark(#e3e3e0,#2e2e2e);--pfocus:light-dark(#1d1d1f,#f2f2f2);
   --ease-out:cubic-bezier(.2,.8,.2,1);--ease-ios:cubic-bezier(.32,.72,0,1);--ease-settle:cubic-bezier(.25,1.25,.4,1);
-  --head:"Nunito";--body:"Nunito Sans";--slant:normal}
+  --head:"Nunito";--body:"Nunito Sans";--slant:normal;
+  --w-text:400;--w-mid:500;--w-strong:600;--w-head:700}   /* four weights only, so nothing ends up too bold */
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}   /* hidden always wins over display:flex/grid below */
@@ -40,7 +41,6 @@ header.top p{margin-top:12px;max-width:64ch;color:var(--pmuted);font-size:17px}
 section{padding:48px 0 8px}
 section>.wrap>h2{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.01em}
 section>.wrap>p.lead{margin-top:8px;color:var(--pmuted);max-width:68ch}
-.cap{margin-top:12px;font-size:15px;color:var(--pmuted);text-align:center}
 .side{display:grid;grid-template-columns:auto minmax(0,1fr);gap:32px;margin-top:24px;align-items:start}
 @media(max-width:860px){.side{grid-template-columns:minmax(0,1fr);justify-items:center}}
 .side>div:first-child{width:100%;display:flex;flex-direction:column;align-items:center}
@@ -51,8 +51,8 @@ section>.wrap>p.lead{margin-top:8px;color:var(--pmuted);max-width:68ch}
 .changes p{color:var(--pmuted);font-size:15px;margin-top:2px}
 
 /* ── the app's colours (one set, light and dark), set by the script as --c-… ── */
-.t{background:var(--c-bg);color:var(--c-ink);font-family:var(--body),system-ui,sans-serif;font-style:var(--slant);font-variant-numeric:tabular-nums;--sw-on:var(--c-accent);--sw-off:var(--c-line)}
-.t h1,.t h2,.t .hd{font-family:var(--head),system-ui,sans-serif}
+.t{background:var(--c-bg);color:var(--c-ink);font-family:var(--body),system-ui,sans-serif;font-weight:var(--w-text);font-style:var(--slant);font-variant-numeric:tabular-nums;--sw-on:var(--c-accent);--sw-off:var(--c-line)}
+.t .hd{font-family:var(--head),system-ui,sans-serif}
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
 /* phone */
@@ -63,70 +63,130 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .appbar{position:sticky;top:0;z-index:10;background:var(--c-bar);display:flex;align-items:center;gap:6px;padding:var(--safe-top,54px) 8px 8px 14px;
   box-shadow:0 1px 0 var(--c-line),0 4px 14px var(--c-shadow);transition:padding .3s var(--ease-ios)}
 .phone[data-unsafe]{--safe-top:6px}
-.brand{display:flex;align-items:center;gap:10px;flex:1;font-weight:800;font-size:18px}
+.brand{display:flex;align-items:center;gap:10px;flex:1;font-weight:var(--w-head);font-size:18px}
 .brand img{width:36px;height:36px;border-radius:50%;box-shadow:0 0 0 2px var(--c-surface)}
 .icbtn{width:44px;height:44px;border:0;background:transparent;border-radius:12px;display:grid;place-items:center;cursor:pointer;color:var(--c-ink);position:relative}
 .icbtn:hover,.icbtn[aria-expanded=true]{background:var(--c-hover)}
 .dot{position:absolute;top:9px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--c-danger);box-shadow:0 0 0 2px var(--c-bar)}
-.scr{flex:1;overflow:auto;overscroll-behavior:contain;padding:16px 16px 28px}
+.view{flex:1;position:relative;overflow:hidden;display:flex}
+.scr{flex:1;overflow:auto;overscroll-behavior:contain;padding:16px 16px 28px;transition:transform .32s var(--ease-ios),opacity .32s var(--ease-ios)}
 .title{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-.title h1{font-size:28px;line-height:1.15;font-weight:800;letter-spacing:-.01em}
+.title h1{font-size:28px;line-height:1.15;font-weight:var(--w-head);letter-spacing:-.01em}
 .title span{font-size:15px;color:var(--c-ink-2)}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
 .stat{border-radius:16px;padding:10px 12px;box-shadow:var(--c-elev-1)}
 .stat:nth-child(1){background:var(--c-card-1)}.stat:nth-child(2){background:var(--c-card-2)}.stat:nth-child(3){background:var(--c-card-3)}
-.stat .k{font-size:13px;color:var(--c-ink-2);font-weight:600}
-.stat .v{font-family:var(--head),system-ui,sans-serif;font-size:20px;font-weight:800;margin-top:2px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat .k{font-size:13px;color:var(--c-ink-2);font-weight:var(--w-mid)}
+.stat .v{font-family:var(--head),system-ui,sans-serif;font-size:20px;font-weight:var(--w-head);margin-top:2px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .finder{display:flex;gap:8px;margin-top:14px}
-.search{flex:1;display:flex;align-items:center;gap:8px;background:var(--c-surface);border-radius:14px;min-height:46px;padding:0 12px;color:var(--c-ink-2);box-shadow:inset 0 0 0 1.5px var(--c-line)}
-.search:focus-within{box-shadow:inset 0 0 0 2px var(--c-accent-text)}
+.search{flex:1;display:flex;align-items:center;gap:8px;background:var(--c-surface);border-radius:14px;min-height:46px;padding:0 12px;color:var(--c-ink-2);box-shadow:inset 0 0 0 1.5px var(--c-line);transition:box-shadow .18s var(--ease-out)}
+.search:focus-within{box-shadow:inset 0 0 0 2px var(--c-accent-text),0 0 0 4px var(--c-accent-glow)}
 .search input{border:0;background:transparent;outline:0;flex:1;font-size:16px;color:var(--c-ink);font-style:var(--slant)}
 .search input::placeholder{color:var(--c-ink-2)}
-.fbtn{min-height:46px;padding:0 14px;border-radius:14px;border:0;background:var(--c-surface);box-shadow:inset 0 0 0 1.5px var(--c-line);display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:16px;cursor:pointer;color:var(--c-ink);position:relative}
-.count{min-width:22px;height:22px;border-radius:11px;background:var(--c-accent);color:var(--c-accent-ink);font-size:13px;font-weight:700;display:inline-grid;place-items:center;padding:0 6px}
-.count[hidden]{display:none}
-.tcard{margin-top:14px;background:var(--c-surface);border-radius:18px;box-shadow:var(--c-elev-1);overflow:visible;position:relative}
-.trow{display:grid;grid-template-columns:minmax(0,1fr) 58px 112px 44px;align-items:center;min-height:60px;padding-left:14px;border-top:1px solid var(--c-line-soft)}
-.trow.head{min-height:46px;border-top:0;font-size:13px;font-weight:700;color:var(--c-ink-2);letter-spacing:.02em}
-.trow.head .sort{display:inline-flex;align-items:center;gap:2px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;min-height:44px;padding:0;letter-spacing:inherit}
-.trow.head .sort svg.i{width:16px;height:16px}
-.trow .nm{font-weight:600;font-size:15px;line-height:1.3;padding-right:6px}
+.fbtn{min-height:46px;padding:0 14px;border-radius:14px;border:0;background:var(--c-surface);box-shadow:inset 0 0 0 1.5px var(--c-line);display:inline-flex;align-items:center;gap:8px;font-weight:var(--w-mid);font-size:16px;cursor:pointer;color:var(--c-ink);position:relative;font-style:var(--slant)}
+.fbtn:hover{background:var(--c-hover)}
+.fbtn svg.i{transition:transform .2s var(--ease-out)}
+.fbtn[aria-expanded=true] svg.i:last-child{transform:rotate(180deg)}
+.count{min-width:22px;height:22px;border-radius:11px;background:var(--c-accent);color:var(--c-accent-ink);font-size:13px;font-weight:var(--w-strong);display:inline-grid;place-items:center;padding:0 6px}
+
+/* the phone table: header buttons sort, rows open the product, subcategories fold */
+.tcard{margin-top:14px;background:var(--c-surface);border-radius:18px;box-shadow:var(--c-elev-1);overflow:hidden}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) 62px 124px;align-items:center;min-height:60px;padding-left:14px;border-top:1px solid var(--c-line-soft)}
+.trow.head{min-height:48px;border-top:0;font-size:13px;color:var(--c-ink-2)}
+.trow .nm{font-weight:var(--w-mid);font-size:15px;line-height:1.3;padding-right:6px}
 .trow .pr{font-size:15px}
-.mark{display:block;font-size:12px;font-weight:700;margin-top:2px}
-.mark.low{color:var(--c-warning)}.mark.out{color:var(--c-danger)}
-.step{display:grid;grid-template-columns:44px 24px 44px;align-items:center;justify-items:center}
-.step button{width:44px;height:44px;border:0;background:transparent;color:var(--c-accent-text);display:grid;place-items:center;cursor:pointer;border-radius:12px}
-.step button:hover{background:var(--c-hover)}
-.step button svg.i{width:18px;height:18px}
-.step output{font-weight:700;font-size:16px;display:inline-block}
-.more{width:44px;height:44px;border:0;background:transparent;color:var(--c-ink-2);display:grid;place-items:center;cursor:pointer;border-radius:12px}
-.more:hover,.more[aria-expanded=true]{background:var(--c-hover);color:var(--c-ink)}
-.menu{position:absolute;z-index:20;min-width:210px;background:var(--c-surface);border-radius:14px;box-shadow:var(--c-elev-3);padding:6px;
-  opacity:0;transform:scale(.95);visibility:hidden;pointer-events:none;transition:opacity .14s var(--ease-out),transform .16s var(--ease-out),visibility 0s .16s}
-.menu[data-open]{opacity:1;transform:none;visibility:visible;pointer-events:auto;transition:opacity .16s var(--ease-out),transform .2s var(--ease-out),visibility 0s}
-.menu button,.menu label{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;border:0;background:transparent;border-radius:10px;padding:0 12px;font-size:16px;cursor:pointer;color:var(--c-ink);text-align:left;font-style:var(--slant)}
-.menu button:hover,.menu label:hover{background:var(--c-hover)}
-.menu .danger{color:var(--c-danger)}
-.menu hr{border:0;border-top:1px solid var(--c-line-soft);margin:6px 4px}
-.menu .mh{font-size:13px;font-weight:700;color:var(--c-ink-2);padding:8px 12px 4px}
-.menu input[type=checkbox]{width:20px;height:20px;accent-color:var(--c-accent-text);margin:0}
-.menu .foot{position:sticky;bottom:-6px;background:var(--c-surface);display:flex;gap:8px;justify-content:flex-end;padding:8px 6px 2px;border-top:1px solid var(--c-line-soft);margin-top:4px}
-.menu.cols{max-height:330px;overflow:auto}
+.prod{cursor:pointer;transition:background-color .15s var(--ease-out)}
+.prod:hover{background:var(--c-hover)}
+.prod:active{background:var(--c-line-soft)}
+/* sort buttons: a plain button, one click flips the order; the soft pill on hover shows it can be clicked */
+.th{position:relative;justify-self:start;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 10px;margin-left:-10px;border:0;background:transparent;cursor:pointer;
+  font-size:13px;font-weight:var(--w-strong);letter-spacing:.03em;text-transform:uppercase;color:var(--c-ink-2);font-style:var(--slant)}
+.th::before{content:"";position:absolute;inset:6px 0;border-radius:10px;border:1px solid transparent;transition:background-color .15s var(--ease-out),border-color .15s var(--ease-out);z-index:0}
+.th>*{position:relative;z-index:1}
+.th:hover::before{background:var(--c-bar);border-color:var(--c-line)}
+.th:hover{color:var(--c-ink)}
+.th[aria-sort]::before{background:var(--c-bar);border-color:var(--c-accent-line)}
+.th[aria-sort]{color:var(--c-accent-text)}
+.th .arr{display:inline-block;width:14px;text-align:center;transition:transform .2s var(--ease-out),opacity .15s}
+.th:not([aria-sort]) .arr{opacity:0}
+.th[aria-sort=descending] .arr{transform:rotate(180deg)}
+.th.center{justify-self:center;margin-left:0}
+/* stepper: small round buttons you can see, a big area you can hit */
+.step{display:grid;grid-template-columns:48px 28px 48px;align-items:center;justify-items:center}
+.step button{width:48px;height:52px;border:0;background:transparent;color:var(--c-accent-text);display:grid;place-items:center;cursor:pointer;padding:0}
+.step button span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--c-hover);transition:transform .2s var(--ease-settle),background-color .15s}
+.step button:hover span{background:var(--c-line-soft)}
+.step button:active span{transform:scale(.88);transition-duration:.08s}
+.step button svg.i{width:16px;height:16px;stroke-width:2.4}
+.step output{font-weight:var(--w-strong);font-size:16px;display:inline-block;min-width:28px;text-align:center;border-radius:9px;padding:1px 0;transition:background-color .2s,color .2s}
+.step output.low{background:var(--c-warning-soft);color:var(--c-warning)}
+.step output.out{background:var(--c-danger-soft);color:var(--c-danger)}
+.sub{background:var(--c-sub);cursor:pointer}
+.sub:hover{background:var(--c-hover)}
+.sub .nm{display:flex;align-items:center;gap:6px;font-weight:var(--w-strong);color:var(--c-ink)}
+.sub small{font-weight:var(--w-text);color:var(--c-ink-2);font-size:14px;white-space:nowrap}
+.chev{color:var(--c-accent-text);transition:transform .22s var(--ease-out);width:18px;height:18px}
+.sub[aria-expanded=true] .chev{transform:rotate(90deg)}
+.kids{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease-ios)}
+.kids[data-open]{grid-template-rows:1fr}
+.kids>div{overflow:hidden}
+.kids .prod{background:var(--c-sub-child)}
+.kids .prod .nm{padding-left:16px}   /* indent the name only, so the price and stock columns stay in line */
+.kids .prod:hover{background:var(--c-hover)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--c-ink-2);margin-top:10px;padding-left:4px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:22px;height:16px;border-radius:6px}
+
+/* the product page (slides in over the list) */
+.detail{position:absolute;inset:0;background:var(--c-bg);transform:translateX(100%);transition:transform .32s var(--ease-ios);overflow:auto;padding:8px 16px 24px;box-shadow:-8px 0 24px rgba(0,0,0,.08);z-index:5}
+.view[data-detail] .detail{transform:none}
+.view[data-detail] .scr{transform:translateX(-25%);opacity:.5}
+.back{display:inline-flex;align-items:center;gap:2px;border:0;background:transparent;color:var(--c-accent-text);min-height:44px;padding:0 6px 0 0;cursor:pointer;font-size:16px;font-weight:var(--w-mid);font-style:var(--slant)}
+.detail h2{font-size:26px;font-weight:var(--w-head);line-height:1.2;margin-top:6px}
+.facts{margin-top:14px;background:var(--c-surface);border-radius:18px;box-shadow:var(--c-elev-1)}
+.facts>div{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;padding:0 16px;border-top:1px solid var(--c-line-soft);font-size:16px}
+.facts>div:first-child{border-top:0}
+.facts>div>span:first-child{color:var(--c-ink-2)}
+.detail .btn{width:100%;margin-top:16px}
+
+/* menus and dropdowns: rounder, softer */
+.menu{position:absolute;z-index:20;min-width:230px;background:var(--c-surface);border-radius:18px;box-shadow:var(--c-elev-3);padding:8px;
+  opacity:0;transform:scale(.96) translateY(-4px);visibility:hidden;pointer-events:none;transition:opacity .14s var(--ease-out),transform .16s var(--ease-out),visibility 0s .16s}
+.menu[data-open]{opacity:1;transform:none;visibility:visible;pointer-events:auto;transition:opacity .16s var(--ease-out),transform .22s var(--ease-out),visibility 0s}
+.menu button:not(.btn),.menu label{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;border:0;background:transparent;border-radius:12px;padding:0 12px;font-size:16px;cursor:pointer;color:var(--c-ink);text-align:left;font-style:var(--slant);transition:background-color .15s}
+/* :not(.btn) so Apply and Clear keep their own button look */
+.menu button:not(.btn):hover,.menu label:hover{background:var(--c-hover)}
+.menu .mh{font-size:13px;font-weight:var(--w-strong);color:var(--c-ink-2);padding:8px 12px 4px}
+.menu .list{max-height:260px;overflow:auto;-webkit-mask-image:linear-gradient(#000 85%,transparent);mask-image:linear-gradient(#000 85%,transparent);padding-bottom:12px}
+.menu .foot{display:flex;gap:8px;justify-content:flex-end;padding:8px 4px 2px;border-top:1px solid var(--c-line-soft);margin-top:2px}
+.menu .foot .btn{min-height:44px;padding:0 16px}
+.note-item{align-items:flex-start!important;padding-top:10px!important;padding-bottom:10px!important}
+.note-item b{display:block;font-weight:var(--w-strong)}.note-item small{font-size:14px;color:var(--c-ink-2)}
+.nic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none}
+.nic svg.i{width:18px;height:18px}
+.nic.bad{background:var(--c-danger-soft);color:var(--c-danger)}.nic.warn{background:var(--c-warning-soft);color:var(--c-warning)}
+/* round check: a soft circle that fills with coral and draws a tick */
+.rc{appearance:none;width:24px;height:24px;border-radius:50%;margin:0;flex:none;cursor:pointer;background:var(--c-surface);box-shadow:inset 0 0 0 1.5px var(--c-line);position:relative;
+  transition:background-color .18s var(--ease-out),box-shadow .18s var(--ease-out),transform .22s var(--ease-settle)}
+.rc::after{content:"";position:absolute;left:8.5px;top:5px;width:5px;height:10px;border:solid var(--c-accent-ink);border-width:0 2.2px 2.2px 0;transform:rotate(45deg) scale(0);transition:transform .2s var(--ease-settle)}
+.rc:checked{background:var(--c-accent);box-shadow:inset 0 0 0 1.5px var(--c-accent)}
+.rc:checked::after{transform:rotate(45deg) scale(1)}
+.rc:active{transform:scale(.88)}
+.rc:disabled{opacity:.55;cursor:default}
 
 /* sheet (filters) and slide-in menu */
 .shade{position:absolute;inset:0;z-index:25;background:rgba(20,10,6,.34);opacity:0;visibility:hidden;transition:opacity .3s var(--ease-ios),visibility 0s .3s;border:0;padding:0;cursor:pointer}
 .shade[data-open]{opacity:1;visibility:visible;transition:opacity .3s var(--ease-ios),visibility 0s}
-.sheet{position:absolute;left:0;right:0;bottom:0;z-index:26;background:var(--c-surface);border-radius:22px 22px 0 0;max-height:78%;display:flex;flex-direction:column;
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:26;background:var(--c-surface);border-radius:24px 24px 0 0;max-height:78%;display:flex;flex-direction:column;
   transform:translateY(105%);visibility:hidden;transition:transform .34s var(--ease-ios),visibility 0s .34s;box-shadow:var(--c-elev-3)}
 .sheet[data-open]{transform:none;visibility:visible;transition:transform .34s var(--ease-ios),visibility 0s}
 .sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--c-line);margin:8px auto 4px}
 .sheet .sh{display:flex;align-items:center;justify-content:space-between;padding:4px 8px 4px 18px}
-.sheet .sh h2{font-size:20px;font-weight:800}
+.sheet .sh h2{font-size:20px;font-weight:var(--w-head)}
 .sheet .body{overflow:auto;padding:4px 18px 12px}
-.sheet .grp-t{font-size:14px;font-weight:700;color:var(--c-ink-2);margin:14px 0 4px}
-.sheet .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;border-top:1px solid var(--c-line-soft);cursor:pointer;font-size:16px}
+.sheet .grp-t{font-size:14px;font-weight:var(--w-strong);color:var(--c-ink-2);margin:14px 0 4px}
+.sheet .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;border-top:1px solid var(--c-line-soft);cursor:pointer;font-size:16px}
 .sheet .opt:first-of-type{border-top:0}
-.sheet .opt input[type=checkbox]:not(.sw){width:22px;height:22px;accent-color:var(--c-accent-text);margin:0}
 .sheet .foot{display:flex;gap:10px;padding:12px 18px 30px;border-top:1px solid var(--c-line-soft)}
 .sheet .foot .btn{flex:1}
 .side-menu{position:absolute;top:0;right:0;bottom:0;width:82%;z-index:26;background:var(--c-surface);display:flex;flex-direction:column;padding:var(--safe-top,54px) 12px 30px;
@@ -134,47 +194,64 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .side-menu[data-open]{transform:none;visibility:visible;transition:transform .32s var(--ease-ios),visibility 0s}
 .side-menu .top{display:flex;align-items:center;justify-content:space-between;padding:0 0 10px 6px}
 .side-menu nav{display:flex;flex-direction:column;gap:2px}
-.side-menu nav button,.acct button{display:flex;align-items:center;gap:12px;min-height:48px;border:0;background:transparent;border-radius:12px;padding:0 12px;font-size:16px;cursor:pointer;color:var(--c-ink);text-align:left;font-style:var(--slant)}
-.side-menu nav button:hover,.acct button:hover{background:var(--c-hover)}
-.side-menu nav button[aria-current=page]{background:var(--c-accent);color:var(--c-accent-ink);font-weight:700}
+.side-menu nav button,.acct .out{display:flex;align-items:center;gap:12px;min-height:48px;border:0;background:transparent;border-radius:12px;padding:0 12px;font-size:16px;cursor:pointer;color:var(--c-ink);text-align:left;font-style:var(--slant)}
+.side-menu nav button:hover,.acct .out:hover{background:var(--c-hover)}
+.side-menu nav button[aria-current=page]{background:var(--c-accent);color:var(--c-accent-ink);font-weight:var(--w-strong)}
 .side-menu hr{border:0;border-top:1px solid var(--c-line-soft);margin:10px 6px}
-.pill{margin-left:auto;font-size:13px;font-weight:700;background:var(--c-warning-soft);color:var(--c-warning);padding:2px 8px;border-radius:10px}
+.pill{margin-left:auto;font-size:13px;font-weight:var(--w-strong);background:var(--c-danger-soft);color:var(--c-danger);padding:2px 8px;border-radius:10px}
 .acct{margin-top:auto;border-top:1px solid var(--c-line-soft);padding-top:10px;display:flex;flex-direction:column;gap:2px}
-.who{display:flex;align-items:center;gap:10px;padding:6px 12px 8px}
-.av{width:36px;height:36px;border-radius:50%;background:var(--c-accent);color:var(--c-accent-ink);display:grid;place-items:center;font-weight:800;flex:none}
-.who b{display:block}.who span{font-size:14px;color:var(--c-ink-2)}
-.acct .danger{color:var(--c-danger)}
+.acct .out{color:var(--c-danger)}
+/* your name: one button that opens Account & security */
+.who{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:6px 8px 6px 10px;border:0;background:transparent;border-radius:14px;cursor:pointer;text-align:left;color:var(--c-ink);font-style:var(--slant)}
+button.who:hover{background:var(--c-hover)}
+.who .tx{flex:1}
+.who b{display:block;font-weight:var(--w-strong)}.who small{font-size:14px;color:var(--c-ink-2)}
+.who>svg.i{color:var(--c-ink-2);width:18px;height:18px}
+.av{width:38px;height:38px;border-radius:50%;background:var(--c-accent);color:var(--c-accent-ink);display:grid;place-items:center;font-weight:var(--w-strong);flex:none}
 
 /* buttons, fields, toasts, empty states */
-.btn{min-height:44px;padding:0 18px;border-radius:12px;border:0;font-weight:700;font-size:16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-style:var(--slant);
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:0;font-weight:var(--w-strong);font-size:16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-style:var(--slant);
   transition:transform .22s var(--ease-settle),background-color .15s var(--ease-out),box-shadow .15s var(--ease-out)}
 .btn:active{transform:scale(.97);transition-duration:.1s;transition-timing-function:var(--ease-out)}
 .btn-p{background:var(--c-accent);color:var(--c-accent-ink);box-shadow:0 2px 8px var(--c-accent-glow)}
 .btn-p:hover{background:var(--c-accent-hover)}
-.btn-s{background:var(--c-surface);color:var(--c-ink);box-shadow:inset 0 0 0 1.5px var(--c-line)}
+.btn-s{background:var(--c-surface);color:var(--c-ink);box-shadow:inset 0 0 0 1.5px var(--c-line);font-weight:var(--w-mid)}
+.btn-s:hover{background:var(--c-hover)}
 .btn-d{background:var(--c-danger-soft);color:var(--c-danger)}
-.btn-g{background:transparent;color:var(--c-accent-text)}
+.btn-g{background:transparent;color:var(--c-accent-text);font-weight:var(--w-mid)}
+.btn-g:hover{background:var(--c-hover)}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
-.field label{display:block;font-size:15px;font-weight:700;margin-bottom:6px}
-.field .box{display:flex;align-items:center;gap:6px;min-height:48px;border-radius:12px;background:var(--c-surface);box-shadow:inset 0 0 0 1.5px var(--c-line);padding:0 12px;transition:box-shadow .15s var(--ease-out)}
-.field .box:focus-within{box-shadow:inset 0 0 0 2px var(--c-accent-text)}
+/* text box: the label and ring warm up on focus; an error slides in, and Save gives it a small shake */
+.field label{display:block;font-size:15px;font-weight:var(--w-strong);margin-bottom:6px;transition:color .18s var(--ease-out)}
+.field:focus-within label{color:var(--c-accent-text)}
+.field .box{display:flex;align-items:center;gap:6px;min-height:48px;border-radius:12px;background:var(--c-surface);box-shadow:inset 0 0 0 1.5px var(--c-line);padding:0 12px;
+  transition:box-shadow .2s var(--ease-out),background-color .2s var(--ease-out)}
+.field .box:focus-within{box-shadow:inset 0 0 0 2px var(--c-accent-text),0 0 0 4px var(--c-accent-glow)}
 .field input{border:0;outline:0;background:transparent;flex:1;font-size:16px;color:var(--c-ink);font-style:var(--slant)}
 .field .pre{color:var(--c-ink-2)}
 .field.err .box{box-shadow:inset 0 0 0 2px var(--c-danger);background:var(--c-danger-soft)}
-.field .msg{display:flex;gap:6px;align-items:flex-start;margin-top:6px;font-size:14px;color:var(--c-danger);font-weight:600}
+.field.err .box:focus-within{box-shadow:inset 0 0 0 2px var(--c-danger),0 0 0 4px var(--c-danger-glow)}
+.field.err label{color:var(--c-danger)}
+.field .msg{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-4px);transition:grid-template-rows .22s var(--ease-out),opacity .18s var(--ease-out),transform .22s var(--ease-out)}
+.field.err .msg{grid-template-rows:1fr;opacity:1;transform:none}
+.field .msg>div{overflow:hidden;display:flex;gap:6px;align-items:flex-start;font-size:14px;color:var(--c-danger);font-weight:var(--w-mid);padding-top:6px}
 .field .msg svg.i{width:17px;height:17px;margin-top:2px}
 .field .hint{margin-top:6px;font-size:14px;color:var(--c-ink-2)}
-.toast{display:flex;align-items:center;gap:12px;background:var(--c-toast);color:var(--c-toast-ink);border-radius:16px;padding:10px 10px 10px 12px;font-size:15px;font-weight:600;box-shadow:var(--c-elev-3)}
+.field.shake .box{animation:shake .34s var(--ease-out)}
+@keyframes shake{20%{transform:translateX(-6px)}45%{transform:translateX(5px)}70%{transform:translateX(-3px)}90%{transform:translateX(1px)}}
+.saved{font-size:14px;color:var(--c-success);font-weight:var(--w-mid);opacity:0;transition:opacity .2s}
+.saved[data-on]{opacity:1}
+.toast{display:flex;align-items:center;gap:12px;background:var(--c-toast);color:var(--c-toast-ink);border-radius:16px;padding:10px 10px 10px 12px;font-size:15px;font-weight:var(--w-mid);box-shadow:var(--c-elev-3)}
 .toast .ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none}
-.toast .ic svg.i{width:17px;height:17px;stroke-width:2.6}
+.toast .ic svg.i{width:17px;height:17px;stroke-width:2.4}
 .toast .ok{background:var(--c-success-soft);color:var(--c-success)}
 .toast .bad{background:var(--c-danger-soft);color:var(--c-danger)}
-.toast .txt{flex:1}.toast .txt small{display:block;font-weight:400;font-size:14px;opacity:.85}
-.toast .act{border:0;background:transparent;color:var(--c-toast-act);font-weight:700;min-height:44px;padding:0 10px;border-radius:10px;cursor:pointer;font-size:15px}
+.toast .txt{flex:1}.toast .txt small{display:block;font-weight:var(--w-text);font-size:14px;opacity:.85}
+.toast .act{border:0;background:transparent;color:var(--c-toast-act);font-weight:var(--w-strong);min-height:44px;padding:0 10px;border-radius:10px;cursor:pointer;font-size:15px}
 .empty{text-align:center;padding:12px 8px 6px;display:flex;flex-direction:column;align-items:center;gap:6px}
 .empty .art{width:72px;height:72px;border-radius:24px;background:var(--c-card-1);color:var(--c-accent-text);display:grid;place-items:center;margin-bottom:6px;box-shadow:var(--c-elev-1)}
 .empty .art svg.i{width:32px;height:32px;stroke-width:1.75}
-.empty b{font-size:18px;font-family:var(--head),system-ui,sans-serif;font-weight:800}
+.empty b{font-size:18px;font-family:var(--head),system-ui,sans-serif;font-weight:var(--w-head)}
 .empty p{font-size:15px;color:var(--c-ink-2);max-width:32ch}
 .sk{display:flex;flex-direction:column}
 .sk .r{display:grid;grid-template-columns:1fr 50px 90px;gap:14px;align-items:center;min-height:52px;border-top:1px solid var(--c-line-soft)}
@@ -183,19 +260,26 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 @keyframes shimmer{from{background-position:100% 0}to{background-position:0 0}}
 .pieces{border-radius:28px;padding:20px;margin-top:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;box-shadow:0 0 0 1px var(--pline)}
 .card{background:var(--c-surface);border-radius:20px;padding:18px;box-shadow:var(--c-elev-1);display:flex;flex-direction:column;gap:12px}
-.card h3{font-size:14px;font-weight:700;color:var(--c-ink-2);font-family:system-ui,sans-serif;font-style:normal}
+.card h3{font-size:14px;font-weight:600;color:var(--c-ink-2);font-family:system-ui,sans-serif;font-style:normal}
+/* category pills like today's, and today's SKU badge with a lighter weight */
+.cat{display:inline-block;background:var(--c-cat);box-shadow:inset 0 0 0 1px var(--c-cat-line);color:var(--c-ink-2);font-size:13px;font-weight:var(--w-mid);padding:2px 10px;border-radius:20px;margin-right:4px}
+.sku{font-size:13px;font-weight:var(--w-text);padding:3px 8px;border-radius:6px;background:var(--c-cat);box-shadow:inset 0 0 0 1px var(--c-cat-line);color:var(--c-ink-2);font-family:ui-monospace,Consolas,monospace;font-style:normal;letter-spacing:.03em}
 
 /* Windows */
 .desk{width:100%;margin-top:28px;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--pline),0 16px 40px rgba(0,0,0,.10)}
 .desk .appbar{padding:10px 20px;gap:8px;flex-wrap:wrap}
 .desk .links{display:flex;gap:4px;flex:1;margin-left:16px;flex-wrap:wrap}
-.desk .links button{min-height:42px;border:0;background:transparent;border-radius:12px;padding:0 14px;display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:600;cursor:pointer;color:var(--c-ink-2);font-style:var(--slant)}
+.desk .links button{min-height:44px;border:0;background:transparent;border-radius:12px;padding:0 14px;display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:var(--w-mid);cursor:pointer;color:var(--c-ink-2);font-style:var(--slant);transition:background-color .15s,color .15s}
 .desk .links button:hover{background:var(--c-hover);color:var(--c-ink)}
 .desk .links button[aria-current=page]{background:var(--c-accent);color:var(--c-accent-ink);box-shadow:0 2px 8px var(--c-accent-glow)}
 .desk .brand{flex:none}
-.userbtn{min-height:44px;border:0;background:var(--c-surface);box-shadow:inset 0 0 0 1.5px var(--c-line);border-radius:22px;display:inline-flex;align-items:center;gap:8px;padding:0 10px 0 4px;font-weight:600;cursor:pointer;color:var(--c-ink);font-style:var(--slant)}
+.userbtn{min-height:44px;border:0;background:var(--c-surface);box-shadow:inset 0 0 0 1.5px var(--c-line);border-radius:22px;display:inline-flex;align-items:center;gap:8px;padding:0 10px 0 4px;font-weight:var(--w-mid);cursor:pointer;color:var(--c-ink);font-style:var(--slant)}
+.userbtn:hover{background:var(--c-hover)}
 .userbtn .av{width:34px;height:34px;font-size:15px}
-.desk main{padding:28px clamp(16px,4vw,48px) 40px;max-width:1240px;margin:0 auto}
+.desk .view{display:block}
+.desk main{padding:28px clamp(16px,4vw,48px) 40px;max-width:1240px;margin:0 auto;transition:transform .32s var(--ease-ios),opacity .32s var(--ease-ios)}
+.desk .view[data-detail] main{transform:translateX(-8%);opacity:.4}
+.desk .detail{left:auto;width:min(440px,100%);padding:16px 24px}
 .desk .stats{gap:16px;margin-top:18px}
 .desk .stat{padding:16px 18px}
 .desk .stat .v{font-size:28px}
@@ -205,34 +289,23 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .dd{position:relative}
 .wtable{margin-top:16px;background:var(--c-surface);border-radius:18px;box-shadow:var(--c-elev-1);position:relative}
 .wtable .tools{display:flex;align-items:center;justify-content:space-between;padding:10px 8px 6px 18px}
-.wtable .tools b{font-size:15px;color:var(--c-ink-2);font-weight:600}
-.wtable .scroll{overflow-x:auto}
-.wtable table{width:100%;border-collapse:collapse;min-width:760px}
-.wtable th,.wtable td{text-align:left;padding:0 12px;height:56px;border-top:1px solid var(--c-line-soft);font-size:15px;white-space:nowrap}
-.wtable th{height:44px;font-size:13px;font-weight:700;color:var(--c-ink-2);letter-spacing:.02em}
-.wtable td:first-child,.wtable th:first-child{padding-left:18px}
-.wtable td.nm{font-weight:600}
-.sku{font-size:13px;font-weight:600;padding:3px 8px;border-radius:8px;background:var(--c-hover);color:var(--c-ink-2);font-family:ui-monospace,Consolas,monospace;font-style:normal}
-.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:8px;margin-left:8px}
-.b-low{background:var(--c-warning-soft);color:var(--c-warning)}.b-out{background:var(--c-danger-soft);color:var(--c-danger)}
+.wtable .tools b{font-size:15px;color:var(--c-ink-2);font-weight:var(--w-mid)}
+.wtable .scroll{overflow-x:auto;border-radius:0 0 18px 18px}
+.wtable .grid{min-width:820px}
+.wtable .trow{grid-template-columns:minmax(180px,1.6fr) 110px 90px 124px 110px minmax(150px,1fr);gap:0 8px;padding-right:12px;padding-left:18px}
+.wtable .trow.head{min-height:46px}
+.more{width:44px;height:44px;border:0;background:transparent;color:var(--c-ink-2);display:grid;place-items:center;cursor:pointer;border-radius:12px}
+.more:hover,.more[aria-expanded=true]{background:var(--c-hover);color:var(--c-ink)}
 
 /* motion demos */
 .demos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-top:24px}
 .demo{border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 0 0 1px var(--pline)}
-.demo h3{font-size:17px;font-weight:700}
+.demo h3{font-size:17px;font-weight:var(--w-strong)}
 .demo p{font-size:15px;color:var(--c-ink-2)}
 .stage{background:var(--c-surface);border-radius:16px;box-shadow:var(--c-elev-1);padding:16px;min-height:150px;display:flex;flex-direction:column;justify-content:center;gap:10px;position:relative;overflow:hidden}
 .stagger.play .stat{animation:enter .32s var(--ease-out) both;animation-delay:calc(var(--n) * 45ms)}
 @keyframes enter{from{opacity:0;transform:translateY(10px);filter:blur(4px)}}
-.mini{height:230px;padding:0}
-.mini .pg{position:absolute;inset:0;background:var(--c-surface);padding:14px;transition:transform .32s var(--ease-ios),opacity .32s var(--ease-ios)}
-.mini .pg2{transform:translateX(100%);box-shadow:-8px 0 24px rgba(0,0,0,.08)}
-.mini[data-on] .pg1{transform:translateX(-25%);opacity:.5}
-.mini[data-on] .pg2{transform:none}
-.mini .rowlink{display:flex;align-items:center;justify-content:space-between;min-height:56px;border-top:1px solid var(--c-line-soft);cursor:pointer;border-radius:8px;padding:0 4px}
-.mini .rowlink:first-child{border-top:0}
-.mini .back{display:inline-flex;align-items:center;gap:2px;border:0;background:transparent;color:var(--c-accent-text);min-height:44px;padding:0 6px 0 0;cursor:pointer;font-size:16px;font-weight:600}
-.big{font-family:var(--head),system-ui,sans-serif;font-size:44px;font-weight:800;letter-spacing:-.02em;text-align:center;line-height:1.1}
+.big{font-family:var(--head),system-ui,sans-serif;font-size:44px;font-weight:var(--w-head);letter-spacing:-.02em;text-align:center;line-height:1.1}
 .roll-up{animation:rollUp .18s var(--ease-out)}.roll-down{animation:rollDown .18s var(--ease-out)}
 @keyframes rollUp{from{transform:translateY(45%);opacity:.2}}
 @keyframes rollDown{from{transform:translateY(-45%);opacity:.2}}
@@ -247,9 +320,9 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .spec{border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:8px;cursor:pointer;text-align:left;border:0;box-shadow:0 0 0 1px var(--pline)}
 .spec[aria-pressed=true]{box-shadow:0 0 0 3px var(--c-accent)}
 .spec .nm{font:600 14px/1.3 system-ui,sans-serif;color:var(--c-ink-2)}
-.spec .h{font-size:30px;font-weight:800;letter-spacing:-.01em;line-height:1.1}
+.spec .h{font-size:30px;font-weight:700;letter-spacing:-.01em;line-height:1.1}
 .spec .r{display:flex;justify-content:space-between;font-size:16px;gap:8px}
-.spec .r b{font-weight:700}
+.spec .r b{font-weight:600}
 .spec p{font:15px/1.45 system-ui,sans-serif;color:var(--c-ink-2)}
 
 footer{padding:48px 0 64px;color:var(--pmuted);font-size:14px}
@@ -263,7 +336,7 @@ footer p+p{margin-top:6px}
 <body>
 <header class="top"><div class="wrap">
   <h1>Today's app, polished</h1>
-  <p>Same layout, same coral and pinks, same table and menu. What changes is the finish: steady colours that are easy to read, softer shadows, smaller stat cards, room for the new buttons, a lighter filter bar on phones, the iPhone camera kept clear, and motion that answers your taps. Everything here works, so try it.</p>
+  <p>Same layout, same coral and pinks, same table and menu. What changes is the finish: steady colours that are easy to read, softer shadows, smaller stat cards, rows you tap to open, headers you click to sort, a lighter filter bar on phones, the iPhone camera kept clear, and motion that answers your taps. Everything here works, so try it.</p>
 </div></header>
 
 <div class="bar"><div class="wrap">
@@ -276,7 +349,7 @@ footer p+p{margin-top:6px}
 
 <section><div class="wrap">
   <h2>Home on a phone</h2>
-  <p class="lead">Tap Filters, the dots on a row or on the table header, the bell, the menu, and the plus and minus buttons.</p>
+  <p class="lead">Tap a product to open it (the plus and minus buttons only change the stock). Tap a header to sort, tap Bunnies to fold it, and try Filters, the bell and the menu.</p>
   <div class="side">
     <div><div class="phone t" id="phone"></div>
       <div style="display:flex;justify-content:center"><label class="switch" style="margin-top:8px"><input type="checkbox" id="unsafe"> Show today's camera problem</label></div></div>
@@ -286,13 +359,13 @@ footer p+p{margin-top:6px}
 
 <section><div class="wrap">
   <h2>Home on Windows</h2>
-  <p class="lead">The same top bar as today, with a bell and Settings added in the user menu. The filters stay in one bar because there's room, and every product row gets its dots.</p>
+  <p class="lead">The same top bar as today, with the bell and Settings added. The filters stay in one bar because there's room. Click a row to open the product, click a header to sort.</p>
   <div class="desk t" id="desk"></div>
 </div></section>
 
 <section><div class="wrap">
   <h2>The pieces</h2>
-  <p class="lead">Text boxes with clear errors, toasts that say what happened (and let you undo), empty pages that tell you what to do next, and a loading placeholder shaped like the table.</p>
+  <p class="lead">Text boxes that warm up when you type and show errors clearly (try a negative price, then Save), toasts that say what happened and let you undo, empty pages that tell you what to do next, and a loading placeholder shaped like the table.</p>
   <div class="pieces t" id="pieces"></div>
 </div></section>
 
@@ -304,12 +377,12 @@ footer p+p{margin-top:6px}
 
 <section><div class="wrap">
   <h2>Fonts</h2>
-  <p class="lead">Today the whole app is Poppins in italics, which is hard to read in long lists. Each option below is upright and free to ship inside the app, so nothing downloads. Tap one to use it on this page.</p>
+  <p class="lead">Today the whole app is Poppins in italics, which is hard to read in long lists. Each option below is upright, uses only four weights (so nothing shouts), and is free to ship inside the app. Tap one to use it on this page.</p>
   <div class="fonts" id="fonts"></div>
 </div></section>
 
 <footer><div class="wrap">
-  <p>Sample products and numbers. Icons are Lucide placeholders until the designer's set arrives.</p>
+  <p>Sample products and numbers. "Vividly Hooked" stands in for your business name. Icons are Lucide placeholders until the designer's set arrives.</p>
   <p>This preview loads the fonts from Google Fonts; the app will carry its own copies.</p>
 </div></footer>
 
@@ -319,42 +392,42 @@ footer p+p{margin-top:6px}
       Every text pair is at least 4.5:1 (check-mockups.mjs reads this table). ── */
 /*THEMES*/const THEMES = {
   "coral": {"name": "Coral", "light": {"bg": "#FFFAF7", "surface": "#FFFFFF", "bar": "#FFECEB", "hover": "#FDF1EE", "ink": "#2C1A0E", "ink-2": "#7F5646", "line": "#F0D6CC", "line-soft": "#F6E6E0",
-      "accent": "#E8927C", "accent-hover": "#E2836B", "accent-ink": "#2C1A0E", "accent-text": "#A64B35", "accent-glow": "rgba(232,146,124,.35)",
+      "accent": "#E8927C", "accent-hover": "#E2836B", "accent-ink": "#2C1A0E", "accent-text": "#A64B35", "accent-line": "#E8B4A8", "accent-glow": "rgba(232,146,124,.30)",
+      "sub": "#FFF1EE", "sub-child": "#FFF9F7", "cat": "#FAF0F0", "cat-line": "#F2DCC4",
       "card-1": "#FAF1EF", "card-2": "#F9F2E9", "card-3": "#FAF6EF", "toast": "#2C1A0E", "toast-ink": "#FFF6F2", "toast-act": "#F4B19F",
-      "success": "#25704A", "success-soft": "#E3F3E9", "warning": "#855300", "warning-soft": "#FCF0D6", "danger": "#B3261E", "danger-soft": "#FBE9E7",
+      "success": "#25704A", "success-soft": "#E3F3E9", "warning": "#855300", "warning-soft": "#FCF0D6", "danger": "#B3261E", "danger-soft": "#FBE9E7", "danger-glow": "rgba(179,38,30,.15)",
       "shadow": "rgba(120,60,40,.06)", "elev-1": "0 0 0 1px rgba(120,60,40,.06), 0 1px 2px rgba(120,60,40,.06), 0 4px 12px rgba(120,60,40,.05)",
       "elev-3": "0 0 0 1px rgba(120,60,40,.06), 0 8px 24px rgba(120,60,40,.14), 0 2px 6px rgba(120,60,40,.08)"},
     "dark": {"bg": "#1A1311", "surface": "#241B18", "bar": "#2B201C", "hover": "#33271F", "ink": "#F7EBE5", "ink-2": "#CDB2A6", "line": "#45352E", "line-soft": "#382A24",
-      "accent": "#EE9C86", "accent-hover": "#F2AA96", "accent-ink": "#2C1A0E", "accent-text": "#F3A992", "accent-glow": "rgba(238,156,134,.25)",
+      "accent": "#EE9C86", "accent-hover": "#F2AA96", "accent-ink": "#2C1A0E", "accent-text": "#F3A992", "accent-line": "#7A4A3C", "accent-glow": "rgba(238,156,134,.22)",
+      "sub": "#2E221E", "sub-child": "#281E1B", "cat": "#33251F", "cat-line": "#4B3A2D",
       "card-1": "#2C201D", "card-2": "#2C231B", "card-3": "#29241C", "toast": "#F7EBE5", "toast-ink": "#2C1A0E", "toast-act": "#A64B35",
-      "success": "#7FD4A0", "success-soft": "#1D3326", "warning": "#F2C26B", "warning-soft": "#3A2E15", "danger": "#F4A49C", "danger-soft": "#3F201D",
+      "success": "#7FD4A0", "success-soft": "#1D3326", "warning": "#F2C26B", "warning-soft": "#3A2E15", "danger": "#F4A49C", "danger-soft": "#3F201D", "danger-glow": "rgba(244,164,156,.18)",
       "shadow": "rgba(0,0,0,.3)", "elev-1": "0 0 0 1px rgba(255,235,225,.06), 0 1px 2px rgba(0,0,0,.4)",
       "elev-3": "0 0 0 1px rgba(255,235,225,.08), 0 12px 32px rgba(0,0,0,.55)"}}
 }/*END*/;
 
 const FONTS = [
   { id: "today", name: "Today: Poppins italic", head: "Poppins", body: "Poppins", slant: "italic", why: "What the app uses now, for comparison." },
-  { id: "nunito", name: "Nunito + Nunito Sans", head: "Nunito", body: "Nunito Sans", slant: "normal", why: "Rounded, bubbly headings that match the logo, with a calm sister font for lists and numbers. My pick." },
+  { id: "nunito", name: "Nunito + Nunito Sans", head: "Nunito", body: "Nunito Sans", slant: "normal", why: "Rounded headings that match the logo, with a calm sister font for lists and numbers. My pick." },
   { id: "jakarta", name: "Plus Jakarta Sans", head: "Plus Jakarta Sans", body: "Plus Jakarta Sans", slant: "normal", why: "Crisp and modern with a little flair. One font everywhere." },
   { id: "poppins", name: "Poppins, upright", head: "Poppins", body: "Poppins", slant: "normal", why: "Today's font, standing up straight. The smallest change." }
 ];
-const state = { mode: "light", font: "nunito", fadeMode: "light" };
+const state = { mode: "light", font: "nunito", fadeMode: "light", sort: { key: "name", dir: 1 } };
 const LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAvv0lEQVR42u29eZDlV3Xn+Tn3t70lM18ulVlZq1SLdiSBEEhgWkI2GEwEBmNooOnuMHbYjDuGCM+Mo+0eEwbPTC+OxtPucXTbvczgdo/B2EE34DbG4EYCIxACgYSQkFSlUlUpa83KPd/yW+4988f9/d57mZWpKm1GePwiMirrvZfv/X7n3HuW7/mec+FvHz/Qh/wwXayqyjNcu/ZfENG/VcDzF/TwD4ATEXeZf28AM6QYBfSlqBh5iQnd+AUsxXaCXVpaGo2LotGcnk6GX5ufb6dhmHUmJibWtlOUqoalMtxLRRnyEhE6ImKHXpBur3dlGIY3isgNQRBc65w7aIyZcc5NAA1jTDz8Wc65DOgYY5acc+eNMcestY+p6iNFUTxcr9ePD5spVQ2Gdpb+/0oBlYkYXumrq6vTcRzfGUXRG1T1dUEQHAaSF+L7nHMpcAS4N8/zv8yy7MtjY2Pzm3bGZZu4H9qHqpqhlcepU6caeZ6/w1r7SVWd14sfharm5U+hqlZVXf8nK5wW1m14zr9n899tfsxbaz+Z5/k7Tp061RjeFeXi+Ju1AypTU5mZbrd7ZRzH7wf+vjHm4NBbbWkmDCAUVsgt5Dm6lsLkKFKP0KU27rEzyFiCNCMwAiJgDAQGwgCJQohDiEIIg8oRu/Keg6HdcQz4f9M0/X8ajcaJIfP012Ka5K9B+MGQ4A/HcfhLYP6hMWZ0SOgABuuENEc7KaQ55AVYByiaWaQ1gsyOY+8/hiSCTNTBlrLV/hcOgh8Rr5AoRGox1BOoJRCYShlUynDOrTrn/nNRFL9dr9ePbr72HzoFVKGkiLjl5eXJ0dHRXwY+aIwZKd9SAAZVQzdD13vQzaAovDwFRGRwhaqQxFCvoU+eRWaapXLYIh2Qgb9VQF2pGIEogHqCjDSgUQNv9x0QlopYB35nbW3to+Pj44ulSXrRQlh5sVd9mqbvC8PwnxpjrhgSfIB1omtdWOtBlpeGR0C2EGClgCgAE6LL68hIDM5tIXvd6oL8blAd/ABST6DZgNFGZabskCJOFEXxa0mS/OGLuRvkRRB+KCJFu93ekyTJ7wRB8FMXCX6lA2tdKCwqgsjw2tUN63iDAkKDOoFuijRCcHr5Cth816oQBNDNkCSEiTEYG6nMU18R1tr/kqbpB5vN5unq3l6SChg2OXmev9UY83vGmN04LAYBjK500OUOFAVizNBC160QhU1PqXeyDshziIOLBbvt32/xnAEkgDRDQoOKgFVkehzGRwEczinGBM650865/yGKoj99oR20vFDhpTHGqSpZln04iqKPDK36UHs5urAGvRxEELOV4Ieek61kqd5E5d4pE5qLBbvVDtjye9RHR5kFdUgcok4hzxEj3lFPT/h/y3sAyPP8I3Ec/8bwYnu+sjMvhPBFxD3++ONJnuefiKLoIzjXd2y61EZPL/moJvCrflhuOvxLYLyQq6BGttkJIpe/nLZ6zpRPWosEZQibWyQIwBi0l8Kpc7C0CkpY7gYXRdFH8jz/+JEjR2IRcS9EziAvhPBVtWWt/WwQBHfgXIExIYXDza9CJ/WmY9OSls0Ri+Lj9rwoneYlVjHP4rkNGi9Xf27B2XL1A1mBRGZwLVGA9nKkkcCuGQgDqntzzt1jzMrbRSZXKhn8tStgWPjA54HbgRyI6OW486tQ2P6Kvlj4Q4KpnHDhwDrvFC+y25ch7Gc0QTLYPWHgF0ZkkChEuxkE4sPeSvlh6BVg1L9/dhrqNXAux5jIwX0G3iwiz0sJ5oUSvnOuACJtp7gzyz5G7wt/G7FFgb+56onQIEngE6/NYPRzXU6bd1IYeHNoQMLQK13VC796BAFalEm5CXwe8fDTMLcMxkTOusLA7eA+r6qt52OOzHMtiqhq7Jz7TCV8Y0yoqz303OrGGxe2NglhMPi9VJS8aPGxDPII63cZUeh3Q1YgYTD01hLSyC0SlI5eDPQKeOAEzC1hAhM66wowtzvnPqOqMSCbCkYv2g4IRMQVRfEHxpg7gdwYE5Jb9MxKmUxdwnIwZHIQ/69s89ZnE+zpM7xQ4UVp7iOoMEB72cbrLReGZkV/9yn4fMOWO/aBk+jcIiYwIc7lxpg7nXP/qUzSghdVAVUiUhTFr4dh+O7K5msnQ60OxeaXWAgiaF6AU/9vBSlsFR09XxNUfVAUQjf3Ak8iyPz3S2gG7sh4DJDc+uerW3Hqw18PKaKPzaHL62BMhCM3xrwnK7JfF5GihLZfeAWUqXjR6/XeEgTBb+CGY/x1b7ujLbJT2VpO3uE5L4Q46O/+F94EKcSRz0HUQT2GwnnTM5TMCT460p53yNteh5Q7ae4c9FIwhEARBdFv9Hq9t5RKCF5QBVSA1Nra2s4oij4GKMajl3p2FYm9PfXRy2VEhdW9hEFf+MOA5iXNisiQkGTrbVMB0NVqLyw0a174vQziEC2Fr6oQRd70qJa2f9NHuqGIzZYA39nzUNiqqqdRFH1MVWf8R16eU77cHSAi4pIk+Q9lWdABxs2v+RsbKQtXo8kgybk8zfaFsHmpbWmCqi0iQ6X2DRplo2NPypVfWBit+Ryjl/t8o7Ivig9FVctcIECriKD6nkAgNl4JRpDMobn6zzt7HsA455wxZsZa++/LkFReEAVUKGCapu+JouitQGGMCXS5A+0MahFS9+VZqUXIWK1EKeUZTdDg96HtroNtIFutfmP8jw6tSNQL1JiNkHPogTYQaCTe/meF91NsQlgR6GT9ROyiaEyARuhzeyOIE1jL/QvtLiwsYYwJgCIIgrelafpuEbGXY4rMZYScuri42ArD8LdKeMGQFuhyFwRkJNkQ78tE06886zau0k2rW1W9E7YOrd7rq1cbV/TwViisF3xgBq/Hkc9q09wrIQp8kaaT+c8KDbRTvyjicMNFSByiiC8ARaaErDfCI/08bizy0nIeh5K1Al0vv2Nh2fsDMDinQRD8q8XFxVZpiuT57AAjIq7Vav2qMWZ3pQC32PYCrkXIWH3jsg4MZueYV0xlp6uVrQNTIlEIzQSZaGJmWsj0mF+pbhsTVEYgOOcF7MpcoldWzqLSoXYyv9JD4xXWK8PO6vUy05Uk8pFbJ0Ui40G4i7fnIAqqBzAe++8OBMHAfM/7FAHOL3h5GmODINjVarV+tTRF5jlBEZXj7Xa7++v1+qNADRBd7YmeW4VGjJkZLbfwNg/r/AUOF07CoC8MbWew2kXXemg79eBYEvpii2yy7cFQWJhb/5lhGTaGpX22dlB8qZavDC0AKb+/ygcKC3EwMHfyDFiSiL+XY+uD4lFq0ZZB9o74e925A8bHfA3OuV6aptfX6/WTz4SchpdyvHme/wrQAAoKF+piGxmtIdMjA1OwbcpmLn5PbnHHF9Bzq2iae7tbi3yBJa6VULV6eQw727QYAGkVjFEJMisFUiVbGxx7GTFVgGBh/Q4RgSQs/c7G3GVYF1rlaapoZJBddZjr+CcTg6xY1LSR3Q1YXIbRphAE1hjTiKLoV0TkHz1TRCTPhO8753bj3BMY0wDQdipY9Y72WUQ6lW11JxZwJxbBgGkl0IxLGMCvUFW9uCLWj2pMieNk3kxVsEJo/MqXIQVs/n5VL/jCebAuCMrAscSAotC/bv3rw9+tVXBQ/R6INz1nez4yAr8TxkNktgY7JmFqQsuKTsdgrjbGnHbObQnYbbcDjKo659wHjDFNoEAJpRH3hXlZ2VK5jLWTYR85De0MM9P0JqaKrZ0bOPDNiZhuClk7qRdGEvq/c64s7YsXXuYuXlrDNYRoqApX7ZLxMRhrltHMsk8Mh69DN32kVZiuQaFwIfVKSAJkuUC1i4SrMN4SAlMYTNM59wFV/XDpC9wlnXDpta2q1owxP1MKwZTp60bndMmVD7rSxX7zBIJiDkwgzdg7P6t9U7MBdxmWmwzduisTpOEw0pTmJi9h7yjwQo6CMh9RL8FKm0PK7ms8iT3+E4RofjEmpVvleVZhVw2m4oHSk8CboxMrsLpGyfjAGPMzJ0+erJcylUuaoArv6fV670iS5FOAxWlgj8z76KUZe9ghDpFGPLC9W5gdXelivzOHTNSQyYbf5qVDFBkOsi+zJjwsuKrWMIzhV2+2CkmETI367BeBNPNl0U53EImhqAkhjNGFNUQsMhr7nSmXqCnjoyGe7sBK7hWPQDdHZ+vIa64GPEBXFOlPRVHt01sV9cPtkv8oit7b36zd3Id3Cm6pDVYxe1sDX1BmiBvMznqKfWgOmaoj43XvLEtQTOIACofmBaK+bqBbVRr1mXdXf2UP/51TZOcEjDVxZ9ew3z4BqgSHdmD27IAsR89cgLxAjUCWofNr/jNayWVBKQzvhD1171u6zmOh9Qg504Fza7DTR0TGRO8DPr3Vp8lm8yMiqqqTwFFgAlCdXxfteOhWogCZHUPXU4ovHcXsGyd4xZ4+pCAiaG6x3zqB1CNkquFT/NEaMtO6WJbnVmC965XwTLSUy6mIWYfsmoIwovdv78Xe+xSm5teYSy3B7VeQfPDvoEYpTpwmFvG0mEqh5U57Rie8+btFfHH/qXaZqZeR2e4JeOX+6k+WgMMisljJeLsdYACbpuldSZJMVOZHe7l3cqlDZsdwD8yRfe77BLftxz5yFvv0EvFbrictMkwcERxf9Mra0YC0QKbHkLE6+T1PUnzlSXSxg0zUid9zC8E109hAYLmNCTwOI5vM/2XVBKyD8SY0anQ/9Ofw/bM03nqDpy/GAbqakn72EXr//C+pf+RN6I5xeqfOU6vXy+hrGBzRbWCTbXZjLYSJCM50fVRmBFY6kFshCiwwkabpXcCnKhlv54SlND9v7JuftPBYeBxiDk5BFGDvPU74IwcIf/waor97Mzq3Ap0ciUPWTl9AF9YxMyOQWmS8gYzU6P2z/072W/cQLnVIxmuEix16v/rfKB6Yw+wYo2cUZ62/fX1uZW2ZHqf4whO475yi/u6XI7fth0YE+yeQN19D7d0vR797huKrT5GMj5GiuMJTUfrQiHNbZu4X20cZKD7NYaYJr9gH185CI4aVLix3+shLKdOL9Gg2Yl2mKCnad1TJv7f9ipkdw51YpvebXyL75kmfRAGsZ97GjyUEJkSWuj5hCUpga2qU4rOPYu89RvPHryK6eppgqkn0sllqN+wk/d2vIWlBtHOCTrfbr80qw+HiJTTiqgRNKL5+nHDPGFy/E9Yz2DECaymcW4ebdxHtGSO/74S/32aDXi8tna7xnNEkQU1QVsKcrw3nBeTWK6e/8kvAcbIFh/fCoX24kTp6eAbuugbdOQZnV/sUMODvlPnV1k64KrT3er19cRwf7ofB3dxrVITsX/8VwY27iN57C91/93XskQvYB09DI0JmRghftZ+JG6/00MKFtT74VXz9ONHByRKhzH300MkJDkxiTixRfO8s8Sv3sq4OWxSYMPBEKSMQhj7RqjCXbSpsNEpIvJ0j9cg/t5bC7pKEvdyFmRGkVgGFPqzN8pzG7h1Io76N2VGwhadDrrR9FGWdv5d9s6iEuCMLFHcfxT123pvWn7sNefWV9L5znJp1UqIBh3u93n5VPT7Mogg376kwDG8yxkSAxbqAzELLFzW0U1ICc+t5mvedIJrxZOfi979J9gffIvrJG4jfeTMkIW5xvQ9JaGoHgFoYlLiMQeoR7sxqH87Ok5BakvhVB36nVWBaYbePIXo+ypLJBvbRFZhbgdlRv3my0ozOr+Pama9biBA3GkSHR9BMSP/DX+GeWvDKG6thJhrIjqb/mWhgdo9h9uz0CqiFYCLoFqT/2+dxuUV6BfWfu53ivhPkf/59kg+8hiIUivWuhK2mNcbEYRjeBBwfvvCLFCAiL+tviry0h5mFyYjkZ19N73fvRdsZ9Zt3EcyMDHD5a6ZxSx3SP36Q7nfPUP+1N2Cmx3zkedsVdP/dvURXT2PG635bG+nXY6sQVpMIN9GAWgOduwDrPUjCkpggG0G1zfF5NwVVotcdpHPvMewDcwTXTMPrDviQ8NQq7twawR0Hsfc+RfbxbxP/vVugZ+n+4z+Fbkp8236045tB9MQC7tEzaK+AwuE6GeGbriV5/6sp7n+a4mtPoSeWcO2M2q+/kexffQX71CL27Cpy0y4fsndS7FqXsNXUIdl+djsFVGHktf3/VKBV1/sBuXICTQtqN80STDe9ORlahGa0Rv1HD9P7xkk6H/pzGv/0LRBA8IariB86Tefuo9RecwXhnlZpYgxaOMxE3cfq9RgThn5nNGoeNp6d8NnpmeUS3JON5cHKEQYObXcxr91P8ubr6H7uUeKza0RLHe+PUktxZo3s/qep/4NX0vvjhwheuRcjBndikfrPv9qv/twNlOsUCocUFl1N6d7zJL25FexDp4j2tiAOCVoJxb/+Ciy26X7sPsLXHiB+0zUgYFc72LXu1rLdQgGVhzlQ/sdI4Ya4MkL+p49iQkOwa8xXw2QThl54+Ll2+xX0vnac7r+8m/qvvQGaEfH/fAfmj8bo/dkj1EcSgpkRX4xRMPsnQITWzI7Bxc6MAWOD/18xfdlxUfTBH8EcnCL9zPewXztB/bb9YCDcM0b66DmyLzxBfNchso9/m/r7b4c4xK2lmDjosyV8zcENlDBeJ9g9SvqFx2n8xDWEh6agU4XnFq6eJnvoNG40QUYSstOLZOeWae6dHg52DmyStVdAmRy4u+++O1SYrf7CdTIv1DKZYS31QusV3nxU1I3cblREJ6f2mivofuko2ScfJH73y2EkJvy7L8fccxTNrTctSx3cekrvo/f47DgO0G4xwPucEr/rZsKbd5P+x29gn1rwtPbI9KtpKEirBrnzVMIKs4pDJBDsuTXcSg8zXsPUI8LpJvnDZwhv2YMudOj85l+i3Zz86yeovfV6nx0PB4nqIApwix3s3ArB3nFcJ4degXbLSNA5KARTi7DzbVClWOkQSUBsNwSaO6sSb5WQbTBBN954Y0NgfIOHC00fOItef4jiwVN07nkSKR1ouHuMaPfYwD73tafU7jhI55MPYq7aQXjLXtyTF9BehplqoqpoPaL2Y4fL+Fv9De1r9R21rvfIPnY/xVgdt9IhesNVKIp2CgjFY1GhwR1fglpIMDs6WAwlxi8Lu3CZxVh/fdHLdxO85VpkvE78xqvQlR7u8DrZ558g33ea6BV7fHFoQ+kyIP3W0wQ/ejXhSI3uH9xPtLflF+GQycqOLxH94mtBBNtNMcZAVuB8kAtetg1gbUsfUKvVmgZT38iBKaHgpS5y614a/+fbcCeXcGdWsY/Pkz3wNMWZVeq37B3gMiWlT5oxyav3kn70HoJ//y70Qhsxgowm3rE2Y2S87m8k8JGO4mu+ajzNxT5+geL754jeei3Bq/bi1lKk5mkwWjrw4OZdG4YSqKo3DU4JAM0tbm4F89g8waEpzJUT6HoKzQizbxz91tOYRkz+3bMEB6c82Fj1IQhoWuDaObWfuAYzVie4+wi9B+ao336FNz9JSPbQaTg0RXTXIbSwpKcWqCW+Xm3669I02u32yLACzPBqbzabNcxQc3QVZRiPbOpiG7ujjty6l/Ct15P88p00//e3oCqk3z/ncfrSX2gYoLklvGKCaNcovd+6B3v0ggfwEl8Q0V7JjiucF1I79b9nFjFC8eg5SCJq77yZ/AtHsKdXvXLaOZr66ATAnlrFLXRwznluT+HDZAkDNLOQWdzeFu7AJKymaDf3eD7gTi2T3XOM2v/yesxIQvHIWW8OnQ4SQeOranq+DY2I2t9/JW6hi1vqQhLgzrfJ5zvUfukOMIbu0dPYpXXqjRIB7idwLmk2m7VhmZutCAsb3cQQ12m5hz02z9rjc6wcOUXnzAJ6eJL6L7yW/NQqxZlVqEe+3cf4FlHtFcSv3odcaJN+5mHM3lafWuIFWr63FpI/dMYLJw6gFvods7dF+L5bCKZGyD/3GNKqYR88jfYKtBaizRi90PYMhSRCI4O2M+x9Jym+dtz3F8eBt9m7RqEe9ltfJQkpvnOa8NZ9BHccILx5D8Wj533OUiGr1tMXg7EaxTd8Bi2Hpny/ctd3/PS+PUf8c6/G7Bqj6HRYm5tjpDFCEAwp0kMNF6X1z46ca4QojBiJ6zRNRLiSoott5HVXUHvbjfS+c9rb8aryVNYKtHAkP3IlZqKBGfVsCbUOd26tb26IAtyJJexj8/7mcoc5NIV77DxEhuTv3YI+uYg7t4b91pw3M2UuoUtdL2jxbDs9uUL+iYdwXzpG9h/vR5d7A4hjNPHmpeQW6VKX4NoZKBzRj1+NGIM9vuiZEuXK1V5BdPU0xT1PQlpgHz+PrvYIZkfJvjWH3LSb6E3XooVl9dhxoiik2WhcTNO8DFrKAIg0W9cYK9aYCUOieg2WO2gvJ3zfLYTXztL9xskBIjhcrIkMyY8dxkw1/W7qFeha1i+qVNaueOScT9QKizk4CYGQ//ljPhKLDO7YIu7Uio+GyhCRMiqRwiFO0W5G+JorqP/222Ghi86t+FygcGjFB3XaZ21Iq+Yz+9EE4oD84bNlGFriTJnFTNQIZ5p0PvR5eh+7n+TGWey5NbK1lOSDr/PB3+mz5OvrtMZbG6t2UsWeTrYD4xSg3W73cKQXUQG35A6WtEIR3xNQD6n94mtRC+nDZz3moht3gZms+5tF0NWe//uwBO0MSDPBnVnFnVnzvKHMEr3jZWR/8iCd3/wS4Ruvwn3/vPeNgSC5RbKSyhJ4VrNmBRKH2IdO0/lf/wzZ3yLY1/Lmwg4IAhQOsYoZr5N/8QnS//sbdH7pvyKthPiWPR7acKWi1EdeyY2zBN2MaEeDcPcYvW/OUfuf7sRMNclX11g/dZrR0TGCMBxYmorNBxhn0na73RuW+YYoqNfrtev1etdgmoOa63BlZIvyYcmXcWdXMAcnqP/cbXR++8sEu0YJ946X3P8SznXqVR4IbrGLaURIYLyjFOnH8+6xeYIrJ6CbI9MjxO++GbfcJbhykvxT3/NFnsBAVvYZT9SRRuQjkqzA7BojfvfNYB1m95i/j8wOBGrLndLJiF6xm+xrJ9BHz5LcedDDK7n1ZsoNoimcg1xJbpqF0ND9whHCt72M8FX70Cxn5ehTxFFEo1GH1bz0oVqWKvs7oNNsNte3NUEPP/xwR9HlvnQ3c3o24+SVQgJP/9OVLuaNV5G8+Tp6f3Xcr7pgqGY71JHtlrolj1T7P9KMCHaNUTw+X9p0QdZTZLJBeNt+inuPQ+G8GQPftbKeITsaSDP2ZdMySQwOTWKumCjLhXmfzCXtDCl70cgdBIbkrkMkdx0imGx4BDWz2KeX0V7ur9363eK7a5T8e2dx002Sf3grOGX1iadwaUprrDVABKqHR4QriS0DnYsUUJYhzV133VUIcrYKgvpgWSk8Ga351RcHW5KwdGEdzQqin3kV4ZVTdL98bPAZwz3AhUWXu0irhjQiX7ps+qTK7GkRjNTIv3YCGashtQjTjHHfP499+CzRzXtQg989SYiEBjOaYJoJJjC+BNnOsI/Pl0WiwJdRkxDpWp9DVHlCFcrm1lfu1EdG4pTs4bPoeuZJFZXCnKK9nGxuldovvtbvhJNn6Z6/wPjEhE+8tIQxqgVbj4YDynNlFmyqsmS4SRkOeAp4nQGnUWm8yhZSmWwMnOaF9SEfMTBLenYF2T9F7X98HZ0PfY70m3Mkr73Cx/zG+yDt5mg7I//WnF9lTqEW+brAu18Bcyv0/vg7fjWPxuAgv/c4yS/cToAh/52vkH36kbKpOkLPr/uIaLIBucU+cg690IaxhPDlu5HA+AL9kQsEB6dIbtkD9QimR3DHFymeXPB2urBIFGAvtNHMemVm1gvUOh8EnG0jV04SXD+LXe+yeuQ4zekx4igGZ0sS8ZCvaSaYitTsZTss64vRUFV9jOEuxj7iaD3WUovQpa5fPfVoYJKqsDO36LlV5Kopah94LZ3fuhsz1SC6dgbX9URZt9RDxhuE18xgTyz5HbW2jC51yf/sUVjuYiabsJqhqV8/tZ+/nfAnrvMQx4U2+dePw1iN4sh5dLnr4Y2SpRa94SqSn7qJ/LOPUHz7aWjGmH3jxD82RfYX30fH65iZEW/qZkYolnpIIES37Cb9whHchQ7JTbN+93aLAc+0aiYvGR7Z8homgJHR0QElX4G0amcy0Ey2lu0WUISWb/pePwaKArS/rRzu5BKkHoQyU42tA6TA+NEzSYj50UPUT63Q/fgDEBqiq3ZAIya//2nMNdPEv3znoKb+2Ufpfew+kisnkPoMnf9+FNdOCV+xG7NzlPzLT5L9t0cxByYHVbXIIKEh/ukbie46TO8/fcvnEkfm6X38gT7TwozXkakm+VeP4XJLcaFNvGsUPbuKXe4SHp5Cz6wSHpwkb8RosyCcbpar321Ae81YAqdWYC0l3DFGeKa+kUCQe/JCfwF7FqBskq1u5YQVoCiK7zrnciAgMEpk+kQriXx8bybrJcN5e1KuLq6j3YzgfbdQe9crSL/0JL0vHiH94hMUj80TvfX6chWtY4sC2dGEwBDsGkVzS3Roktpr9lN88XF6/+arBLGh9vqDcHoFyQriN15FsGvEw8jjdY8vLXQgCan/wm0U952AbkbtA7cRXLuD9BPfJp4ZIbluhuz4IrqWEl49TXjDLK5wsKdF+//6GuGr9mPGahRnfZJIEkItKv/1nCZNC58oJhFOBGftIOZv2z54STOBJFIgcM5lRVF8d7MCwqFigRMRarXa09bao8B1gEotEu0V/SZnaQUbuZWbCTM6cNp6bgV2jRP+7K00Dk+RfeFxXG6pfegNBNfMYHsZC997kvEbD1Bv1f1OX88w9QgJA8zOEaKXzWImG9i5FfKHTpP86GGKY4sU33qa5BduRwuHW+yAdeh6SvjKveR3HyV5+w2406u4k8tE732l7wm7/yTx9Tsx9QhtZ5hGk+y/Poy54yCya4zg1fuJfv42JAzo/ZeHKE4uewdeC5FaiGlEFMcWMa/ch0zU0HZ3IPyqj2CprJNYCxONYYkcrdVqJ0WEYZJuuGm6YCgihbX2K8C1gKMWmovC0EsTHAco6pll2DGKueMAtTsODExOmrE+d46Jmw5RGxtB5/Mh9BXyJxeIX7HbN/I1Y4IrJuj8528TvXwPwb4WvT99lOg1VxC9bJbi5DJ0c+K3Xk+wZ4z2v7iH5v/xJoJDU/Q+/h3v7NsZYS2E1GIXOsjsqM+gkxB9bB57coXkV+7yQnn/rTRfuRd79AJusY0udtGVLsV6innDNcQ/c6vHgBYWPOe1ImStZNC13jrkeEbGYE7dV8uO+g30xHArqlme519MkuQDgEgtQkNT2sLLYEltbqpT0HOr2KV18lqIChTtLtnyGq1r9hNdyEj/8GvoYrec4+DRTt9+FKDWYc+sEr3uAOE10xTHl4humiU4PEX+wBzR7Vf0d2OwaxRz9TTh9TO4uRXCuw4R3XEQ++QFcI7i6ALhzAhcvxNnDJxahokG9Y/+pEdogfz8CsVal+SmWcKbZre9zfTCIuunzzE2OjJIMhcyn9n3Cm+2Jhv9IN459/mt6HybFeAAkiS5u6TTTWBEpR6JrvW2HxOzlQliY2uRyS1hNyPLMhCYuOEgQaZ0/9kXCQ9NoLFgjedbatmMoZ0MUaX3pWOYVp3kRw9RPD5P/uBp6u+6ieLYIunnHiO6da/HcO5/mnhvi/gnbyD9k4cwe8aI7jxI+Op9ZJ96GK1FyK37iM+toU8tkp1eIbjzMCQBttOjd2Ke9kPHPZS1vEreLtAowNRjZKyGiSJcnpGurpJ112k2GjRqtZJ8mEPPDbLuA1PVGLQAWGq321/eXI7cjh0diIi11v6JMeanAavdPPRjCAyXx17deiCQGINYB/t3oMeX6P7OX8F6SvKWq9GVHukXjhIcnMKM13xcP5L4uP5C23evt2rohQ72QhszUUc7Ge70KmZ6xO+c9Qxp+k5NXewgU03CW/d6q7ae4c6uUXz3NPWbdqFW6T0xT+Pf/DTSqrH08BPY756mWR8hadUwueLaBW6+jRsNcYnBOkvRCggm6yRjDaIw7Hf9cKLjRZtaH9q85iBMjxalA/5UEATv2mruXLidEXHO/aEx5p19MxSXM3aecwu7h6DVgAkN+ScfRHaPYfaNk37+COEte4jfdA3azXEX2tDL0fPrSGA8ztP0VHhzxQTB1dNoNWagZFr7GXBmCGIQtJNjv33Kf17uPKnsln107n0KiQzJP/kxpFUjW1kjXV5lanyCKIg8ShsGGDG+D67uG0J0IvRc01pQ9hqUxZqzPc/2rMqT4w2YGhmYnzz/w+0WfLgl6VpVnn766b/Yt2/fSZT9CE5GE6ML7a3N0DOZoIsccxki33mI7KN3E4wlRD9yJbTqFPedQM+uEdwwi0w2S8DN5x26nkMv98lcZn1hv2S4DTvvfqtSFHizsX+c+CeuI3zFHmj5YlT07WtgZxPZ0/IY/vGnSaLIr+h25msHFfyQBKgtcK0QMxZDLIPvDQVOdWF9aFEHwJ5xMOJQDRA5eeb8+b+oGl8uqYASFwr379/ftdb+vjHm1wEnI4nRld7FoyIvi0K8sbFC2z3kxl0Ekw3yr59A59sEdxxEnZL847sIbpi9BBO6ZML1Cp+R53bQR5aEnpDbiDfMLlEgW1hGjZDcstvnTGttVo/PoWnG2GgLzqwOOuNTC5FBQ9BWhJmo+Vrx0GwjznZhMfOIZ8/6nSECeye8rRcxzrnf379/f3e7iYuXbNJzzj1hqia9pY7oUqdEOJ+9D/CpukOSCNkziX7XU9vN7Bj5p7+HuXmW6J03o2nO+rkLZfFHEPFkXxMGmDhEohCJAkwYIGI29NurekKtywtcL6fodMnbHWynh+Y5SRwT1+v0ipyi2yVAGJsaJ1gr4JFFr7xu4XGfEd8bLK0YiYIBnG7EC/9C6kPOTu5hmV6GXjuLXLdLcQ7np7k/Y5OeXGpEQZ7n/zYMw18ECpyGbm6pLGxsaieXbcaGbaUoVWS8iUyObPndKydO0z15jpapY7oFmhWetlI2T2ggvvYbGTQ0aGwgLkubaL/iJQpGhCAwRFFEFEXevDjFOV+DMHEAnQKOrsBy5j8nNuhYCJMJZiQuIQ314F/u4FzPtyUF4uP+pOQp1Q3y+usgDAogLIrid6Mo+kfPNPT1shq1k3ryqMEMGrUvrA9w/ktNTtpmp4gqLhA6eYZVJR5t4JwjW1kjf3KecY1Jgnijjd+yLlF1QIrPG+qhn9pS80SvQUlwaDBIdQ2BoBd6yPE1b88Xel45h0ZhKsE0Y98nbMt5QWu5V1LmfMRTuBKaV5zmyK1XIrOTikMdl9eoLZczqMNa+8+NMb9azdB0p5e97d02MbsMBZSCdM5T0lEldw55cpHECkE9vszWmPIaqvrtMJUmNH3QzvcZl03bfeTWIafafgxBtRPWMpisQSPwStQytOyUVbJqTEJUMvSs4gIL+1uY6w+AeBkVrvgXURD9k0uNPJbLmYa7tLQ02mqNfd8gsxijpIVxp5cvHglwmSZIhkr8QjmtMA58E8WxJT+ZZHhsyrBwdYtsW7b4d3iXqF68BgSY7/pIa3fT2/G29SFnXgymryib4GhPoUFArUUbBpmIkeuuhHricE6s6tnV1dXrJiYm1i41+Fuexbiad8dx/Ef9abjLHXShXY4i0Oe2A1BvYUpWHI+cQ9azodXlV5wag9Y8V0iqAKBiRORlw7bDJ3lOtw6Nq1MJAhmsZID1vD/UT0Px1Mj1DFZ6Zb8xGxkeguekRqATMdIMkT3TMDkOjgJDmGXZe5Ik+eTlDPyWZzMNvSiKTwdB8DbnnDXGBO7MiqeuX5Qh6xaz47ZufFPnPMfTCvLg3ABTj4z3pWMJ0kqgGfnEaytfUO2OKnYvfP1CnZYdkOWuyByspEhVMOmWJUn1jdauFcFkjJmdhNMr6HLHzwYqWdwEfj6ENkNkJEJCgZEG7Jmlkom19jNhGL79cqety7MYWQawwzn3sDFmGlCsM+7U8saiRUWYSsqZnBVZdrMCStOg1iIzLUQFvnrUm6JugQYGN9v0p2TEwUYzsDm52y4fqRxw7mA5RRZ6Hqcp1Nv7akfEnguq9QCdSXyxaeckurDip7xXYy8DDxZKNTYnCGDfLghDVwJu88aYG4ELFcT/gowsq0Zwicj5PM/f37fMgVGzc/QiCyOjdWSmhdkxOmSiNnXYhgYasRd+q+GH6UVhP/sEH31IRY13w7WGTeMSdOiAkuGe33YOp9rIkWXk5Jr/f8/6BC4S3I4EHYn65kicQlryS88vI7PTyPgIEgkSezp+n46ulCONQ8V5yDnP8/eLyPlnM9j7sqmJZTU/rNVqn7M2/3CZRRckETIzOjQiRgbMOBEfLW217QLjSdtJOQCkFsLu8bJjUZBAMOfa6FPLnjdURTSyRXZtZMAxLRQWU+TEKvLUKnK+A8upF3JFF6lV5iZB6uHGa7clfJ+lsLIGu2e8oJtNP9wbASt+lHEtAVyBIczz/MO1Wu1zZcZrX7TZ0VVKba39hDHmPf3ZoWs93/Jf9XIFAbra80yD8dqGnEHEU8ZpZ2ihmGtmkdEa7runkKPzHnyrtlTuPNm3VYPxxCsqlEEFypY9bN0CaefetBTl+JrQnwnA+S6Mxf1pKa4ewESCTNaQ81041SkbrgNcK0SmG96+i8AVewYzjyo6SzUkqrx359wfBUHw3udywIM8j8PXAufcF8rJsX50caUEVU+sKizSqtOvK28egGgETQtkvAkq2MfOEDQi5EyZ6A0TJ6vVG5Z4TzWiJncDNLTaDWYzMOjBNUVxI6EXfCPyJmW+C3N+/oXWjI9spus+2nIO9uyERp3Nwyyqe3bOfdkY8+MlQvWsD3YIn60CSrBORSRT1bcBnzfG+PnRo7UQI+j8ml/1IluWMftO2Grfobmz65gdDRhL0MAgZ9a8YMszB/xotDLh6uYXzxAdPgdl+FH47ndNDDpRKxHNYKjRTzY5dN1QzavaZTedDOeFD/cZY95WysI8l1M1nrUCKqdcfuGKqr7ZlUrAkUsziQgMen7VR0CBPAN6XeLp3RwRhVpctsTW0UYE59aR1XTgraqYfLvh1DpQLE5RA5oEMBrBaIxJwnJSFluEzBcbhG2Q9RxjInD3GczzHl//nBSwWQmLqm9uOfdpY8zrca6QWhTK7onBAQ5Dk2gvVoZ4Hn4tHCxG69AkQPa3fH14sesTtNxukopsGLmrfrQ4mhiPao5EUA+H6JFbkAoqDk+10wLT37kyPKPOBz+FMUTO2ntMELz9+Qr/BRnRXF3AE088kRw4cOBjYRi+F+dcSck2utRGF9f7HTNYNzip6plwJN3Er8+shwu6xYAw1Y+6PDpKHPjJVZEZmCXVrc+aMSVF/dhqn8nmagama5jRkvE3Ne5PVxoI2BRF8Ymnnnrq/VdffXX6fIX/gh7iU2EeWx3iQztFTy76yGcshsD0YYMNiIFsMy+oiu2r0FY20eOHkzR1g3xgq4lXMhh1JifXPRRRzgJ1IwaZqvnhs1MT/uS9F/kQH3kxzovceIyVsxgj5M5wohxXWQu9k4493CBVE4Sy9dTE4YylCjsrZrPTQe4R+bqAz0O2GWmgvo9ZznQ8ylnNrhNFd49gDs7A5NgP1zFW2xzktrs8yO0dGw5y62TCsQXvpA1+cMaIbw2qagzDk7P6owjaOaxlSCf3gnN68eSqanVHgS/SJMFgUmKJ30u38J9VEnlRhZEYPTiFHJi+6ES9H5qD3J71UYa9XDixCHNLsJ6iUeAV0YyqJKffXCEdX4jfcBLGsCPePKJyGL6+aOK6DnbSaOL5O7vHoRb9zTjK8Dkd5jm/5g/ImV/36Go5yKPvSAPZOBSwX1/WoT6uTeeEyVBCVs2bNuJrt1MjXujTI38zD/N8puNswzD8JWPMPzDGjF10nG1uhaUOXFj3477a6aaIZyhxsoqK+Di/EfaLJFI4/zcV6on48foTDZgZhckmxMHf/ONsn+lA506nc0WSJD/LpQ507uVCO4X11E9n6XlukObWt5uORB5SqPyHMf0DeghCH22FIcThS/ZAZ36ojzTf+ueH6kjzH6QiNmThq6ur071e753W2t+z1j5sre3pC/Sw1vbKz/y9Xq/3ztXV1enNkZvqh38ggpcfsCJkqFNz2NZKt9u9MgzDG0XkhiCQa53joDFmBse4U9c0gYk39TZkxpg2sOycOw8cU9XHVPWRoigertfrxzdUqAc78QdqauQltCsqZch2sbaqmoWFhRHnXHN6ejoZfm1+fj41xrSnpqbWt8tQy12nLyX7Li9RE7VV4dFdbupf2nGzCSPVl6JTfUkq4FLnWG5z7Tpcs+BvH3/7uJzH/wcVHViqydMJvgAAAABJRU5ErkJggg==";
 
 const ico = {
-  house: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   grid: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
   plusc: '<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/>',
   archive: '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
   plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
   minus: '<path d="M5 12h14"/>',
-  dots: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
   menu: '<path d="M4 12h16"/><path d="M4 6h16"/><path d="M4 18h16"/>',
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
   sliders: '<path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
-  sort: '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
+  up: '<path d="m18 15-6-6-6 6"/>',
   right: '<path d="m9 18 6-6-6-6"/>',
   left: '<path d="m15 18-6-6 6-6"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
@@ -363,44 +436,117 @@ const ico = {
   box: '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
   gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
   sync: '<path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>',
-  user: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
   out: '<path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>',
-  edit: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
-  copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
-  pause: '<circle cx="12" cy="12" r="10"/><path d="M10 15V9"/><path d="M14 15V9"/>',
   trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
   cols: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/>',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
   wifi: '<path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/>'
 };
-const I = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ico[n]}</svg>`;
+const I = (n, cls) => `<svg class="i${cls ? " " + cls : ""}" viewBox="0 0 24 24" aria-hidden="true">${ico[n]}</svg>`;
 
-const products = [
-  { n: "Bunny amigurumi", sku: "BUN-01", c: "Plushies", p: 18, s: 6 },
-  { n: "Strawberry coasters", sku: "STR-04", c: "Home", p: 14, s: 2, low: true },
-  { n: "Bee keychain", sku: "BEE-02", c: "Keychains", p: 6, s: 0, out: true },
-  { n: "Tulip bouquet", sku: "TUL-03", c: "Flowers", p: 24, s: 9 },
-  { n: "Frog bucket hat", sku: "FRG-01", c: "Wearables", p: 32, s: 3, low: true }
+/* sample stock for a crochet stall. "Bunnies" is a subcategory: it folds open like today's grouped rows. */
+const items = [
+  { id: 1, n: "Strawberry coasters", sku: "STR-04", c: "Home", p: 14, s: 2, low: 3 },
+  { id: 2, n: "Bee keychain", sku: "BEE-02", c: "Keychains", p: 6, s: 0, low: 2 },
+  { id: 3, n: "Tulip bouquet", sku: "TUL-03", c: "Flowers", p: 24, s: 9, low: 2 },
+  { id: 4, n: "Frog bucket hat", sku: "FRG-01", c: "Wearables", p: 32, s: 1, low: 2 },
+  { sub: "Bunnies", c: "Plushies", kids: [
+    { id: 5, n: "Pink bunny", sku: "BUN-01", c: "Plushies", p: 18, s: 6, low: 2 },
+    { id: 6, n: "White bunny", sku: "BUN-02", c: "Plushies", p: 18, s: 4, low: 2 },
+    { id: 7, n: "Mini bunny", sku: "BUN-03", c: "Plushies", p: 9, s: 2, low: 2 }] }
 ];
+const allProducts = [];
+for (const x of items) { if (x.kids) for (const k of x.kids) allProducts.push(k); else allProducts.push(x); }
+const byId = (id) => allProducts.find((x) => x.id === id);
 const money = (v) => "$" + v.toFixed(2);
-const totalValue = products.reduce((sum, x) => sum + x.p * x.s, 0);
-const totalUnits = products.reduce((sum, x) => sum + x.s, 0);
+const stockClass = (x) => x.s === 0 ? "out" : x.s <= x.low ? "low" : "";
+const stockWords = (x) => x.s === 0 ? "out of stock" : x.s <= x.low ? "low on stock" : "in stock";
 const cats = ["Plushies", "Keychains", "Flowers", "Home", "Wearables", "Bags", "Baby", "Seasonal"];
+let openGroups = { phone: true, desk: true };
 
 function paint(el, mode) {
   const colours = THEMES.coral[mode || state.mode];
   for (const key in colours) el.style.setProperty("--c-" + key, colours[key]);
 }
-const stepper = (x, i) => `<div class="step" data-step><button aria-label="One less ${x.n}">${I("minus")}</button><output>${x.s}</output><button aria-label="One more ${x.n}">${I("plus")}</button></div>`;
-const mark = (x) => x.out ? '<span class="mark out">Out of stock</span>' : x.low ? '<span class="mark low">Low stock</span>' : "";
-const rowMenu = (id) => `<div class="menu" id="${id}" role="menu">
-  <button role="menuitem">${I("edit")}Edit</button><button role="menuitem">${I("copy")}Duplicate</button><button role="menuitem">${I("pause")}Mark discontinued</button>
-  <hr><button role="menuitem" class="danger" data-delete>${I("trash")}Delete</button></div>`;
-const colMenu = (id, device) => `<div class="menu cols" id="${id}" role="dialog" aria-label="Columns">
-  <div class="mh">Columns on this ${device}</div>
-  ${["Name", "Price", "Stock", "SKU", "Category", "Total value", "Cost", "Colour", "Size", "Date added"].map((c, i) =>
-    `<label><input type="checkbox" ${i < 3 || (device === "computer" && i < 6) ? "checked" : ""} ${i === 0 ? "disabled" : ""}>${c}</label>`).join("")}
-  <div class="foot"><button class="btn btn-p" data-close>Done</button></div></div>`;
+
+/* sorting: a group sorts by its name, its lowest price or its total stock, so it sits where you'd expect */
+function sortValue(x) {
+  if (x.kids) {
+    if (state.sort.key === "name") return x.sub.toLowerCase();
+    if (state.sort.key === "price") return Math.min(...x.kids.map((k) => k.p));
+    if (state.sort.key === "stock") return x.kids.reduce((sum, k) => sum + k.s, 0);
+    return x.c;
+  }
+  if (state.sort.key === "name") return x.n.toLowerCase();
+  if (state.sort.key === "price") return x.p;
+  if (state.sort.key === "stock") return x.s;
+  return x.c;
+}
+function sorted(list) {
+  const copy = list.slice();
+  copy.sort((a, b) => { const va = sortValue(a), vb = sortValue(b); return (va < vb ? -1 : va > vb ? 1 : 0) * state.sort.dir; });
+  return copy;
+}
+const sortBtn = (key, label, extra) => {
+  const on = state.sort.key === key;
+  const sortAttr = on ? ` aria-sort="${state.sort.dir === 1 ? "ascending" : "descending"}"` : "";
+  return `<button class="th${extra ? " " + extra : ""}" data-sort="${key}"${sortAttr}><span>${label}</span><span class="arr">${I("up").replace('class="i"', 'class="i" style="width:14px;height:14px"')}</span></button>`;
+};
+const stepper = (x) => `<div class="step" data-step="${x.id}"><button aria-label="One less ${x.n}"><span>${I("minus")}</span></button><output class="${stockClass(x)}" title="${stockWords(x)}">${x.s}</output><button aria-label="One more ${x.n}"><span>${I("plus")}</span></button></div>`;
+
+function phoneRows() {
+  let html = "";
+  for (const x of sorted(items)) {
+    if (x.kids) {
+      const total = x.kids.reduce((sum, k) => sum + k.s, 0);
+      html += `<div class="trow sub" role="button" tabindex="0" aria-expanded="${openGroups.phone}" data-group="phone"><div class="nm">${I("right", "chev")}${x.sub}</div><div class="pr"><small>${x.kids.length} items</small></div><div style="text-align:center;font-weight:var(--w-strong)">${total}</div></div>
+        <div class="kids"${openGroups.phone ? " data-open" : ""}><div>${sorted(x.kids).map((k) => `<div class="trow prod" data-open-product="${k.id}" data-name="${k.n.toLowerCase()}"><div class="nm">${k.n}</div><div class="pr">${money(k.p)}</div>${stepper(k)}</div>`).join("")}</div></div>`;
+    } else {
+      html += `<div class="trow prod" data-open-product="${x.id}" data-name="${x.n.toLowerCase()}"><div class="nm">${x.n}</div><div class="pr">${money(x.p)}</div>${stepper(x)}</div>`;
+    }
+  }
+  return html;
+}
+function deskRows() {
+  const row = (x) => `<div class="trow prod" data-open-product="${x.id}"><div class="nm">${x.n}</div><div><span class="sku">${x.sku}</span></div><div>${money(x.p)}</div>${stepper(x)}<div>${money(x.p * x.s)}</div><div><span class="cat">${x.c}</span></div></div>`;
+  let html = "";
+  for (const x of sorted(items)) {
+    if (x.kids) {
+      const total = x.kids.reduce((sum, k) => sum + k.s, 0);
+      html += `<div class="trow sub" role="button" tabindex="0" aria-expanded="${openGroups.desk}" data-group="desk"><div class="nm">${I("right", "chev")}${x.sub} <small>${x.kids.length} items</small></div><div></div><div></div><div style="text-align:center;font-weight:var(--w-strong)">${total}</div><div></div><div><span class="cat">${x.c}</span></div></div>
+        <div class="kids"${openGroups.desk ? " data-open" : ""}><div>${sorted(x.kids).map(row).join("")}</div></div>`;
+    } else html += row(x);
+  }
+  return html;
+}
+function renderTables() {
+  document.getElementById("p-head").innerHTML = `${sortBtn("name", "Name")}${sortBtn("price", "Price")}${sortBtn("stock", "Stock", "center")}`;
+  document.getElementById("p-rows").innerHTML = phoneRows();
+  document.getElementById("d-head").innerHTML = `${sortBtn("name", "Name")}<span class="th" style="cursor:default">SKU</span>${sortBtn("price", "Price")}${sortBtn("stock", "Stock", "center")}<span class="th" style="cursor:default">Total value</span>${sortBtn("cat", "Category")}`;
+  document.getElementById("d-rows").innerHTML = deskRows();
+  runSearch();
+}
+function stats() {
+  const value = allProducts.reduce((sum, x) => sum + x.p * x.s, 0);
+  const units = allProducts.reduce((sum, x) => sum + x.s, 0);
+  for (const el of document.querySelectorAll("[data-stat=value]")) el.textContent = money(value);
+  for (const el of document.querySelectorAll("[data-stat=value-short]")) el.textContent = "$" + Math.round(value);   // no cents on a phone, so it fits
+  for (const el of document.querySelectorAll("[data-stat=units]")) el.textContent = units;
+}
+
+const bellMenu = (id, style, verb) => `<div class="menu" id="${id}" style="${style}">
+  <div class="mh">Notifications</div>
+  <button class="note-item"><span class="nic bad">${I("sync")}</span><span><b>2 changes didn't sync</b><small>${verb} to see and fix them</small></span></button>
+  <button class="note-item"><span class="nic warn">${I("box")}</span><span><b>2 products are low</b><small>Strawberry coasters, Frog bucket hat</small></span></button></div>`;
+const whoBtn = `<button class="who"><span class="av">N</span><span class="tx"><b>Your name</b><small>Account &amp; security</small></span>${I("right")}</button>`;
+const detailPanel = (id) => `<div class="detail" id="${id}" aria-hidden="true"></div>`;
+function fillDetail(panel, x) {
+  panel.innerHTML = `<button class="back" data-close-detail>${I("left")}Inventory</button>
+    <h2 class="hd">${x.n}</h2>
+    <div class="facts"><div><span>Price</span><span>${money(x.p)}</span></div><div><span>Stock</span>${stepper(x)}</div>
+      <div><span>Category</span><span class="cat">${x.c}</span></div><div><span>SKU</span><span class="sku">${x.sku}</span></div></div>
+    <button class="btn btn-p">Edit product</button>`;
+}
 
 /* ── the phone ── */
 const phone = document.getElementById("phone");
@@ -408,55 +554,47 @@ phone.innerHTML = `<span class="clock" aria-hidden="true">9:41</span><span class
   <div class="appbar"><div class="brand hd"><img src="${LOGO}" alt="">Vividly Hooked</div>
     <button class="icbtn" aria-label="Notifications, 2 need attention" data-toggle="p-bell">${I("bell")}<span class="dot"></span></button>
     <button class="icbtn" aria-label="Open menu" data-open-side>${I("menu")}</button></div>
-  <div class="menu" id="p-bell" style="right:10px;top:104px;width:280px">
-    <div class="mh">Notifications</div>
-    <button>${I("sync")}<span><b style="display:block;font-weight:700">2 changes didn't sync</b><span style="font-size:14px;color:var(--c-ink-2)">Tap to see and fix them</span></span></button>
-    <button>${I("box")}<span><b style="display:block;font-weight:700">2 products are low</b><span style="font-size:14px;color:var(--c-ink-2)">Strawberry coasters, Frog bucket hat</span></span></button></div>
-  <div class="scr">
-    <div class="title"><h1>Inventory</h1><span>${products.length} products</span></div>
+  ${bellMenu("p-bell", "right:10px;top:104px;width:290px;transform-origin:top right", "Tap")}
+  <div class="view" id="p-view"><div class="scr">
+    <div class="title"><h1 class="hd">Inventory</h1><span>${allProducts.length} products</span></div>
     <div class="stats">
-      <div class="stat"><div class="k">Stock value</div><div class="v">${money(totalValue)}</div></div>
-      <div class="stat"><div class="k">Units</div><div class="v">${totalUnits}</div></div>
-      <div class="stat"><div class="k">Items</div><div class="v">${products.length}</div></div></div>
+      <div class="stat"><div class="k">Stock value</div><div class="v" data-stat="value-short"></div></div>
+      <div class="stat"><div class="k">Units</div><div class="v" data-stat="units"></div></div>
+      <div class="stat"><div class="k">Items</div><div class="v">${allProducts.length}</div></div></div>
     <div class="finder"><label class="search">${I("search")}<input aria-label="Search products" placeholder="Search products" id="p-search"></label>
       <button class="fbtn" data-open-sheet>${I("sliders")}Filters<span class="count" id="p-count" hidden>0</span></button></div>
-    <div class="tcard" id="p-table">
-      <div class="trow head"><button class="sort">Name ${I("sort")}</button><span>Price</span><span style="text-align:center">Stock</span>
-        <button class="more" aria-label="Choose columns" data-toggle="p-cols">${I("dots")}</button></div>
-      <div id="p-rows">${products.map((x, i) => `<div class="trow" data-name="${x.n.toLowerCase()}"><div class="nm">${x.n}${mark(x)}</div><div class="pr">${money(x.p)}</div>${stepper(x)}
-        <button class="more" aria-label="More for ${x.n}" data-toggle="p-row" data-row="${i}">${I("dots")}</button></div>`).join("")}</div>
-      <div class="empty" id="p-none" hidden style="padding:28px 16px"><div class="art">${I("search")}</div><b>No matches</b><p>Nothing called that. Check the spelling or clear the search.</p><button class="btn btn-s" id="p-clear">Clear search</button></div>
-      ${colMenu("p-cols", "phone").replace('class="menu cols"', 'class="menu cols" style="right:6px;top:46px;transform-origin:top right"')}
-      ${rowMenu("p-row")}
-    </div>
-  </div>
+    <div class="tcard"><div class="trow head" id="p-head"></div><div id="p-rows"></div>
+      <div class="empty" id="p-none" hidden style="padding:28px 16px"><div class="art">${I("search")}</div><b>No matches</b><p>Nothing called that. Check the spelling or clear the search.</p><button class="btn btn-s" id="p-clear">Clear search</button></div></div>
+    <div class="legend"><span><i style="background:var(--c-warning-soft)"></i>Low stock</span><span><i style="background:var(--c-danger-soft)"></i>Out of stock</span></div>
+  </div>${detailPanel("p-detail")}</div>
   <button class="shade" aria-label="Close" data-shade></button>
   <div class="sheet" id="p-sheet" role="dialog" aria-label="Filters"><div class="grab"></div>
-    <div class="sh"><h2>Filters</h2><button class="icbtn" aria-label="Close filters" data-close-all>${I("x")}</button></div>
+    <div class="sh"><h2 class="hd">Filters</h2><button class="icbtn" aria-label="Close filters" data-close-all>${I("x")}</button></div>
     <div class="body">
       <div class="grp-t">Show</div>
-      <label class="opt switch">Out of stock<input type="checkbox" class="sw" data-f="out" checked></label>
-      <label class="opt switch">Discontinued<input type="checkbox" class="sw" data-f="disc" checked></label>
-      <label class="opt switch">Only low stock<input type="checkbox" class="sw" data-f="low"></label>
+      <label class="opt switch">Out of stock<input type="checkbox" data-f="out" checked></label>
+      <label class="opt switch">Discontinued<input type="checkbox" data-f="disc" checked></label>
+      <label class="opt switch">Only low stock<input type="checkbox" data-f="low"></label>
       <div class="grp-t">Categories</div>
-      ${cats.map((c) => `<label class="opt">${c}<input type="checkbox" checked data-cat></label>`).join("")}
+      ${cats.map((c) => `<label class="opt">${c}<input type="checkbox" class="rc" checked data-cat></label>`).join("")}
     </div>
-    <div class="foot"><button class="btn btn-s" id="p-reset">Clear</button><button class="btn btn-p" data-close-all id="p-apply">Show ${products.length} products</button></div></div>
+    <div class="foot"><button class="btn btn-s" id="p-reset">Clear</button><button class="btn btn-p" data-close-all>Show ${allProducts.length} products</button></div></div>
   <aside class="side-menu" id="p-side" aria-label="Menu">
     <div class="top"><div class="brand hd"><img src="${LOGO}" alt="">Vividly Hooked</div><button class="icbtn" aria-label="Close menu" data-close-all>${I("x")}</button></div>
     <nav><button aria-current="page">${I("grid")}Inventory</button><button>${I("plusc")}Add products</button><button>${I("archive")}Market</button></nav>
     <hr><nav><button>${I("gear")}Settings</button><button>${I("sync")}Sync problems<span class="pill">2</span></button></nav>
-    <div class="acct"><div class="who"><span class="av">N</span><span><b>Your name</b><span>Signed in</span></span></div>
-      <button>${I("user")}Account &amp; security</button><button class="danger">${I("out")}Sign out</button></div></aside>`;
+    <div class="acct">${whoBtn}<button class="out">${I("out")}Sign out</button></div></aside>`;
 
 document.getElementById("changes").innerHTML = [
   ["Camera kept clear", "The top bar starts below the iPhone's camera and clock. Flip the switch under the phone to see today's problem."],
-  ["Steady colours", "The same coral and pinks, used the same way everywhere. Faint grey text is darker so it reads in sunlight, and buttons use dark text on coral."],
-  ["Softer shadows", "Cards float on a soft, warm shadow instead of a hard outline."],
+  ["Your business name up top", "\"Vividly Hooked\" stands in for the business name you set. With no business name, it shows the app's name and icon."],
+  ["Steady colours, softer shadows", "Today's coral and pinks, used the same way everywhere. Faint grey text is darker, buttons use dark text on coral, and cards float on a soft warm shadow instead of a hard outline."],
   ["Smaller stat cards", "One row instead of three big blocks, so the table shows without scrolling."],
-  ["A lighter filter bar", "Search filters as you type (no Search button). The toggles and categories move into one Filters sheet, with a number showing how many are on."],
-  ["Room for new buttons", "Dots on each row (edit, duplicate, discontinue, delete) and on the table header (pick columns). A bell for sync problems and low stock. Settings in the menu."],
-  ["Same menu, tidier", "Still slides in from the right. Pages on top, Settings and sync problems next, your account at the bottom. No footer."]
+  ["Tap a row to open it", "Anywhere on a row opens the product, except the plus and minus buttons, which have big invisible hit areas so you don't miss. Low and out of stock tint the number itself instead of adding words."],
+  ["Click a header to sort", "Name, Price and Stock are plain buttons again: one click sorts, the next flips it. The little pill still shows on hover."],
+  ["Subcategories keep their colour", "Bunnies is a subcategory: a slightly pink row that folds open, with its products a shade lighter, like today but softer."],
+  ["A lighter filter bar", "Search filters as you type (no Search button). The toggles and categories move into one Filters sheet with round ticks, and a number shows how many are on."],
+  ["Bell and menu", "A bell for sync problems (red) and low stock (amber). The menu still slides in from the right: pages, then Settings and sync problems, then your name, which opens Account & security."]
 ].map(([t, d], i) => `<li><span class="n">${i + 1}</span><span><b>${t}</b><p>${d}</p></span></li>`).join("");
 
 /* ── Windows ── */
@@ -465,86 +603,83 @@ document.getElementById("desk").innerHTML = `
     <nav class="links" aria-label="Main"><button aria-current="page">${I("grid")}Inventory</button><button>${I("plusc")}Add products</button><button>${I("archive")}Market</button></nav>
     <button class="icbtn" aria-label="Notifications, 2 need attention" data-toggle="d-bell">${I("bell")}<span class="dot"></span></button>
     <div class="dd"><button class="userbtn" data-toggle="d-user"><span class="av">N</span>Your name${I("down")}</button>
-      <div class="menu" id="d-user" style="right:0;top:52px;transform-origin:top right">
-        <div class="who"><span class="av">N</span><span><b>Your name</b><span>Signed in</span></span></div><hr>
-        <button>${I("gear")}Settings</button><button>${I("user")}Account &amp; security</button><hr><button class="danger">${I("out")}Sign out</button></div></div>
-    <div class="menu" id="d-bell" style="right:150px;top:60px;width:300px;transform-origin:top right">
-      <div class="mh">Notifications</div>
-      <button>${I("sync")}<span><b style="display:block">2 changes didn't sync</b><span style="font-size:14px;color:var(--c-ink-2)">Click to see and fix them</span></span></button>
-      <button>${I("box")}<span><b style="display:block">2 products are low</b><span style="font-size:14px;color:var(--c-ink-2)">Strawberry coasters, Frog bucket hat</span></span></button></div>
+      <div class="menu" id="d-user" style="right:0;top:52px;transform-origin:top right;width:270px">
+        ${whoBtn}<button>${I("gear")}Settings</button><button style="color:var(--c-danger)">${I("out")}Sign out</button></div></div>
+    ${bellMenu("d-bell", "right:150px;top:60px;width:310px;transform-origin:top right", "Click")}
   </div>
-  <main>
+  <div class="view" id="d-view"><main>
     <div class="title"><h1 class="hd">Inventory</h1></div>
     <div class="stats">
-      <div class="stat"><div class="k">Stock value</div><div class="v">${money(totalValue)}</div><div class="s">What everything in stock is worth</div></div>
-      <div class="stat"><div class="k">Units in stock</div><div class="v">${totalUnits}</div><div class="s">Across all products</div></div>
-      <div class="stat"><div class="k">Items</div><div class="v">${products.length}</div><div class="s">Different products</div></div></div>
+      <div class="stat"><div class="k">Stock value</div><div class="v" data-stat="value"></div><div class="s">What everything in stock is worth</div></div>
+      <div class="stat"><div class="k">Units in stock</div><div class="v" data-stat="units"></div><div class="s">Across all products</div></div>
+      <div class="stat"><div class="k">Items</div><div class="v">${allProducts.length}</div><div class="s">Different products</div></div></div>
     <div class="fbar">
       <label class="search">${I("search")}<input aria-label="Search products" placeholder="Search products"></label>
       <div class="dd"><button class="fbtn" data-toggle="d-cats">Categories${I("down")}</button>
-        <div class="menu cols" id="d-cats" style="left:0;top:52px;transform-origin:top left;width:240px">
-          ${cats.map((c) => `<label><input type="checkbox" checked>${c}</label>`).join("")}
-          <div class="foot"><button class="btn btn-s" data-close>Clear</button><button class="btn btn-p" data-close>Apply</button></div></div></div>
+        <div class="menu" id="d-cats" style="left:0;top:54px;transform-origin:top left;width:250px">
+          <div class="list">${cats.map((c) => `<label><input type="checkbox" class="rc" checked>${c}</label>`).join("")}</div>
+          <div class="foot"><button class="btn btn-g" data-close>Clear</button><button class="btn btn-p" data-close>Apply</button></div></div></div>
       <label class="switch">Out of stock<input type="checkbox" checked></label>
       <label class="switch">Discontinued<input type="checkbox" checked></label>
       <label class="switch">Only low stock<input type="checkbox"></label>
     </div>
     <div class="wtable">
-      <div class="tools"><b>${products.length} products</b><span style="display:flex;gap:4px">
+      <div class="tools"><b>${allProducts.length} products</b><span style="display:flex;gap:4px">
         <button class="btn btn-g">${I("download")}Export</button>
         <button class="more" aria-label="Choose columns" data-toggle="d-cols">${I("cols")}</button></span></div>
-      ${colMenu("d-cols", "computer").replace('class="menu cols"', 'class="menu cols" style="right:8px;top:54px;transform-origin:top right"')}
-      <div class="scroll"><table><thead><tr><th>Name</th><th>SKU</th><th>Price</th><th>Stock</th><th>Total value</th><th>Category</th><th><span style="position:absolute;left:-9999px">Actions</span></th></tr></thead><tbody>
-      ${products.map((x, i) => `<tr><td class="nm">${x.n}${x.out ? '<span class="badge b-out">Out</span>' : x.low ? '<span class="badge b-low">Low</span>' : ""}</td><td><span class="sku">${x.sku}</span></td><td>${money(x.p)}</td>
-        <td>${stepper(x)}</td><td>${money(x.p * x.s)}</td><td>${x.c}</td><td style="width:56px"><button class="more" aria-label="More for ${x.n}" data-toggle="d-row" data-row="${i}">${I("dots")}</button></td></tr>`).join("")}
-      </tbody></table></div>
-      ${rowMenu("d-row")}
+      <div class="menu" id="d-cols" style="right:8px;top:54px;transform-origin:top right;width:250px"><div class="mh">Columns on this computer</div>
+        <div class="list">${["Name", "SKU", "Price", "Stock", "Total value", "Category", "Cost", "Colour", "Size", "Date added"].map((c, i) =>
+          `<label><input type="checkbox" class="rc" ${i < 6 ? "checked" : ""} ${i === 0 ? "disabled" : ""}>${c}</label>`).join("")}</div>
+        <div class="foot"><button class="btn btn-p" data-close>Done</button></div></div>
+      <div class="scroll"><div class="grid"><div class="trow head" id="d-head"></div><div id="d-rows"></div></div></div>
     </div>
-  </main>`;
+  </main>${detailPanel("d-detail")}</div>`;
 
 /* ── the pieces ── */
 document.getElementById("pieces").innerHTML = `
-  <div class="card"><h3>Text box, normal and with an error</h3>
-    <div class="field"><label for="f1">Name</label><div class="box"><input id="f1" value="Bunny amigurumi"></div><div class="hint">Shown on receipts and in the market.</div></div>
-    <div class="field err"><label for="f2">Price</label><div class="box"><span class="pre">$</span><input id="f2" value="-4" inputmode="decimal" aria-invalid="true" aria-describedby="f2m"></div>
-      <div class="msg" id="f2m">${I("alert")}<span>Price can't be below $0.00.</span></div></div></div>
+  <div class="card"><h3>Text boxes</h3>
+    <div class="field"><label for="f1">Name</label><div class="box"><input id="f1" value="Pink bunny"></div><div class="hint">Shown on receipts and in the market.</div></div>
+    <div class="field err" id="f2f"><label for="f2">Price</label><div class="box"><span class="pre">$</span><input id="f2" value="-4" inputmode="decimal" aria-invalid="true" aria-describedby="f2m"></div>
+      <div class="msg" id="f2m"><div>${I("alert")}<span>Price can't be below $0.00.</span></div></div></div>
+    <div style="display:flex;align-items:center;gap:12px"><button class="btn btn-p" id="f-save">Save</button><span class="saved" id="f-saved">Saved</span></div></div>
   <div class="card"><h3>Toasts</h3>
     <div class="toast" role="status"><span class="ic ok">${I("check")}</span><span class="txt">Product saved</span></div>
     <div class="toast" role="status"><span class="ic bad">${I("wifi")}</span><span class="txt">You're offline<small>Your change is saved here and syncs when you're back.</small></span></div>
     <div class="toast" role="status"><span class="ic ok">${I("trash")}</span><span class="txt">Bee keychain deleted</span><button class="act">Undo</button></div></div>
-  <div class="card"><h3>Empty states</h3>
+  <div class="card"><h3>Empty state</h3>
     <div class="empty"><div class="art">${I("box")}</div><b>No products yet</b><p>Add your first product and it shows up here, ready to sell at your next market.</p><button class="btn btn-p" style="margin-top:6px">${I("plus")}Add product</button></div></div>
   <div class="card"><h3>Buttons</h3><div class="btns"><button class="btn btn-p">Save product</button><button class="btn btn-s">Cancel</button><button class="btn btn-d">${I("trash")}Delete</button><button class="btn btn-g">Export</button></div>
+    <h3 style="margin-top:6px">Categories and SKU</h3><div><span class="cat">Plushies</span><span class="cat">Home</span> <span class="sku">BUN-01</span></div>
     <h3 style="margin-top:6px">Loading the table (no spinner)</h3><div class="sk">${[60, 80, 45, 70].map((w) => `<div class="r"><i style="width:${w}%"></i><i></i><i></i></div>`).join("")}</div></div>`;
 
 /* ── motion demos ── */
 document.getElementById("demos").innerHTML = `
   <div class="demo t"><h3>Press</h3><p>Gives a little under your finger, then springs back. 100 ms in, 220 ms out.</p>
     <div class="stage" style="align-items:center"><button class="btn btn-p" style="min-width:180px">Save product</button></div></div>
-  <div class="demo t" style="z-index:2"><h3>Grows from what you tapped</h3><p>Menus open out of their button and close faster than they opened. Try the row dots.</p>
-    <div class="stage" style="overflow:visible;align-items:flex-end;justify-content:flex-start"><button class="more" aria-label="More for Bunny amigurumi" data-toggle="m-row">${I("dots")}</button>
-      ${rowMenu("m-row").replace('class="menu"', 'class="menu" style="right:16px;top:62px;transform-origin:top right"')}</div></div>
+  <div class="demo t" style="z-index:2"><h3>Grows from what you tapped</h3><p>The Categories menu opens out of its button, rounder, with soft round ticks. Apply stays in reach while the list scrolls.</p>
+    <div class="stage" style="overflow:visible;justify-content:flex-start"><div class="dd"><button class="fbtn" data-toggle="m-cats">Categories${I("down")}</button>
+      <div class="menu" id="m-cats" style="left:0;top:54px;transform-origin:top left;width:250px">
+        <div class="list">${cats.map((c) => `<label><input type="checkbox" class="rc" checked>${c}</label>`).join("")}</div>
+        <div class="foot"><button class="btn btn-g" data-close>Clear</button><button class="btn btn-p" data-close>Apply</button></div></div></div></div></div>
   <div class="demo t"><h3>Arrives in order</h3><p>When Home first opens, the stat cards come in one after another, 45 ms apart.</p>
-    <div class="stage"><div class="stats stagger" id="stg" style="margin:0">${["Stock value|" + money(totalValue), "Units|" + totalUnits, "Items|" + products.length].map((s, n) => `<div class="stat" style="--n:${n}"><div class="k">${s.split("|")[0]}</div><div class="v">${s.split("|")[1]}</div></div>`).join("")}</div>
+    <div class="stage"><div class="stats stagger" id="stg" style="margin:0"><div class="stat" style="--n:0"><div class="k">Stock value</div><div class="v" data-stat="value-short"></div></div>
+      <div class="stat" style="--n:1"><div class="k">Units</div><div class="v" data-stat="units"></div></div><div class="stat" style="--n:2"><div class="k">Items</div><div class="v">${allProducts.length}</div></div></div>
     <button class="btn btn-s" id="replay">Play again</button></div></div>
-  <div class="demo t"><h3>Page slide</h3><p>A product's page slides in over the list, the way iPhone apps do. Tap a product, then Back.</p>
-    <div class="stage mini" id="mini"><div class="pg pg1">${products.slice(0, 3).map((x) => `<div class="rowlink" role="button" tabindex="0" data-open-detail><span><b>${x.n}</b><br><span style="color:var(--c-ink-2);font-size:14px">${money(x.p)}</span></span><span style="color:var(--c-ink-2)">${I("right")}</span></div>`).join("")}</div>
-      <div class="pg pg2" aria-hidden="true"><button class="back" id="back">${I("left")}Inventory</button><div class="hd" style="font-size:22px;font-weight:800;margin-top:4px">Bunny amigurumi</div><p style="margin-top:4px">Plushies, ${money(18)}, 6 in stock</p></div></div></div>
   <div class="demo t"><h3>Counts that settle</h3><p>Change the stock and the number rolls up or down into place, so you see it changed.</p>
     <div class="stage" style="align-items:center"><div class="big"><output id="cnt" style="display:inline-block">6</output></div>
-    <div class="step"><button aria-label="One less" id="cminus">${I("minus")}</button><span></span><button aria-label="One more" id="cplus">${I("plus")}</button></div></div></div>
+    <div class="step" style="grid-template-columns:48px 8px 48px"><button aria-label="One less" id="cminus"><span>${I("minus")}</span></button><span></span><button aria-label="One more" id="cplus"><span>${I("plus")}</span></button></div></div></div>
   <div class="demo t"><h3>A sale saved</h3><p>The one moment allowed a bit of joy: the tick pops once, only when a sale is saved.</p>
     <div class="stage" style="min-height:170px;justify-content:flex-start"><button class="btn btn-p" id="sell">Save sale, ${money(24)}</button>
       <div class="toast-wrap" id="tw"><div class="toast" role="status"><span class="ic ok">${I("check")}</span><span class="txt">Sale saved, ${money(24)}</span><button class="act">Undo</button></div></div></div></div>
   <div class="demo t" id="fade-demo"><h3>Dark mode fade</h3><p>Switching light and dark cross-fades instead of flashing.</p>
     <div class="stage" style="align-items:center"><button class="btn btn-p" id="fade">Switch to dark</button></div></div>
-  <div class="demo t"><h3>Reduce motion</h3><p>Turn it on (here, at the top, or in your phone's settings) and every motion above becomes an instant change.</p>
+  <div class="demo t"><h3>Reduce motion</h3><p>Turn it on (here, at the top, or in your phone's settings) and every motion on this page becomes an instant change.</p>
     <div class="stage" style="align-items:center"><label class="switch"><input type="checkbox" id="reduce2"> Reduce motion</label></div></div>`;
 
 document.getElementById("font").innerHTML = FONTS.map((f) => `<button data-v="${f.id}">${f.id === "today" ? "Today" : f.name.split(" +")[0].replace(", upright", " upright")}</button>`).join("");
 document.getElementById("fonts").innerHTML = FONTS.map((f) => `<button class="spec t" data-font="${f.id}" style="font-family:'${f.body}',system-ui,sans-serif;font-style:${f.slant}">
     <span class="nm">${f.name}</span><span class="h" style="font-family:'${f.head}',system-ui,sans-serif">Inventory</span>
-    <span class="r"><span>Bunny amigurumi</span><b>$18.00</b></span><span class="r"><span>Strawberry coasters</span><b>$14.00</b></span>
+    <span class="r"><span>Pink bunny</span><b>$18.00</b></span><span class="r"><span>Strawberry coasters</span><b>$14.00</b></span>
     <p>${f.why}</p></button>`).join("");
 
 /* ── repaint when mode or font changes ── */
@@ -564,7 +699,18 @@ function withFade(change) {
   if (document.startViewTransition && !reduced()) document.startViewTransition(() => { change(); repaint(); });
   else { change(); repaint(); }
 }
-repaint();
+
+/* search as you type, with an empty state when nothing matches */
+const search = document.getElementById("p-search");
+function runSearch() {
+  const q = search.value.trim().toLowerCase();
+  let shown = 0;
+  for (const row of document.querySelectorAll("#p-rows .prod")) { const hit = row.dataset.name.includes(q); row.hidden = !hit; if (hit) shown++; }
+  for (const row of document.querySelectorAll("#p-rows .sub")) row.hidden = q !== "";   // while searching, show matching products flat
+  document.getElementById("p-none").hidden = shown > 0;
+}
+
+renderTables(); stats(); repaint();
 document.getElementById("mode").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) withFade(() => state.mode = b.dataset.v); });
 document.getElementById("font").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { state.font = b.dataset.v; repaint(); } });
 document.getElementById("fonts").addEventListener("click", (e) => { const b = e.target.closest(".spec"); if (b) { state.font = b.dataset.font; repaint(); } });
@@ -578,28 +724,70 @@ document.getElementById("reduce").addEventListener("change", (e) => setReduce(e.
 document.getElementById("reduce2").addEventListener("change", (e) => setReduce(e.target.checked));
 document.getElementById("unsafe").addEventListener("change", (e) => { if (e.target.checked) phone.setAttribute("data-unsafe", ""); else phone.removeAttribute("data-unsafe"); });
 
-/* menus: one open at a time; a second tap on the same button closes it; the row menu moves to the row you tapped */
+/* menus: one open at a time; a second tap on the same button closes it; ticking boxes inside keeps it open */
 function closeMenus(except) {
   for (const m of document.querySelectorAll(".menu[data-open]")) if (m !== except) m.removeAttribute("data-open");
   for (const b of document.querySelectorAll("[data-toggle][aria-expanded=true]")) if (!except || b.dataset.toggle !== except.id) b.setAttribute("aria-expanded", "false");
 }
+function openDetail(view, x) {
+  const panel = view.querySelector(".detail");
+  fillDetail(panel, x); panel.setAttribute("aria-hidden", "false"); view.setAttribute("data-detail", "");
+}
+function closeDetail(view) { view.removeAttribute("data-detail"); view.querySelector(".detail").setAttribute("aria-hidden", "true"); }
+
 document.addEventListener("click", (e) => {
+  /* 1. menus */
   const opener = e.target.closest("[data-toggle]");
   const inside = e.target.closest(".menu");
-  if (inside && !e.target.closest("[data-close], .menu > button")) return;     // ticking boxes inside a menu keeps it open
-  if (!opener) { if (e.target.closest("[data-delete]")) toastDelete(); closeMenus(); return; }
-  const menu = document.getElementById(opener.dataset.toggle);
-  const wasOpen = menu.hasAttribute("data-open") && opener.getAttribute("aria-expanded") === "true";
-  closeMenus(menu);
-  if (wasOpen) { menu.removeAttribute("data-open"); opener.setAttribute("aria-expanded", "false"); return; }
-  if (opener.dataset.row !== undefined) {   // place the row menu under the dots that were tapped
-    const box = opener.closest(".tcard, .wtable").getBoundingClientRect();
-    const b = opener.getBoundingClientRect();
-    menu.style.top = (b.bottom - box.top + 4) + "px"; menu.style.right = (box.right - b.right) + "px"; menu.style.transformOrigin = "top right";
+  if (inside && !e.target.closest("[data-close], .menu > button")) return;
+  if (opener) {
+    const menu = document.getElementById(opener.dataset.toggle);
+    const wasOpen = menu.hasAttribute("data-open");
+    closeMenus(menu);
+    if (wasOpen) { menu.removeAttribute("data-open"); opener.setAttribute("aria-expanded", "false"); }
+    else { menu.setAttribute("data-open", ""); opener.setAttribute("aria-expanded", "true"); }
+    return;
   }
-  menu.setAttribute("data-open", ""); opener.setAttribute("aria-expanded", "true");
+  closeMenus();
+  /* 2. plus and minus change the stock and never open the product */
+  const stepBtn = e.target.closest("[data-step] button");
+  if (stepBtn) {
+    const x = byId(Number(stepBtn.parentElement.dataset.step));
+    const up = stepBtn.getAttribute("aria-label").startsWith("One more");
+    const now = Math.max(0, x.s + (up ? 1 : -1));
+    if (now === x.s) return;
+    x.s = now;
+    for (const out of document.querySelectorAll(`[data-step="${x.id}"] output`)) { out.textContent = now; out.className = stockClass(x); out.title = stockWords(x); roll(out, up); }
+    stats();
+    return;
+  }
+  /* 3. header buttons sort: one click sorts, the next flips it */
+  const th = e.target.closest("[data-sort]");
+  if (th) {
+    const key = th.dataset.sort;
+    if (state.sort.key === key) state.sort.dir = -state.sort.dir; else state.sort = { key, dir: 1 };
+    renderTables();
+    return;
+  }
+  /* 4. a subcategory row folds open and shut */
+  const sub = e.target.closest(".sub[data-group]");
+  if (sub) { toggleGroup(sub); return; }
+  /* 5. anywhere else on a product row opens the product */
+  const row = e.target.closest("[data-open-product]");
+  if (row) { openDetail(row.closest(".view"), byId(Number(row.dataset.openProduct))); return; }
+  if (e.target.closest("[data-close-detail]")) closeDetail(e.target.closest(".view"));
 });
-function toastDelete() {}   // the toasts are shown in "The pieces"
+function toggleGroup(sub) {
+  const which = sub.dataset.group;
+  openGroups[which] = !openGroups[which];
+  sub.setAttribute("aria-expanded", openGroups[which]);
+  const kids = sub.nextElementSibling;
+  if (openGroups[which]) kids.setAttribute("data-open", ""); else kids.removeAttribute("data-open");
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { closeMenus(); closeAll(); for (const v of document.querySelectorAll(".view[data-detail]")) closeDetail(v); }
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches(".sub[data-group]")) { e.preventDefault(); toggleGroup(e.target); }
+});
 
 /* the phone's filters sheet and side menu */
 const shade = phone.querySelector("[data-shade]");
@@ -622,37 +810,25 @@ function filterCount() {
   badge.textContent = n; badge.hidden = n === 0;
 }
 sheet.addEventListener("change", filterCount);
-document.getElementById("p-reset").addEventListener("click", () => {
-  for (const c of sheet.querySelectorAll("input")) c.checked = c.dataset.f !== "low";
-  filterCount();
-});
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeMenus(); closeAll(); } });
-
-/* search as you type, with an empty state when nothing matches */
-const search = document.getElementById("p-search");
-function runSearch() {
-  const q = search.value.trim().toLowerCase();
-  let shown = 0;
-  for (const row of document.querySelectorAll("#p-rows .trow")) { const hit = row.dataset.name.includes(q); row.hidden = !hit; if (hit) shown++; }
-  document.getElementById("p-none").hidden = shown > 0;
-}
+document.getElementById("p-reset").addEventListener("click", () => { for (const c of sheet.querySelectorAll("input")) c.checked = c.dataset.f !== "low"; filterCount(); });
 search.addEventListener("input", runSearch);
 document.getElementById("p-clear").addEventListener("click", () => { search.value = ""; runSearch(); });
 
-/* steppers: the number rolls the way it changed */
-function roll(out, up) { out.classList.remove("roll-up", "roll-down"); void out.offsetWidth; out.classList.add(up ? "roll-up" : "roll-down"); }
-document.addEventListener("click", (e) => {
-  const b = e.target.closest("[data-step] button");
-  if (!b) return;
-  const out = b.parentElement.querySelector("output");
-  const up = b.getAttribute("aria-label").startsWith("One more");
-  const now = Math.max(0, Number(out.textContent) + (up ? 1 : -1));
-  if (String(now) === out.textContent) return;
-  out.textContent = now; roll(out, up);
+/* the price box: an error appears as you type; Save with an error gives a small shake */
+const f2 = document.getElementById("f2"), f2f = document.getElementById("f2f");
+function checkPrice() { const bad = !(Number(f2.value) >= 0) || f2.value.trim() === ""; f2f.classList.toggle("err", bad); f2.setAttribute("aria-invalid", bad); return !bad; }
+f2.addEventListener("input", checkPrice);
+document.getElementById("f-save").addEventListener("click", () => {
+  const saved = document.getElementById("f-saved");
+  if (checkPrice()) { saved.setAttribute("data-on", ""); setTimeout(() => saved.removeAttribute("data-on"), 1600); return; }
+  f2f.classList.remove("shake"); void f2f.offsetWidth; f2f.classList.add("shake");
 });
+
+/* numbers roll the way they changed */
+function roll(out, up) { out.classList.remove("roll-up", "roll-down"); void out.offsetWidth; out.classList.add(up ? "roll-up" : "roll-down"); }
 const cnt = document.getElementById("cnt");
-document.getElementById("cplus").addEventListener("click", () => { cnt.textContent = Number(cnt.textContent) + 1; roll(cnt, true); });
-document.getElementById("cminus").addEventListener("click", () => { const n = Math.max(0, Number(cnt.textContent) - 1); if (String(n) !== cnt.textContent) { cnt.textContent = n; roll(cnt, false); } });
+document.getElementById("cplus").addEventListener("click", (e) => { e.stopPropagation(); cnt.textContent = Number(cnt.textContent) + 1; roll(cnt, true); });
+document.getElementById("cminus").addEventListener("click", (e) => { e.stopPropagation(); const n = Math.max(0, Number(cnt.textContent) - 1); if (String(n) !== cnt.textContent) { cnt.textContent = n; roll(cnt, false); } });
 
 /* stagger replay */
 const stg = document.getElementById("stg");
@@ -660,12 +836,6 @@ function playStagger() { stg.classList.remove("play"); void stg.offsetWidth; stg
 document.getElementById("replay").addEventListener("click", playStagger);
 const stgSeen = new IntersectionObserver((entries) => { if (entries[0].isIntersecting) { playStagger(); stgSeen.disconnect(); } }, { threshold: .6 });
 stgSeen.observe(stg);
-
-/* page slide */
-const mini = document.getElementById("mini");
-function showDetail(on) { if (on) mini.setAttribute("data-on", ""); else mini.removeAttribute("data-on"); mini.querySelector(".pg2").setAttribute("aria-hidden", on ? "false" : "true"); }
-mini.addEventListener("click", (e) => { if (e.target.closest("[data-open-detail]")) showDetail(true); if (e.target.closest("#back")) showDetail(false); });
-mini.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.closest("[data-open-detail]")) { e.preventDefault(); showDetail(true); } });
 
 /* sale saved */
 const tw = document.getElementById("tw");

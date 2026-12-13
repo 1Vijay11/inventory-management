@@ -1,8 +1,14 @@
 # Project Status
 
-*Last updated: 2026-12-13 (Phase 2: DS-tools done, Q20 answered)*
+*Last updated: 2026-12-13 (Phase 2: DS-tools merged; design mockups round 3)*
 
-## ▶ Now (2026-12-13): Phase 2 (design system) started. Plan `app-v2/features/P2-design-system-plan.md` approved.
+## ▶ Now (2026-12-13): Phase 2 Task 3 (mockups) on `v2/ds-direction`, round 3 of the look.
+Round 1 (new themes, tab bar) strayed too far → round 2 "Today's app, polished" → round 3 applies the user's notes (tap a row to
+open it, one-click sort headers, softer subcategory rows, round ticks, lighter fonts, tinted stock number, name → Account &
+security, business name top-left). Page: `app-v2/design/direction-mockups.html` (also a private claude.ai page);
+`check-mockups.mjs` 11/11. **Next:** the user picks a font + any more changes → Task 4 (our design skill), one reviewer, merge.
+
+## Before: Phase 2 (design system) started. Plan `app-v2/features/P2-design-system-plan.md` approved.
 **DS-tools (Tasks 1–2) ✅** on `v2/ds-tools`: debug port 9222 (Debug + Windows only), `uicheck` (today's Home 2/4), Playwright MCP
 works (screenshot taken), skills vetted: only design-motion-principles installed (by the user, in `~/.claude/skills/`), 6 skipped.
 **Q20 answered:** no favourite app; follow Apple's design guidance; nothing fancy (no glass, no glossy backgrounds, no loud
