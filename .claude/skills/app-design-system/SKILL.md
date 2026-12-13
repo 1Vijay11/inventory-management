@@ -67,10 +67,16 @@ copy existing patterns (`CLAUDE.md`, `claude-notes/working-rules.md`). Component
 |---|---|---|
 | `uicheck` | Opens a page of the running Windows app (Debug, port 9222) at 390 and 1280 px: tap targets >= 44 px, no sideways page scroll, no emoji, no spinners, plus a screenshot. Exit 0 pass, 1 fail, 2 couldn't check. | `claude-notes/app-v2/minitests/p2/uicheck/` - `node uicheck.mjs <page>` |
 | `themecheck` | (Task 5) The palette maths: every text colour pair >= 4.5:1 for any brand colour, light and dark. | `claude-notes/app-v2/minitests/p2/themecheck/` |
-| `check-mockups` | The mockup page: contrast of every colour pair, and taps through every interaction. | `node check-mockups.mjs` in `uicheck/` |
+| `check-mockups` | The mockup page: contrast of 39 chosen colour pairs, and taps through every interaction. | `node check-mockups.mjs` in `uicheck/` |
 | Your eyes | Take a screenshot (Playwright MCP or `uicheck`) and look at it, at phone and Windows width, light and dark. | |
 
-Contrast rule: text >= **4.5:1**; large text, icons, the focus ring and shapes you must see >= **3:1**.
+Contrast rule: text (including the status numbers) >= **4.5:1**; the focus ring, icons and chevrons >= **3:1**.
+
+**Known gap, waiting for the user:** the picked look has soft outlines. The text-box / button outline (`--color-border` on
+surface) is 1.38:1 and coral fills (switch track, ticks, primary button) are 2.38:1 against white, below the usual 3:1 for
+"shapes you must see". They're readable because the label sits above every box and buttons have dark text, but **don't quietly
+darken them**: that changes the user's pick. Ask the user first (one option: a stronger `--color-border-strong` for text boxes
+only).
 
 ## Things already decided for later
 

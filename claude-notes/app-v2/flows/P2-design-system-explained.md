@@ -36,13 +36,20 @@ tools, and that's what this uses.
 
 ## 2. DS-direction: picking the look (branch `v2/ds-direction`)
 
+- **Task 4: our design skill** (`.claude/skills/app-design-system/`). Claude Code loads it before any UI work: the feel, the pick,
+  every token with where it may be used (`reference/tokens.md`), how each piece looks and behaves (`reference/components.md`),
+  the 16 never-again rules, and "read what you wrote for a page first". Its 60 colour values match the mockup table.
+- **Review (one reviewer, no Critical):** fixed 5 Important: the plan said 17 colours (now 31) and lacked font / weight / radius-xl
+  tokens; the skill claimed a 3:1 rule the soft outlines don't meet (now said plainly, and it's your call: see "open question");
+  "sync" was banned yet used (now: "Sync problems" is a page name only); search with a folded group showed nothing (fixed, test
+  added); a product couldn't be opened by keyboard (the name is now a real button, test added).
 - **Round 4 (2026-12-13): the pick.** Nunito + Nunito Sans. Plain − / + again (big tap area kept), low / out of stock only colours
   the number (amber / red). A row opens **Edit product** straight away. Later pages keep everything in the original plan.
 - **Round 3 (2026-12-13): your notes on round 2.** No ⋯ on rows: tap a row to open the product, − / + have big hit areas and never
   open it. Header buttons sort with one click (today's hover pill kept). Subcategory rows keep a softer pink and fold open. Round
   ticks in rounder dropdowns. Text boxes warm up on focus and shake once if you Save while wrong. Only four font weights. Low / out
   of stock tint the number. Your name opens Account & security. Top-left shows the business name, or the app's name if none.
-  `check-mockups.mjs` (35 colour pairs, taps everything) 11/11. Why each: decisions log, "round 3".
+  `check-mockups.mjs` (35 colour pairs then, 39 after round 4; taps everything) 11/11. Why each: decisions log, "round 3".
 - **Round 2 (2026-12-13): "Today's app, polished".** Round 1 (new themes, tab bar, side rail) strayed too far; you wanted a major
   polish of today's app. The page now shows today's Home on a phone and on Windows with the polish applied, and lists the 7 changes
   beside the phone. Round 1 below is kept for the record (it's in git history).

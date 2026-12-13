@@ -4,7 +4,8 @@ From the user's list of bad UI in the old app (`claude-notes/app-v2/03-design-an
 of them. The ones a machine can check are checked by `uicheck` (marked "checked").
 
 1. **Words:** no technical words in messages ("server", "HTTP", "cache", "sync", "404"). Say what happened in plain words and what
-   to do next.
+   to do next. (One exception: **"Sync problems"** is the user's own name for that page and its menu item (NOTIF-2 / 8), so it
+   may be used as a name. Sentences still say it plainly: "is sent when you're back online", not "syncs".)
 2. **Colours:** only the theme tokens, never a raw colour in a page. Every page uses the same tokens the same way.
    *(Checked: a search for `#`, `rgb(` and `hsl(` in `Components/UI/**/*.razor.css` finds nothing.)*
 3. **Targets:** anything tappable is at least 44 x 44 px, and the whole row / card is the target, not a tiny box inside it.
@@ -25,4 +26,5 @@ of them. The ones a machine can check are checked by `uicheck` (marked "checked"
 15. **One spacing scale** (4, 8, 12, 16, 24, 32, 48) and one type scale (13, 15, 16, 18, 20, 28, 44); nothing in between.
 16. **No footer.**
 
-Also checked (not on the list, but always): text contrast >= 4.5:1; large text, icons and the focus ring >= 3:1.
+Also checked (not on the list, but always): text contrast >= 4.5:1; the focus ring, icons and chevrons >= 3:1 (see SKILL.md for
+the soft outlines, an open question).

@@ -193,7 +193,7 @@ too, so you can open it on your phone).
 
 - [ ] **Step 1: write `themecheck` first.** For every brand in `{DefaultBrand, the 8 swatches, "#FFFF00", "#FAFAFA", "#050505",
       "#0000FF", "#FF0000", "blue", "", null}` × `{light, dark}`:
-  - the result has exactly the 17 keys, every value matches `^#[0-9A-F]{6}$`;
+  - the result has exactly the **31** keys (the 17 above + the 14 added in Task 4), every value matches `^#[0-9A-F]{6}$`;
   - `ContrastRatio(color-text, color-bg) ≥ 4.5`, `(color-text, color-surface) ≥ 4.5`, `(color-text-muted, color-surface) ≥ 4.5`,
     `(color-on-accent, color-accent) ≥ 4.5`, `(color-on-accent, color-accent-hover) ≥ 4.5`, `(color-focus, color-bg) ≥ 3.0`,
     `(color-danger, color-surface) ≥ 3.0`, `(color-success, color-surface) ≥ 3.0`, `(color-warning, color-surface) ≥ 3.0`;
@@ -224,8 +224,9 @@ too, so you can open it on your phone).
 - Consumes: `ThemePalette.Build` (Task 5); `ILayoutProfileService.GetCurrentAsync()` / `ProfilesChanged` (DATA-4).
 - Produces:
   - CSS variables (all in `tokens.css`): `--space-1…7` = 4/8/12/16/24/32/48 px; `--text-xs/sm/base/lg/xl/2xl/3xl` (sizes from the
-    Task 4 skill); `--radius-sm/md/lg/full`; `--shadow-1/2/3`; `--dur-press` 100 ms, `--dur-small` 180 ms, `--dur-page` 280 ms,
-    `--dur-big` 500 ms; `--ease-out`, `--ease-in-out`, `--ease-spring`; the 17 `--color-*` with the default light palette as the
+    Task 4 skill); `--font-head`, `--font-body`; `--weight-text/mid/strong/head` (400/500/600/700); `--radius-sm/md/lg/xl/full`;
+    `--shadow-1/2/3`, `--glow-accent`, `--glow-danger`; `--dur-press` 100 ms, `--dur-small` 180 ms, `--dur-page` 280 ms,
+    `--dur-big` 500 ms; `--ease-out`, `--ease-in-out`, `--ease-spring`; the 31 `--color-*` with the default light palette as the
     starting values (so the first frame is never unstyled).
   - `<html data-mode="light|dark" data-reduce-motion="true|false">`; with `data-reduce-motion="true"` **or**
     `prefers-reduced-motion: reduce`, every `--dur-*` becomes `0ms`.
@@ -237,7 +238,7 @@ too, so you can open it on your phone).
       `"yes"` → 400 naming the key; a profile without it reads `false`. Run → fails (key dropped). Add the key; run → PASS; DATA-4
       `t_api` still 31/31.
 - [ ] **Step 2:** `tokens.css`, `theme.js`, `ThemeService`, the `ReduceMotion` property, MainLayout wiring. A first `/design` page
-      shows the 17 colours as labelled swatches + the type scale, with buttons for light / dark / system and reduce motion.
+      shows the 31 colours as labelled swatches + the type scale, with buttons for light / dark / system and reduce motion.
 - [ ] **Step 3:** `uicheck /design` at 390 and 1280 → PASS. Through the debug port: switch dark → `getComputedStyle(html)`
       `--color-bg` equals `Build(brand, true)["color-bg"]`; set reduce motion → `--dur-page` is `0ms`.
 - [ ] **Step 4:** Windows + Android build 0 errors. Commit; one reviewer; your look at `/design`; merge.

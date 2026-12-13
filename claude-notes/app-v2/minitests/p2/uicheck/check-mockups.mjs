@@ -1,6 +1,6 @@
 // Phase 2 Task 3, Step 2: checks the design-direction mockup page (claude-notes/app-v2/design/direction-mockups.html).
 //   1. contrast: every text colour pair in the theme, light and dark, is at least 4.5:1;
-//      shapes you must see (button fill, danger outline) at least 3:1 against the card
+//      the focus ring and the subcategory chevron at least 3:1 (text-box outlines are soft by design: see the skill)
 //   2. opened in Edge at 390 px and 1280 px: no sideways page scroll, no emoji, no spinners (the same checks as uicheck)
 //   3. at 390 px: taps through everything (sort headers, row opens the product, + and - don't, subcategory folds, menus, sheet, fields)
 // Run from this folder:  node check-mockups.mjs      (uses the Edge already on Windows; nothing is downloaded)
@@ -138,6 +138,28 @@ for (const width of [390, 1280]) {
       await page.click("#p-rows .sub"); await page.waitForTimeout(350);
       const reopened = await page.evaluate(() => document.querySelector("#p-rows .kids").hasAttribute("data-open"));
       if (!shut || !reopened) errors.push(`subcategory: folded ${shut}, opened again ${reopened}`);
+      // review fix: searching while a subcategory is folded still shows its matching products (they show flat)
+      await page.click("#p-rows .sub"); await page.waitForTimeout(350);
+      await page.fill("#p-search", "bunny"); await page.waitForTimeout(350);
+      const bunniesShown = await page.evaluate(() => {
+        let shown = 0;
+        for (const row of document.querySelectorAll("#p-rows .prod")) {
+          // a row inside a folded group keeps its own height; it's the group's box that clips it to nothing
+          const box = row.closest(".kids") || row;
+          if (!row.hidden && box.getBoundingClientRect().height > 20) shown++;
+        }
+        return shown;
+      });
+      await page.fill("#p-search", ""); await page.waitForTimeout(100);
+      await page.click("#p-rows .sub"); await page.waitForTimeout(350);
+      if (bunniesShown !== 3) errors.push(`search 'bunny' with Bunnies folded shows ${bunniesShown} rows, expected 3`);
+      // review fix: a product opens from the keyboard (its name is a real button: Tab to it, Enter)
+      await page.focus('#p-rows [data-open-product="3"] .nm button').catch(() => {});
+      const nameFocused = await page.evaluate(() => document.activeElement?.closest("[data-open-product]")?.dataset.openProduct === "3");
+      await page.keyboard.press("Enter"); await page.waitForTimeout(400);
+      const keyboardOpened = await detailOpen();
+      if (keyboardOpened) { await page.keyboard.press("Escape"); await page.waitForTimeout(400); }
+      if (!nameFocused || !keyboardOpened) errors.push(`keyboard: product name can take focus ${nameFocused}, Enter opens Edit ${keyboardOpened}`);
       // the price box: a good price clears the error, a bad one brings it back, Save while wrong shakes it
       await page.fill("#f2", "5");
       const cleared = await page.evaluate(() => !document.getElementById("f2f").classList.contains("err"));

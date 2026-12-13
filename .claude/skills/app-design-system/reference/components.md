@@ -37,6 +37,9 @@ a 20 px icon, and need a label (it becomes the tooltip and what screen readers s
 
 - **Tap anywhere on a product row to go straight to Edit product** (it shows every detail, so there is no separate details page).
   Rows tint `--color-accent-soft` on hover / press and show a pointer.
+- **The product name is a real button** (focusable, Enter opens Edit) so the keyboard and screen readers can open it too. The
+  whole-row click is the extra, bigger target for a finger or mouse. The row itself is not a button (the stepper's buttons sit
+  inside it, and buttons can't hold buttons).
 - **No ... button on rows.**
 - **Stock stepper:** plain - and + icons in `--color-accent-text`, **no circle or badge behind them**. Each button's tap area is
   48 x 52 px (bigger than it looks) and a tap there **only changes the stock, never opens the row**. The number rolls up or down
@@ -51,6 +54,7 @@ a 20 px icon, and need a label (it becomes the tooltip and what screen readers s
   stay lined up). Folding open / shut animates the height (`--dur-page`).
 - **Category** = a pill: `--color-tag` with a `--color-tag-border` outline, 13 px, 500, fully round (today's look).
   **SKU** = a small badge: same colours, `--radius-sm`, monospace, 13 px, **400** (lighter than today).
+- **Searching shows matching products flat**: group rows hide, and products inside a folded group still show.
 - Windows: the table scrolls sideways inside its own box if it must; the page never does. Phone: Name, Price, Stock only.
 - A column picker (the columns icon above the table) uses the round ticks below.
 
@@ -84,7 +88,7 @@ a 20 px icon, and need a label (it becomes the tooltip and what screen readers s
 
 Dark bar (`--color-toast`), `--radius-lg`, `--shadow-3`, at the bottom. A round icon (green tick, red for offline / problems), the
 text (500), and an action in `--color-toast-action` when it can be undone ("Undo"). Says exactly what happened ("Product saved",
-"Bee keychain deleted"); offline: "You're offline. Your change is saved here and syncs when you're back." Slides up and un-blurs in;
+"Bee keychain deleted"); offline: "You're offline. Your change is saved on this device and is sent when you're back online." Slides up and un-blurs in;
 leaves faster than it came. Stays while hovered / focused.
 
 ## Empty states (Task 8)

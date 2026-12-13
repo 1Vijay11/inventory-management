@@ -98,6 +98,8 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .prod{cursor:pointer;transition:background-color .15s var(--ease-out)}
 .prod:hover{background:var(--c-hover)}
 .prod:active{background:var(--c-line-soft)}
+/* the product name is a real button, so Tab + Enter opens it too; the rest of the row is a bigger target for a finger or mouse */
+.rowlink{border:0;background:transparent;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:6px}
 /* sort buttons: a plain button, one click flips the order; the soft pill on hover shows it can be clicked */
 .th{position:relative;justify-self:start;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 10px;margin-left:-10px;border:0;background:transparent;cursor:pointer;
   font-size:13px;font-weight:var(--w-strong);letter-spacing:.03em;text-transform:uppercase;color:var(--c-ink-2);font-style:var(--slant)}
@@ -128,7 +130,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .chev{color:var(--c-accent-text);transition:transform .22s var(--ease-out);width:18px;height:18px}
 .sub[aria-expanded=true] .chev{transform:rotate(90deg)}
 .kids{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease-ios)}
-.kids[data-open]{grid-template-rows:1fr}
+.kids[data-open],.kids[data-searching]{grid-template-rows:1fr}   /* while searching, folded groups open so matches show */
 .kids>div{overflow:hidden}
 .kids .prod{background:var(--c-sub-child)}
 .kids .prod .nm{padding-left:16px}   /* indent the name only, so the price and stock columns stay in line */
@@ -501,15 +503,15 @@ function phoneRows() {
     if (x.kids) {
       const total = x.kids.reduce((sum, k) => sum + k.s, 0);
       html += `<div class="trow sub" role="button" tabindex="0" aria-expanded="${openGroups.phone}" data-group="phone"><div class="nm">${I("right", "chev")}${x.sub}</div><div class="pr"><small>${x.kids.length} items</small></div><div style="text-align:center;font-weight:var(--w-strong)">${total}</div></div>
-        <div class="kids"${openGroups.phone ? " data-open" : ""}><div>${sorted(x.kids).map((k) => `<div class="trow prod" data-open-product="${k.id}" data-name="${k.n.toLowerCase()}"><div class="nm">${k.n}</div><div class="pr">${money(k.p)}</div>${stepper(k)}</div>`).join("")}</div></div>`;
+        <div class="kids"${openGroups.phone ? " data-open" : ""}><div>${sorted(x.kids).map((k) => `<div class="trow prod" data-open-product="${k.id}" data-name="${k.n.toLowerCase()}"><div class="nm"><button class="rowlink">${k.n}</button></div><div class="pr">${money(k.p)}</div>${stepper(k)}</div>`).join("")}</div></div>`;
     } else {
-      html += `<div class="trow prod" data-open-product="${x.id}" data-name="${x.n.toLowerCase()}"><div class="nm">${x.n}</div><div class="pr">${money(x.p)}</div>${stepper(x)}</div>`;
+      html += `<div class="trow prod" data-open-product="${x.id}" data-name="${x.n.toLowerCase()}"><div class="nm"><button class="rowlink">${x.n}</button></div><div class="pr">${money(x.p)}</div>${stepper(x)}</div>`;
     }
   }
   return html;
 }
 function deskRows() {
-  const row = (x) => `<div class="trow prod" data-open-product="${x.id}"><div class="nm">${x.n}</div><div><span class="sku">${x.sku}</span></div><div>${money(x.p)}</div>${stepper(x)}<div>${money(x.p * x.s)}</div><div><span class="cat">${x.c}</span></div></div>`;
+  const row = (x) => `<div class="trow prod" data-open-product="${x.id}"><div class="nm"><button class="rowlink">${x.n}</button></div><div><span class="sku">${x.sku}</span></div><div>${money(x.p)}</div>${stepper(x)}<div>${money(x.p * x.s)}</div><div><span class="cat">${x.c}</span></div></div>`;
   let html = "";
   for (const x of sorted(items)) {
     if (x.kids) {
@@ -654,7 +656,7 @@ document.getElementById("pieces").innerHTML = `
     <div style="display:flex;align-items:center;gap:12px"><button class="btn btn-p" id="f-save">Save</button><span class="saved" id="f-saved">Saved</span></div></div>
   <div class="card"><h3>Toasts</h3>
     <div class="toast" role="status"><span class="ic ok">${I("check")}</span><span class="txt">Product saved</span></div>
-    <div class="toast" role="status"><span class="ic bad">${I("wifi")}</span><span class="txt">You're offline<small>Your change is saved here and syncs when you're back.</small></span></div>
+    <div class="toast" role="status"><span class="ic bad">${I("wifi")}</span><span class="txt">You're offline<small>Your change is saved on this device and is sent when you're back online.</small></span></div>
     <div class="toast" role="status"><span class="ic ok">${I("trash")}</span><span class="txt">Bee keychain deleted</span><button class="act">Undo</button></div></div>
   <div class="card"><h3>Empty state</h3>
     <div class="empty"><div class="art">${I("box")}</div><b>No products yet</b><p>Add your first product and it shows up here, ready to sell at your next market.</p><button class="btn btn-p" style="margin-top:6px">${I("plus")}Add product</button></div></div>
@@ -717,6 +719,9 @@ function runSearch() {
   let shown = 0;
   for (const row of document.querySelectorAll("#p-rows .prod")) { const hit = row.dataset.name.includes(q); row.hidden = !hit; if (hit) shown++; }
   for (const row of document.querySelectorAll("#p-rows .sub")) row.hidden = q !== "";   // while searching, show matching products flat
+  for (const kids of document.querySelectorAll("#p-rows .kids")) {
+    if (q !== "") kids.setAttribute("data-searching", ""); else kids.removeAttribute("data-searching");
+  }
   document.getElementById("p-none").hidden = shown > 0;
 }
 

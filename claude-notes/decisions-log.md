@@ -1448,3 +1448,14 @@ adds, real 404s block until resolved, discarding warns that the product's market
   exactly; other brand colours go through the maths. `DefaultBrand` = `#E8927C`. The 8 one-tap brand swatches weren't part of the
   pick; Claude suggests them in Task 5. Task 13's top-left = business name, else the app's name (was "display name").
 - Type scale fixed at 13 / 15 / 16 / 18 / 20 / 28 / 44 px; the mockup's odd 10 / 14 / 18 px gaps round to the spacing scale.
+
+## 2026-12-13 — `v2/ds-direction` review (one reviewer): no Critical, 5 Important fixed
+- Plan now says 31 colours everywhere (Task 5 Step 1, Task 6) and lists `--font-*`, `--weight-*`, `--radius-xl`, `--glow-*`.
+- **Open question for the user:** the picked look's outlines are soft: text-box outline 1.38:1, coral fills 2.38:1 against white
+  (the usual rule for "shapes you must see" is 3:1). The skill now says so and tells Claude not to darken them without asking.
+- "Sync problems" may be used as the page / menu name (the user's own); sentences stay plain ("is sent when you're back online").
+- Mockup: search with Bunnies folded showed a blank table (now matches show flat); a product couldn't be opened by keyboard (the
+  name is now a real button). Both have checks in `check-mockups.mjs` that failed first (11/11 after).
+- 15 minor points deferred (ledger), e.g. the stock number between − and + opens Edit, a group's total goes stale after + / −,
+  Escape closes a menu and the Edit page together, `inert` on the closed Edit panel. They matter when the real components are
+  built (Tasks 7-11), and the skill will get them then.
