@@ -1,8 +1,13 @@
 # Project Status
 
-*Last updated: 2026-12-13 (DATA-2 Task 6: Product fields on /settings)*
+*Last updated: 2026-12-13 (DATA-2 Task 7: product form + SKU off)*
 
-## ▶ Now (2026-12-13): DATA-2 on `v2/data-2-fields`: Tasks 1–6 ✅ → next: Task 7 (Add / Edit Product show the fields)
+## ▶ Now (2026-12-13): DATA-2 on `v2/data-2-fields`: Tasks 1–7 ✅ → next: Task 8 (docs, privacy, review, user's app test, merge)
+**Task 7 ✅** (`ed16558`): `Components/Products/FieldEditor.razor` (one box per kind; a pick-list value no longer in the list is
+kept and greyed), `ProductFormFields` (shared by Add + Edit: which boxes, loading values, the checks, filling the request with ONLY
+the changed custom values; `formcheck` 21/21). Add / Edit Product: SKU / description / photo / patterns follow their switch (hidden
+values are still sent unchanged), new "More fields" section. SKU off: Home column + search + SKU sort (falls back to name),
+market pages, sale pages and Sync Issues titles. Windows + Android 0 errors. Click-throughs moved to the user's app test.
 **Task 6 ✅** (`f3a023f`): "Product fields" section on the temporary `/settings` page: on/off, rename, ↑/↓, pick-list options
 (one per line), add your own field (name + kind + options), delete with "Delete X? This removes it from N products." (inline
 Yes / Cancel). Online only. Windows build 0 errors. The click-through test moves to the user's app test (Task 8).
