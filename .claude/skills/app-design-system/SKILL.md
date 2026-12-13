@@ -72,11 +72,10 @@ copy existing patterns (`CLAUDE.md`, `claude-notes/working-rules.md`). Component
 
 Contrast rule: text (including the status numbers) >= **4.5:1**; the focus ring, icons and chevrons >= **3:1**.
 
-**Known gap, waiting for the user:** the picked look has soft outlines. The text-box / button outline (`--color-border` on
-surface) is 1.38:1 and coral fills (switch track, ticks, primary button) are 2.38:1 against white, below the usual 3:1 for
-"shapes you must see". They're readable because the label sits above every box and buttons have dark text, but **don't quietly
-darken them**: that changes the user's pick. Ask the user first (one option: a stronger `--color-border-strong` for text boxes
-only).
+**Soft outlines are on purpose (user, 2026-12-13: "keep the soft outlines").** The text-box / button outline (`--color-border`
+on surface) is 1.38:1 and coral fills (switch track, ticks, primary button) are 2.38:1 against white, below the usual 3:1 for
+"shapes you must see". They stay readable because a label sits above every box and buttons carry dark text. Don't darken them
+and don't add a stronger outline.
 
 ## Things already decided for later
 
@@ -84,3 +83,4 @@ only).
   pulse the bell for major problems like sync.
 - **Logo:** today's PNG redrawn as a clean SVG, plus a proper app icon. Until then, today's PNG.
 - **The brand colour can change later** (Q31): nothing may hard-code coral; it comes from the theme.
+- **The 8 one-tap brand colours** (OK'd 2026-12-13): coral, rose, lavender, sky, teal, sage, butter, clay (`ThemePalette.Swatches`).

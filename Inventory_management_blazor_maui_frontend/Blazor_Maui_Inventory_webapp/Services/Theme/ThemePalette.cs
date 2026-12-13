@@ -17,7 +17,7 @@ public static class ThemePalette
 	public const string DefaultBrand = "#E8927C";
 
 	/// <summary>
-	/// The 8 one-tap brand colours for the Settings page, default first. Claude's suggestion, waiting for the user's OK.
+	/// The 8 one-tap brand colours for the Settings page, default first. Suggested by Claude, OK'd by the user (2026-12-13).
 	/// A new list each time, so a page can't change it for everyone else.
 	/// </summary>
 	public static List<string> Swatches
@@ -28,7 +28,7 @@ public static class ThemePalette
 			{
 				DefaultBrand,   // coral (today's)
 				"#E88FAF",      // rose
-				"#B9A5E8",      // lavender (the old placeholder default)
+				"#B8A4E8",      // lavender: one step from the old placeholder #B9A5E8, which now means "never chosen"
 				"#7FB2E5",      // sky
 				"#5DB8AE",      // teal
 				"#8DBF8F",      // sage

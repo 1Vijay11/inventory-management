@@ -1468,3 +1468,8 @@ adds, real 404s block until resolved, discarding warns that the product's market
 - Swatches suggested (user to OK): coral, rose, lavender (the old placeholder), sky, teal, sage, butter, clay.
 - `ThemeLayout.Brand` default changed `#B9A5E8` → `#E8927C`. Open for Task 6: profiles already saved with `#B9A5E8`.
 - `themecheck` 75/75, lowest text pair 4.50:1 (pure green brand, coral-style text on a stat card). Windows build 0 errors.
+
+## 2026-12-13 — User: keep the soft outlines; swatches OK
+- **Soft outlines stay** (text-box outline 1.38:1, coral fills 2.38:1 against white): the user's pick. The skill now says don't
+  darken them or add a stronger outline.
+- **The 8 brand swatches are OK'd:** coral, rose, lavender, sky, teal, sage, butter, clay.

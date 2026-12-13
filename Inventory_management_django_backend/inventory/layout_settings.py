@@ -19,12 +19,13 @@ LIST_MAX_ITEMS = 30
 PAGE_SIZE_MIN = 10
 PAGE_SIZE_MAX = 500
 THEME_MODES = ["system", "light", "dark"]
-COLOUR = re.compile(r"^#[0-9A-Fa-f]{6}$")   # "#B9A5E8"
+COLOUR = re.compile(r"^#[0-9A-Fa-f]{6}$")   # "#E8927C"
 
 # Which keys each section keeps, and what kind of value each one is.
 # "text" = short text, "list" = list of short texts, "yes_no" = true/false, "page_size" / "mode" / "colour" = their own rule.
 SECTIONS = {
-    "theme": {"brand": "colour", "mode": "mode"},
+    # reduce_motion (Phase 2): the app's own "reduce motion" switch, on top of the phone / computer setting
+    "theme": {"brand": "colour", "mode": "mode", "reduce_motion": "yes_no"},
     "home": {"columns": "list", "stat_cards": "list", "sort": "text", "page_size": "page_size",
              "show_out_of_stock": "yes_no", "show_discontinued": "yes_no"},
     "market": {"stat_cards": "list"},
@@ -105,7 +106,7 @@ def check_value(value, kind, label):
 
     if kind == "colour":
         if not isinstance(value, str) or not COLOUR.match(value):
-            return None, f"{label} must be a colour like #B9A5E8."
+            return None, f"{label} must be a colour like #E8927C."
         return value, None
 
     raise ValueError(f"Unknown kind {kind}")   # a typo in SECTIONS above: a programming mistake, not a user's

@@ -26,5 +26,5 @@ of them. The ones a machine can check are checked by `uicheck` (marked "checked"
 15. **One spacing scale** (4, 8, 12, 16, 24, 32, 48) and one type scale (13, 15, 16, 18, 20, 28, 44); nothing in between.
 16. **No footer.**
 
-Also checked (not on the list, but always): text contrast >= 4.5:1; the focus ring, icons and chevrons >= 3:1 (see SKILL.md for
-the soft outlines, an open question).
+Also checked (not on the list, but always): text contrast >= 4.5:1; the focus ring, icons and chevrons >= 3:1 (the soft outlines
+are the user's choice: see SKILL.md).

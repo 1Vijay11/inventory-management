@@ -55,7 +55,15 @@ public class LayoutSettings
 			if (TryGetObject(root, "theme", out var theme))
 			{
 				settings.Theme.Brand = ReadText(theme, "brand", settings.Theme.Brand);
+				// No brand picker existed before Phase 2, yet every Home save stored the whole theme, so profiles hold the old
+				// placeholder lavender without anyone choosing it. Read it as "never chosen" = the default coral.
+				// (The lavender swatch the user CAN pick is #B8A4E8, one step away, so a real pick is never mistaken for this.)
+				if (string.Equals(settings.Theme.Brand, ThemeLayout.OldPlaceholderBrand, StringComparison.OrdinalIgnoreCase))
+				{
+					settings.Theme.Brand = ThemeLayout.DefaultBrand;
+				}
 				settings.Theme.Mode = ReadText(theme, "mode", settings.Theme.Mode);
+				settings.Theme.ReduceMotion = ReadBool(theme, "reduce_motion", settings.Theme.ReduceMotion);
 			}
 
 			if (TryGetObject(root, "home", out var home))
@@ -167,8 +175,15 @@ public class LayoutSettings
 
 public class ThemeLayout
 {
-	public string Brand { get; set; } = "#E8927C";   // the accent colour: today's coral, picked in Phase 2 (= ThemePalette.DefaultBrand, themecheck checks they match)
-	public string Mode { get; set; } = "system";     // "system", "light" or "dark"
+	// Today's coral, picked in Phase 2. Written out here (not ThemePalette.DefaultBrand) so the layoutcheck mini test can link this
+	// file on its own; themecheck checks the two are the same.
+	public const string DefaultBrand = "#E8927C";
+	// The lavender the app used as a placeholder before Phase 2 (see FromJson)
+	public const string OldPlaceholderBrand = "#B9A5E8";
+
+	public string Brand { get; set; } = DefaultBrand;   // the accent colour
+	public string Mode { get; set; } = "system";        // "system", "light" or "dark"
+	public bool ReduceMotion { get; set; } = false;     // Phase 2: the app's own switch; the phone / computer setting counts too
 }
 
 public class HomeLayout

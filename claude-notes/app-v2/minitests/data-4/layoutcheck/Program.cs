@@ -74,4 +74,18 @@ Check("cached copy is NEWER than the server's answer (slow GET landed after the 
 Check("server's copy is newer (changed on another device) -> take it", !LayoutCacheRules.KeepCachedSettings(older, newer, false));
 Check("same time -> take the server's", !LayoutCacheRules.KeepCachedSettings(older, older, false));
 
+// ── Phase 2 Task 6: the reduce motion switch, and the old placeholder brand ──
+Check("a new profile: reduce motion off", !new LayoutSettings().Theme.ReduceMotion);
+Check("no reduce_motion in the JSON -> off", !LayoutSettings.FromJson("{\"theme\":{\"mode\":\"dark\"}}").Theme.ReduceMotion);
+Check("reduce_motion true -> on", LayoutSettings.FromJson("{\"theme\":{\"reduce_motion\":true}}").Theme.ReduceMotion);
+Check("reduce_motion \"yes\" (wrong type) -> keeps off", !LayoutSettings.FromJson("{\"theme\":{\"reduce_motion\":\"yes\"}}").Theme.ReduceMotion);
+var reduceJson = LayoutSettings.FromJson("{\"theme\":{\"reduce_motion\":true}}").ToJson();
+Check("ToJson writes it as \"reduce_motion\"", reduceJson.Contains("\"reduce_motion\":true"));
+// No brand picker existed before Phase 2, but every Home save stored the whole theme, so profiles hold the old placeholder
+// lavender #B9A5E8 without anyone choosing it. It reads as "never chosen" = today's coral. (Lavender the swatch is #B8A4E8.)
+Check("a saved #B9A5E8 (old placeholder) reads as coral #E8927C",
+	LayoutSettings.FromJson("{\"theme\":{\"brand\":\"#B9A5E8\"}}").Theme.Brand == "#E8927C");
+Check("... in lower case too", LayoutSettings.FromJson("{\"theme\":{\"brand\":\"#b9a5e8\"}}").Theme.Brand == "#E8927C");
+Check("a real pick is kept (#B8A4E8, the lavender swatch)", LayoutSettings.FromJson("{\"theme\":{\"brand\":\"#B8A4E8\"}}").Theme.Brand == "#B8A4E8");
+
 Console.WriteLine($"{results.Count(r => r)}/{results.Count} passed");

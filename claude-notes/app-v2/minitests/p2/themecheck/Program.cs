@@ -128,6 +128,8 @@ foreach (var status in new[] { "color-success", "color-warning", "color-danger" 
 var swatches = ThemePalette.Swatches;
 Check($"8 swatches [got {swatches.Count}]", swatches.Count == 8);
 Check("the first swatch is the default", swatches.Count > 0 && swatches[0] == ThemePalette.DefaultBrand);
+// a saved #B9A5E8 means "never chosen" (Task 6), so no swatch may be exactly that colour
+Check("no swatch is the old placeholder #B9A5E8", !swatches.Contains(Blazor_Maui_Inventory_webapp.Models.Settings.ThemeLayout.OldPlaceholderBrand));
 var swatchesValid = true;
 foreach (var swatch in swatches)
 {
