@@ -100,7 +100,7 @@ tools, and that's what this uses.
     The lavender swatch you CAN pick is `#B8A4E8` (one step away, looks the same), so a real pick is never mistaken for it.
   - **Fonts:** Nunito (600, 700) and Nunito Sans (400-700) are stored in the app (`wwwroot/fonts/`, from the fontsource 5.3.1
     packages, OFL licence files included), like Poppins: no downloads, same look offline. Poppins stays until every page moves.
-  - **`/design`** (not in any menu; type the address): the 31 colours with their light / dark values, the text sizes, and
+  - **`/design`** (not in any menu, and the app has no address bar: Claude opens it in the running Debug app through the debug port): the 31 colours with their light / dark values, the text sizes, and
     buttons to try System / Light / Dark, Reduce motion and the 8 brand colours. **Trying here doesn't save anything**;
     "Back to my theme" or restarting puts your profile's theme back. Later tasks add every component here.
   - **Today's app.css** has a second, older copy of its first part from the "BASE VIEW CSS" line (~4490). The copies are only

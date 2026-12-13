@@ -4,7 +4,7 @@
 
 ## ▶ Now (2026-12-13): Phase 2 Task 6 ✅ on `v2/ds-tokens`: tokens.css, theme.js + ThemeService, dark mode, reduce motion.
 The profile's theme now reaches the screen (MainLayout → ThemeService → theme.js); new setting `theme.reduce_motion`; Nunito
-fonts stored in the app; first `/design` page (type the address). An old saved `#B9A5E8` reads as coral (lavender swatch is
+fonts stored in the app; first `/design` page (not in menus; Claude opens it in the Debug app). An old saved `#B9A5E8` reads as coral (lavender swatch is
 now `#B8A4E8`). app.css's duplicate kept for now (deleting changes today's look). Checks: server 9/9 + t_api 31/31,
 layoutcheck 33/33, themecheck 78/78, live `t_theme_live` 13/13; Windows + Android 0 errors.
 Reviewed (no Critical; 1 Important fixed: amber on tinted backgrounds, themecheck 79/79 with a 3,000-brand sweep).

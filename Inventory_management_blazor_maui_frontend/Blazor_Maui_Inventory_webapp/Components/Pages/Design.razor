@@ -5,7 +5,8 @@
 @inject LogService LogService
 @using NLog
 
-@* Phase 2 (Task 6): the design system's own page. Not in any menu: open it by its address (/design).
+@* Phase 2 (Task 6): the design system's own page. Not in any menu (the app has no address bar):
+   Claude opens it in the running Debug app through the debug port (uicheck / t_theme_live go there the same way).
    It shows every colour token and the type scale, and lets you try light / dark / system, reduce motion and the brand
    swatches. Trying something here only changes what's on screen; nothing is saved to the layout profile.
    "Back to my theme" (or restarting the app) puts the profile's own theme back.
