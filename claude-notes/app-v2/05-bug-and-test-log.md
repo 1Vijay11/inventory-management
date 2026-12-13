@@ -44,6 +44,7 @@ later").*
 | B-28 | 2026-12-12, review | DATA-4 + CategoryService pattern | A background refresh started for account A that finishes after switching to B writes into B's cache (for layouts: B's device can point at A's profile id, then moves to B's first profile). Narrow window. | Open (minor) | remember the user id before the request; skip the write if it changed |
 | B-29 | 2026-12-12, review | DATA-4 LayoutProfileService.SaveSettingsAsync | Writes the whole cached row back, so a refresh landing in between can have its new name / time overwritten (fixes itself at the next refresh). | Open (minor) | update only `SettingsJson` |
 | B-30 | 2026-12-12, review | DATA-4 first start | Two devices of the same platform starting for the first time at once: the second gets "name taken" and uses unsaved defaults for that session (Home's toggles aren't kept). Fixes itself at the next start. | Open (minor) | on "name taken", refresh and link to that profile |
+| B-31 | 2026-12-13, DATA-2 Task 3 | mini tests that use DemoShop (`t_sku_api`) | After DATA-4 bumped `TERMS_VERSION` to 2026-12-12, DemoShop still had 2026-11-28, so every request got 403 and `t_sku_api` crashed with `KeyError: 'id'`. Test data only, not an app bug. | Fixed on dev (DemoShop's `terms_version` set to the current one; 16/16 again) | after every terms bump, re-run `seed_demo` or update DemoShop's terms version before the mini tests |
 
 **Minor review findings (2026-12-12), open, each fixed when its area is next touched:**
 - Server:
