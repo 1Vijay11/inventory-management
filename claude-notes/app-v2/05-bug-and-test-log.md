@@ -89,6 +89,6 @@ later").*
 | T-2 | DATA-1 | SKU uniqueness: same text refused; 50 characters OK, 51 refused; spaces trimmed; SKU off → hidden but kept; old sales still show the SKU they were sold under — **mini-tested 2026-12-12** (skucheck 20/20, t_sku_api 16/16), real tests owed |
 | T-3 | DATA-1 | Every place that used the SKU to find a product still finds the right product by id (sales, cart, snapshots, sync id swaps, K5) — **mini-tested 2026-12-12** (skucheck 20/20, t_sku_api 16/16), real tests owed |
 | T-4 | PAY-7 | Subscription ends while offline at a market → selling still works for 7 days; the sales sync and are accepted; a sale past the grace → kept in Sync Issues, never deleted |
-| T-5 | DATA-4 | Two accounts on one device never see each other's settings, filters, layout or running market |
+| T-5 | DATA-4 | Two accounts on one device never see each other's settings, filters, layout or running market Also (added in Task 6): A's session expires and B signs in without a sign-out in between → same result. App test owed (Task 8 case f). |
 | T-6 | DATA-2-custom | Creating, renaming and deleting a custom field while products using it are queued offline |
 | T-7 | IO-2 | Import of 2,000 rows: column matching, duplicates (update / skip), new categories, a leftover column turned into a custom field, undo |

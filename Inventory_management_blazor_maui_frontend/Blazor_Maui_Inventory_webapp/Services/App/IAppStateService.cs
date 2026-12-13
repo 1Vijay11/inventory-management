@@ -22,6 +22,7 @@ public interface IAppStateService
 	Task RefreshProfileAsync();     // A8: ask the server for the latest account details (me/) and WAIT for the answer
 	void SetActiveMarket(int? marketId, string name);   // null = no market running
 	void MarkTermsAccepted();       // A9f: the server accepted, so stop sending the user to /accept-terms
+	void ClearForSignOut();         // DATA-4 (KI-1): forget everything the last person left in memory (market, account details)
 
 	event Action? ProfileChanged;
 	event Action? ActiveMarketChanged;   // MainLayout listens so the "live market" pill appears / disappears

@@ -63,10 +63,17 @@ public class AuthService : IAuthService
 
 	// A9d: the delete-account challenge (Google-only accounts)
 	private string? _deleteChallenge;
+
+	// DATA-4 (KI-1): what the last person left in memory, cleared by ForgetLastPersonInMemory
+	private readonly ITemporaryFilterService _filters;
+	private readonly PendingPageMessage _pageMessage;
 	public AuthService(HttpClient http, ITokenStore tokenStore, IAppStateService appState,
 		ILocalDatabaseService localDb, IImageCacheService imageCache,
-		IUserSession session, IOutboxService outbox, IPendingFileService pendingFiles, LogService logService)
+		IUserSession session, IOutboxService outbox, IPendingFileService pendingFiles, LogService logService,
+		ITemporaryFilterService filters, PendingPageMessage pageMessage)
 	{
+		_filters = filters;           // DATA-4 (KI-1)
+		_pageMessage = pageMessage;   // DATA-4 (KI-1)
 		_http = http;
 		_tokenStore = tokenStore;
 		_appState = appState;
@@ -248,6 +255,10 @@ public class AuthService : IAuthService
 			var result = await response.Content.ReadJsonAsync<LoginResponse>();
 			if (result is not null)
 			{
+				// DATA-4 (KI-1): a DIFFERENT person than last time (e.g. the last one's session expired without a sign-out):
+				// forget what they left in memory first. (After a normal sign-out UserId is already null, so this also runs; harmless.)
+				if (_session.UserId != result.UserId) ForgetLastPersonInMemory();
+
 				// Switch to this user's own cache BEFORE the token is saved. If it were the other way round,
 				// the sync engine could briefly send the previous user's unsent changes using the new user's login.
 				_session.SetUser(result.UserId);
@@ -301,6 +312,7 @@ public class AuthService : IAuthService
 			}
 
 			_session.Clear();                         // from now on nobody is the "current user"
+			ForgetLastPersonInMemory();               // DATA-4 (KI-1): market, filters, waiting message
 			await _appState.RefreshAuthAsync();       // re-check login state and tell the UI
 		}
 		catch (Exception ex)
@@ -711,6 +723,17 @@ public class AuthService : IAuthService
 		await WipeDeletedAccountFromDeviceAsync();
 	}
 
+	// DATA-4 (KI-1): the ONE place that forgets what the last person left in memory. Every way out calls it (LogoutAsync,
+	// WipeDeletedAccountFromDeviceAsync) and so does a sign-in by a different person. Files on disk are per user already;
+	// this is the in-memory part: the running market + account details (AppState), search + filters, a message waiting for
+	// the next page.
+	private void ForgetLastPersonInMemory()
+	{
+		_appState.ClearForSignOut();
+		_filters.Reset();
+		_pageMessage.Message = null;
+	}
+
 	// A9d + G26: removes EVERYTHING of the current user from this device. Shared by "deleted here" and "deleted elsewhere",
 	// so both always wipe exactly the same things.
 	// Unlike a normal logout, the cache is deleted even if changes were still waiting: there's no account to send them to.
@@ -730,6 +753,7 @@ public class AuthService : IAuthService
 			_imageCache.ClearAllImages();                   // this user's saved photos
 			_pendingFiles.DeleteAll();                      // pattern files that were waiting to upload
 			_session.Clear();
+			ForgetLastPersonInMemory();                     // DATA-4 (KI-1)
 			await _appState.RefreshAuthAsync();             // the UI now knows nobody is signed in
 			_log.Info("Deleted account: local data wiped.");
 		}

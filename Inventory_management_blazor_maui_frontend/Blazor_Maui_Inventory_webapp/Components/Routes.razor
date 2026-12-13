@@ -2,6 +2,7 @@
 @using System.Linq
 @using NLog
 @inject IAppStateService AppState
+@inject IMarketService MarketService
 @inject NavigationManager Nav
 @inject LogService LogService
 
@@ -70,6 +71,18 @@
 
             if (isPublicPath || path == "/")
             {
+                // DATA-4 (KI-1): read the running market from THIS user's cache right now, instead of trusting whatever was
+                // left in memory (that could be the last person's market). GetMarketsAsync is cache-first and tells AppState.
+                try
+                {
+                    await MarketService.GetMarketsAsync();
+                }
+                catch (Exception ex)
+                {
+                    _log?.Warn(ex, "Couldn't read the markets cache for the start page; going to /home.");
+                    AppState.SetActiveMarket(null, "");
+                }
+
                 // Already authenticated — skip login/signup and the bare root, land on
                 // the active market if there is one, otherwise the inventory home page.
                 var target = AppState.HasActiveMarket ? $"/market/{AppState.ActiveMarketId}" : "/home";   // straight to the running market, like the old site

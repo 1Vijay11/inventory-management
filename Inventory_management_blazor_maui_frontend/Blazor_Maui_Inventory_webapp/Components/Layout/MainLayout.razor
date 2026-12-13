@@ -9,6 +9,7 @@
 @inject ISyncEngine SyncEngine
 @inject IOutboxService Outbox
 @inject IMarketService MarketService
+@inject IAccountSettingsService AccountSettings
 @inject IJSRuntime JS
 @inject SessionEvents SessionEvents
 <header class="card mb-3">
@@ -92,14 +93,14 @@
                     <div class="dropdown">
                         <button class="nav-user-btn" data-bs-toggle="dropdown" aria-expanded="false">
                             <span class="nav-user-avatar">@_userInitial</span>
-                            <span class="nav-user-name">@_username</span>
+                            <span class="nav-user-name">@_shownName</span>
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
                                 <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
                             </svg>
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end nav-user-menu">
                             <li class="nav-user-menu__header">
-                                <span class="nav-user-menu__name">@_username</span>
+                                <span class="nav-user-menu__name">@_shownName</span>
                                 <span class="nav-user-menu__email">@_userEmail</span>
                             </li>
                             <li><hr class="dropdown-divider nav-user-divider"></li>
@@ -186,7 +187,7 @@
                 <div class="nav-drawer__user">
                     <span class="nav-user-avatar">@_userInitial</span>
                     <span class="nav-drawer__user-meta">
-                        <span class="nav-drawer__user-name">@_username</span>
+                        <span class="nav-drawer__user-name">@_shownName</span>
                         <span class="nav-drawer__user-email">@_userEmail</span>
                     </span>
                 </div>
@@ -220,7 +221,46 @@
     private bool _marketActive;
     private string _username = "";
     private string _userEmail = "";
-    private string _userInitial => string.IsNullOrEmpty(_username) ? "?" : _username[0].ToString().ToUpper();
+    private string _userInitial => string.IsNullOrEmpty(_shownName) ? "?" : _shownName[0].ToString().ToUpper();
+
+    // DATA-4 (D9): the business profile's display name, or the username until the profile has been downloaded once
+    private string _displayName = "";
+    private string _shownName => string.IsNullOrWhiteSpace(_displayName) ? _username : _displayName;
+
+    private async Task LoadDisplayNameAsync()
+    {
+        try
+        {
+            // Nobody signed in, or in the middle of a switch (AppState was just cleared): don't open any cache file now.
+            // The name comes when the next person's details arrive.
+            if (!AppState.IsAuthenticated || string.IsNullOrEmpty(AppState.Username))
+            {
+                _displayName = "";
+                return;
+            }
+            var profile = await AccountSettings.GetProfileAsync();   // this user's cache (refreshed in the background)
+            _displayName = profile.DisplayName;
+        }
+        catch (Exception ex)
+        {
+            _log?.Debug(ex, "Couldn't read the display name; showing the username.");
+            _displayName = "";
+        }
+    }
+
+    // A save on the settings screen, or a background refresh, brought a new profile
+    private async void OnAccountSettingsChanged()
+    {
+        try
+        {
+            await LoadDisplayNameAsync();
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            _log?.Debug(ex, "Couldn't redraw the display name.");
+        }
+    }
     private int _attentionCount;    // number of failed changes
 
     private static readonly string[] MarketRoutePrefixes = { "market", "sale" };
@@ -238,6 +278,8 @@
 
         _username = AppState.Username;       // last-known name (saved from the previous run)
         _userEmail = AppState.Email;
+        AccountSettings.Changed += OnAccountSettingsChanged;   // DATA-4: the display name
+        await LoadDisplayNameAsync();
 
         Outbox.Changed += OnOutboxChanged;
         await RefreshAttentionCountAsync();
@@ -260,24 +302,36 @@
         InvokeAsync(StateHasChanged);   // can fire on a background thread, so hop onto the UI thread first
     }
 
-    private void OnProfileChanged()
+    // "async void" is only OK for event handlers like this one, so everything inside is wrapped in try/catch.
+    private async void OnProfileChanged()
     {
-        _username = AppState.Username;
-        _userEmail = AppState.Email;
-        InvokeAsync(StateHasChanged);   // redraw the avatar/name when the real one arrives
-
-        // A9f: the profile arrives in the background AFTER the route guard already ran, so check the terms here too.
-        if (AppState.NeedsTerms)
+        try
         {
-            InvokeAsync(() =>
+            // DATA-4: a different name = a different person (sign-in / sign-out): read the display name from THEIR cache.
+            // Only then: this event fires after every page change (me/ refresh), and the name rarely changes.
+            var personChanged = AppState.Username != _username;
+            _username = AppState.Username;
+            _userEmail = AppState.Email;
+            if (personChanged) await LoadDisplayNameAsync();
+            await InvokeAsync(StateHasChanged);   // redraw the avatar/name when the real one arrives
+
+            // A9f: the profile arrives in the background AFTER the route guard already ran, so check the terms here too.
+            if (AppState.NeedsTerms)
             {
-                var path = "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].Trim('/').ToLowerInvariant();
-                if (!Routes.PathsAllowedBeforeTerms.Contains(path))
+                await InvokeAsync(() =>
                 {
-                    _log?.Info("New terms not accepted yet — going to /accept-terms.");
-                    Nav.NavigateTo("/accept-terms", replace: true);
-                }
-            });
+                    var path = "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].Trim('/').ToLowerInvariant();
+                    if (!Routes.PathsAllowedBeforeTerms.Contains(path))
+                    {
+                        _log?.Info("New terms not accepted yet — going to /accept-terms.");
+                        Nav.NavigateTo("/accept-terms", replace: true);
+                    }
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            _log?.Warn(ex, "Couldn't update the top bar after the account details changed.");
         }
     }
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
@@ -321,6 +375,7 @@
         AppState.ProfileChanged -= OnProfileChanged;   // the service is a singleton, so always unsubscribe
         Outbox.Changed -= OnOutboxChanged;
         AppState.ActiveMarketChanged -= OnActiveMarketChanged;
+        AccountSettings.Changed -= OnAccountSettingsChanged;
     }
 
     

@@ -117,6 +117,29 @@ public class AppStateService : IAppStateService
 
 	public event Action? ActiveMarketChanged;
 
+	// DATA-4 (KI-1): called by AuthService on every way out (sign-out, account deleted) and when a DIFFERENT person signs in.
+	// Before, the running market's id and name stayed in memory, so the next person saw the last person's "live market" pill
+	// and the route guard sent them to that market. The values come back from the new person's own cache / me/.
+	public void ClearForSignOut()
+	{
+		_log.Info("Forgetting the last person's details in memory.");
+		Username = "";
+		Email = "";
+		HasPassword = true;
+		GoogleConnected = false;
+		GoogleEmail = "";
+		NeedsTerms = false;
+		RequiredTermsVersion = "";
+		TermsNeverAccepted = false;
+		TermsChanges = "";
+		StorageUsedBytes = 0;
+		StorageLimitBytes = 0;
+		ActiveMarketId = null;
+		ActiveMarketName = "";
+		ActiveMarketChanged?.Invoke();   // the "live market" pill disappears
+		ProfileChanged?.Invoke();        // the name in the top bar is cleared
+	}
+
 	public void SetActiveMarket(int? marketId, string name)
 	{
 		// MarketService calls this on every market load, so only log and redraw when something really changed.

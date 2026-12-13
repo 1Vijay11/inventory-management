@@ -178,7 +178,7 @@ values, then delete that file. Offline with nothing cached → `DefaultsFor` in 
 path when the new user id differs from the last one (`AuthService.cs:253`). The route guard reads the running market from the current
 user's cache only.
 
-- [ ] Step 1: write the case down in the bug log as T-4 (the KI-1 test, design §3) before coding.
+- [ ] Step 1: check the bug log's T-5 covers it (it does; one line added) (the KI-1 test, design §3) before coding.
 - [ ] Step 2: implement. Step 3: builds clean. Commit `fix(auth): forget the last person's in-memory state on every way out (KI-1)`.
 
 ### Task 7: Temporary settings screen
