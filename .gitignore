@@ -10,3 +10,8 @@ Inventory_management_django_backend/media/
 
 # Claude Code's personal settings for this machine
 .claude/settings.local.json
+
+# Audit test runs write these (throwaway, re-made on every run)
+claude-notes/audit/retest/emails/
+claude-notes/audit/retest/media/
+claude-notes/audit/retest/results.jsonl
