@@ -1387,3 +1387,14 @@ adds, real 404s block until resolved, discarding warns that the product's market
   not in git); Claude checked it's identical to the vetted copy.
 - **Q20 (taste):** follow Apple's guidance; nothing fancy (no glass, glossy backgrounds, loud gradients); "feel alive"; the small
   details matter most. No app name yet. Logo = today's PNG as a polished SVG. Claude suggests the default theme.
+
+## 2026-12-13 — Phase 2 direction, round 2: a major polish, not a redesign
+- Round 1 mockups (3 new themes, bottom tab bar, side rail) "strayed too far from the original". The user likes today's app: the
+  table, the nav menu, the coral. Wanted: the motion (liked), steadier colours, better shadows and display cards, room for the new
+  buttons (Settings, the table's dots), a smaller filter bar on phones, the iPhone camera not covering the top bar, cleaner text
+  boxes with errors, nicer toasts, better empty states, a new consistent font with more life, and a cleaner CSS setup.
+- **P2-D2 revised:** keep today's top bar + slide-in menu (phone) / links in the bar (Windows). Tab bar and side rail dropped.
+- Found while designing: today's buttons are white on coral = **2.38:1** (fails 4.5:1); grey labels 3.3–4.1:1. Round 2 keeps the
+  exact coral `#E8927C` but uses dark text on it (7.0:1) and darker greys (`#7F5646`). Safe area: `index.html` already has
+  `viewport-fit=cover`, but nothing pads for `env(safe-area-inset-top)`, which is why the camera can cover the bar.
+- Round 2 page: `claude-notes/app-v2/design/direction-mockups.html` ("Today's app, polished"), `check-mockups.mjs` 11/11.

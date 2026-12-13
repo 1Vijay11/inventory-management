@@ -41,7 +41,7 @@ layouts").
 | # | Question | Pick |
 |---|---|---|
 | P2-D1 | Where the new code lives | `wwwroot/css/tokens.css`; `Services/Theme/` (colour maths, palette, theme service); `Components/UI/` (one `.razor` + `.razor.css` per component); `wwwroot/js/theme.js`, `wwwroot/js/ui.js` (the few things CSS can't do). The empty `Components/Pages/Componenets` folder is deleted. |
-| P2-D2 ⭐ | Phone navigation | **Bottom tab bar on phones** (Home · Market · Add · More), **side rail on Windows**; the burger goes. Shown in the mockups next to a top-burger version so you can compare. |
+| P2-D2 | Phone navigation | **Revised 2026-12-13 (user):** keep **today's top bar**: the menu button + slide-in menu from the right on phones, the links in the bar on Windows. Polished, not replaced: sticky, clear of the iPhone camera (safe area), a bell, Settings + sync problems in the menu / user menu. ~~Bottom tab bar + side rail~~ dropped: "strayed too far from the original". |
 | P2-D3 ⭐ | Icons until the designer's SVGs arrive (Q31) | **Lucide** (ISC licence, one consistent 24 px line style), only the icons we use, copied in as SVG files. `<Icon Name="..."/>` is the only way pages show icons, so swapping to the designer's set later = one folder + one file. No emoji as icons. |
 | P2-D4 ⭐ | Fonts | 2–3 pairings in the mockups, all **SIL Open Font Licence**, bundled in the app (no font downloads: the Privacy Policy promises that). |
 | P2-D5 ⭐ | The `/design` page | Kept in the app, hidden from the nav (like `/settings` today), until publishing. It shows every component in every state, light and dark, and is what the checks and screenshots run against. |
@@ -122,6 +122,12 @@ layouts").
 ## Feature 2 · DS-direction (branch `v2/ds-direction`)
 
 ### Task 3: Mockups to pick from (needs your Q20 answer first)
+
+> **Revised 2026-12-13 after round 1.** The user liked the motion but the look strayed too far: "not a complete redesign, more a
+> major polish" of today's app (keep the table, the nav menu, the coral). Round 2 = `direction-mockups.html` rewritten as "Today's
+> app, polished": one theme (today's coral with readable text colours, light + dark), 4 font options, safe area, filters sheet on
+> phones, row / column dots, bell, Settings in the menus, better text boxes, toasts, empty states. Theme presets (Q8) come later on
+> the same tokens.
 
 **Files:** Create `claude-notes/app-v2/design/direction-mockups.html` (one self-contained page, published as a **private** artifact
 too, so you can open it on your phone).

@@ -32,13 +32,16 @@ function contrast(a, b) {
 
 // [text colour, background colour, minimum]
 const pairs = [
-  ["ink", "bg", 4.5], ["ink", "surface", 4.5], ["ink", "surface-2", 4.5],
-  ["ink-2", "bg", 4.5], ["ink-2", "surface", 4.5], ["ink-2", "surface-2", 4.5],
-  ["brand-ink", "brand", 4.5],
-  ["brand-text", "bg", 4.5], ["brand-text", "surface", 4.5], ["brand-text", "surface-2", 4.5], ["brand-text", "brand-soft", 4.5],
-  ["success", "success-soft", 4.5], ["warning", "warning-soft", 4.5], ["danger", "danger-soft", 4.5], ["danger", "surface", 4.5],
-  ["bg", "ink", 4.5],                       // the toast: page colour on ink
-  ["brand", "surface", 3], ["danger", "surface", 3]   // shapes: the main button and the danger outline
+  ["ink", "bg", 4.5], ["ink", "surface", 4.5], ["ink", "bar", 4.5], ["ink", "hover", 4.5],
+  ["ink", "card-1", 4.5], ["ink", "card-2", 4.5], ["ink", "card-3", 4.5],
+  ["ink-2", "bg", 4.5], ["ink-2", "surface", 4.5], ["ink-2", "bar", 4.5], ["ink-2", "hover", 4.5],
+  ["ink-2", "card-1", 4.5], ["ink-2", "card-2", 4.5], ["ink-2", "card-3", 4.5],
+  ["accent-ink", "accent", 4.5], ["accent-ink", "accent-hover", 4.5],
+  ["accent-text", "bg", 4.5], ["accent-text", "surface", 4.5], ["accent-text", "bar", 4.5], ["accent-text", "hover", 4.5], ["accent-text", "card-1", 4.5],
+  ["toast-ink", "toast", 4.5], ["toast-act", "toast", 4.5],
+  ["success", "success-soft", 4.5], ["warning", "warning-soft", 4.5], ["danger", "danger-soft", 4.5],
+  ["warning", "surface", 4.5], ["danger", "surface", 4.5],
+  ["accent-text", "surface", 3]   // the focus ring around a text box
 ];
 
 let passed = 0;
@@ -67,7 +70,7 @@ for (const theme of Object.keys(THEMES)) {
     }
   }
 }
-report(`contrast, ${pairs.length} pairs × 3 themes × 2 modes (lowest text pair ${lowest.toFixed(2)}:1, ${lowestName})`, lowContrast);
+report(`contrast, ${pairs.length} pairs × ${Object.keys(THEMES).length} theme(s) × 2 modes (lowest text pair ${lowest.toFixed(2)}:1, ${lowestName})`, lowContrast);
 
 // open the page in Edge (headless) and run the page checks at both widths, in light and dark
 const browser = await chromium.launch({ channel: "msedge" });
@@ -88,16 +91,30 @@ for (const width of [390, 1280]) {
       // tap through the demos to make sure none of them throws
       await page.click("#replay"); await page.click("#cplus"); await page.click("#cminus"); await page.click("#sell");
       await page.click("#fade"); await page.click("#mini [data-open-detail]"); await page.waitForTimeout(400); await page.click("#back");
-      await page.click("#dm .dd-btn"); await page.waitForTimeout(300);
-      const open = await page.evaluate(() => document.getElementById("dm").hasAttribute("data-open"));
-      await page.click("#dm .dd-btn"); await page.waitForTimeout(300);
-      const closed = await page.evaluate(() => !document.getElementById("dm").hasAttribute("data-open"));
-      if (!open || !closed) errors.push(`dropdown: opened ${open}, closed again ${closed}`);
-      await page.click("[data-drawer]"); await page.waitForTimeout(350);
-      const drawerOpen = await page.evaluate(() => document.querySelector(".drawer[data-open]") !== null);
-      await page.keyboard.press("Escape"); await page.waitForTimeout(350);
-      const drawerShut = await page.evaluate(() => document.querySelector(".drawer[data-open]") === null);
-      if (!drawerOpen || !drawerShut) errors.push(`menu: opened ${drawerOpen}, Escape closed it ${drawerShut}`);
+      // a menu opens from its button and a second tap closes it
+      const isOpen = (id) => page.evaluate((x) => document.getElementById(x).hasAttribute("data-open"), id);
+      await page.click('[data-toggle="m-row"]'); await page.waitForTimeout(250);
+      const menuOpened = await isOpen("m-row");
+      await page.click('[data-toggle="m-row"]'); await page.waitForTimeout(250);
+      if (!menuOpened || await isOpen("m-row")) errors.push(`row menu: opened ${menuOpened}, closed again ${!(await isOpen("m-row"))}`);
+      // the phone: filters sheet changes the count badge; Escape closes it; the side menu opens and closes
+      await page.click("[data-open-sheet]"); await page.waitForTimeout(400);
+      await page.click('#p-sheet label:has([data-f="low"])'); await page.waitForTimeout(100);
+      const badge = await page.evaluate(() => { const b = document.getElementById("p-count"); return b.hidden ? "hidden" : b.textContent; });
+      if (badge !== "1") errors.push(`filters badge shows ${badge}, expected 1`);
+      await page.keyboard.press("Escape"); await page.waitForTimeout(400);
+      if (await isOpen("p-sheet")) errors.push("Escape didn't close the filters sheet");
+      await page.click("[data-open-side]"); await page.waitForTimeout(400);
+      const sideOpened = await isOpen("p-side");
+      await page.click('#p-side [data-close-all]'); await page.waitForTimeout(400);
+      if (!sideOpened || await isOpen("p-side")) errors.push("side menu didn't open and close");
+      // search as you type: no match shows the empty state
+      const emptyAtStart = await page.evaluate(() => getComputedStyle(document.getElementById("p-none")).display !== "none");
+      if (emptyAtStart) errors.push("the no-matches message shows before any search");
+      await page.fill("#p-search", "zzz");
+      const emptyShown = await page.evaluate(() => !document.getElementById("p-none").hidden);
+      await page.click("#p-clear");
+      if (!emptyShown) errors.push("search with no match didn't show the empty state");
       await page.check("#reduce");
       const reduced = await page.evaluate(() => document.documentElement.hasAttribute("data-reduce") && document.getElementById("reduce2").checked);
       if (!reduced) errors.push("reduce motion switch didn't set both switches");

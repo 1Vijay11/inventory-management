@@ -36,6 +36,9 @@ tools, and that's what this uses.
 
 ## 2. DS-direction: picking the look (branch `v2/ds-direction`)
 
+- **Round 2 (2026-12-13): "Today's app, polished".** Round 1 (new themes, tab bar, side rail) strayed too far; you wanted a major
+  polish of today's app. The page now shows today's Home on a phone and on Windows with the polish applied, and lists the 7 changes
+  beside the phone. Round 1 below is kept for the record (it's in git history).
 - **The mockup page** `claude-notes/app-v2/design/direction-mockups.html` (also a private claude.ai page, so it opens on a phone).
   Built from the Q20 answer: Apple-style structure (large titles, grouped lists, 44 px targets), flat calm surfaces, no glass or
   gradients; "alive" comes from small answers to your taps, not decoration. It shows: Home in Rose / Periwinkle / Sage (light +
