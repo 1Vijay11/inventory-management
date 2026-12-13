@@ -1,13 +1,20 @@
 # Project Status
 
-*Last updated: 2026-12-11 (App v2 planning started)*
+*Last updated: 2026-12-12 (DATA-4 built)*
 
-## ▶ Now (2026-12-12): DATA-1 (optional text SKU) merged into `main` (not pushed)
+## ▶ Now (2026-12-12): DATA-4 (settings, business profile, layout profiles, KI-1) built on `v2/data-4-settings`
+All 8 plan tasks done (`app-v2/features/DATA-4-step-plan.md`): migration 0044, endpoints + `layout_settings.py`, logo, phone cache +
+services + layout sync, device picks its profile (Home uses it, `AppSettingsService` removed), KI-1 reset, temporary `/settings`,
+Privacy Policy EN + FR + `TERMS_VERSION` 2026-12-12. Mini tests: t_models 8/8, t_api 31/31, t_logo 12/12, layoutcheck 21/21.
+Flow doc: `app-v2/flows/DATA-4-settings-explained.md`. **Next:** one reviewer on the branch diff, fixes, merge, then the user's
+app test (cases a–h, in the chat). Migration 0044 goes to Neon together with 0043, after a backup.
+
+## 2026-12-12: DATA-1 (optional text SKU) merged into `main` (not pushed)
 Built on `v2/data-1-sku`: migration 0043, API checks, `SkuRules` (suggest / natural sort / search), app models and pages, cache v2,
 and B-23. One reviewer read the branch diff ("with fixes", no critical findings), and its findings are fixed (skucheck 23/23, t_sku_api 16/16,
 t_migration 5/5, Android 0 errors; Windows compiled, but the copy was blocked by the app being open).
 **Not pushed:** migration 0043 can't be undone. Push only after the user's app test (plan Task 4 Step 6, a–h) and a Neon backup.
-Flow doc: `app-v2/flows/DATA-1-sku-explained.md`. **Next:** DATA-4 step plan written (`app-v2/features/DATA-4-step-plan.md`), **waiting for the user's OK** (decisions D1–D10).
+Flow doc: `app-v2/flows/DATA-1-sku-explained.md`. DATA-1's app test (Task 4 Step 6, a–h) is still owed.
 
 ## ▶ Now (2026-12-12): P1-prep + full review fixes merged into `main`
 The baseline (audit stages 1–12) and P1-prep were reviewed by 5 agents, and the important findings were fixed (bug log B-9…B-24, B-23 moved

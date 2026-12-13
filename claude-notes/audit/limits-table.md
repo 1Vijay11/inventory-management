@@ -51,6 +51,13 @@ are gone, so the phone shows what the server stores. Names saved before this kee
 | password | ≤ 128 characters (server gets the same cap in F5a) | `PasswordMax` | Login, Signup, LinkGoogle, AccountSettings |
 | emailed code | exactly 6 digits | `CodeLength` | VerifyCode, ForgotPassword, AccountSettings |
 | "type DELETE" box | 6 characters | `DeleteWordLength` | AccountSettings |
+| low stock level (DATA-4) | whole number 0–100,000, or empty (= no warnings) | `LowStockMin/Max` | Settings (temporary) |
+| display name (DATA-4) | 1–50 characters (starts as the username) | `DisplayNameMin/Max` | Settings (temporary) |
+| business name (DATA-4) | 0–100 characters | `BusinessNameMax` | Settings (temporary) |
+| business type (DATA-4) | one of "", handmade, clothing, food, art, resale, other | `BusinessProfileModel.BusinessTypes` | Settings (temporary) |
+| layout profile name (DATA-4) | 1–40 characters, unique per account ignoring capitals; at most 10 profiles | `LayoutNameMin/Max`, `LayoutProfilesMax` | Settings (temporary) |
+| layout settings JSON (DATA-4) | ≤ 20 KB; unknown keys dropped; wrong type → refused naming the key; list items ≤ 40 characters, ≤ 30 items; page size 10–500 | *server: `layout_settings.py`* (the app builds it from `LayoutSettings`) | — |
+| business logo (DATA-4) | a real JPEG/PNG/WebP ≤ 15 MB, stored as a 512 px WebP, counts towards the 1 GB | `UploadRules.CheckPhoto` + `CheckStorage` | Settings (temporary) |
 
 ## The sentences (the server's readers must use the same words)
 

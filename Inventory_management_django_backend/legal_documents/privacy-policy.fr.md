@@ -59,6 +59,12 @@ l'extérieur du Canada traitent vos renseignements (section 6).
   position GPS**, enregistrés dans les photos avant de les sauvegarder.
 - **Fichiers de patrons** que vous téléversez (PDF, images et documents comme Word, Excel, PowerPoint, OpenDocument ou fichiers texte) et liens vers des patrons. Ils sont privés : vous seul
   pouvez les ouvrir.
+- **Profil d'entreprise :** le nom d'affichage que l'application montre pour vous (au départ, votre nom d'utilisateur) et, si vous
+  les remplissez, le nom de votre entreprise, votre type d'entreprise et un **logo d'entreprise**. Nous réduisons le logo et en
+  retirons les renseignements cachés de la même façon que pour les photos de produits. Il est privé et compte dans votre espace de stockage.
+- **Paramètres et dispositions :** les paramètres de votre compte (par exemple, si vous utilisez les catégories) et vos **profils de
+  disposition** : l'apparence de l'application sur vos appareils (couleurs, mode clair ou sombre, colonnes et totaux affichés, ordre
+  de tri, filtres). Ce sont des préférences sur l'application, pas des renseignements sur vous.
 - **Marchés et ventes :** séances de marché, ventes, articles vendus, mode de paiement (comptant/carte), rabais, pourboires, dépenses,
   notes, inventaires et votre panier en cours.
 - **Groupe d'âge du client :** quand vous enregistrez une vente, vous pouvez choisir un groupe d'âge approximatif pour l'acheteur
@@ -98,6 +104,7 @@ L'application garde une copie de vos données sur votre téléphone ou votre ord
 - Une **copie hors ligne** de vos données, les photos en cache et les fichiers en attente de téléversement sont gardés dans le dossier
   privé de l'application. L'application n'ajoute pas elle-même de chiffrement à cette copie; nous vous recommandons donc de verrouiller
   l'écran de votre appareil (Android chiffre son stockage par défaut; sous Windows, BitLocker ou le chiffrement de l'appareil fait de même).
+- **Le profil de disposition utilisé par cet appareil** est gardé seulement sur cet appareil.
 - Un **journal technique** (erreurs et activité, pouvant inclure votre nom d'utilisateur et des noms de produits, mais jamais de mots
   de passe ni de codes) est gardé sur votre appareil pour aider à corriger les problèmes. **Il ne nous est jamais envoyé**, et il est
   supprimé quand vous vous déconnectez.
@@ -116,7 +123,7 @@ fournir leur service**, selon leurs propres conditions de sécurité et de prote
 |---|---|---|
 | **Render** | Fait fonctionner notre serveur | Tout ce que vous envoyez à l'application y passe; journaux du serveur |
 | **Neon** | Notre base de données | Votre compte et vos données d'entreprise |
-| **Cloudflare (R2)** <!-- needs K4 --> | Stockage de fichiers | Photos de produits et fichiers de patrons |
+| **Cloudflare (R2)** <!-- needs K4 --> | Stockage de fichiers | Photos de produits, logos et fichiers de patrons |
 | **{EMAIL_PROVIDER}** | Envoie nos courriels | Votre adresse courriel et le contenu du courriel (codes, avis de sécurité) |
 | **Google** | « Se connecter avec Google » (seulement si vous l'utilisez) | Google apprend que vous vous êtes connecté à notre application |
 
@@ -132,7 +139,7 @@ L'application contient ses propres polices et fichiers de mise en page; l'ouvrir
 
 | Renseignements | Conservés |
 |---|---|
-| Compte, preuve de consentement, données d'entreprise, photos, fichiers de patrons | Jusqu'à ce que vous les supprimiez ou supprimiez votre compte |
+| Compte, preuve de consentement, données d'entreprise, profil d'entreprise et logo, paramètres et profils de disposition, photos, fichiers de patrons | Jusqu'à ce que vous les supprimiez ou supprimiez votre compte |
 | Compte dont l'adresse courriel n'a jamais été confirmée | Supprimé 7 jours après sa création (il ne peut contenir aucune donnée) |
 | Appareils connectés | Jusqu'à la déconnexion de l'appareil, ou 30 jours après sa dernière utilisation |
 | Journal de sécurité | **90 jours**, y compris après la suppression de votre compte (pour enquêter sur des attaques ou des abus) |
@@ -151,7 +158,7 @@ La suppression des anciennes données se fait automatiquement chaque jour.
 - Chaque connexion avec un mot de passe exige un code que nous vous envoyons par courriel. Les connexions avec Google sont protégées par
   les vérifications de Google.
 - Un compte est verrouillé pendant 15 minutes après 5 mauvais mots de passe, et notre serveur limite la vitesse des tentatives.
-- Chaque compte ne peut voir que ses propres données. Les photos et les fichiers de patrons sont privés et ne s'ouvrent
+- Chaque compte ne peut voir que ses propres données. Les photos, les logos et les fichiers de patrons sont privés et ne s'ouvrent
   que pour leur propriétaire.
 - Vous pouvez voir chaque appareil connecté à votre compte et déconnecter n'importe lequel d'entre eux.
 

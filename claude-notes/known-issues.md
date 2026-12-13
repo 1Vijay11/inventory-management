@@ -8,6 +8,9 @@ then move its line to `decisions-log.md` and delete it here.
 
 ## KI-1 · Switching accounts keeps the previous account's state (reported by the user, 2026-12-01)
 
+**Fixed 2026-12-12 in DATA-4** (`AuthService.ForgetLastPersonInMemory`, start-page guard reads the current user's cache, layout
+profiles per account). How: `app-v2/flows/DATA-4-settings-explained.md`. App test owed (bug log T-5).
+
 **What the user saw:** signed in to an account with a running market → signed out → signed in to an account with NO market → the app
 sent them to the OLD account's market (`/market/<old id>`) and showed "no market found… connect to wifi". That id can never load for
 the new account.

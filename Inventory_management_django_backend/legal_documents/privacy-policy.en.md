@@ -52,6 +52,12 @@ your information (section 6).
 - **Product photos** you upload. We shrink them and **remove hidden information such as the GPS location** stored
   inside photos before saving them.
 - **Pattern files** you upload (PDFs, images, and documents such as Word, Excel, PowerPoint, OpenDocument or text files) and pattern links. These are private: only you can open them.
+- **Business profile:** the display name the app shows for you (it starts as your username), and, if you fill them in, your
+  business name, your type of business, and a **business logo**. We shrink the logo and remove hidden information from it the same
+  way as product photos. It's private and counts towards your storage.
+- **Settings and layouts:** your account settings (for example whether you use categories) and your **layout profiles**: how the
+  app looks on your devices (colours, light or dark, which columns and totals show, sort order, filters). These are preferences
+  about the app, not information about you.
 - **Markets and sales:** market sessions, sales, items sold, payment type (cash/card), discounts, tips, expenses, notes, stock counts,
   and your in-progress cart.
 - **Customer age group:** when you record a sale, you can pick a rough age group for the buyer (child, teen, young adult, adult)
@@ -89,6 +95,7 @@ The app keeps a copy of your data on your phone or computer so it works offline:
 - An **offline copy** of your data, cached photos, and files waiting to upload are kept in the app's private folder. The app itself
   doesn't add extra encryption to this copy, so we recommend keeping a screen lock on your device (Android encrypts its storage by
   default; on Windows, BitLocker or Device Encryption does the same).
+- **Which layout profile this device uses** is kept only on that device.
 - A **technical log** (errors and activity, which can include your username and product names, but never passwords or codes) is kept
   on your device to help fix problems. **It's never sent to us**, and it's deleted when you sign out.
 
@@ -106,7 +113,7 @@ court order).
 |---|---|---|
 | **Render** | Runs our server | Everything you send to the app passes through it; server logs |
 | **Neon** | Our database | Your account and business data |
-| **Cloudflare (R2)** <!-- needs K4 --> | File storage | Product photos and pattern files |
+| **Cloudflare (R2)** <!-- needs K4 --> | File storage | Product photos, logos and pattern files |
 | **{EMAIL_PROVIDER}** | Sends our emails | Your email address and the email's contents (codes, security notices) |
 | **Google** | "Sign in with Google" (only if you use it) | Google learns you signed in to our app |
 
@@ -121,7 +128,7 @@ The app stores its own fonts and design files, so opening the app doesn't contac
 
 | Information | Kept |
 |---|---|
-| Account, consent record, business data, photos, pattern files | Until you delete them or delete your account |
+| Account, consent record, business data, business profile and logo, settings and layout profiles, photos, pattern files | Until you delete them or delete your account |
 | An account whose email was never confirmed | Deleted 7 days after it was created (it can't hold any data) |
 | Signed-in devices | Until you sign out that device, or 30 days after the device was last used |
 | Security log | **90 days**, also after your account is deleted (to investigate attacks or misuse) |
@@ -139,7 +146,7 @@ The deletion of old rows runs automatically every day.
 - Passwords, codes and sign-in keys are stored only in scrambled form.
 - Every sign-in with a password needs a code we email you. Google sign-ins are protected by Google's own checks.
 - Accounts lock for 15 minutes after 5 wrong passwords, and our server limits how fast anyone can try.
-- Each account can only ever see its own data. Photos and pattern files are private and only open for their owner.
+- Each account can only ever see its own data. Photos, logos and pattern files are private and only open for their owner.
 - You can see every device signed in to your account and sign any of them out.
 
 No system is perfectly secure. If a breach ever happens that could cause you significant harm, we'll tell you and the privacy

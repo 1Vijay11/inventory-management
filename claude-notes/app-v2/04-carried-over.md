@@ -46,7 +46,7 @@ so nothing gets lost. Each line points at where the detail lives. Bugs from this
 
 | KI | What | Goes into |
 |---|---|---|
-| KI-1 | Switching accounts keeps the old account's running market, filters and settings | DATA-4 (settings per account / layout profiles) + a "reset on sign-out" step |
+| KI-1 | Switching accounts keeps the old account's running market, filters and settings | **Fixed in DATA-4 (2026-12-12)**, app test owed |
 | KI-2 | Sign-in with a number as `device_name` → 500 | Small fix, any time (bug log B-2) |
 | KI-3 | Category / subcategory cache replaced in two steps, not one transaction | Small fix, any time (bug log B-3) |
 | KI-4 | Custom-scheme interception | C1 above |

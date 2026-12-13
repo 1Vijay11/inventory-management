@@ -5,6 +5,26 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-12 — DATA-4 built (settings, business profile, layout profiles; Claude's calls)
+- Plan approved with D1–D10 (`app-v2/features/DATA-4-step-plan.md`); the two that changed the design: **D3** making / renaming /
+  deleting a layout profile needs the internet (only a profile's settings change offline: no negative ids, no id swap), **D6** only
+  Home's sort / show out of stock / show discontinued use the profile for now, the rest is stored for the 3.x rewrites.
+- Migration **0044** (three new tables only, reversible). Logo through the K1/K2 photo steps (512 px WebP), counts in the 1 GB.
+- `layout_settings.py`: unknown keys dropped, wrong types refused naming the key, list items any short text (new columns need no
+  server change), ≤ 20 KB.
+- `get_or_create_one`: two devices reading settings for the first time at once don't crash (savepoint + re-read).
+- **No cache version bump** (new tables only; a bump would drop unsent changes for nothing). `DeviceState` (which profile this device
+  uses) isn't in the rebuild list: a rebuild doesn't make the id wrong.
+- Sync: a queued layout change that gets 404 (profile deleted elsewhere) counts as done, not a Sync Issue; the device moves to the
+  first profile left (D5). Success only removes the row (the cache already shows it).
+- `LayoutSettings.FromJson` reads key by key: one odd value never throws the whole layout away.
+- `AppSettings.json` copied into the device's first profile once, then deleted (also when the device links to an existing profile).
+  `AppSettingsService` removed; nothing is read from disk at start-up any more.
+- KI-1: one `ForgetLastPersonInMemory` on sign-out, account deleted, and a sign-in by a different user; the start-page guard reads
+  the running market from the current user's cache. T-5 in the bug log already was this test (no new row).
+- Top bar shows the display name; reloads only when the person changes (that event fires on every page change).
+- Privacy Policy EN + FR updated; `TERMS_VERSION` 2026-12-12 (everyone accepts once more).
+
 ## 2026-12-12 — DATA-1 built (Claude's calls)
 - High–Low sort keeps products with no SKU at the bottom. Equal SKUs are sorted by name.
 - B-23 uses a new `OutboxEntry.UnreadableReplyCount`, and every queued-payload read goes through `ReadPayloadOrNull`.
