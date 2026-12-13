@@ -1375,3 +1375,15 @@ adds, real 404s block until resolved, discarding warns that the product's market
   T-GOOG-2 / T-GOOG-3 marked "not needed by design": the server never accepts a Google ID token from outside (it fetches it from
   Google itself in `google_exchange`).
 - Volume: `products/` 1.7 s for 20,000 products (was 4.3 s on 2026-11-30); the CSV export is still 15 s / 8,941 queries (B-7, D9).
+
+## 2026-12-13 — Phase 2 started: plan approved, DS-tools done, skills picked, Q20 answered
+- User approved `app-v2/features/P2-design-system-plan.md` ("approved, start task 1").
+- **DS-tools:** WebView2 debug port 9222 only in Debug builds on Windows (`#if DEBUG && WINDOWS`), listening on 127.0.0.1 only.
+  `uicheck` (Node + pinned `playwright-core`) checks tap size, sideways scroll, emoji, spinners; today's Home 2/4 = the "before".
+  Playwright MCP added by the user; needs a Claude Code restart to load (it did; screenshot taken).
+- **Skills:** Claude read every file of the 7 skills in `03` §1 before anything was installed. Install only
+  **design-motion-principles** (text only, CSS-first, restraint). Skipped 6: thin, repeat it, contradict it (looping "ambient"
+  pulses, plain ease-in-out), or (Icons8) an online service + big downloads. User installed it in `~/.claude/skills/` (user scope,
+  not in git); Claude checked it's identical to the vetted copy.
+- **Q20 (taste):** follow Apple's guidance; nothing fancy (no glass, glossy backgrounds, loud gradients); "feel alive"; the small
+  details matter most. No app name yet. Logo = today's PNG as a polished SVG. Claude suggests the default theme.

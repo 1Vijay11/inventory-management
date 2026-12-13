@@ -342,6 +342,10 @@ way `limits-table.md` works? *Pick:* yes.
 
 **Q20. Design taste:** name 2–3 apps (any kind) whose look you like, and any you dislike. And the app's name: is it decided (the
 RandomThoughts list: Vennitity, Kinetic Stock, MetricPulse, DewTrack)? The name and logo shape the default theme.
+> **Answered 2026-12-13:** no single favourite app, but follow **Apple's design guidance** (Human Interface Guidelines). **Nothing
+> fancy:** no glass / frosted blur, no glossy backgrounds, no loud gradients anywhere. The goal is an app that **feels alive**, and
+> the **small details** matter most. **No name yet** (ignore it for now). **Logo:** today's PNG, redrawn as a real, polished SVG,
+> plus a better app icon. **Default theme:** Claude suggests one, the user takes it; expect lots of back and forth.
 
 **Q21. French in the app?** The legal documents already exist in French (Quebec law). Selling in Quebec usually means the app
 itself in French too. *Pick:* plan for it (all text in one place so it can be translated), build English first.

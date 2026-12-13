@@ -1,10 +1,17 @@
 # Project Status
 
-*Last updated: 2026-12-13 (DATA-2 Task 8: docs, privacy, review fixes)*
+*Last updated: 2026-12-13 (Phase 2: DS-tools done, Q20 answered)*
 
-## ▶ Now (2026-12-13): DATA-2 ✅ merged into main (user's app test passed). Not pushed.
-**Next:** Phase 2 (design system): plan written, `app-v2/features/P2-design-system-plan.md`, **waiting for the user's OK** (and Q20
-before Task 3). Also open: push + Neon migrations 0043 + 0044 + 0045 together after a backup (needs the user's OK).
+## ▶ Now (2026-12-13): Phase 2 (design system) started. Plan `app-v2/features/P2-design-system-plan.md` approved.
+**DS-tools (Tasks 1–2) ✅** on `v2/ds-tools`: debug port 9222 (Debug + Windows only), `uicheck` (today's Home 2/4), Playwright MCP
+works (screenshot taken), skills vetted: only design-motion-principles installed (by the user, in `~/.claude/skills/`), 6 skipped.
+**Q20 answered:** no favourite app; follow Apple's design guidance; nothing fancy (no glass, no glossy backgrounds, no loud
+gradients); goal = the app feels alive; the small details matter most. No app name yet (ignore it). Logo = today's PNG redrawn as a
+real, polished SVG (+ a proper app icon). Default theme: Claude suggests, the user takes it; lots of back and forth expected.
+**Next:** review + merge `v2/ds-tools`, then Task 3 (mockups) on `v2/ds-direction`.
+Also open: push + Neon migrations 0043 + 0044 + 0045 together after a backup (needs the user's OK).
+
+## Before (2026-12-13): DATA-2 ✅ merged into main (user's app test passed). Not pushed.
 User kept low stock / cost / colour / size as "last save wins" (like name / price).
 **Task 8 (so far)** (`76f0901`, `3e57eec`): flow doc `app-v2/flows/DATA-2-fields-explained.md`, Privacy Policy EN + FR,
 `TERMS_VERSION` 2026-12-13 (DemoShop's terms updated on the dev DB), limits table, T-6, decisions log. One reviewer: no Critical;
