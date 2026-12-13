@@ -1,0 +1,22 @@
+FAIL tap targets are at least 44 × 44 (18)
+     - button "Open menu" is 42 × 38
+     - input "INPUT" is 309 × 37
+     - button "Categories" is 118 × 37
+     - label "Show out-of-stock" is 154 × 20
+     - label "Show Discontinued-Items" is 199 × 20
+     - button "Search" is 77 × 35
+     - button "NAME" is 76 × 32
+     - button "PRICE" is 73 × 32
+     - button "STOCK" is 78 × 32
+     - a "test" is 23 × 19
+     - button "−" is 22 × 22
+     - button "+" is 22 × 22
+     - a "ssd" is 19 × 19
+     - button "−" is 22 × 22
+     - button "+" is 22 × 22
+     … and 3 more
+PASS no sideways page scroll at 390 px
+FAIL no emoji in the text (1)
+     - "⚠"
+PASS no spinners
+2/4 passed (screenshot: shots/home-390.png)

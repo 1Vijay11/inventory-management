@@ -10,6 +10,14 @@ namespace Blazor_Maui_Inventory_webapp
 	{
 		public static MauiApp CreateMauiApp()
 		{
+#if DEBUG && WINDOWS
+			// Phase 2 (DS-tools): debug builds on Windows open the page for Claude / Playwright on port 9222, so the real screens
+			// can be looked at, clicked and checked (claude-notes/app-v2/minitests/p2/uicheck). It must be set BEFORE the web view
+			// starts. Debug only: a Release build never has it. WebView2 binds the port to 127.0.0.1, so nothing outside this PC
+			// can connect.
+			Environment.SetEnvironmentVariable("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--remote-debugging-port=9222");
+#endif
+
 			var builder = MauiApp.CreateBuilder();
 			builder
 				.UseMauiApp<App>()

@@ -1,0 +1,9 @@
+{
+  "name": "uicheck",
+  "private": true,
+  "description": "Phase 2 dev tool: checks the running Debug app's pages for the design rules a machine can check. Never shipped.",
+  "type": "module",
+  "dependencies": {
+    "playwright-core": "1.65.1"
+  }
+}

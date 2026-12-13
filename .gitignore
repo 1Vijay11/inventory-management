@@ -19,3 +19,5 @@ claude-notes/audit/retest/results.jsonl
 # Mini test console projects: build output
 claude-notes/app-v2/minitests/**/bin/
 claude-notes/app-v2/minitests/**/obj/
+claude-notes/app-v2/minitests/**/node_modules/
+claude-notes/app-v2/minitests/**/shots/

@@ -1,0 +1,24 @@
+FAIL tap targets are at least 44 × 44 (23)
+     - a "Inventory" is 111 × 37
+     - a "Add Products" is 135 × 37
+     - a "Market" is 96 × 37
+     - a "⚠ 2 change(s) need attention" is 210 × 24
+     - button "N
+NewDisplayName" is 205 × 39
+     - input "INPUT" is 479 × 37
+     - button "Categories" is 118 × 37
+     - label "Show out-of-stock" is 154 × 20
+     - label "Show Discontinued-Items" is 199 × 20
+     - button "Search" is 77 × 35
+     - button "NAME" is 76 × 32
+     - button "SKU
+↑" is 74 × 32
+     - button "PRICE" is 73 × 32
+     - button "STOCK" is 78 × 32
+     - a "test" is 23 × 19
+     … and 8 more
+PASS no sideways page scroll at 1280 px
+FAIL no emoji in the text (1)
+     - "⚠"
+PASS no spinners
+2/4 passed (screenshot: shots/home-1280.png)
