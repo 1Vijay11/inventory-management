@@ -107,6 +107,20 @@ class Product(models.Model):
     description = models.TextField(null=True, blank=True)
     patternDescription = models.TextField(null=True, blank=True)
 
+    # DATA-2: the built-in "suggested" fields. Real typed columns (not custom_values) because the app gives them special jobs
+    # later: low stock → the stock marker and alerts, cost → profit, created at → sorting. Empty = not filled in.
+    low_stock_level = models.PositiveIntegerField(null=True, blank=True)   # empty = use the account's low_stock_default
+    cost = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)   # what it costs to make; same size as price
+    colour = models.CharField(max_length=50, blank=True, default="")
+    size = models.CharField(max_length=50, blank=True, default="")
+    # Filled in when the product is made (Task 4). Products made before DATA-2 stay empty = "unknown" (Q-F9: never typed in).
+    created_at = models.DateTimeField(null=True, blank=True)
+
+    # DATA-2: the values of the account's CUSTOM fields, keyed by the field's id as text: {"17": "Chunky", "18": "4.5"}.
+    # Every value is text; the field's kind (FieldDefinition) says how to read it (D2). One JSON column, so making a new
+    # field never needs a database change.
+    custom_values = models.JSONField(default=dict, blank=True)
+
     # creating a many to many relationship, blank = true => alows products to have no category
     categories = models.ManyToManyField(Category, blank=True, related_name="products")
 
@@ -128,6 +142,8 @@ class Product(models.Model):
             # DATA-1: the old "sku >= 0" check and unique_together (user, sku) are gone. Same text twice is refused, but
             # empty SKUs don't count, so many products can have no SKU.
             models.UniqueConstraint(fields=["user", "sku"], condition=~Q(sku=""), name="product_sku_unique_when_set"),
+            # DATA-2: a cost can be left empty, but never below 0
+            CheckConstraint(condition=Q(cost__isnull=True) | Q(cost__gte=0), name="product_cost_must_be_gte_0"),
         ]
 
 class PatternFile(models.Model):
@@ -216,6 +232,9 @@ class SaleItem(models.Model):
     product_name_snapshot = models.CharField(max_length=255)
     product_sku_snapshot = models.CharField(max_length=50, blank=True, default="")   # DATA-1: text, like Product.sku
     unit_price_snapshot = models.DecimalField(max_digits=6, decimal_places=2)
+    # DATA-2 (Q26): the product's cost when the sale was saved, so old profit never changes when the cost is edited later.
+    # Empty for sales made before DATA-2 and for products with no cost.
+    unit_cost_snapshot = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
 
     quantity = models.IntegerField()
     line_total = models.DecimalField(max_digits=8, decimal_places=2)  # stored, not computed
@@ -570,3 +589,70 @@ class LayoutProfile(models.Model):
 
     def __str__(self):
         return self.name
+
+
+# ═══════════════════════════════════════════════════════════════
+#  DATA-2 (app v2): product fields, the account's "menu" of fields
+# ═══════════════════════════════════════════════════════════════
+
+class FieldDefinition(models.Model):
+    """
+    One row = one product field this account can use (design: features/DATA-2-product-fields.md).
+    - Built-in fields (is_builtin, key = "sku", "cost"...) have their values in real Product columns. They can be turned
+      on/off, renamed and moved, never deleted.
+    - Custom fields (key = "") are made by the person. Their values live in Product.custom_values, under this row's id.
+    A field turned off keeps its values (hidden, not deleted), so turning it back on brings them back.
+    """
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="product_fields")
+    key = models.CharField(max_length=30, blank=True, default="")    # built-ins: "sku", "cost"...; custom: "" (the id is the key)
+    label = models.CharField(max_length=40)                            # what the person sees, e.g. "Yarn weight"
+    kind = models.CharField(max_length=20)                             # one of limits.FIELD_KINDS (+ "photo", "patterns" for built-ins)
+    choices = models.JSONField(default=list, blank=True)               # kind "choice": the pick-list options, e.g. ["DK", "Chunky"]
+    enabled = models.BooleanField(default=True)                        # shown on Add / Edit Product
+    position = models.PositiveIntegerField(default=0)                  # order on the product form (smallest first)
+    is_builtin = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["position", "id"]
+        constraints = [
+            # One label per account, ignoring capitals, built-in and custom together (D14): two "Colour" boxes would be confusing
+            models.UniqueConstraint(Lower("label"), "user", name="field_label_unique_per_user"),
+            # Each built-in only once per account. Custom fields all have key "", so they don't count.
+            models.UniqueConstraint(fields=["user", "key"], condition=~Q(key=""), name="field_builtin_once_per_user"),
+        ]
+
+    def __str__(self):
+        return self.label
+
+    @classmethod
+    def ensure_builtins(cls, user):
+        """
+        Makes any built-in field row this account doesn't have yet, with the brand-new-account switches (D5).
+        Called by GET fields/, so a new account needs no sign-up step. Rows that already exist are never changed
+        (the person may have renamed or switched them).
+        Two devices starting at the same moment can both try to make the same row: the second insert breaks the
+        "each built-in once" rule. The savepoint (atomic) keeps that failure from spoiling the request, and the row exists anyway.
+        """
+        from django.db import IntegrityError, transaction
+        from inventory import limits
+
+        existing_keys = set(cls.objects.filter(user=user, is_builtin=True).values_list("key", flat=True))
+        position = 1
+        for builtin in limits.BUILTIN_FIELDS:
+            if builtin["key"] not in existing_keys:
+                try:
+                    with transaction.atomic():
+                        cls.objects.create(
+                            user=user,
+                            key=builtin["key"],
+                            label=builtin["label"],
+                            kind=builtin["kind"],
+                            enabled=builtin["new_account_on"],
+                            position=position,
+                            is_builtin=True,
+                        )
+                except IntegrityError:
+                    pass   # another request made it a moment ago
+            position += 1

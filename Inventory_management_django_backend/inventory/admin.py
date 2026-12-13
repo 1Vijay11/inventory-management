@@ -140,3 +140,14 @@ class BusinessProfileAdmin(ReadOnlyAdmin):
 class LayoutProfileAdmin(ReadOnlyAdmin):
     list_display = ('user', 'name', 'updated_at')
     search_fields = ('user__username', 'name')
+
+
+# DATA-2: the product field list, read-only like the DATA-4 tables (changes go through the app)
+from .models import FieldDefinition
+
+
+@admin.register(FieldDefinition)
+class FieldDefinitionAdmin(ReadOnlyAdmin):
+    list_display = ('user', 'label', 'key', 'kind', 'enabled', 'position', 'is_builtin', 'updated_at')
+    list_filter = ('is_builtin', 'kind')
+    search_fields = ('user__username', 'label')

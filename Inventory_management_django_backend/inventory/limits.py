@@ -92,3 +92,43 @@ LAYOUT_NAME_MAX = 40
 LAYOUT_PROFILES_MAX = 10                   # per account
 LAYOUT_SETTINGS_MAX_BYTES = 20_000         # the settings JSON, as sent
 LOGO_MAX_SIDE = 512                        # px, the stored WebP's longest side
+
+
+# ── DATA-2: product fields (built-in + custom) ─────────────────────────────────────
+FIELD_LABEL_MIN = 1
+FIELD_LABEL_MAX = 40
+CUSTOM_FIELDS_MAX = 30                     # custom fields per account (built-ins don't count)
+FIELD_TEXT_MAX = 500                       # kind "text"
+FIELD_LONG_TEXT_MAX = 5000                 # kind "long_text"
+FIELD_NUMBER_MIN = -1_000_000              # kinds "whole_number" and "decimal"
+FIELD_NUMBER_MAX = 1_000_000
+FIELD_DECIMAL_PLACES = 3                   # kind "decimal": at most 3 digits after the point
+FIELD_MONEY_MIN = Decimal("0.00")          # kind "money"
+FIELD_MONEY_MAX = Decimal("999999.99")
+FIELD_DATE_MIN_YEAR = 1900                 # kind "date"
+FIELD_DATE_MAX_YEAR = 2100
+CHOICES_MAX = 50                           # kind "choice": options in the pick list
+CHOICE_MIN = 1                             # characters in one option
+CHOICE_MAX = 50
+
+# The kinds a person can pick for a CUSTOM field. (Built-ins also use "photo" and "patterns", which can't be picked.)
+FIELD_KINDS = ["text", "long_text", "whole_number", "decimal", "money", "yes_no", "date", "choice"]
+
+# The built-in product fields, in their starting order. "new_account_on" = switched on for a brand-new account.
+# (Existing accounts got SKU, description, photo AND patterns on in migration 0045, so nothing disappeared for them.)
+BUILTIN_FIELDS = [
+    {"key": "sku",             "label": "SKU",             "kind": "text",         "new_account_on": True},
+    {"key": "description",     "label": "Description",     "kind": "long_text",    "new_account_on": True},
+    {"key": "photo",           "label": "Photo",           "kind": "photo",        "new_account_on": True},
+    {"key": "patterns",        "label": "Patterns",        "kind": "patterns",     "new_account_on": False},
+    {"key": "low_stock_level", "label": "Low stock level", "kind": "whole_number", "new_account_on": False},
+    {"key": "cost",            "label": "Cost",            "kind": "money",        "new_account_on": False},
+    {"key": "colour",          "label": "Colour",          "kind": "text",         "new_account_on": False},
+    {"key": "size",            "label": "Size",            "kind": "text",         "new_account_on": False},
+    {"key": "created_at",      "label": "Created at",      "kind": "date",         "new_account_on": False},
+]
+
+# The built-in columns on Product
+COLOUR_SIZE_MAX = 50                       # Product.colour and Product.size
+COST_MIN = Decimal("0.00")
+COST_MAX = Decimal("9999.99")              # the same column size as price
