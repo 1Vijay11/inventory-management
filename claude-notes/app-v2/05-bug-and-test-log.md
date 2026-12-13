@@ -36,7 +36,7 @@ later").*
 | B-20 | 2026-12-12, review | App `MarketFormat.ReadMoney` | "2,50" (French keyboard) read as $250. | **Fixed 2026-12-12** (review fixes): a lone comma is the decimal point, no thousands separators | "2,50" → 2.50; "1,250.00" → error |
 | B-21 | 2026-12-12, review | App sale + product background refresh | A change made during the download was hidden by the table replace. | **Fixed 2026-12-12** (review fixes): outbox checked again just before saving | Sale rung up during a slow refresh |
 | B-22 | 2026-12-12, review | App `SaleService._replacedIds` | Reused phone ids kept old mappings → Edit Sale could jump to an old sale. | **Fixed 2026-12-12** (review fixes): mapping forgotten when the id is handed out again | Reused -3 |
-| B-23 | 2026-12-12, review | App SyncEngine | A 2xx reply the app can't read, or a payload it can't build, sets the row back to Pending forever ("Couldn't reach the server"), stalling the queue. | Open → **DATA-1** (its type change is the likely trigger): count like 5xx, build errors → Failed | Old payload with `"Sku": 9` after DATA-1 |
+| B-23 | 2026-12-12, review | App SyncEngine | A 2xx reply the app can't read, or a payload it can't build, sets the row back to Pending forever ("Couldn't reach the server"), stalling the queue. | **Fixed 2026-12-12 in DATA-1** (Task 4): unreadable reply → wait + Failed after 5 (`UnreadableReplyCount`); unbuildable payload → Failed at once. App test owed | Old payload with `"Sku": 9` after DATA-1 |
 | B-24 | 2026-12-12, review | NuGet | Microsoft.Extensions.Validation 10.0.0 (CVE-2026-136568, transitive). | **Fixed 2026-12-12** (review fixes): pinned 10.0.16 | Build has no NU1903 |
 
 **Minor review findings (2026-12-12), open, each fixed when its area is next touched:**
@@ -85,9 +85,9 @@ later").*
 
 | Id | Feature | Idea |
 |---|---|---|
-| T-1 | DATA-1a | Suggested SKU: `9` → `10`; `0009` → `0010`; `sku00001` → `sku00002`; `sku9` → `sku10`; `A-99` → `A-100`; numbers compared as numbers (`10` > `2`); a suggestion that's already taken is skipped; mixed styles follow the newest product; no number at all (`HAT`) → a sensible fallback |
-| T-2 | DATA-1 | SKU uniqueness: same text refused; 50 characters OK, 51 refused; spaces trimmed; SKU off → hidden but kept; old sales still show the SKU they were sold under |
-| T-3 | DATA-1 | Every place that used the SKU to find a product still finds the right product by id (sales, cart, snapshots, sync id swaps, K5) |
+| T-1 | DATA-1a | Suggested SKU: `9` → `10`; `0009` → `0010`; `sku00001` → `sku00002`; `sku9` → `sku10`; `A-99` → `A-100`; numbers compared as numbers (`10` > `2`); a suggestion that's already taken is skipped; mixed styles follow the newest product; no number at all (`HAT`) → a sensible fallback — **mini-tested 2026-12-12** (skucheck 20/20, t_sku_api 16/16), real tests owed |
+| T-2 | DATA-1 | SKU uniqueness: same text refused; 50 characters OK, 51 refused; spaces trimmed; SKU off → hidden but kept; old sales still show the SKU they were sold under — **mini-tested 2026-12-12** (skucheck 20/20, t_sku_api 16/16), real tests owed |
+| T-3 | DATA-1 | Every place that used the SKU to find a product still finds the right product by id (sales, cart, snapshots, sync id swaps, K5) — **mini-tested 2026-12-12** (skucheck 20/20, t_sku_api 16/16), real tests owed |
 | T-4 | PAY-7 | Subscription ends while offline at a market → selling still works for 7 days; the sales sync and are accepted; a sale past the grace → kept in Sync Issues, never deleted |
 | T-5 | DATA-4 | Two accounts on one device never see each other's settings, filters, layout or running market |
 | T-6 | DATA-2-custom | Creating, renaming and deleting a custom field while products using it are queued offline |

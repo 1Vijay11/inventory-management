@@ -79,6 +79,19 @@ CUSTOMER_TYPES = ["child", "teen", "young_adult", "adult"]   # the keys of Sale.
 EXPENSES = [("Table fee", 25, 80), ("Parking", 5, 15), ("Supplies", 10, 40)]   # (description, lowest $, highest $)
 
 
+def sku_for(number):
+    """
+    DATA-1: a mix of SKU styles, so every case shows up in the app (number n = the n-th product made, 1..150):
+      1-60 plain numbers ("1".."60"), 61-120 like "SKU-0001".."SKU-0060", 121-150 no SKU at all ("").
+    Only the SKU text changes; the random numbers are drawn exactly as before, so the sales and totals stay the same.
+    """
+    if number <= 60:
+        return str(number)
+    if number <= 120:
+        return f"SKU-{number - 60:04d}"
+    return ""
+
+
 class Command(BaseCommand):
     help = "Builds one realistic demo account (products, markets, sales) on the LOCAL database."
 
@@ -168,7 +181,7 @@ class Command(BaseCommand):
         for sub_name, category_name, child_names in SUBCATEGORIES:
             sub = SubCategory.objects.create(user=user, name=sub_name)
             for child_name in child_names:
-                product = self.create_one_product(user, child_name, next_sku, rng, sub)
+                product = self.create_one_product(user, child_name, sku_for(next_sku), rng, sub)
                 product.categories.set([categories[category_name]])
                 products.append(product)
                 next_sku += 1
@@ -176,7 +189,7 @@ class Command(BaseCommand):
         # Standalone products: Plushies, and sometimes one more category
         for adjective in ADJECTIVES:
             for thing in THINGS:
-                product = self.create_one_product(user, f"{adjective} {thing}", next_sku, rng, None)
+                product = self.create_one_product(user, f"{adjective} {thing}", sku_for(next_sku), rng, None)
                 product_categories = [categories["Plushies"]]
                 if rng.random() < 0.3:
                     extra = categories[rng.choice(CATEGORY_NAMES)]

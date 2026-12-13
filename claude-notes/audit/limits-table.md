@@ -26,7 +26,7 @@ are gone, so the phone shows what the server stores. Names saved before this kee
 | Field | Rule | `FieldLimits` constant(s) | Where it's typed in the app |
 |---|---|---|---|
 | product name | 3–255 characters | `ProductNameMin/Max` | AddProduct, EditProduct |
-| SKU | whole number 0–2,147,483,647 | `SkuMin/Max` | AddProduct, EditProduct |
+| SKU | optional text, 0–50 characters, unique per account when filled in (DATA-1, 2026-12-12) | `SkuMaxLength` | AddProduct, EditProduct |
 | price | money 0.00–9,999.99 | `PriceMin/Max` | AddProduct, EditProduct |
 | stock | whole number 0–1,000,000 | `StockMin/Max` | AddProduct, EditProduct |
 | description, pattern notes (`patternDescription`) | 0–5,000 characters | `DescriptionMax` | AddProduct, EditProduct |
