@@ -83,7 +83,7 @@ name, profile fields), `TemporaryFilterService`, `PendingPageMessage`. The route
 user's cache. Test: account A with a running market → sign out → sign in as B → `/home`, default filters, B's layout; sign back in as A
 → A's market and layout.
 
-## 4. Steps (outline; detailed before coding)
+## 4. Steps (outline; detailed in `DATA-4-step-plan.md`, 2026-12-12)
 
 1. Server models + migration 0043 + admin (read-only).
 2. Server endpoints + readers + limits (+ `limits-table.md` rows) + mini test script.
