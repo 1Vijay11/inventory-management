@@ -18,7 +18,8 @@ For a value of the wrong KIND (decision R1, e.g. "price": "free"), money and who
 "out of range": it already says what IS allowed, and only someone going around the app can send the wrong kind.
 """
 import logging
-from datetime import timedelta
+import re   # DATA-2: the plain forms a decimal and a date must have
+from datetime import date, timedelta
 from datetime import timezone as datetime_timezone   # F3d: datetime_timezone.utc for times sent without a time zone
 from decimal import Decimal, InvalidOperation, ROUND_HALF_EVEN
 
@@ -197,6 +198,100 @@ def read_web_link(value):
         return None, "Link must start with http:// or https://."
 
     return link, None
+
+
+# ── DATA-2: readers for the custom field kinds that had none yet ──
+
+# "4", "-4", "4.5", "-0.125". Nothing else: no "4.", ".5", "+4", "1e3", "NaN" or spaces in the middle.
+PLAIN_DECIMAL = re.compile(r"^-?[0-9]+(\.[0-9]+)?$")
+
+# "2026-12-31" exactly: 4 digits, dash, 2 digits, dash, 2 digits
+PLAIN_DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+
+
+def read_decimal(value, label, minimum, maximum, places):
+    """
+    A number that may have decimals, e.g. a hook size: "4.5". Comes back as a Decimal.
+    Unlike money it is NOT rounded: more than `places` decimals is refused, so nothing the person typed is changed silently.
+    """
+    problem = (f"{label} must be a number from {format_whole_number(minimum)} to {format_whole_number(maximum)} "
+               f"with at most {places} decimal places.")
+
+    # Step 1: true/false are not numbers
+    if isinstance(value, bool):
+        return None, problem
+
+    # Step 2: only the plain written form (the regex), so odd forms like "1e3" never sneak in
+    text = str(value).strip()
+    if not PLAIN_DECIMAL.match(text):
+        return None, problem
+
+    # Step 3: count the digits after the point
+    if "." in text:
+        digits_after_point = len(text.split(".")[1])
+        if digits_after_point > places:
+            return None, problem
+
+    # Step 4: inside the limits? (the regex already made sure Decimal() can read it)
+    number = Decimal(text)
+    if number < minimum or number > maximum:
+        return None, problem
+
+    return number, None
+
+
+def read_date(value, label):
+    """
+    A date written as "2026-12-31", years 1900-2100. Comes back as a date.
+    Only that one form, so "12/11/2026" can never mean two different days.
+    """
+    problem = f"{label} must be a date like 2026-12-31, from {limits.FIELD_DATE_MIN_YEAR} to {limits.FIELD_DATE_MAX_YEAR}."
+
+    if not isinstance(value, str):
+        return None, problem
+    text = value.strip()
+    if not PLAIN_DATE.match(text):
+        return None, problem
+
+    # fromisoformat refuses dates that don't exist (2026-02-30, month 13)
+    try:
+        the_date = date.fromisoformat(text)
+    except ValueError:
+        return None, problem
+
+    if the_date.year < limits.FIELD_DATE_MIN_YEAR or the_date.year > limits.FIELD_DATE_MAX_YEAR:
+        return None, problem
+
+    return the_date, None
+
+
+def read_choice_list(value):
+    """
+    The options of a pick-list field: ["DK", "Chunky", "Aran"]. Each option is trimmed text, 1-50 characters.
+    The same option twice (capitals ignored) is refused: the person couldn't tell them apart.
+    An empty list is allowed here; the view decides whether a pick list needs at least one option.
+    """
+    # Step 1: it must be a list
+    if not isinstance(value, list):
+        return None, "Options must be a list."
+
+    # Step 2: not too many
+    if len(value) > limits.CHOICES_MAX:
+        return None, f"A pick list can have at most {limits.CHOICES_MAX} options."
+
+    # Step 3: every option is short text, and no option twice
+    options = []
+    seen_lowercase = []
+    for item in value:
+        option, problem = read_text(item, "Option", limits.CHOICE_MIN, limits.CHOICE_MAX)
+        if problem is not None:
+            return None, problem
+        if option.lower() in seen_lowercase:
+            return None, f'The option "{option}" is in the list twice.'
+        seen_lowercase.append(option.lower())
+        options.append(option)
+
+    return options, None
 
 
 def body_as_dict(request):
