@@ -1,8 +1,13 @@
 # Project Status
 
-*Last updated: 2026-12-13 (DATA-2 Task 7: product form + SKU off)*
+*Last updated: 2026-12-13 (DATA-2 Task 8: docs, privacy, review fixes)*
 
-## ▶ Now (2026-12-13): DATA-2 on `v2/data-2-fields`: Tasks 1–7 ✅ → next: Task 8 (docs, privacy, review, user's app test, merge)
+## ▶ Now (2026-12-13): DATA-2 on `v2/data-2-fields`: built + reviewed → waiting for the USER'S APP TEST (a–h), then merge
+**Task 8 (so far)** (`76f0901`, `3e57eec`): flow doc `app-v2/flows/DATA-2-fields-explained.md`, Privacy Policy EN + FR,
+`TERMS_VERSION` 2026-12-13 (DemoShop's terms updated on the dev DB), limits table, T-6, decisions log. One reviewer: no Critical;
+fixed 2 (unknown field kind blocked Save on Edit → formcheck 25/25; a first create named like a built-in → `t_review_fixes` 4/4).
+Re-ruled: low stock / cost / colour / size are "last save wins" across devices (like name / price), asked the user. 4 minors deferred.
+Merge after the app test passes; push (with 0043 + 0044 + 0045 to Neon after a backup) only with the user's OK.
 **Task 7 ✅** (`ed16558`): `Components/Products/FieldEditor.razor` (one box per kind; a pick-list value no longer in the list is
 kept and greyed), `ProductFormFields` (shared by Add + Edit: which boxes, loading values, the checks, filling the request with ONLY
 the changed custom values; `formcheck` 21/21). Add / Edit Product: SKU / description / photo / patterns follow their switch (hidden
