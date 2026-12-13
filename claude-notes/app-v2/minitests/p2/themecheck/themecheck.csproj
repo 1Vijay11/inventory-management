@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Phase 2 Task 5 mini test: links the app's ColorMath.cs + ThemePalette.cs (no copies) and checks that every brand colour,
+       even an awkward one, gives a readable palette in light and dark. Run: dotnet run -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Theme/ColorMath.cs" Link="ColorMath.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Theme/ThemePalette.cs" Link="ThemePalette.cs" />
+    <!-- only to check that the saved setting's default brand is the same coral -->
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Settings/LayoutSettings.cs" Link="LayoutSettings.cs" />
+  </ItemGroup>
+</Project>

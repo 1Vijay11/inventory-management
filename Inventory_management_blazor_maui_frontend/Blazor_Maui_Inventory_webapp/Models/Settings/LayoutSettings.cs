@@ -167,7 +167,7 @@ public class LayoutSettings
 
 public class ThemeLayout
 {
-	public string Brand { get; set; } = "#B9A5E8";   // the accent colour
+	public string Brand { get; set; } = "#E8927C";   // the accent colour: today's coral, picked in Phase 2 (= ThemePalette.DefaultBrand, themecheck checks they match)
 	public string Mode { get; set; } = "system";     // "system", "light" or "dark"
 }
 

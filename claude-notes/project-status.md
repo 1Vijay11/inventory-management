@@ -2,7 +2,11 @@
 
 *Last updated: 2026-12-13 (Phase 2: DS-tools merged; design mockups round 3)*
 
-## ▶ Now (2026-12-13): Phase 2 Task 4 ✅ written: our design skill `.claude/skills/app-design-system/`.
+## ▶ Now (2026-12-13): Phase 2 Task 5 ✅ on `v2/ds-tokens`: colour maths + palette engine, `themecheck` 75/75.
+`v2/ds-direction` reviewed (no Critical, 5 Important fixed) and merged into main. **Waiting on the user:** OK the 8 brand
+swatches; the soft text-box outline question. **Next:** Task 6 (tokens.css, theme switching, dark mode, reduce motion).
+
+### Before: Phase 2 Task 4 ✅ written: our design skill `.claude/skills/app-design-system/`.
 The look (Task 3, round 4): coral, **Nunito + Nunito Sans**, today's top bar + menu, plain − / +, low / out of stock = amber /
 red number, a row opens Edit product directly. **Next:** one reviewer on `v2/ds-direction`, fix, merge; then Feature 3 (Task 5,
 the palette: now 31 colours, coral default `#E8927C`).

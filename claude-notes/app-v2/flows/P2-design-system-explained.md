@@ -61,3 +61,21 @@ tools, and that's what this uses.
 - **`check-mockups.mjs`** (in `minitests/p2/uicheck/`, uses the Edge already on Windows): 18 colour pairs × 3 themes × 2 modes
   (text ≥ 4.5:1, shapes ≥ 3:1; lowest text pair 5.22:1), then the page at 390 and 1280 px in light and dark (no sideways scroll,
   no emoji, no spinners), and taps every demo to make sure none breaks. 11/11.
+
+## 3. DS-tokens: colours, theme switching, dark mode (branch `v2/ds-tokens`)
+
+- **Task 5: the colour maths** (`Services/Theme/ColorMath.cs`, `ThemePalette.cs`). `ThemePalette.Build(brand, dark)` turns one
+  brand colour into the app's 31 colours.
+  - **Coral (the default) = exactly the colours you picked** in the mockups.
+  - **Any other brand colour:** backgrounds are very light tints of its hue (dark mode: very dark shades); text, muted text and
+    coral-style text start near-black (near-white in dark) and step darker (lighter) 0.01 at a time until they read at 4.5:1 on
+    **every** background they can sit on. The button colour moves away from its text colour the same way until both the button
+    and its hover colour read at 4.5:1. That's why even pure yellow or near-white still gives a usable theme.
+  - **Status colours never change** (green / amber / red mean the same whatever the brand), and a broken saved colour
+    ("blue", "") quietly gives coral.
+  - **8 one-tap brand colours** (Claude's suggestion, waiting for your OK): coral, rose `#E88FAF`, lavender `#B9A5E8`, sky
+    `#7FB2E5`, teal `#5DB8AE`, sage `#8DBF8F`, butter `#E8C25F`, clay `#C27A5A`.
+- **`themecheck`** (`minitests/p2/themecheck`, `dotnet run`): 75 checks. The contrast formula (black on white = 21), reading hex
+  (`#ABC`, capitals, "blue" refused), coral = the mockup table, and 23 brand colours (the swatches, pure yellow / blue / red /
+  green, near-white, near-black, grey, broken values) × light and dark: 31 keys, every text pair ≥ 4.5:1, status colours
+  unchanged, same answer twice. `dotnet run -- --preview shots/brands.html` draws each swatch as a tiny Home screen.

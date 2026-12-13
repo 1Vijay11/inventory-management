@@ -191,7 +191,7 @@ too, so you can open it on your phone).
     (hand-tuned in the mockups); other brands go through the maths. `themecheck` also checks `text` on `bar` / `row-group` /
     `row-group-child` and `warning` / `danger` on `surface` / `row-group-child` ≥ 4.5.
 
-- [ ] **Step 1: write `themecheck` first.** For every brand in `{DefaultBrand, the 8 swatches, "#FFFF00", "#FAFAFA", "#050505",
+- [x] **Step 1: write `themecheck` first.** For every brand in `{DefaultBrand, the 8 swatches, "#FFFF00", "#FAFAFA", "#050505",
       "#0000FF", "#FF0000", "blue", "", null}` × `{light, dark}`:
   - the result has exactly the **31** keys (the 17 above + the 14 added in Task 4), every value matches `^#[0-9A-F]{6}$`;
   - `ContrastRatio(color-text, color-bg) ≥ 4.5`, `(color-text, color-surface) ≥ 4.5`, `(color-text-muted, color-surface) ≥ 4.5`,
@@ -202,14 +202,20 @@ too, so you can open it on your phone).
   - `color-success` / `color-warning` / `color-danger` are the same for every brand (fixed status colours, Q8);
   - `ContrastRatio("#000000", "#FFFFFF")` is 21.0 (±0.01) and `ContrastRatio("#777777", "#FFFFFF")` is 4.48 (±0.01).
   Run → fails (classes missing).
-- [ ] **Step 2: write `ColorMath` + `ThemePalette`.** The approach (Q8 answer): accent = the brand, darkened (light mode) or
+- [x] **Step 2: write `ColorMath` + `ThemePalette`.** The approach (Q8 answer): accent = the brand, darkened (light mode) or
       lightened (dark mode) in small HSL steps until `on-accent` (white or near-black, whichever is higher) reaches 4.5:1;
       bg / surface / border = very light tints of the brand hue (light) or very dark shades (dark); text = near-black / near-white
       with a hint of the hue; muted text nudged until it passes. A loop that nudges lightness is fine; no library.
-- [ ] **Step 3:** `themecheck` → all PASS. Commit `feat(ds): colour maths + palette engine`.
+- [x] **Step 3:** `themecheck` → all PASS. Commit `feat(ds): colour maths + palette engine`.
+      **Done 2026-12-13:** 75/75 (lowest text pair 4.50:1); proved it fails with the readability loop switched off (16 FAIL).
+      `ThemeLayout.Brand` default is now `#E8927C` too (themecheck checks they match; `layoutcheck` still 25/25).
 
 ### Task 6: Tokens, theme switching, dark mode, reduce motion
 
+> **Found 2026-12-13 (Task 5):** a layout profile saved before Phase 2 may hold the old default `#B9A5E8` (lavender) as its
+> brand, because DATA-4 saved the whole theme. Decide in Task 6 whether `#B9A5E8` counts as "never chosen" (show coral) or as a
+> real pick (ask the user; it's one of the swatches now).
+>
 > **Found 2026-12-13:** today's `wwwroot/app.css` (6246 lines) has a second copy of itself from about line 4497 (`:root`,
 > `.sku-badge`, `.category-tag` all appear twice). Delete the copy while moving to tokens; don't edit both.
 

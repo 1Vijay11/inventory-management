@@ -1459,3 +1459,12 @@ adds, real 404s block until resolved, discarding warns that the product's market
 - 15 minor points deferred (ledger), e.g. the stock number between − and + opens Edit, a group's total goes stale after + / −,
   Escape closes a menu and the Edit page together, `inert` on the closed Edit panel. They matter when the real components are
   built (Tasks 7-11), and the skill will get them then.
+
+## 2026-12-13 — Phase 2 Task 5: the palette engine
+- `ThemePalette.Build(brand, dark)` → 31 colours. Coral = the user's mockup table exactly; other brands use a simple rule:
+  tints / shades of the hue for backgrounds, and anything read is nudged 0.01 lightness at a time until ≥ 4.5:1 on every
+  background it can sit on (not only `surface`, as the plan's minimum asked). The button's start lightness is kept between
+  0.35-0.80 (light) / 0.60-0.85 (dark) so a near-white or near-black brand still gives a visible button.
+- Swatches suggested (user to OK): coral, rose, lavender (the old placeholder), sky, teal, sage, butter, clay.
+- `ThemeLayout.Brand` default changed `#B9A5E8` → `#E8927C`. Open for Task 6: profiles already saved with `#B9A5E8`.
+- `themecheck` 75/75, lowest text pair 4.50:1 (pure green brand, coral-style text on a stat card). Windows build 0 errors.
