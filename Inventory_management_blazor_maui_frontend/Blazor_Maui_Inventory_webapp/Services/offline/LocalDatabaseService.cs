@@ -95,6 +95,11 @@ public class LocalDatabaseService : ILocalDatabaseService
 			await connection.CreateTableAsync<MarketExpenseCacheEntry>();
 			await connection.CreateTableAsync<CartLineCacheEntry>();
 
+			// DATA-4: settings, business profile, layout profiles
+			await connection.CreateTableAsync<AccountSettingsCacheEntry>();
+			await connection.CreateTableAsync<BusinessProfileCacheEntry>();
+			await connection.CreateTableAsync<LayoutProfileCacheEntry>();
+
 			// Publish it LAST, so nobody ever receives a connection whose tables are not ready.
 			_open = new OpenDatabase(key, connection);
 			_log.Info("Opened local database for {0}: {1}", key, Path.GetFileName(databasePath));

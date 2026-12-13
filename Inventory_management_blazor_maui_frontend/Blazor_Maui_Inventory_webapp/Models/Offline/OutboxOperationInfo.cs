@@ -23,6 +23,8 @@ public static class OutboxOperationInfo
 			OutboxOperation.CreateSale or OutboxOperation.UpdateSale or OutboxOperation.DeleteSale or OutboxOperation.RemoveSaleItem
 				=> OutboxEntityKind.Sale,
 
+			OutboxOperation.UpdateLayoutProfile => OutboxEntityKind.LayoutProfile,   // DATA-4
+
 			// Stock, create/edit/delete product, photo and pattern operations are all "about a product".
 			_ => OutboxEntityKind.Product,
 		};

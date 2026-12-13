@@ -13,4 +13,6 @@ public enum OutboxEntityKind
 	Market = 3,        // start / end / notes
 	Sale = 4,          // create / edit / delete a sale, remove one of its lines (lines always travel with their sale)
 	Expense = 5,       // add / delete an expense
+
+	LayoutProfile = 6, // DATA-4: a layout profile's settings changed (the only layout change that works offline, D3)
 }

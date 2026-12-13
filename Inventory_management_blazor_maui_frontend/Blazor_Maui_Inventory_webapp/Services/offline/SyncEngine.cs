@@ -333,7 +333,9 @@ public class SyncEngine : ISyncEngine
 			if (response.StatusCode == HttpStatusCode.NotFound)
 			{
 				// A delete: it's already gone, which is what we wanted. Done.
-				if (OutboxOperationInfo.IsDelete(entry.Operation))
+				// DATA-4: a layout settings change for a profile deleted on another device is done too: there's nothing to
+				// change any more, and this device moves to another profile at its next refresh (D5). Not worth the user's time.
+				if (OutboxOperationInfo.IsDelete(entry.Operation) || entry.Operation == OutboxOperation.UpdateLayoutProfile)
 				{
 					await _outbox.RemoveAsync(entry.Id);
 					_log.Info("Outbox entry {0} ({1}): already gone on the server, counted as done.", entry.Id, entry.Operation);
@@ -476,6 +478,10 @@ public class SyncEngine : ISyncEngine
 
 			OutboxOperation.AddPattern => BuildAddPatternRequest(entry),
 			OutboxOperation.DeletePattern => BuildDeletePatternRequest(entry),
+
+			// DATA-4: the whole settings JSON (the server keeps the last one it gets)
+			OutboxOperation.UpdateLayoutProfile => BuildJsonRequest(entry, HttpMethod.Put, $"layout-profiles/{entry.EntityId}/update/",
+				JsonSerializer.Deserialize<UpdateLayoutSettingsRequest>(entry.PayloadJson)!),
 			_ => throw new NotSupportedException($"Unknown outbox operation {entry.Operation}"),
 		};
 	}
@@ -654,6 +660,14 @@ public class SyncEngine : ISyncEngine
 			case OutboxOperation.DeletePattern:
 				{
 					await _outbox.RemoveAsync(entry.Id);   // the cache already lost the pattern when the user deleted it
+					return true;
+				}
+
+			case OutboxOperation.UpdateLayoutProfile:
+				{
+					// The cache already shows these settings (saved on the phone first). A newer change, if any, is still queued
+					// behind this row, so nothing in the cache needs touching.
+					await _outbox.RemoveAsync(entry.Id);
 					return true;
 				}
 

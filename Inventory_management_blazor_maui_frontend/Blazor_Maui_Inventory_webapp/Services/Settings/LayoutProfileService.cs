@@ -1,0 +1,299 @@
+using NLog;
+
+namespace Blazor_Maui_Inventory_webapp.Services.Settings;
+
+// DATA-4: see ILayoutProfileService. Reading copies CategoryService; saving settings copies the outbox pattern
+// (phone first, then a queued row); create / rename / delete are direct calls like AccountSettingsService.
+public class LayoutProfileService : ILayoutProfileService
+{
+	public const string OfflineMessage = "Connect to the internet to make, rename or delete a layout profile.";
+
+	private readonly HttpClient _http;
+	private readonly Logger _log;
+	private readonly ILocalDatabaseService _localDb;
+	private readonly IOutboxService _outbox;
+
+	public LayoutProfileService(HttpClient http, LogService logService, ILocalDatabaseService localDb, IOutboxService outbox)
+	{
+		_http = http;
+		_log = logService.GetLogger(nameof(LayoutProfileService));
+		_localDb = localDb;
+		_outbox = outbox;
+	}
+
+	public event Action? ProfilesChanged;
+
+	// ═══════════════════════════════════════════════════════════════
+	//  READ
+	// ═══════════════════════════════════════════════════════════════
+
+	public async Task<List<LayoutProfileModel>> GetProfilesAsync()
+	{
+		var cached = await LoadFromCacheAsync();
+		_ = RefreshInBackgroundAsync();
+		return cached;
+	}
+
+	private async Task RefreshInBackgroundAsync()
+	{
+		try
+		{
+			await RefreshAsync();
+		}
+		catch (Exception ex)
+		{
+			_log.Debug(ex, "Background layout profile refresh couldn't reach the server.");
+		}
+	}
+
+	// Throws when the server can't be reached (the caller decides what that means). A server "no" is only logged.
+	public async Task RefreshAsync()
+	{
+		var response = await _http.GetAsync("layout-profiles/");
+		if (!response.IsSuccessStatusCode)
+		{
+			_log.Warn("Layout profile refresh got HTTP {0}.", (int)response.StatusCode);
+			return;
+		}
+		var fresh = await response.Content.ReadJsonAsync<List<LayoutProfileResponse>>() ?? new();
+
+		var changed = await SaveToCacheAsync(fresh);
+		if (changed) ProfilesChanged?.Invoke();
+	}
+
+	// Replaces the whole layout table with the server's list, EXCEPT the settings of a profile that still has a change waiting
+	// in the outbox: the server doesn't have that change yet, so its copy is older than ours (Review Focus 2).
+	// Returns true when something is different from before.
+	private async Task<bool> SaveToCacheAsync(List<LayoutProfileResponse> fresh)
+	{
+		var connection = await _localDb.GetConnectionAsync();
+		var changed = false;
+
+		// Inside the transaction only use "db" (cache-flow-complete.md §1). The outbox is checked IN here, so a change saved
+		// a moment ago can't slip in between "check" and "write" and get overwritten.
+		await connection.RunInTransactionAsync(db =>
+		{
+			var waitingIds = new HashSet<int>();
+			foreach (var row in db.Table<OutboxEntry>().ToList())   // the outbox is tiny, so look at every row
+			{
+				if (row.Operation == OutboxOperation.UpdateLayoutProfile) waitingIds.Add(row.EntityId);
+			}
+
+			var oldRows = new Dictionary<int, LayoutProfileCacheEntry>();
+			foreach (var row in db.Table<LayoutProfileCacheEntry>().ToList()) oldRows[row.Id] = row;
+
+			var newRows = new List<LayoutProfileCacheEntry>();
+			foreach (var profile in fresh)
+			{
+				var row = new LayoutProfileCacheEntry
+				{
+					Id = profile.Id,
+					Name = profile.Name,
+					SettingsJson = profile.Settings.ValueKind == System.Text.Json.JsonValueKind.Object ? profile.Settings.GetRawText() : "",
+					UpdatedAt = profile.UpdatedAt,
+				};
+
+				oldRows.TryGetValue(profile.Id, out var old);
+				if (old is not null && waitingIds.Contains(profile.Id))
+				{
+					row.SettingsJson = old.SettingsJson;   // ours is newer: keep it until the outbox has sent it
+				}
+
+				if (old is null || old.Name != row.Name || old.SettingsJson != row.SettingsJson) changed = true;
+				newRows.Add(row);
+			}
+			if (oldRows.Count != newRows.Count) changed = true;   // one was deleted somewhere else
+
+			if (changed)
+			{
+				db.DeleteAll<LayoutProfileCacheEntry>();
+				db.InsertAll(newRows);
+			}
+		});
+
+		return changed;
+	}
+
+	private async Task<List<LayoutProfileModel>> LoadFromCacheAsync()
+	{
+		var connection = await _localDb.GetConnectionAsync();
+		var rows = await connection.Table<LayoutProfileCacheEntry>().OrderBy(r => r.Id).ToListAsync();
+
+		var profiles = new List<LayoutProfileModel>();
+		foreach (var row in rows)
+		{
+			profiles.Add(new LayoutProfileModel
+			{
+				Id = row.Id,
+				Name = row.Name,
+				Settings = LayoutSettings.FromJson(row.SettingsJson),   // a broken row gives defaults, never a crash
+				UpdatedAt = row.UpdatedAt,
+			});
+		}
+		return profiles;
+	}
+
+	// ═══════════════════════════════════════════════════════════════
+	//  SAVE SETTINGS: works offline
+	// ═══════════════════════════════════════════════════════════════
+
+	public async Task<(bool Success, string? Error)> SaveSettingsAsync(int profileId, LayoutSettings settings)
+	{
+		try
+		{
+			var connection = await _localDb.GetConnectionAsync();
+			var row = await connection.FindAsync<LayoutProfileCacheEntry>(profileId);
+			if (row is null) return (false, "That layout profile no longer exists.");
+
+			// Queue first, then change the cache (the same order as CategoryService): if the app stops in between, the server
+			// still gets the change and the next refresh shows it. The payload is the WHOLE settings: the last change wins.
+			await _outbox.EnqueueAsync(OutboxOperation.UpdateLayoutProfile, profileId, new UpdateLayoutSettingsRequest { Settings = settings.Copy() });
+			row.SettingsJson = settings.ToJson();
+			await connection.UpdateAsync(row);
+
+			ProfilesChanged?.Invoke();
+			return (true, null);
+		}
+		catch (Exception ex)
+		{
+			_log.Error(ex, "Saving layout settings for profile {0} failed.", profileId);
+			return (false, "Something went wrong saving the layout. Please try again.");
+		}
+	}
+
+	// ═══════════════════════════════════════════════════════════════
+	//  CREATE / RENAME / DELETE: online only (D3)
+	// ═══════════════════════════════════════════════════════════════
+
+	public async Task<(bool Success, LayoutProfileModel? Profile, string? Error)> CreateAsync(string name, LayoutSettings settings)
+	{
+		var clean = (name ?? "").Trim();
+		var problem = await CheckNameAsync(clean, exceptId: null);
+		if (problem is not null) return (false, null, problem);
+
+		var cached = await LoadFromCacheAsync();
+		if (cached.Count >= FieldLimits.LayoutProfilesMax)
+		{
+			return (false, null, $"You can have at most {FieldLimits.LayoutProfilesMax} layout profiles.");
+		}
+
+		var (reply, error) = await SendAsync(() => _http.PostJsonAsync("layout-profiles/create/",
+			new CreateLayoutProfileRequest { Name = clean, Settings = settings }), "create");
+		if (reply is null) return (false, null, error);
+
+		await RefreshAfterChangeAsync();
+		var profile = new LayoutProfileModel
+		{
+			Id = reply.Id,
+			Name = reply.Name,
+			Settings = LayoutSettings.FromJson(reply.Settings.ValueKind == System.Text.Json.JsonValueKind.Object ? reply.Settings.GetRawText() : null),
+			UpdatedAt = reply.UpdatedAt,
+		};
+		return (true, profile, null);
+	}
+
+	public async Task<(bool Success, string? Error)> RenameAsync(int profileId, string name)
+	{
+		var clean = (name ?? "").Trim();
+		var problem = await CheckNameAsync(clean, exceptId: profileId);
+		if (problem is not null) return (false, problem);
+
+		var (reply, error) = await SendAsync(() => _http.PutJsonAsync($"layout-profiles/{profileId}/update/",
+			new RenameLayoutProfileRequest { Name = clean }), "rename");
+		if (reply is null) return (false, error);
+
+		await RefreshAfterChangeAsync();
+		return (true, null);
+	}
+
+	public async Task<(bool Success, string? Error)> DeleteAsync(int profileId)
+	{
+		var cached = await LoadFromCacheAsync();
+		if (cached.Count <= 1) return (false, "You need at least one layout profile.");
+
+		HttpResponseMessage response;
+		try
+		{
+			response = await _http.DeleteAsync($"layout-profiles/{profileId}/delete/");
+		}
+		catch (Exception ex)
+		{
+			_log.Warn(ex, "Couldn't reach the server to delete layout profile {0}.", profileId);
+			return (false, OfflineMessage);
+		}
+
+		// 404 = already deleted on another device: that's what we wanted
+		if (!response.IsSuccessStatusCode && response.StatusCode != System.Net.HttpStatusCode.NotFound)
+		{
+			var error = await ReadErrorAsync(response);
+			return (false, error);
+		}
+
+		// A queued settings change for it can't be sent any more (the server would say 404). SyncEngine drops those too,
+		// this just saves the trip.
+		await _outbox.RemoveEntityAndReferencesAsync(OutboxEntityKind.LayoutProfile, profileId);
+		await RefreshAfterChangeAsync();
+		return (true, null);
+	}
+
+	// ── helpers ──
+
+	// The same rules as the server: 1-40 characters, not the same as another profile's name (capitals ignored)
+	private async Task<string?> CheckNameAsync(string clean, int? exceptId)
+	{
+		var problem = FieldLimits.CheckText(clean, "Layout profile name", FieldLimits.LayoutNameMin, FieldLimits.LayoutNameMax);
+		if (problem is not null) return problem;
+
+		foreach (var profile in await LoadFromCacheAsync())
+		{
+			if (profile.Id == exceptId) continue;
+			if (string.Equals(profile.Name, clean, StringComparison.OrdinalIgnoreCase))
+			{
+				return $"A layout profile called {clean} already exists.";
+			}
+		}
+		return null;
+	}
+
+	// Sends a create / rename and reads the profile back. (null, message) when it didn't work.
+	private async Task<(LayoutProfileResponse? Reply, string? Error)> SendAsync(Func<Task<HttpResponseMessage>> send, string what)
+	{
+		_log.Info("Layout profile {0}.", what);
+		HttpResponseMessage response;
+		try
+		{
+			response = await send();
+		}
+		catch (Exception ex)
+		{
+			_log.Warn(ex, "Couldn't reach the server for layout profile {0}.", what);
+			return (null, OfflineMessage);
+		}
+
+		if (!response.IsSuccessStatusCode) return (null, await ReadErrorAsync(response));
+
+		var reply = await response.Content.ReadJsonAsync<LayoutProfileResponse>();
+		if (reply is null) return (null, "Something went wrong. Please try again.");
+		return (reply, null);
+	}
+
+	private static async Task<string> ReadErrorAsync(HttpResponseMessage response)
+	{
+		var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
+		return error?.Error ?? $"Something went wrong (HTTP {(int)response.StatusCode}).";
+	}
+
+	// After a create / rename / delete the server has the truth: download the list again so the cache matches it.
+	// If that fails the change still happened; the next refresh catches up.
+	private async Task RefreshAfterChangeAsync()
+	{
+		try
+		{
+			await RefreshAsync();
+		}
+		catch (Exception ex)
+		{
+			_log.Debug(ex, "Refresh after a layout profile change failed; the next one catches up.");
+		}
+	}
+}

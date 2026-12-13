@@ -142,6 +142,10 @@ else
 			case OutboxOperation.RemoveSaleItem:
 				return $"Remove a line from sale #{entry.EntityId}";
 
+			// ── DATA-4 ──
+			case OutboxOperation.UpdateLayoutProfile:
+				return $"Layout settings for layout profile #{entry.EntityId}";
+
 			default:   // ChangeStock
 				var payload = JsonSerializer.Deserialize<StockChangePayload>(entry.PayloadJson);
 				return $"Product #{entry.EntityId}: stock change ({payload?.Action})";

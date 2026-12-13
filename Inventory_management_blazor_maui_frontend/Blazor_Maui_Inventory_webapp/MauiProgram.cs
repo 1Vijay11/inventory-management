@@ -63,6 +63,8 @@ namespace Blazor_Maui_Inventory_webapp
 			builder.Services.AddSingleton<ILegalDocumentService, LegalDocumentService>();   // the Terms / Privacy Policy shown inside the app (+ offline copy)
 			builder.Services.AddSingleton<IProductService, ProductService>();
 			builder.Services.AddSingleton<ICategoryService, CategoryService>();
+			builder.Services.AddSingleton<IAccountSettingsService, AccountSettingsService>();   // DATA-4
+			builder.Services.AddSingleton<ILayoutProfileService, LayoutProfileService>();       // DATA-4
 			builder.Services.AddSingleton<ISubCategoryService, SubCategoryService>();
 			builder.Services.AddSingleton<IAppStateService, AppStateService>();
 			builder.Services.AddSingleton<PendingPageMessage>();

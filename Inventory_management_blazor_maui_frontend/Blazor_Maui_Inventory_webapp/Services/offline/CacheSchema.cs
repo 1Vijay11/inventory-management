@@ -34,5 +34,8 @@ public static class CacheSchema
 		"StockSnapshotCache",
 		"MarketExpenseCache",
 		"CartLine",
+		"AccountSettingsCache",      // DATA-4 (new tables only, so no version bump: CreateTableAsync just adds them)
+		"BusinessProfileCache",
+		"LayoutProfileCache",
 	};
 }

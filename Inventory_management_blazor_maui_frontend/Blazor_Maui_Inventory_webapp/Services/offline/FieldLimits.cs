@@ -67,6 +67,16 @@ public static class FieldLimits
 	// ── Never saved, but a giant paste would freeze the list filter ─────────────────────
 	public const int SearchTextMax = 100;
 
+	// DATA-4: account settings, business profile, layout profiles (limits.py has the same numbers)
+	public const int LowStockMin = 0;
+	public const int LowStockMax = 100_000;
+	public const int DisplayNameMin = 1;
+	public const int DisplayNameMax = 50;
+	public const int BusinessNameMax = 100;
+	public const int LayoutNameMin = 1;
+	public const int LayoutNameMax = 40;
+	public const int LayoutProfilesMax = 10;
+
 	// ── Sign-in boxes ───────────────────────────────────────────────────────────────────
 	public const int UsernameMin = 3;       // F8a: the full rules are in CheckUsername below
 	public const int UsernameMax = 30;      // D5

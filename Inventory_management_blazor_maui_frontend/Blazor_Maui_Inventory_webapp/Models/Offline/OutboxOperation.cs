@@ -36,4 +36,6 @@ public enum OutboxOperation
 	UpdateSale = 20,           // payload: UpdateSaleRequest,   EntityId = the sale id
 	DeleteSale = 21,           // no payload,                   EntityId = the sale id
 	RemoveSaleItem = 22,       // payload: SaleItemPayload (which line), EntityId = the sale id
+
+	UpdateLayoutProfile = 23,  // DATA-4. payload: UpdateLayoutSettingsRequest (the WHOLE settings), EntityId = the profile id
 }
