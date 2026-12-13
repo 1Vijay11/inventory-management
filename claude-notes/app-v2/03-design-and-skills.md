@@ -1,6 +1,6 @@
 # 03 · Design: skills, motion rules, and "never again" rules
 
-*Written 2026-12-11. Covers DS-17 (the motion / UX principles list) and DS-18 (skills for Claude). Nothing installed yet.*
+*Written 2026-12-11. Covers DS-17 (the motion / UX principles list) and DS-18 (skills for Claude). Skills vetted 2026-12-13 (Phase 2 Task 2).*
 
 ---
 
@@ -14,16 +14,23 @@ by Anthropic, and the search results don't show how good any of them are.
 ### Already installed
 - **`frontend-design`** (Anthropic's own): aesthetic direction, typography, avoiding "templated" looks. Used for every UI step.
 
-### Worth looking at (found 2026-12-11, not vetted yet)
-| Skill | What it claims to do | Fit for us |
+### Worth looking at (found 2026-12-11, vetted 2026-12-13)
+Claude downloaded each one into a scratch folder and read its files (nothing was run or installed). Verdict: ⭐ = install.
+
+| Skill | What it claims to do | Vetted 2026-12-13: what it really does |
 |---|---|---|
-| [design-motion-principles](https://claudemarketplaces.com/skills/kylezantos/design-motion-principles/design-motion-principles) | Build components with intentional motion, or audit existing animations | Good: the audit mode suits a revamp |
-| [motion-system](https://claudemarketplaces.com/skills/owl-listener/designer-skills/motion-system) | Motion as a design-system layer (shared durations / easings) instead of random values | Good: exactly the "tokens" idea below |
-| [animation-principles](https://claudemarketplaces.com/skills/owl-listener/designer-skills/animation-principles) | The classic animation principles applied to UI | Good: matches your list |
-| [LottieFiles motion-design-principles](https://www.claudepluginhub.com/plugins/lottiefiles-motion-design-principles) | Motion rules that work with plain CSS, Lottie, springs | Good: not tied to React |
-| [emilkowalski-motion](https://claudemarketplaces.com/skills/nexu-io/open-design/emilkowalski-motion) | Based on a well-known UI motion designer's approach | Worth a read |
-| [Icons8 UI skills](https://icons8.com/mcp/skills) | UI polish, typography, icons/assets | Maybe: icons especially |
-| [ui-animation](https://claudemarketplaces.com/skills/travisjneuman/.claude/ui-animation) | Timing by use case (toggles instant, 200–300 ms for most) | Maybe |
+| [design-motion-principles](https://github.com/kylezantos/design-motion-principles) | Build components with intentional motion, or audit existing animations | ⭐ **Install.** 18 text files, no scripts. Two modes: *create* (CSS-first recipes, always adds reduced-motion, only animates transform/opacity) and *audit* (finds missing/overdone motion). Picks a "lens" by app type; "SaaS dashboard / productivity" → Emil Kowalski's restraint, which fits us. Has some React examples but is not React-only. Two things to know: audit mode writes a report into `motion-audits/` at the repo root and opens it in the browser (one Bash `start` command), and that report loads Google Fonts. Ask for audits "in the terminal" to skip both. |
+| [motion-system](https://github.com/owl-listener/designer-skills) (design-systems/) | Motion as a design-system layer (shared durations / easings) | **Skip, borrow.** One short text file, no scripts. Good token table (6 durations, 5 easings, reduced-motion at `:root`), but installing it brings the whole design-systems plugin (11 skills + 3 commands). Its table goes into our own project skill instead. |
+| [animation-principles](https://github.com/owl-listener/designer-skills) (interaction-design/) | Classic animation principles applied to UI | **Skip.** 2 KB of general advice, nothing our §2 list doesn't already say. Installing brings a 23-skill plugin. |
+| [LottieFiles motion-design](https://github.com/LottieFiles/motion-design-skill) | Motion rules for CSS, Lottie, springs | **Skip (second choice).** 19 text files, no scripts, not React-only, decent tables. But it recommends "ambient" looping pulses, which clashes with our no-spinner / calm rules and with design-motion-principles, and two motion skills would argue. It also points to LottieFiles' separate online Creator MCP when asked for video/Lottie files. |
+| [emilkowalski-motion](https://github.com/nexu-io/open-design/tree/main/skills/emilkowalski-motion) | Based on Emil Kowalski's approach | **Skip.** One 2.6 KB file written for the "Open Design" tool. design-motion-principles already has a fuller Emil Kowalski lens. |
+| [Icons8 agent-skills](https://github.com/icons8/agent-skills) | UI polish, typography, icons | **Skip.** 1.7 MB plugin: 10 skills plus a remote Icons8 MCP server that needs a browser sign-in (SVG icons need a paid plan). Its illustration animator downloads npm packages, Chrome for Testing and ffmpeg into your home folder. Far more than we need, and we already chose Lucide icons (P2-D3). |
+| [ui-animation](https://github.com/travisjneuman/.claude/tree/main/skills/ui-animation) | Timing by use case | **Skip.** 10 short text files, no scripts, generic. Contradicts design-motion-principles in places (recommends plain `ease-in-out`, a ripple that starts at `scale(0)`) and includes Framer Motion / GSAP code. |
+
+**How to install the ⭐ one (project scope, so it lives in git with the app):** from the repo folder,
+`git clone --depth 1 https://github.com/kylezantos/design-motion-principles %TEMP%\dmp` then copy
+`%TEMP%\dmp\skills\design-motion-principles` into `.claude\skills\design-motion-principles`. Vetted at commit `4a9ca87` (2026-05-30).
+Avoid `npx skills add`: that runs a separate installer we haven't read.
 
 **Skip:** anything built around React libraries (Framer Motion, React Spring, Magic UI, React Three Fiber). Our app is Blazor, so
 our motion is **plain CSS** (transitions, keyframes, the View Transitions API) plus a little JavaScript. Skills that teach React

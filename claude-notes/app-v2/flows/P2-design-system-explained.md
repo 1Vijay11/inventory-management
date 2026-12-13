@@ -25,3 +25,8 @@ tools, and that's what this uses.
   one `⚠` used as an icon). That's the "before" list; Phase 3 fixes it.
 - **The Playwright MCP server** (so Claude can click and look during a chat, not only run the script): added once by the user with
   `claude mcp add playwright -- npx @playwright/mcp@0.0.86 --cdp-endpoint http://127.0.0.1:9222`.
+  Works after a Claude Code restart: on 2026-12-13 Claude took a screenshot of Home through it.
+- **Skills vetted** (Task 2, 2026-12-13). Claude downloaded each motion/UI skill from `03-design-and-skills.md` §1 into a scratch
+  folder and read its files before anything was installed. Only **design-motion-principles** is worth installing (text only, CSS-first,
+  restraint for tools like ours). The rest are thin, repeat it, contradict it, or (Icons8) bring an online service and big downloads.
+  The verdicts, and how to copy the one skill into `.claude/skills/`, are in `03` §1. You install it, not Claude.
