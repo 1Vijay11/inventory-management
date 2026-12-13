@@ -5,7 +5,8 @@ from django.contrib.auth.models import User
 from django.utils import timezone   # F3d: timezone.now as a default ("now, unless the phone told us when")
 from django.core.serializers.json import DjangoJSONEncoder
 from knox.models import AuthToken   # knox's token table (one row per signed-in device)
-from inventory.files import stored_image_name, stored_pattern_name, stored_thumbnail_name   # K1/K2: random file names
+from django.db.models.functions import Lower   # DATA-4: "Phone" and "phone" count as the same layout profile name
+from inventory.files import stored_image_name, stored_pattern_name, stored_thumbnail_name, stored_logo_name   # K1/K2: random file names
 # Create your models here.
 
 class Category(models.Model):
@@ -489,3 +490,70 @@ class DeletedAccountToken(models.Model):
     """
     token_key = models.CharField(max_length=25, db_index=True)   # knox's token_key is 15 characters
     deleted_at = models.DateTimeField(auto_now_add=True)
+
+
+# ═══════════════════════════════════════════════════════════════
+#  DATA-4 (app v2): settings, business profile, layout profiles
+# ═══════════════════════════════════════════════════════════════
+
+class AccountSettings(models.Model):
+    """
+    Settings about the DATA, one row per account, the same on every device (design: features/DATA-4-settings-and-profiles.md).
+    Only changed online (AD-2), so two devices can never disagree about them.
+    """
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="account_settings")
+    use_categories = models.BooleanField(default=True)
+    use_subcategories = models.BooleanField(default=True)
+    # The stock level that counts as "low" when a product doesn't set its own. Empty (null) = no low-stock warnings.
+    low_stock_default = models.PositiveIntegerField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    @classmethod
+    def for_user(cls, user):
+        """This account's row, made with the defaults the first time it's asked for (no sign-up step needed)."""
+        row, created = cls.objects.get_or_create(user=user)
+        return row
+
+
+def business_logo_path(instance, filename):
+    return stored_logo_name(instance.user.id, filename)
+
+
+class BusinessProfile(models.Model):
+    """Who the account is: the name shown top-left, the business name and type, the logo. One row per account."""
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="business_profile")
+    display_name = models.CharField(max_length=50)
+    business_name = models.CharField(max_length=100, blank=True, default="")
+    business_type = models.CharField(max_length=20, blank=True, default="")   # one of limits.BUSINESS_TYPES ("" = not picked)
+    logo = models.ImageField(upload_to=business_logo_path, null=True, blank=True)
+    logo_bytes = models.PositiveIntegerField(default=0)   # counts towards the 1 GB, like image_bytes on Product
+    updated_at = models.DateTimeField(auto_now=True)
+
+    @classmethod
+    def for_user(cls, user):
+        """This account's row. The first time, the display name starts as the username (cut to fit), so it's never empty."""
+        row, created = cls.objects.get_or_create(user=user, defaults={"display_name": user.username[:50]})
+        return row
+
+
+class LayoutProfile(models.Model):
+    """
+    How a device looks (theme, Home columns, sort...). Several per account ("Phone", "Desktop"); devices that use the same
+    profile stay matched (Q27). settings is JSON on purpose: these are preferences, not business data, so a new layout
+    option never needs a database change. layout_settings.py checks what goes in.
+    """
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="layout_profiles")
+    name = models.CharField(max_length=40)
+    settings = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["id"]
+        constraints = [
+            # One name per account, ignoring capitals: "Phone" and "phone" would be impossible to tell apart in a list
+            models.UniqueConstraint(Lower("name"), "user", name="layout_profile_name_unique_per_user"),
+        ]
+
+    def __str__(self):
+        return self.name

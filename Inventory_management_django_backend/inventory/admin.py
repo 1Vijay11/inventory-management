@@ -109,3 +109,34 @@ class TermsAcceptanceAdmin(admin.ModelAdmin):
         if 'delete_selected' in actions:
             del actions['delete_selected']
         return actions
+
+
+# DATA-4: settings, business profile, layout profiles. READ-ONLY: the app changes them through the API, which checks every
+# value; editing here would skip those checks. (Delete stays on, so admin can still delete a user: see TermsAcceptance above.)
+from .models import AccountSettings, BusinessProfile, LayoutProfile
+
+
+class ReadOnlyAdmin(admin.ModelAdmin):
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(AccountSettings)
+class AccountSettingsAdmin(ReadOnlyAdmin):
+    list_display = ('user', 'use_categories', 'use_subcategories', 'low_stock_default', 'updated_at')
+    search_fields = ('user__username',)
+
+
+@admin.register(BusinessProfile)
+class BusinessProfileAdmin(ReadOnlyAdmin):
+    list_display = ('user', 'display_name', 'business_name', 'business_type', 'logo_bytes', 'updated_at')
+    search_fields = ('user__username', 'display_name', 'business_name')
+
+
+@admin.register(LayoutProfile)
+class LayoutProfileAdmin(ReadOnlyAdmin):
+    list_display = ('user', 'name', 'updated_at')
+    search_fields = ('user__username', 'name')

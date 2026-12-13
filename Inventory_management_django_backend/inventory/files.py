@@ -237,6 +237,11 @@ def stored_thumbnail_name(user_id, filename):
     return f"products/{user_id}/thumbs/{uuid.uuid4().hex}{file_extension(filename)}"   # K2
 
 
+def stored_logo_name(user_id, filename):
+    # DATA-4: the business logo, e.g. logos/7/3f2b9c...e1.webp
+    return f"logos/{user_id}/{uuid.uuid4().hex}{file_extension(filename)}"
+
+
 def file_extension(name):
     """".png" from "something.PNG"; "" if there's none."""
     return os.path.splitext(name)[1].lower()

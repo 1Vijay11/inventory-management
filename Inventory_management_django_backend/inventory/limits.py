@@ -77,3 +77,18 @@ USERNAME_MAX = 30
 # ── Ids (server only: the app never types an id) ────────────────────────────────────
 ID_MIN = 1
 ID_MAX = 9_223_372_036_854_775_807   # the biggest id the database can hold (every table uses BigAutoField)
+
+
+# ── DATA-4: account settings, business profile, layout profiles ────────────────────
+LOW_STOCK_MIN = 0
+LOW_STOCK_MAX = 100_000
+DISPLAY_NAME_MIN = 1
+DISPLAY_NAME_MAX = 50
+BUSINESS_NAME_MIN = 0
+BUSINESS_NAME_MAX = 100
+BUSINESS_TYPES = ["", "handmade", "clothing", "food", "art", "resale", "other"]   # Q23; "" = not picked
+LAYOUT_NAME_MIN = 1
+LAYOUT_NAME_MAX = 40
+LAYOUT_PROFILES_MAX = 10                   # per account
+LAYOUT_SETTINGS_MAX_BYTES = 20_000         # the settings JSON, as sent
+LOGO_MAX_SIDE = 512                        # px, the stored WebP's longest side
