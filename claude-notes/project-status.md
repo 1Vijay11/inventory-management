@@ -2,9 +2,10 @@
 
 *Last updated: 2026-12-13 (Phase 2: DS-tools merged; design mockups round 3)*
 
-## ▶ Now (2026-12-13): Phase 2 Task 3 ✅ (look picked, round 4): coral, **Nunito + Nunito Sans**, today's top bar + menu.
-Round 4: plain − / + (no badge), low / out of stock = amber / red number, a row opens Edit product directly. **Next:** Task 4
-(our design skill `.claude/skills/app-design-system/`), one reviewer, merge `v2/ds-direction`.
+## ▶ Now (2026-12-13): Phase 2 Task 4 ✅ written: our design skill `.claude/skills/app-design-system/`.
+The look (Task 3, round 4): coral, **Nunito + Nunito Sans**, today's top bar + menu, plain − / +, low / out of stock = amber /
+red number, a row opens Edit product directly. **Next:** one reviewer on `v2/ds-direction`, fix, merge; then Feature 3 (Task 5,
+the palette: now 31 colours, coral default `#E8927C`).
 
 ### Before: Phase 2 Task 3 (mockups) on `v2/ds-direction`, round 3 of the look.
 Round 1 (new themes, tab bar) strayed too far → round 2 "Today's app, polished" → round 3 applies the user's notes (tap a row to

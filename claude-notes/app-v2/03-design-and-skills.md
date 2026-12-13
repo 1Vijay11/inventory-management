@@ -44,6 +44,8 @@ written once the design is decided, holding: our colour tokens and where each on
 shadow levels, corner radius, motion durations + easings, the component rules (buttons, cards, dropdowns, tables, empty states,
 skeletons), and the "never again" list below. Every UI step after that follows it. *Suggestion: write it in the DS stage, right
 after the design direction is picked.*
+**✅ Written 2026-12-13:** [`.claude/skills/app-design-system/`](../../.claude/skills/app-design-system/SKILL.md)
+(`SKILL.md` + `reference/tokens.md`, `components.md`, `never-again.md`).
 
 **⏰ Install reminder (user, 2026-12-11):** nothing gets installed now. **When the UI refactor (DS) starts, Claude reminds the user**
 to install these. Before each install Claude reads the skill fully and reports what it does; then the project design skill gets written.

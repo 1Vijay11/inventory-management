@@ -154,12 +154,13 @@ too, so you can open it on your phone).
 - Create: `.claude/skills/app-design-system/SKILL.md` (+ `reference/tokens.md`, `reference/components.md`, `reference/never-again.md`)
 - Modify: `claude-notes/decisions-log.md`, `project-status.md`, `03-design-and-skills.md` (link)
 
-- [ ] **Step 1:** The skill holds: the picked default theme (brand hex + font names), every token name and where it may be used
+- [x] **Step 1:** The skill holds: the picked default theme (brand hex + font names), every token name and where it may be used
       (Task 5's list), the spacing + type scales, shadow levels, radius, motion durations + easings, the component rules
       (Tasks 7–12), the 16 never-again rules, and "how to check" (`uicheck`, `themecheck`). Plain English, the user can read it.
       It also says: **before designing any page, re-read what the user wrote for it** (wishlist, Q answers, master plan); the
       mockups only settled the look.
-- [ ] **Step 2:** Load the skill once in a fresh session (`/app-design-system`) to make sure Claude Code finds it.
+- [x] **Step 2:** Load the skill once in a fresh session (`/app-design-system`) to make sure Claude Code finds it.
+      **Done 2026-12-13:** `claude -p` in a fresh session listed it with its description.
 - [ ] **Step 3:** Commit; one reviewer; merge.
 
 ## Feature 3 · DS-1 tokens + themes (branch `v2/ds-tokens`)
@@ -176,12 +177,19 @@ too, so you can open it on your phone).
   - `ColorMath.ToHex((double R, double G, double B) rgb) -> string` (`"#RRGGBB"`, capitals)
   - `ColorMath.ToHsl(rgb) -> (double H, double S, double L)`, `ColorMath.FromHsl((double H, double S, double L)) -> rgb`
   - `ColorMath.ContrastRatio(string hexA, string hexB) -> double` (WCAG 2.x formula)
-  - `ThemePalette.DefaultBrand` (`const string`, the colour picked in Task 3; `"#B9A5E8"` until then, same as `ThemeLayout.Brand`)
+  - `ThemePalette.DefaultBrand` (`const string`, the colour picked in Task 3: **`"#E8927C"`** (today's coral), same as `ThemeLayout.Brand`)
   - `ThemePalette.Build(string? brandHex, bool dark) -> Dictionary<string, string>`: token name (without `--`) → `"#RRGGBB"`,
     exactly these keys: `color-bg`, `color-surface`, `color-surface-raised`, `color-border`, `color-text`, `color-text-muted`,
     `color-accent`, `color-accent-hover`, `color-on-accent`, `color-accent-soft`, `color-focus`, `color-success`,
     `color-success-soft`, `color-warning`, `color-warning-soft`, `color-danger`, `color-danger-soft`.
-  - `ThemePalette.Swatches` (`List<string>`, the 8 one-tap colours; picked in Task 3)
+  - `ThemePalette.Swatches` (`List<string>`, the 8 one-tap colours; not picked in Task 3 (it settled one theme), so Claude
+    suggests 8 here and the user OKs them)
+  - **Revised 2026-12-13 (Task 4):** the picked look needs 14 more keys: `color-border-soft`, `color-accent-text`,
+    `color-accent-line`, `color-bar`, `color-row-group`, `color-row-group-child`, `color-tag`, `color-tag-border`, `color-card-1`,
+    `color-card-2`, `color-card-3`, `color-toast`, `color-on-toast`, `color-toast-action` (31 in all; table and uses in
+    `.claude/skills/app-design-system/reference/tokens.md`). For `DefaultBrand`, `Build` returns that checked table exactly
+    (hand-tuned in the mockups); other brands go through the maths. `themecheck` also checks `text` on `bar` / `row-group` /
+    `row-group-child` and `warning` / `danger` on `surface` / `row-group-child` ≥ 4.5.
 
 - [ ] **Step 1: write `themecheck` first.** For every brand in `{DefaultBrand, the 8 swatches, "#FFFF00", "#FAFAFA", "#050505",
       "#0000FF", "#FF0000", "blue", "", null}` × `{light, dark}`:
@@ -294,7 +302,8 @@ can rely on them.
 ### Task 13: New MainLayout
 **Files:** Modify `Components/Layout/MainLayout.razor` + `.razor.css`; create `Components/UI/NavBar.razor` (+ css),
 `wwwroot/js/ui.js` (overscroll on Windows, back gestures); modify `wwwroot/index.html`.
-- Top bar: business **logo + display name top-left** (from `IAccountSettingsService.GetProfileAsync()`, username until set; the logo
+- Top bar: business **logo + business name top-left**, or the **app's name + icon** when no business name is set (revised
+  2026-12-13, design round 3) (from `IAccountSettingsService.GetProfileAsync()`; the logo
   through `ImageCache` like `/settings`), a **bell placeholder** (no behaviour yet: NOTIF is Phase 3.8), the sync status icon.
 - Nav per P2-D2 (the pick from Task 3), current page highlighted, **closes / settles after a pick** (FIX-5).
 - **No footer.** Page transitions (P2-D9). Elastic overscroll per platform (`03` platform notes). Windows back = mouse back button

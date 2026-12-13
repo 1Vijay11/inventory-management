@@ -1435,3 +1435,16 @@ adds, real 404s block until resolved, discarding warns that the product's market
 - **Reminder from the user:** every page made later keeps everything written in the original plan (wishlist, Q answers, master
   plan); the mockups only settled the look. Added to the P2 plan's global constraints and to what Task 4's design skill must say.
 - Task 3 done. Next: Task 4 (our own design skill), one reviewer, merge `v2/ds-direction`.
+
+## 2026-12-13 — Phase 2 Task 4: our own design skill
+- Written: `.claude/skills/app-design-system/` = `SKILL.md` (the feel, the pick, the short rules, how to check, "read what the user
+  wrote for the page first") + `reference/tokens.md` (every colour with light / dark value and where it may be used, shadows, type,
+  spacing, corners, motion), `reference/components.md` (top bar, bell, buttons, the table, filters, dropdowns, text boxes, toasts,
+  empty states, loading, stat cards, sheets, motion moments), `reference/never-again.md` (the 16 rules).
+- All 60 colour values in `tokens.md` match the checked mockup table (one-off comparison script). A fresh Claude Code session finds
+  the skill.
+- **Plan changes (rulings):** Task 5's palette grows from 17 to **31 colours** (top bar, subcategory rows, tags, stat cards, toast,
+  soft dividers, coral text): the picked look needs them. For the coral default, `Build` returns the mockup's checked table
+  exactly; other brand colours go through the maths. `DefaultBrand` = `#E8927C`. The 8 one-tap brand swatches weren't part of the
+  pick; Claude suggests them in Task 5. Task 13's top-left = business name, else the app's name (was "display name").
+- Type scale fixed at 13 / 15 / 16 / 18 / 20 / 28 / 44 px; the mockup's odd 10 / 14 / 18 px gaps round to the spacing scale.
