@@ -65,4 +65,13 @@ var full = new List<LayoutProfileModel>();
 for (var i = 10; i > 0; i--) full.Add(P(i, $"P{i}"));
 Check("no match but already 10 profiles -> the first one (can't make an 11th)", LayoutProfilePicker.Pick(full, null, "Windows") == 1);
 
+// ── Review fix #2: a refresh must not put older settings back ──
+var older = new DateTime(2026, 12, 12, 10, 0, 0, DateTimeKind.Utc);
+var newer = older.AddSeconds(2);
+Check("a change still queued -> keep the cached settings", LayoutCacheRules.KeepCachedSettings(older, newer, changeStillQueued: true));
+Check("cached copy is NEWER than the server's answer (slow GET landed after the PUT) -> keep it",
+	LayoutCacheRules.KeepCachedSettings(newer, older, changeStillQueued: false));
+Check("server's copy is newer (changed on another device) -> take it", !LayoutCacheRules.KeepCachedSettings(older, newer, false));
+Check("same time -> take the server's", !LayoutCacheRules.KeepCachedSettings(older, older, false));
+
 Console.WriteLine($"{results.Count(r => r)}/{results.Count} passed");

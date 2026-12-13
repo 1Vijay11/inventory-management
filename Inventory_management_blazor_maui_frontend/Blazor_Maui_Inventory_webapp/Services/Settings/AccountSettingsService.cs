@@ -208,7 +208,9 @@ public class AccountSettingsService : IAccountSettingsService
 			UseCategories = row.UseCategories,
 			UseSubcategories = row.UseSubcategories,
 			LowStockDefault = row.LowStockDefault,
-			UpdatedAt = row.UpdatedAt,
+			// Review fix: SQLite forgets a date was UTC (MarketCacheEntries.cs). Without this the cached copy never "matched" the
+			// server's in IsSame, so every refresh saved + fired Changed, which started another refresh: an endless loop.
+			UpdatedAt = DateTime.SpecifyKind(row.UpdatedAt, DateTimeKind.Utc),
 		};
 	}
 
@@ -237,7 +239,9 @@ public class AccountSettingsService : IAccountSettingsService
 			BusinessName = row.BusinessName,
 			BusinessType = row.BusinessType,
 			LogoUrl = row.LogoUrl,
-			UpdatedAt = row.UpdatedAt,
+			// Review fix: SQLite forgets a date was UTC (MarketCacheEntries.cs). Without this the cached copy never "matched" the
+			// server's in IsSame, so every refresh saved + fired Changed, which started another refresh: an endless loop.
+			UpdatedAt = DateTime.SpecifyKind(row.UpdatedAt, DateTimeKind.Utc),
 		};
 	}
 

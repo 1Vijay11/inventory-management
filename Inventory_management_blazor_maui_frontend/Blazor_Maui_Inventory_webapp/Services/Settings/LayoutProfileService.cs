@@ -94,9 +94,11 @@ public class LayoutProfileService : ILayoutProfileService
 				};
 
 				oldRows.TryGetValue(profile.Id, out var old);
-				if (old is not null && waitingIds.Contains(profile.Id))
+				// Ours is newer (still queued, or saved after this answer was made: review fix #2): keep our settings + time
+				if (old is not null && LayoutCacheRules.KeepCachedSettings(old.UpdatedAt, profile.UpdatedAt, waitingIds.Contains(profile.Id)))
 				{
-					row.SettingsJson = old.SettingsJson;   // ours is newer: keep it until the outbox has sent it
+					row.SettingsJson = old.SettingsJson;
+					row.UpdatedAt = old.UpdatedAt;
 				}
 
 				if (old is null || old.Name != row.Name || old.SettingsJson != row.SettingsJson) changed = true;
@@ -114,6 +116,28 @@ public class LayoutProfileService : ILayoutProfileService
 		return changed;
 	}
 
+	// Review fix #2: the sync engine sent a settings change and the server answered with the saved profile. Put the server's
+	// copy (and, most importantly, its NEW updated_at) in the cache, so a slower refresh answered before this save can be
+	// recognised as older and doesn't put the old settings back. Skipped when a newer change for it is still queued.
+	public async Task ApplyServerReplyAsync(LayoutProfileResponse reply)
+	{
+		var connection = await _localDb.GetConnectionAsync();
+		await connection.RunInTransactionAsync(db =>
+		{
+			foreach (var queued in db.Table<OutboxEntry>().ToList())
+			{
+				if (queued.Operation == OutboxOperation.UpdateLayoutProfile && queued.EntityId == reply.Id) return;   // newer one waiting
+			}
+
+			var row = db.Find<LayoutProfileCacheEntry>(reply.Id);
+			if (row is null) return;   // deleted on this phone meanwhile
+			row.Name = reply.Name;
+			if (reply.Settings.ValueKind == System.Text.Json.JsonValueKind.Object) row.SettingsJson = reply.Settings.GetRawText();
+			row.UpdatedAt = reply.UpdatedAt;
+			db.Update(row);
+		});
+	}
+
 	private async Task<List<LayoutProfileModel>> LoadFromCacheAsync()
 	{
 		var connection = await _localDb.GetConnectionAsync();
@@ -127,7 +151,7 @@ public class LayoutProfileService : ILayoutProfileService
 				Id = row.Id,
 				Name = row.Name,
 				Settings = LayoutSettings.FromJson(row.SettingsJson),   // a broken row gives defaults, never a crash
-				UpdatedAt = row.UpdatedAt,
+				UpdatedAt = DateTime.SpecifyKind(row.UpdatedAt, DateTimeKind.Utc),   // SQLite forgot it was UTC
 			});
 		}
 		return profiles;

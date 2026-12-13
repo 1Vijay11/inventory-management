@@ -18,6 +18,7 @@ public class SyncEngine : ISyncEngine
 	private readonly IImageCacheService _images;   // holds the photo files waiting to be uploaded
 	private readonly ICacheMaintenanceService _cache;   // swaps ids / names inside the cached rows after a category create or rename
 	private readonly MarketSyncSteps _marketSteps;      // builds + finishes market / sale / expense rows (market mode, step M9)
+	private readonly ILayoutProfileService _layouts;    // DATA-4: puts the server's saved layout back in the cache (review fix #2)
 
 	// ---------- F4: what happens after a server error (500 and above). All the numbers in one place (decision D10). ----------
 
@@ -44,8 +45,10 @@ public class SyncEngine : ISyncEngine
 	private DateTime? _pausedUntil;       // null = not paused (UTC)
 	private int _serverDownCount;         // how many times in a row the server looked down: picks the pause (30 s, 2 min, 5 min, 15 min)
 
-	public SyncEngine(HttpClient http, IOutboxService outbox, IProductService products, IUserSession session, ICacheMaintenanceService cache, IImageCacheService images, IPendingFileService pendingFiles, MarketSyncSteps marketSteps)
+	public SyncEngine(HttpClient http, IOutboxService outbox, IProductService products, IUserSession session, ICacheMaintenanceService cache, IImageCacheService images, IPendingFileService pendingFiles, MarketSyncSteps marketSteps,
+		ILayoutProfileService layouts)
 	{
+		_layouts = layouts;
 		_http = http;
 		_outbox = outbox;
 		_products = products;
@@ -665,9 +668,12 @@ public class SyncEngine : ISyncEngine
 
 			case OutboxOperation.UpdateLayoutProfile:
 				{
-					// The cache already shows these settings (saved on the phone first). A newer change, if any, is still queued
-					// behind this row, so nothing in the cache needs touching.
+					// The cache already shows these settings (saved on the phone first). Review fix #2: still write the server's
+					// copy back, for its new updated_at: a slower refresh answered before this save is then seen as older.
+					// The row goes first, so ApplyServerReplyAsync only skips when a NEWER change is queued.
+					var saved = await response.Content.ReadJsonAsync<LayoutProfileResponse>();
 					await _outbox.RemoveAsync(entry.Id);
+					if (saved is not null) await _layouts.ApplyServerReplyAsync(saved);
 					return true;
 				}
 

@@ -20,4 +20,6 @@ public interface ILayoutProfileService
 	Task<(bool Success, LayoutProfileModel? Profile, string? Error)> CreateAsync(string name, LayoutSettings settings);
 	Task<(bool Success, string? Error)> RenameAsync(int profileId, string name);
 	Task<(bool Success, string? Error)> DeleteAsync(int profileId);
+
+	Task ApplyServerReplyAsync(LayoutProfileResponse reply);   // SyncEngine: a queued settings change was saved (review fix #2)
 }

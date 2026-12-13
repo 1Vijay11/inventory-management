@@ -10,5 +10,6 @@
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Settings/LayoutSettings.cs" Link="LayoutSettings.cs" />
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Settings/LayoutProfileModel.cs" Link="LayoutProfileModel.cs" />
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Settings/LayoutProfilePicker.cs" Link="LayoutProfilePicker.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Settings/LayoutCacheRules.cs" Link="LayoutCacheRules.cs" />
   </ItemGroup>
 </Project>
