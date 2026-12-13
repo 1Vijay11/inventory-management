@@ -2,7 +2,12 @@
 
 *Last updated: 2026-12-12 (DATA-2 step plan written)*
 
-## ▶ Now (2026-12-13): DATA-2 step plan APPROVED → next: Task 1 on `v2/data-2-fields`
+## ▶ Now (2026-12-13): DATA-2 on `v2/data-2-fields`: Task 1 ✅ → next: Task 2 (value rules)
+**Task 1 ✅** (`50b824b`): migration **0045** (`FieldDefinition` + `ensure_builtins`, Product `low_stock_level` / `cost` / `colour` /
+`size` / `created_at` / `custom_values`, SaleItem `unit_cost_snapshot`, backfill: every existing account gets the 9 built-ins with
+SKU / description / photo / patterns on), limits, read-only admin. Applied to the dev DB. Mini tests: `t_models` 17/17,
+`t_migration` 6/6 (300 products unchanged, 3 accounts backfilled); DATA-4 `t_models` 8/8; `check` + `makemigrations --check` clean.
+## 2026-12-13: DATA-2 step plan APPROVED
 (Approved 2026-12-13 as written. Original note below.)
 ## 2026-12-12: DATA-2 step plan written
 `app-v2/features/DATA-2-step-plan.md`: 8 tasks (server models 0045 → value rules → field endpoints → products / sales carry the
