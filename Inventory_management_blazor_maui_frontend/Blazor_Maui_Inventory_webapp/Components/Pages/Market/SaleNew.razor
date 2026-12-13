@@ -2,6 +2,7 @@
 @inject IMarketService MarketService
 @inject ISaleService SaleService
 @inject IProductService ProductService
+@inject IFieldService Fields
 @inject NavigationManager Nav
 @inject PendingPageMessage PendingMessage
 @inject LogService LogService
@@ -60,7 +61,7 @@
                         <div class="toolbar">
                             <div class="toolbar__search" style="flex:1;">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" /><path d="M20 20l-3-3" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-                                <input type="text" maxlength="@FieldLimits.SearchTextMax" @bind="_search" @bind:event="oninput" placeholder="Search by name or SKU…" autocomplete="off" style="width:100%;">
+                                <input type="text" maxlength="@FieldLimits.SearchTextMax" @bind="_search" @bind:event="oninput" placeholder="@(_skuOn ? "Search by name or SKU…" : "Search by name…")" autocomplete="off" style="width:100%;">
                             </div>
                         </div>
 
@@ -77,7 +78,7 @@
                                             </div>
                                             <div class="sn-product-text">
                                                 <span class="sn-product-name">@product.Name</span>
-                                                <span class="sn-product-meta">@(product.Sku != "" ? $"SKU {product.Sku} · " : "")@product.StockQuantity in stock</span>
+                                                <span class="sn-product-meta">@(_skuOn && product.Sku != "" ? $"SKU {product.Sku} · " : "")@product.StockQuantity in stock</span>
                                             </div>
                                         </div>
                                         <div class="sn-product-right">
@@ -104,7 +105,7 @@
                         }
                         else
                         {
-                            <div class="mm-empty" style="padding: 1.25rem 1rem;"><p style="margin:0;">Type a product name or SKU above to search.</p></div>
+                            <div class="mm-empty" style="padding: 1.25rem 1rem;"><p style="margin:0;">@(_skuOn ? "Type a product name or SKU above to search." : "Type a product name above to search.")</p></div>
                         }
                     </div>
                 </div>
@@ -137,7 +138,7 @@
                                             <tr>
                                                 <td>
                                                     <span class="sn-cart-name">@line.Name</span>
-                                                    @if (line.Sku != "") { <span class="sn-cart-sku">SKU @line.Sku</span> }
+                                                    @if (_skuOn && line.Sku != "") { <span class="sn-cart-sku">SKU @line.Sku</span> }
                                                 </td>
                                                 <td class="num">$@MarketFormat.Money(line.UnitPrice)</td>
                                                 <td class="num">@line.Quantity</td>
@@ -269,11 +270,17 @@
     private string _tipText = "";
     private bool _saving;                          // stops a double tap from sending the sale twice
 
+    // DATA-2 (Q-F6): SKUs can be switched off in the Product fields settings. Then no SKU is shown or searched here.
+    private bool _skuOn = true;
+
     protected override async Task OnInitializedAsync()
     {
         _log = LogService.GetLogger(nameof(SaleNew));
         try
         {
+            await Fields.GetFieldsAsync();   // DATA-2: a cache read, so IsOn knows the switches
+            _skuOn = Fields.IsOn("sku");
+
             var markets = await MarketService.GetMarketsAsync();
             _market = markets.FirstOrDefault(m => m.IsActive);
 
@@ -303,7 +310,7 @@
         foreach (var product in _sellableProducts)
         {
             var name = product.Name.ToLower();
-            var sku = product.Sku.ToLower();   // DATA-1: text now, capitals ignored like the name
+            var sku = _skuOn ? product.Sku.ToLower() : "";   // DATA-1: text, capitals ignored. DATA-2: not searched when SKUs are off
             var subCategory = (product.SubCategoryName ?? "").ToLower();
 
             var matchesEveryWord = true;

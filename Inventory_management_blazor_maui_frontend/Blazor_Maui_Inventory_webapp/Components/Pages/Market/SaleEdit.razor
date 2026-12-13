@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject IMarketService MarketService
 @inject ISaleService SaleService
+@inject IFieldService Fields
 @inject NavigationManager Nav
 @inject PendingPageMessage PendingMessage
 @inject LogService LogService
@@ -62,7 +63,7 @@
                                         <tr>
                                             <td>
                                                 <span class="sn-cart-name">@item.ProductNameSnapshot</span>
-                                                @if (item.ProductSkuSnapshot != "") { <span class="sn-cart-sku">SKU @item.ProductSkuSnapshot</span> }
+                                                @if (_skuOn && item.ProductSkuSnapshot != "") { <span class="sn-cart-sku">SKU @item.ProductSkuSnapshot</span> }
                                             </td>
                                             <td class="num">$@MarketFormat.Money(item.UnitPriceSnapshot)</td>
                                             <td class="num">
@@ -223,11 +224,17 @@
         SaleService.SalesRefreshed -= OnSalesRefreshed;
     }
 
+    // DATA-2 (Q-F6): SKUs can be switched off in the Product fields settings. Then no SKU is shown or searched here.
+    private bool _skuOn = true;
+
     protected override async Task OnParametersSetAsync()
     {
         _loading = true;
         try
         {
+            await Fields.GetFieldsAsync();   // DATA-2: a cache read, so IsOn knows the switches
+            _skuOn = Fields.IsOn("sku");
+
             await LoadAsync();
         }
         catch (Exception ex)

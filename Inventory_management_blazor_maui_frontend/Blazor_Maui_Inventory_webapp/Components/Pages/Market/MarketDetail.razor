@@ -3,6 +3,7 @@
 @inject IMarketService MarketService
 @inject ISaleService SaleService
 @inject IProductService ProductService
+@inject IFieldService Fields
 @inject LogService LogService
 @inject IJSRuntime JS
 @inject NavigationManager Nav
@@ -267,7 +268,7 @@
                     <div class="rtabs-search toolbar rtabs-search--inventory">
                         <span class="toolbar__search">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" /><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-                            <input type="text" maxlength="@FieldLimits.SearchTextMax" @bind="_inventorySearch" @bind:event="oninput" placeholder="Search product or SKU…">
+                            <input type="text" maxlength="@FieldLimits.SearchTextMax" @bind="_inventorySearch" @bind:event="oninput" placeholder="@(_skuOn ? "Search product or SKU…" : "Search product…")">
                         </span>
                         @if (_inventorySearch.Trim() != "")
                         {
@@ -364,13 +365,13 @@
                                                         <td class="sale-detail-cell" colspan="8">
                                                             <div class="sale-detail-inner">
                                                                 <table class="data-table">
-                                                                    <thead><tr><th>Product</th><th class="d-none d-sm-table-cell">SKU</th><th class="num">Price</th><th class="num">Qty</th><th class="num">Line Total</th></tr></thead>
+                                                                    <thead><tr><th>Product</th>@if (_skuOn) { <th class="d-none d-sm-table-cell">SKU</th> }<th class="num">Price</th><th class="num">Qty</th><th class="num">Line Total</th></tr></thead>
                                                                     <tbody>
                                                                         @foreach (var item in ItemsForSale(sale.Id))
                                                                         {
                                                                             <tr>
                                                                                 <td>@item.ProductNameSnapshot</td>
-                                                                                <td class="d-none d-sm-table-cell">@if (item.ProductSkuSnapshot != "") { <span class="sku-badge">@item.ProductSkuSnapshot</span> }</td>
+                                                                                @if (_skuOn) { <td class="d-none d-sm-table-cell">@if (item.ProductSkuSnapshot != "") { <span class="sku-badge">@item.ProductSkuSnapshot</span> }</td> }
                                                                                 <td class="num">$@MarketFormat.Money(item.UnitPriceSnapshot)</td>
                                                                                 <td class="num">@item.Quantity</td>
                                                                                 <td class="num">$@MarketFormat.Money(item.LineTotal)</td>
@@ -617,10 +618,15 @@
     }
 
     // Runs on first open AND when going from one market straight to another (same page, new id)
+    // DATA-2 (Q-F6): SKUs can be switched off in the Product fields settings. Then no SKU is shown or searched here.
+    private bool _skuOn = true;
+
     protected override async Task OnParametersSetAsync()
     {
         _loading = true;
         _error = null;
+        await Fields.GetFieldsAsync();   // DATA-2: a cache read, so IsOn knows the switches
+        _skuOn = Fields.IsOn("sku");
         _openSaleIds.Clear();
         _openInventoryGroupIds.Clear();
 
@@ -900,7 +906,7 @@
         {
             if (row.Type == "product")
             {
-                if (MatchesAllWords(words, row.Name, row.Sku, "")) result.Add(row);
+                if (MatchesAllWords(words, row.Name, _skuOn ? row.Sku : "", "")) result.Add(row);
                 continue;
             }
 
@@ -913,7 +919,7 @@
             var matchingChildren = new List<SoldRow>();
             foreach (var child in row.Children)
             {
-                if (MatchesAllWords(words, child.Name, child.Sku, row.Name)) matchingChildren.Add(child);
+                if (MatchesAllWords(words, child.Name, _skuOn ? child.Sku : "", row.Name)) matchingChildren.Add(child);
             }
             if (matchingChildren.Count > 0)
             {

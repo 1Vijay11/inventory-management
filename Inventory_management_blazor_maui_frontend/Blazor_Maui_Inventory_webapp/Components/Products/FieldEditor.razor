@@ -1,0 +1,95 @@
+@* DATA-2 Task 7: ONE box for one product field, chosen by the field's kind. Add and Edit Product show one of these per field in
+   "More fields". The value is always text (D2); the page keeps it and checks it on Save (ProductFormFields).
+   Use: <FieldEditor Field="field" @bind-Value="_values[key]" Error="..." /> *@
+
+<div class="form-group">
+    <label class="form-label">@Field.Label</label>
+
+    @if (Field.Key == "created_at")
+    {
+        @* Built-in "Created at": set by the app when the product was added, never typed *@
+        <p class="form-input" style="background: transparent; border: none; padding-left: 0;">@(Value == "" ? "Not recorded" : Value)</p>
+    }
+    else if (Field.Kind == FieldValueRules.KindLongText)
+    {
+        <textarea class="form-input form-textarea" maxlength="@FieldLimits.FieldLongTextMax" value="@Value" @oninput="OnTyped"></textarea>
+    }
+    else if (Field.Kind == FieldValueRules.KindWholeNumber)
+    {
+        <input class="form-input" type="text" inputmode="numeric" maxlength="12" value="@Value" @oninput="OnTyped" />
+    }
+    else if (Field.Kind == FieldValueRules.KindDecimal)
+    {
+        <input class="form-input" type="text" inputmode="decimal" maxlength="20" value="@Value" @oninput="OnTyped" />
+    }
+    else if (Field.Kind == FieldValueRules.KindMoney)
+    {
+        <input class="form-input" type="text" inputmode="decimal" maxlength="@FieldLimits.MoneyTextMax" placeholder="0.00" value="@Value" @oninput="OnTyped" />
+    }
+    else if (Field.Kind == FieldValueRules.KindYesNo)
+    {
+        @* A select instead of a tick box, so "not filled in" stays different from "no" *@
+        <select class="form-input form-select-input" value="@Value" @onchange="OnTyped">
+            <option value="">—</option>
+            <option value="true">Yes</option>
+            <option value="false">No</option>
+        </select>
+    }
+    else if (Field.Kind == FieldValueRules.KindDate)
+    {
+        @* The date picker always gives "2026-12-31", the same form the server wants *@
+        <input class="form-input" type="date" min="@($"{FieldLimits.FieldDateMinYear}-01-01")" max="@($"{FieldLimits.FieldDateMaxYear}-12-31")"
+               value="@Value" @onchange="OnTyped" />
+    }
+    else if (Field.Kind == FieldValueRules.KindChoice)
+    {
+        <select class="form-input form-select-input" value="@Value" @onchange="OnTyped">
+            <option value="">—</option>
+            @foreach (var option in Field.Choices)
+            {
+                <option value="@option">@option</option>
+            }
+            @if (IsOldChoice)
+            {
+                @* Q-F4: the option was taken out of the list after it was saved. It's kept until someone picks another one. *@
+                <option value="@Value" style="color: gray;">@Value (not in the list any more)</option>
+            }
+        </select>
+        @if (IsOldChoice)
+        {
+            <small class="text-muted">"@Value" is not in the list any more. It stays until you pick another option.</small>
+        }
+    }
+    else if (Field.Kind == FieldValueRules.KindText)
+    {
+        <input class="form-input" type="text" maxlength="@MaxTextLength" value="@Value" @oninput="OnTyped" />
+    }
+    else
+    {
+        @* A kind this app version doesn't know yet (a newer server): show the value, but don't let it be changed *@
+        <p class="text-muted small">@Value (update the app to change this)</p>
+    }
+
+    @if (Error is not null)
+    {
+        <p class="form-error">@Error</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FieldDefinitionModel Field { get; set; } = new();
+    [Parameter] public string Value { get; set; } = "";
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public string? Error { get; set; }   // the page fills it in after Save was pressed
+
+    // A pick-list value that isn't one of the options any more
+    private bool IsOldChoice => Value != "" && !Field.Choices.Contains(Value);
+
+    // Colour and Size are built-in text boxes with a smaller limit than a custom text field
+    private int MaxTextLength => Field.Key == "colour" || Field.Key == "size" ? FieldLimits.ColourSizeMax : FieldLimits.FieldTextMax;
+
+    private async Task OnTyped(ChangeEventArgs e)
+    {
+        await ValueChanged.InvokeAsync(e.Value?.ToString() ?? "");
+    }
+}

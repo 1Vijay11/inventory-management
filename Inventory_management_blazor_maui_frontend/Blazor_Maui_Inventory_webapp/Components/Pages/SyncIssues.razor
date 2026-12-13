@@ -4,6 +4,7 @@
 @inject ISyncEngine SyncEngine
 @implements IDisposable
 @inject IProductService ProductService
+@inject IFieldService Fields
 @inject ICacheMaintenanceService CacheMaintenance
 @inject IMarketService MarketService
 @inject ISaleService SaleService
@@ -47,9 +48,14 @@ else
 	private List<OutboxEntry> _entries = new();
 	private int _blockedCount;
 
+	// DATA-2 (Q-F6): SKUs can be switched off in the Product fields settings. Then the titles leave them out.
+	private bool _skuOn = true;
+
 	protected override async Task OnInitializedAsync()
 	{
 		Outbox.Changed += OnOutboxChanged;   // reload the list whenever the outbox changes
+		await Fields.GetFieldsAsync();       // a cache read, so IsOn knows the switches
+		_skuOn = Fields.IsOn("sku");
 		await LoadAsync();
 	}
 
@@ -85,16 +91,16 @@ else
 	//  WHAT EACH ROW IS (the title on its card)
 	// ═══════════════════════════════════════════════════════════════
 
-	private static string Describe(OutboxEntry entry)
+	private string Describe(OutboxEntry entry)   // not static any more: it reads _skuOn
 	{
 		switch (entry.Operation)
 		{
 			case OutboxOperation.CreateProduct:
 				var request = JsonSerializer.Deserialize<CreateProductRequest>(entry.PayloadJson);
-				return $"New product \"{request?.Name}\"{SkuRules.ForMessage(request?.Sku)}";
+				return $"New product \"{request?.Name}\"{(_skuOn ? SkuRules.ForMessage(request?.Sku) : "")}";
 			case OutboxOperation.UpdateProduct:
 				var edit = JsonSerializer.Deserialize<CreateProductRequest>(entry.PayloadJson);
-				return $"Edit to \"{edit?.Name}\"{SkuRules.ForMessage(edit?.Sku)}";
+				return $"Edit to \"{edit?.Name}\"{(_skuOn ? SkuRules.ForMessage(edit?.Sku) : "")}";
 			case OutboxOperation.DeleteProduct:
 				return $"Delete product #{entry.EntityId}";
 			case OutboxOperation.CreateCategory:

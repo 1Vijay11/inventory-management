@@ -6,6 +6,7 @@
 @inject PendingPageMessage PendingMessage
 @inject ILayoutProfileService LayoutProfiles
 @inject ITemporaryFilterService TemporaryFilters
+@inject IFieldService Fields
 @implements IDisposable
 
 @using NLog
@@ -161,6 +162,8 @@ else if (_data is not null)
                                 </ul>
                             </div>
                         </th>
+                        @if (_skuOn)
+                        {
                         <th class="d-none d-md-table-cell">
                             <div class="dropdown">
                                 <button class="th-btn dropdown-toggle" data-bs-toggle="dropdown" data-bs-display="static">
@@ -180,6 +183,7 @@ else if (_data is not null)
                                 </ul>
                             </div>
                         </th>
+                        }
                         <th>
                             <div class="dropdown">
                                 <button class="th-btn dropdown-toggle" data-bs-toggle="dropdown" data-bs-display="static">
@@ -245,7 +249,10 @@ else if (_data is not null)
                                         <div class="discontinued-pill">discontinued</div>
                                     }
                                 </td>
-                                <td class="d-none d-md-table-cell">@if (item.Sku != "") { <span class="sku-badge">@item.Sku</span> }</td>
+                                @if (_skuOn)
+                                {
+                                    <td class="d-none d-md-table-cell">@if (item.Sku != "") { <span class="sku-badge">@item.Sku</span> }</td>
+                                }
                                 <td class="price-cell">@item.Price.ToString("C")</td>
                                 <td>
                                     <div class="stock-control">
@@ -303,7 +310,10 @@ else if (_data is not null)
                                             <span class="discontinued-pill">discontinued</span>
                                         }
                                     </td>
-                                    <td class="d-none d-md-table-cell">@if (child.Sku != "") { <span class="sku-badge">@child.Sku</span> }</td>
+                                    @if (_skuOn)
+                                    {
+                                        <td class="d-none d-md-table-cell">@if (child.Sku != "") { <span class="sku-badge">@child.Sku</span> }</td>
+                                    }
                                     <td class="price-cell">@child.Price.ToString("C")</td>
                                     <td>
                                         <div class="stock-control">
@@ -353,6 +363,8 @@ else if (_data is not null)
     private readonly HashSet<int> _busyIds = new();
     private bool _loading = true;
     private string? _error;
+    // DATA-2 (Q-F6): SKUs can be switched off in the Product fields settings. Then no SKU is shown or searched here.
+    private bool _skuOn = true;
     protected override async Task OnInitializedAsync()
     {
         // Get notified if a background refresh finds newer data than what we're
@@ -375,6 +387,8 @@ else if (_data is not null)
             var categoriesTask = CategoryService.GetCategoriesAsync();
             var subCategoriesTask = SubCategoryService.GetSubCategoriesAsync();
             var layoutTask = LayoutProfiles.GetCurrentAsync();   // DATA-4: sort + show/hide come from this device's layout profile
+            await Fields.GetFieldsAsync();                        // DATA-2: a cache read, so IsOn below knows the switches
+            _skuOn = Fields.IsOn("sku");
 
             _data = await ProductService.GetProductsAsync();
 
@@ -568,6 +582,9 @@ else if (_data is not null)
         var reverse = sortKey.StartsWith("-");
         var field = reverse ? sortKey[1..] : sortKey;
 
+        // DATA-2: SKUs switched off, but this layout still says "sort by SKU": sort by name, so the order isn't a mystery
+        if (field == "sku" && !_skuOn) field = "name";
+
         // DATA-1: SKUs are text, so they get "natural" order (2 before 10, sku2 before sku10) from SkuRules.Compare instead of
         // the plain text order. Products with no SKU stay at the bottom in BOTH directions (only the real SKUs flip).
         if (field == "sku")
@@ -642,7 +659,7 @@ else if (_data is not null)
             var lowerTerm = term.ToLowerInvariant();
 
             var nameMatch = item.Name.ToLowerInvariant().Contains(lowerTerm);
-            var skuMatch = SkuRules.Matches(item.Sku, lowerTerm);   // DATA-1: contains, capitals ignored ("hat-3" finds "HAT-3")
+            var skuMatch = _skuOn && SkuRules.Matches(item.Sku, lowerTerm);   // DATA-1: contains, capitals ignored ("hat-3" finds "HAT-3")
             var subCategoryMatch = subCategoryName is not null &&
                                     subCategoryName.ToLowerInvariant().Contains(lowerTerm);
 

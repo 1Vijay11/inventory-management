@@ -8,6 +8,7 @@
 @inject IImageCacheService ImageCache
 @inject PendingPageMessage PendingMessage
 @inject IAppStateService AppState
+@inject IFieldService Fields
 @implements IDisposable
 @using NLog
 @using Microsoft.AspNetCore.Components.Forms
@@ -39,6 +40,10 @@
 
                 <div class="edit-hero-row">
                     <div class="edit-hero-left">
+                        @* DATA-2 (D11): the four old blocks follow their switch in the Product fields settings. A hidden block
+                           keeps its value: Save sends what was loaded. *@
+                        @if (Fields.IsOn("photo"))
+                        {
                         <div class="edit-image-frame">
                             <label for="id_image" style="cursor:pointer; display:block; width:220px; height:220px;">
                                 @if (_imageUrl is null)
@@ -71,16 +76,22 @@
                         {
                             <p class="form-error">@_imageError</p>
                         }
+                        }
                         <h2 class="edit-product-title">@_product.Name</h2>
                     </div>
 
+                    @if (Fields.IsOn("description"))
+                    {
                     <div class="edit-hero-right">
                         <p class="edit-section__label">Description</p>
                         <textarea class="form-input form-textarea"
                                   placeholder="Yarn colour, hook size, time to make..." maxlength="@FieldLimits.DescriptionMax" @bind="_description"></textarea>
                     </div>
+                    }
                 </div>
 
+                @if (Fields.IsOn("patterns"))
+                {
                 @* ── Existing pattern files ── *@
                 <div class="edit-pattern-files" style="margin-bottom: 2rem;">
                     @foreach (var pattern in _patterns)
@@ -213,6 +224,7 @@
                             {
                                 <p class="form-error">@_patternError</p>
                             }
+                }
 
                             @* ── Product Details ── *@
                             <p class="edit-section__label">Product Details</p>
@@ -228,6 +240,8 @@
                                     }
                                 </div>
 
+                                @if (Fields.IsOn("sku"))
+                                {
                                 <div class="form-group">
                                     <label class="form-label" for="id_sku">SKU</label>
                                     <input class="form-input" type="text" id="id_sku" autocomplete="off" maxlength="50" placeholder="Optional" @bind="_sku" @bind:event="oninput" @onkeydown="OnProductFieldKeyDown" />
@@ -241,6 +255,7 @@
                                         <p class="form-error">@SkuErrorDisplay</p>
                                     }
                                 </div>
+                                }
 
                                 <div class="form-group">
                                     <label class="form-label" for="id_price">Price ($)</label>
@@ -296,6 +311,19 @@
                                 </div>
 
                             </div>
+
+                            @* ── DATA-2: More fields (the new built-ins that are switched on + your own fields, in their order) ── *@
+                            @if (_moreFields.Count > 0)
+                            {
+                                <p class="edit-section__label" style="margin-top: 1.5rem;">More fields</p>
+                                <div class="form-grid">
+                                    @foreach (var field in _moreFields)
+                                    {
+                                        var key = ProductFormFields.ValueKey(field);
+                                        <FieldEditor Field="field" @bind-Value="_fieldValues[key]" Error="@FieldErrorDisplay(field)" />
+                                    }
+                                </div>
+                            }
                         </div>
                     </div>
 
@@ -361,6 +389,13 @@
     private string _suggestedSku = "";                                         // DATA-1: from the cache (SkuRules.SuggestNext)
     private readonly HashSet<string> _existingSkus = new(StringComparer.Ordinal);   // exact text, like the server
 
+    // DATA-2: the account's product fields, the "More fields" boxes, what's in them (text, keyed by ValueKey; ALSO the values
+    // of switched-off fields, so they're kept), and the custom values as loaded (to send only the ones that changed, D6)
+    private List<FieldDefinitionModel> _allFields = new();
+    private List<FieldDefinitionModel> _moreFields = new();
+    private Dictionary<string, string> _fieldValues = new();
+    private Dictionary<string, string> _loadedCustomValues = new();
+
     // F5e: every limit comes from FieldLimits (the same numbers the service and the server use)
     private string? ComputeNameError()
     {
@@ -405,6 +440,24 @@
     private string? PriceErrorDisplay => _hasAttemptedSubmit ? ComputePriceError() : null;
     private string? StockErrorDisplay => _hasAttemptedSubmit ? ComputeStockError() : null;
 
+    // DATA-2: the problem under one "More fields" box, after Save was pressed (same sentences as the server)
+    private string? FieldErrorDisplay(FieldDefinitionModel field)
+    {
+        if (!_hasAttemptedSubmit) return null;
+        _fieldValues.TryGetValue(ProductFormFields.ValueKey(field), out var text);
+        return ProductFormFields.CheckValue(field, text);
+    }
+
+    private bool AnyFieldError()
+    {
+        foreach (var field in _moreFields)
+        {
+            _fieldValues.TryGetValue(ProductFormFields.ValueKey(field), out var text);
+            if (ProductFormFields.CheckValue(field, text) is not null) return true;
+        }
+        return false;
+    }
+
     private async Task OnProductFieldKeyDown(KeyboardEventArgs e)
     {
         if (e.Key == "Enter")
@@ -427,8 +480,12 @@
             var subCategoriesTask = SubCategoryService.GetSubCategoriesAsync();
             var suggestedSkuTask = ProductService.GetSuggestedSkuAsync();
             var productsTask = ProductService.GetProductsAsync();
+            var fieldsTask = Fields.GetFieldsAsync();
 
-            await Task.WhenAll(productTask, categoriesTask, subCategoriesTask, suggestedSkuTask, productsTask);
+            await Task.WhenAll(productTask, categoriesTask, subCategoriesTask, suggestedSkuTask, productsTask, fieldsTask);
+
+            _allFields = fieldsTask.Result;
+            _moreFields = ProductFormFields.MoreFields(_allFields, isEdit: true);
 
             _product = productTask.Result;
             _categories = categoriesTask.Result;
@@ -451,6 +508,15 @@
                 _discontinued = _product.Discontinued;
                 _description = _product.Description ?? "";
                 _patternDescription = _product.PatternDescription ?? "";
+
+                // DATA-2: every field value, plus a copy of the custom values to compare with on Save
+                _fieldValues = ProductFormFields.ValuesFrom(_product);
+                foreach (var field in _moreFields)
+                {
+                    var key = ProductFormFields.ValueKey(field);
+                    if (!_fieldValues.ContainsKey(key)) _fieldValues[key] = "";   // a box the product has no value for yet
+                }
+                _loadedCustomValues = new Dictionary<string, string>(_product.CustomValues);
 
                 _selectedCategoryIds.Clear();
                 foreach (var cat in _product.Categories) _selectedCategoryIds.Add(cat.Id);
@@ -544,7 +610,7 @@
         _stock ??= 0;
 
         if (ComputeNameError() is not null || ComputeSkuError() is not null ||
-            ComputePriceError() is not null || ComputeStockError() is not null)
+            ComputePriceError() is not null || ComputeStockError() is not null || AnyFieldError())
         {
             return;
         }
@@ -579,13 +645,17 @@
                 SubCategory = int.TryParse(_selectedSubCategoryId, out var subId) ? subId : null,
             };
 
+            // DATA-2: the built-in values (hidden ones too, unchanged) and ONLY the custom values that changed (D6)
+            _saveError = ProductFormFields.FillRequest(request, _fieldValues, _allFields, _loadedCustomValues);
+            if (_saveError is not null) return;
+
             var (success, updated, error) = await ProductService.UpdateProductAsync(ProductId, request);
 
             if (success && updated is not null)
             {
                 PendingMessage.Message = new PageMessage
                 {
-                    Text = $"Saved changes to \"{updated.Name}\"{SkuRules.ForMessage(updated.Sku)}.",
+                    Text = $"Saved changes to \"{updated.Name}\"{(Fields.IsOn("sku") ? SkuRules.ForMessage(updated.Sku) : "")}.",
                     CssTag = "success",
                 };
 
