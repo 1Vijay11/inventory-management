@@ -99,6 +99,7 @@ public class LocalDatabaseService : ILocalDatabaseService
 			await connection.CreateTableAsync<AccountSettingsCacheEntry>();
 			await connection.CreateTableAsync<BusinessProfileCacheEntry>();
 			await connection.CreateTableAsync<LayoutProfileCacheEntry>();
+			await connection.CreateTableAsync<DeviceStateEntry>();   // which layout profile this device uses (phone-only)
 
 			// Publish it LAST, so nobody ever receives a connection whose tables are not ready.
 			_open = new OpenDatabase(key, connection);

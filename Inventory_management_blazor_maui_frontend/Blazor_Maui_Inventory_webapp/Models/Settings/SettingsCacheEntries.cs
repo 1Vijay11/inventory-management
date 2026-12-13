@@ -39,3 +39,14 @@ public class LayoutProfileCacheEntry
 	public string SettingsJson { get; set; } = "";
 	public DateTime UpdatedAt { get; set; }
 }
+
+// DATA-4 Task 5: which layout profile THIS device uses. Phone-only, never sent anywhere. Always one row, Id = 1.
+// It lives in the per-user cache file, so two accounts on one device each have their own (KI-1).
+// Not in CacheSchema.CacheTableNames on purpose: a cache rebuild doesn't make the profile id wrong, so it's kept.
+[Table("DeviceState")]
+public class DeviceStateEntry
+{
+	[PrimaryKey]
+	public int Id { get; set; } = 1;
+	public int? LayoutProfileId { get; set; }
+}

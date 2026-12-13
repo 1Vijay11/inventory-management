@@ -28,9 +28,6 @@ namespace Blazor_Maui_Inventory_webapp
 
 			var startupLog = logService.GetLogger("Startup");
 			startupLog.Info("App starting up.");
-			var settingsService = new AppSettingsService(logService);
-			settingsService.LoadAsync().GetAwaiter().GetResult();
-			builder.Services.AddSingleton<IAppSettingsService>(settingsService);
 			// Catches anything that slips past every try/catch in the app — the last line of
 			// defense so an unhandled exception at least gets logged before the app goes down,
 			// instead of failing silently.

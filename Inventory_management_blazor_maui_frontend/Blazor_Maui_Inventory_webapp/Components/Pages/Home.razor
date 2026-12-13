@@ -4,7 +4,7 @@
 @inject ISubCategoryService SubCategoryService
 @inject LogService LogService
 @inject PendingPageMessage PendingMessage
-@inject IAppSettingsService AppSettingsService
+@inject ILayoutProfileService LayoutProfiles
 @inject ITemporaryFilterService TemporaryFilters
 @implements IDisposable
 
@@ -360,11 +360,9 @@ else if (_data is not null)
         ProductService.ProductsRefreshed += OnProductsRefreshed;
         CategoryService.CategoriesRefreshed += OnCategoriesRefreshed;
         SubCategoryService.SubCategoriesRefreshed += OnSubCategoriesRefreshed;
+        LayoutProfiles.ProfilesChanged += OnLayoutChanged;   // DATA-4: a linked device (or the settings screen) changed the layout
 
         _log = LogService.GetLogger(nameof(Home));
-        _sortKey = AppSettingsService.Current.CurrentInventorySort;
-        _showOutOfStock = AppSettingsService.Current.ShowOutOfStock;
-        _showDiscontinued = AppSettingsService.Current.ShowDiscontinued;
 
         if (PendingMessage.Message is not null)
         {
@@ -376,12 +374,14 @@ else if (_data is not null)
         {
             var categoriesTask = CategoryService.GetCategoriesAsync();
             var subCategoriesTask = SubCategoryService.GetSubCategoriesAsync();
+            var layoutTask = LayoutProfiles.GetCurrentAsync();   // DATA-4: sort + show/hide come from this device's layout profile
 
             _data = await ProductService.GetProductsAsync();
 
-            await Task.WhenAll(categoriesTask, subCategoriesTask);
+            await Task.WhenAll(categoriesTask, subCategoriesTask, layoutTask);
             _categories = categoriesTask.Result;
             _subCategories = subCategoriesTask.Result;
+            UseLayout(layoutTask.Result);
 
             if (_data is null)
             {
@@ -426,11 +426,49 @@ else if (_data is not null)
         InvokeAsync(StateHasChanged);
     }
 
+    // ── DATA-4: this device's layout profile (replaces the old device-wide AppSettings.json) ──
+    private LayoutProfileModel? _layout;
+
+    private void UseLayout(LayoutProfileModel profile)
+    {
+        _layout = profile;
+        _sortKey = profile.Settings.Home.Sort;
+        _showOutOfStock = profile.Settings.Home.ShowOutOfStock;
+        _showDiscontinued = profile.Settings.Home.ShowDiscontinued;
+    }
+
+    // Writes Home's 3 choices into the layout profile. Saved on the phone at once and sent when online (works offline).
+    // Id 0 = offline on a brand-new device, no profile yet: SaveSettingsAsync says no and the choice lasts until the app closes.
+    private void SaveLayout()
+    {
+        if (_layout is null) return;
+        _layout.Settings.Home.Sort = _sortKey;
+        _layout.Settings.Home.ShowOutOfStock = _showOutOfStock;
+        _layout.Settings.Home.ShowDiscontinued = _showDiscontinued;
+        _ = LayoutProfiles.SaveSettingsAsync(_layout.Id, _layout.Settings);
+    }
+
+    // "async void" is only OK for event handlers like this one, so everything inside is wrapped in try/catch.
+    private async void OnLayoutChanged()
+    {
+        try
+        {
+            UseLayout(await LayoutProfiles.GetCurrentAsync());
+            if (_data is not null) SortProducts(_sortKey);
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            _log.Warn(ex, "Couldn't redraw Home after a layout change.");
+        }
+    }
+
     public void Dispose()
     {
         ProductService.ProductsRefreshed -= OnProductsRefreshed;
         CategoryService.CategoriesRefreshed -= OnCategoriesRefreshed;
         SubCategoryService.SubCategoriesRefreshed -= OnSubCategoriesRefreshed;
+        LayoutProfiles.ProfilesChanged -= OnLayoutChanged;
     }
     // function rename to make it easier to call - jsut adds the "add" / "minus"
     private Task Increase(ProductListItem item) => ChangeStock(item, "add");
@@ -566,8 +604,7 @@ else if (_data is not null)
         _sortKey = sortKey;
         SortProducts(sortKey);
 
-        AppSettingsService.Current.CurrentInventorySort = sortKey;
-        _ = AppSettingsService.SaveAsync();
+        SaveLayout();
     }
 
 
@@ -677,15 +714,13 @@ else if (_data is not null)
     private void OnShowOutOfStockChanged(ChangeEventArgs e)
     {
         _showOutOfStock = e.Value is bool b && b;
-        AppSettingsService.Current.ShowOutOfStock = _showOutOfStock;
-        _ = AppSettingsService.SaveAsync();
+        SaveLayout();
     }
 
     private void OnShowDiscontinuedChanged(ChangeEventArgs e)
     {
         _showDiscontinued = e.Value is bool b && b;
-        AppSettingsService.Current.ShowDiscontinued = _showDiscontinued;
-        _ = AppSettingsService.SaveAsync();
+        SaveLayout();
     }
 
 

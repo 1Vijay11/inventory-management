@@ -1,6 +1,7 @@
 // DATA-4 mini test for LayoutSettings (the layout profile's settings JSON as C# classes).
 // Run from this folder: dotnet run
 using Blazor_Maui_Inventory_webapp.Models.Settings;
+using Blazor_Maui_Inventory_webapp.Services.Settings;
 
 var results = new List<bool>();
 
@@ -33,5 +34,35 @@ Check("round trip ToJson -> FromJson -> ToJson is the same", LayoutSettings.From
 var copy = mixed.Copy();
 copy.Home.Columns.Add("extra");
 Check("Copy() is a separate copy (changing it leaves the original alone)", !mixed.Home.Columns.Contains("extra"));
+
+// ── Task 5: first time on a device ──
+var windows = LayoutSettings.DefaultsFor("WinUI");
+var android = LayoutSettings.DefaultsFor("Android");
+Check($"Windows defaults show every column [{windows.Home.Columns.Count}]", windows.Home.Columns.SequenceEqual(LayoutSettings.AllHomeColumns));
+Check($"Android defaults show name, sku, price, stock [{string.Join(",", android.Home.Columns)}]",
+	android.Home.Columns.SequenceEqual(new[] { "name", "sku", "price", "stock_quantity" }));
+Check("changing one platform's defaults doesn't change the master column list",
+	LayoutSettings.DefaultsFor("WinUI").Home.Columns.Count == LayoutSettings.AllHomeColumns.Count);
+Check("platform names: WinUI -> Windows, iOS -> iPhone, Android -> Android",
+	LayoutSettings.ProfileNameFor("WinUI") == "Windows" && LayoutSettings.ProfileNameFor("iOS") == "iPhone"
+	&& LayoutSettings.ProfileNameFor("Android") == "Android");
+
+var carried = LayoutSettings.WithOldAppSettings(android, "sku", showOutOfStock: false, showDiscontinued: true, pageSize: 5000);
+Check("old AppSettings.json values copied in (page size kept inside 10-500)",
+	carried.Home.Sort == "sku" && !carried.Home.ShowOutOfStock && carried.Home.ShowDiscontinued && carried.Home.PageSize == 500);
+Check("...and the original defaults are left alone", android.Home.Sort == "name" && android.Home.ShowOutOfStock);
+Check("an empty old sort keeps the default", LayoutSettings.WithOldAppSettings(android, "", true, false, 100).Home.Sort == "name");
+
+LayoutProfileModel P(int id, string name) => new() { Id = id, Name = name };
+var list = new List<LayoutProfileModel> { P(3, "Desktop"), P(5, "android"), P(9, "Shop") };
+Check("no saved id, a profile named like the platform (capitals ignored) -> that one",
+	LayoutProfilePicker.Pick(list, savedId: null, "Android") == 5);
+Check("no saved id, no match -> null (make a new one)", LayoutProfilePicker.Pick(list, null, "Windows") is null);
+Check("saved id still there -> it", LayoutProfilePicker.Pick(list, 9, "Android") == 9);
+Check("saved id deleted elsewhere -> the first one left (lowest id, D5)", LayoutProfilePicker.Pick(list, 4, "Android") == 3);
+Check("no profiles at all -> null", LayoutProfilePicker.Pick(new List<LayoutProfileModel>(), 4, "Android") is null);
+var full = new List<LayoutProfileModel>();
+for (var i = 10; i > 0; i--) full.Add(P(i, $"P{i}"));
+Check("no match but already 10 profiles -> the first one (can't make an 11th)", LayoutProfilePicker.Pick(full, null, "Windows") == 1);
 
 Console.WriteLine($"{results.Count(r => r)}/{results.Count} passed");

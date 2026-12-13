@@ -9,6 +9,11 @@ public interface ILayoutProfileService
 	event Action? ProfilesChanged;
 
 	Task<List<LayoutProfileModel>> GetProfilesAsync();   // cache first, refreshed in the background
+
+	// The profile THIS device uses. The first time on a device it links to (or makes) one, see LayoutProfilePicker.
+	// Never fails: offline with nothing cached it gives the platform defaults with Id 0 (not saved; tried again next start).
+	Task<LayoutProfileModel> GetCurrentAsync();
+	Task UseProfileAsync(int profileId);                 // "this device now uses that profile" (the settings screen)
 	Task RefreshAsync();                                 // ask the server now and wait (start-up uses it)
 
 	Task<(bool Success, string? Error)> SaveSettingsAsync(int profileId, LayoutSettings settings);   // works offline

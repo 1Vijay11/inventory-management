@@ -134,6 +134,145 @@ public class LayoutProfileService : ILayoutProfileService
 	}
 
 	// ═══════════════════════════════════════════════════════════════
+	//  THIS DEVICE'S PROFILE (Task 5)
+	// ═══════════════════════════════════════════════════════════════
+
+	// Only one GetCurrentAsync at a time: Home and the settings screen asking at the same moment on a new device must not
+	// make two profiles.
+	private readonly SemaphoreSlim _pickLock = new(1, 1);
+
+	public async Task<LayoutProfileModel> GetCurrentAsync()
+	{
+		await _pickLock.WaitAsync();
+		try
+		{
+			var platform = DeviceInfo.Current.Platform.ToString();   // "WinUI", "Android", "iOS"
+			var savedId = await LoadDeviceProfileIdAsync();
+			var profiles = await LoadFromCacheAsync();
+
+			// Step 1: the usual case: this device's profile is in the cache. Show it now, refresh in the background.
+			var picked = LayoutProfilePicker.Pick(profiles, savedId, LayoutSettings.ProfileNameFor(platform));
+			if (picked is int cachedId && cachedId == savedId)
+			{
+				_ = RefreshInBackgroundAsync();
+				return FindById(profiles, cachedId);
+			}
+
+			// Step 2: anything else (first time, or the profile was deleted elsewhere) is decided from the server's list
+			try
+			{
+				await RefreshAsync();
+				profiles = await LoadFromCacheAsync();
+			}
+			catch (Exception ex)
+			{
+				_log.Debug(ex, "Couldn't reach the server to pick this device's layout profile; using the cache.");
+			}
+			picked = LayoutProfilePicker.Pick(profiles, savedId, LayoutSettings.ProfileNameFor(platform));
+
+			// Step 3: link to an existing one
+			if (picked is int existingId)
+			{
+				await SaveDeviceProfileIdAsync(existingId);
+				DeleteOldAppSettingsFile();   // the account already has its layout, the old device file is no longer needed
+				_log.Info("This device now uses layout profile {0}.", existingId);
+				return FindById(profiles, existingId);
+			}
+
+			// Step 4: make this device's own profile: the platform defaults + the old AppSettings.json values (once)
+			var settings = WithOldAppSettingsIfAny(LayoutSettings.DefaultsFor(platform));
+			var (success, created, error) = await CreateAsync(LayoutSettings.ProfileNameFor(platform), settings);
+			if (success && created is not null)
+			{
+				await SaveDeviceProfileIdAsync(created.Id);
+				DeleteOldAppSettingsFile();
+				_log.Info("Made layout profile {0} \"{1}\" for this device.", created.Id, created.Name);
+				return created;
+			}
+
+			// Step 5: offline on a brand-new device: defaults for now (Id 0 = not saved anywhere), try again next start
+			_log.Info("No layout profile yet ({0}); using this device's defaults for now.", error);
+			return new LayoutProfileModel { Id = 0, Name = LayoutSettings.ProfileNameFor(platform), Settings = settings };
+		}
+		finally
+		{
+			_pickLock.Release();
+		}
+	}
+
+	public async Task UseProfileAsync(int profileId)
+	{
+		await SaveDeviceProfileIdAsync(profileId);
+		ProfilesChanged?.Invoke();   // pages re-read GetCurrentAsync and redraw with the other profile
+	}
+
+	private static LayoutProfileModel FindById(List<LayoutProfileModel> profiles, int id)
+	{
+		foreach (var profile in profiles)
+		{
+			if (profile.Id == id) return profile;
+		}
+		throw new InvalidOperationException($"Layout profile {id} isn't in the list");   // Pick only returns ids from the list
+	}
+
+	private async Task<int?> LoadDeviceProfileIdAsync()
+	{
+		var connection = await _localDb.GetConnectionAsync();
+		var row = await connection.FindAsync<DeviceStateEntry>(1);
+		return row?.LayoutProfileId;
+	}
+
+	private async Task SaveDeviceProfileIdAsync(int profileId)
+	{
+		var connection = await _localDb.GetConnectionAsync();
+		await connection.InsertOrReplaceAsync(new DeviceStateEntry { Id = 1, LayoutProfileId = profileId });
+	}
+
+	// ── the old device-wide settings file (KI-1). Read once into the first profile, then deleted. ──
+
+	private static string OldAppSettingsPath => Path.Combine(FileSystem.AppDataDirectory, "AppSettings.json");
+
+	// The 4 values the old file had that still mean something (same property names as the old AppSettings class)
+	private class OldAppSettings
+	{
+		public bool ShowOutOfStock { get; set; } = true;
+		public bool ShowDiscontinued { get; set; } = false;
+		public string CurrentInventorySort { get; set; } = "name";
+		public int InventoryHomePagePaginationAmount { get; set; } = 100;
+	}
+
+	private LayoutSettings WithOldAppSettingsIfAny(LayoutSettings defaults)
+	{
+		try
+		{
+			if (!File.Exists(OldAppSettingsPath)) return defaults;
+			var old = System.Text.Json.JsonSerializer.Deserialize<OldAppSettings>(File.ReadAllText(OldAppSettingsPath));
+			if (old is null) return defaults;
+
+			_log.Info("Copying the old AppSettings.json values into this device's first layout profile.");
+			return LayoutSettings.WithOldAppSettings(defaults, old.CurrentInventorySort, old.ShowOutOfStock, old.ShowDiscontinued,
+				old.InventoryHomePagePaginationAmount);
+		}
+		catch (Exception ex)
+		{
+			_log.Warn(ex, "The old AppSettings.json couldn't be read; using the defaults.");
+			return defaults;
+		}
+	}
+
+	private void DeleteOldAppSettingsFile()
+	{
+		try
+		{
+			if (File.Exists(OldAppSettingsPath)) File.Delete(OldAppSettingsPath);
+		}
+		catch (Exception ex)
+		{
+			_log.Warn(ex, "Couldn't delete the old AppSettings.json (it's no longer read, so it does no harm).");
+		}
+	}
+
+	// ═══════════════════════════════════════════════════════════════
 	//  SAVE SETTINGS: works offline
 	// ═══════════════════════════════════════════════════════════════
 

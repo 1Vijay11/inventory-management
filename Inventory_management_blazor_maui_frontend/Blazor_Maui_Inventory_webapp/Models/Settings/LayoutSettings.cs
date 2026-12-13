@@ -76,6 +76,49 @@ public class LayoutSettings
 		return settings;
 	}
 
+	// ═══════════════════════════════════════════════════════════════
+	//  Task 5: the first profile on a new device
+	// ═══════════════════════════════════════════════════════════════
+
+	// Every column Home can show, in order. Windows shows all of them by default (a big screen), phones the 4 that fit.
+	// (Stored now; Home starts using columns in the 3.x page rewrite, plan decision D6.)
+	public static readonly List<string> AllHomeColumns = new()
+	{
+		"name", "sku", "price", "stock_quantity", "categories", "subcategory", "total_value", "discontinued",
+	};
+
+	// platform = DeviceInfo.Current.Platform.ToString(): "WinUI", "Android", "iOS", "MacCatalyst"
+	public static LayoutSettings DefaultsFor(string platform)
+	{
+		var settings = new LayoutSettings();   // phones: the class defaults (name, sku, price, stock)
+		if (platform == "WinUI")
+		{
+			settings.Home.Columns = new List<string>(AllHomeColumns);   // a copy, so changing it can't change the master list
+		}
+		return settings;
+	}
+
+	// The name a device's own profile gets, and the name it looks for the first time ("WinUI" means nothing to a person)
+	public static string ProfileNameFor(string platform)
+	{
+		if (platform == "WinUI") return "Windows";
+		if (platform == "iOS") return "iPhone";
+		if (platform == "MacCatalyst") return "Mac";
+		return platform;   // "Android"
+	}
+
+	// The 4 values the old device-wide AppSettings.json held, copied into a new profile once (then the file is deleted).
+	// Returns a changed COPY: the defaults passed in are left alone.
+	public static LayoutSettings WithOldAppSettings(LayoutSettings defaults, string? sort, bool showOutOfStock, bool showDiscontinued, int pageSize)
+	{
+		var settings = defaults.Copy();
+		if (!string.IsNullOrWhiteSpace(sort)) settings.Home.Sort = sort;
+		settings.Home.ShowOutOfStock = showOutOfStock;
+		settings.Home.ShowDiscontinued = showDiscontinued;
+		settings.Home.PageSize = Math.Clamp(pageSize, 10, 500);   // the server's limits (layout_settings.py)
+		return settings;
+	}
+
 	// ── small readers: each returns the fallback when the key is missing or has the wrong type ──
 
 	private static bool TryGetObject(JsonElement parent, string name, out JsonElement value)
@@ -130,7 +173,7 @@ public class ThemeLayout
 
 public class HomeLayout
 {
-	// Which columns Home shows, in order. The defaults per platform come from DefaultsFor (Task 5).
+	// Which columns Home shows, in order. These are the phone defaults; Windows gets every column (DefaultsFor).
 	public List<string> Columns { get; set; } = new() { "name", "sku", "price", "stock_quantity" };
 	public List<string> StatCards { get; set; } = new() { "total_value", "out_of_stock", "low_stock" };
 	public string Sort { get; set; } = "name";
