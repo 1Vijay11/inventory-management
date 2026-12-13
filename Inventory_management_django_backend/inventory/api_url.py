@@ -42,7 +42,7 @@ urlpatterns = [
     path('products/<int:product_id>/', api_views.product_detail, name='api_product_detail'),
     # ── Create / Manage Products ──
     path('products/create/', api_views.create_product, name='api_create_product'),
-    path('products/suggested-sku/', api_views.suggested_sku, name='api_suggested_sku'),
+    # DATA-1: products/suggested-sku/ removed. The app works out the next SKU from its own cache (backend rule).
     path('products/upload-csv/', api_views.upload_csv, name='api_upload_csv'),
     path('products/<int:product_id>/patterns/', api_views.add_pattern_files, name='api_add_patterns'),
 

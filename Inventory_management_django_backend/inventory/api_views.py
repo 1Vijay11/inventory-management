@@ -2291,9 +2291,13 @@ def edit_subcategory(request, subcategory_id):
 # ═══════════════════════════════════════════════════════════════
 
 def sku_taken_response(user, sku):
-    """The 400 for "that SKU is already used by one of this user's products", with the next free number (used by create + update)."""
-    max_sku = Product.objects.filter(user=user).aggregate(m=Max('sku'))['m'] or 0
-    return Response({"error": f"SKU {sku} is already taken. Next available: {max_sku + 1}"}, status=400)
+    """
+    The 400 for "that SKU is already used by one of this user's products" (used by create + update).
+    DATA-1: no "Next available" any more. The app works that out from its own cache (SkuRules.SuggestNext), because SKUs are
+    text now and only the app knows how to continue "sku00001" (backend rule: the server only gives data).
+    (user is unused now; kept so the 3 callers stay the same.)
+    """
+    return Response({"error": f"SKU {sku} is already taken."}, status=400)
 
 
 @api_view(['POST'])
@@ -2310,10 +2314,12 @@ def create_product(request):
     if problem is not None:
         return Response({"error": problem}, status=400)
 
-    sku, problem = readers.read_whole_number(data.get('sku'), "SKU", limits.SKU_MIN, limits.SKU_MAX)
+    # DATA-1: optional text, 0-50 characters, trimmed. Left out = "" (no SKU).
+    sku, problem = readers.read_text(data.get('sku'), "SKU", 0, limits.SKU_MAX_LENGTH)
     if problem is not None:
         return Response({"error": problem}, status=400)
-    if Product.objects.filter(sku=sku, user=request.user).exists():
+    # Only a FILLED-IN SKU must be unique: any number of products may have none
+    if sku != "" and Product.objects.filter(sku=sku, user=request.user).exists():
         return sku_taken_response(request.user, sku)
 
     price, problem = readers.read_money(data.get('price'), "Price", limits.PRICE_MIN, limits.PRICE_MAX)
@@ -2373,7 +2379,7 @@ def create_product(request):
                 patternDescription=pattern_description,
             )
     except IntegrityError:
-        if Product.objects.filter(sku=sku, user=request.user).exists():
+        if sku != "" and Product.objects.filter(sku=sku, user=request.user).exists():
             return sku_taken_response(request.user, sku)
         raise
 
@@ -2473,23 +2479,6 @@ def add_pattern_files(request, product_id):
     # Return the updated product with its patterns
     serializer = ProductDetailSerializer(product)
     return Response(serializer.data)
-
-
-# ═══════════════════════════════════════════════════════════════
-#  Suggested SKU — returns the next available SKU number
-# ═══════════════════════════════════════════════════════════════
-
-@api_view(['GET'])
-@permission_classes([IsAuthenticated, HasAcceptedTerms])   # A10g
-def suggested_sku(request):
-    """
-    GET /api/products/suggested-sku/
-    Returns: {"suggested_sku": 106}
-
-    Same logic as the create view: max existing SKU + 1.
-    """
-    max_sku = Product.objects.filter(user=request.user).aggregate(m=Max('sku'))['m'] or 0
-    return Response({"suggested_sku": int(max_sku) + 1})
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -2742,11 +2731,12 @@ def update_product(request, product_id):
     # SKU change — check for duplicates (excluding self)
     # (compare to the product's own current SKU — the URL now carries the id, not the SKU)
     if 'sku' in data:
-        new_sku, problem = readers.read_whole_number(data.get('sku'), "SKU", limits.SKU_MIN, limits.SKU_MAX)
+        new_sku, problem = readers.read_text(data.get('sku'), "SKU", 0, limits.SKU_MAX_LENGTH)   # DATA-1: optional text
         if problem is not None:
             return Response({"error": problem}, status=400)
         if new_sku != product.sku:
-            if Product.objects.filter(sku=new_sku, user=request.user).exclude(pk=product.pk).exists():
+            # an empty SKU is never "taken" (many products can have none)
+            if new_sku != "" and Product.objects.filter(sku=new_sku, user=request.user).exclude(pk=product.pk).exists():
                 return sku_taken_response(request.user, new_sku)
             product.sku = new_sku
             changed_fields.append('sku')
@@ -2797,7 +2787,7 @@ def update_product(request, product_id):
         with transaction.atomic():
             product.save(update_fields=changed_fields)   # an empty list saves nothing
     except IntegrityError:
-        if 'sku' in data and Product.objects.filter(sku=product.sku, user=request.user).exclude(pk=product.pk).exists():
+        if 'sku' in data and product.sku != "" and Product.objects.filter(sku=product.sku, user=request.user).exclude(pk=product.pk).exists():
             return sku_taken_response(request.user, product.sku)
         raise
 

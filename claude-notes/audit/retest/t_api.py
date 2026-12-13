@@ -56,7 +56,7 @@ ta, tb = A["token"], B["token"]
 # ── A's data ─────────────────────────────────────────────────────────────────────────────
 cat = call("POST", "categories/create/", token=ta, json_body={"name": "Animals"}).json()
 sub = call("POST", "subcategories/create/", token=ta, json_body={"name": "Whales"}).json()
-prod = call("POST", "products/create/", token=ta, json_body={"name": "Blue Whale", "sku": 1, "price": 10, "stock_quantity": 50,
+prod = call("POST", "products/create/", token=ta, json_body={"name": "Blue Whale", "sku": "1", "price": 10, "stock_quantity": 50,
                                                              "categories": [cat["id"]], "sub_category": sub["id"]}).json()
 pid = prod["id"]
 call("POST", f"products/{pid}/image/", token=ta, files={"image": ("w.png", png_bytes(), "image/png")})
@@ -73,7 +73,7 @@ sale_id, item_id = sale["sale"]["id"], sale["items"][0]["id"]
 call("POST", "sales/create/", token=ta, json_body={"market_id": mid, "payment_method": "cash", "customer_type": "adult",
                                                    "items": [{"product_id": pid, "quantity": 1}]})   # 2nd sale so item delete is allowed
 sale2 = Sale.objects.filter(market_id=mid).order_by("-id").first()
-SaleItem.objects.create(sale_id=sale_id, product_id=pid, product_name_snapshot="x", product_sku_snapshot=1, unit_price_snapshot=10,
+SaleItem.objects.create(sale_id=sale_id, product_id=pid, product_name_snapshot="x", product_sku_snapshot="1", unit_price_snapshot=10,
                         quantity=1, line_total=10)   # 2nd line on sale 1 so the line delete isn't refused for being the last
 b_market = call("POST", "markets/create/", token=tb, json_body={"name": "B market"}).json()["market"]
 
@@ -104,7 +104,7 @@ for method, path, body in attempts:
 not_404 = {k: v for k, v in results.items() if v != 404}
 # body-id case: B's own market with A's product → should be refused with 400 "doesn't exist" (that's acceptable)
 body_case = results.get(f"POST sales/create/")
-b_made_category = call("POST", "products/create/", token=tb, json_body={"name": "B thing", "sku": 1, "price": 1, "stock_quantity": 1,
+b_made_category = call("POST", "products/create/", token=tb, json_body={"name": "B thing", "sku": "1", "price": 1, "stock_quantity": 1,
                                                                         "categories": [cat["id"]], "sub_category": sub["id"]}).json()
 after = json.dumps(call("GET", f"products/{pid}/", token=ta).json(), sort_keys=True)
 a_intact = Product.objects.filter(id=pid).exists() and Category.objects.filter(id=cat["id"]).exists() and \
@@ -161,9 +161,9 @@ record("T-AZ-3", "PASS" if not missing else "FAIL", f"user on old Terms; views t
 
 # ── T-AZ-4: mass assignment ──────────────────────────────────────────────────────────────
 victim_id = User.objects.get(username=A["username"]).id
-r = call("POST", "products/create/", token=tb, json_body={"name": "Mass", "sku": 77, "price": 5, "stock_quantity": 1, "user": victim_id,
+r = call("POST", "products/create/", token=tb, json_body={"name": "Mass", "sku": "77", "price": 5, "stock_quantity": 1, "user": victim_id,
                                                           "user_id": victim_id, "id": pid, "total_value": 0})
-made = Product.objects.filter(sku=77, user__username=B["username"]).exists() and not Product.objects.filter(sku=77, user_id=victim_id).exists()
+made = Product.objects.filter(sku="77", user__username=B["username"]).exists() and not Product.objects.filter(sku="77", user_id=victim_id).exists()
 s = call("POST", "sales/create/", token=tb, json_body={"market_id": b_market["id"], "payment_method": "card", "customer_type": "teen",
                                                        "total": 0.01, "subtotal": 0.01,
                                                        "items": [{"product_id": r.json()["id"], "quantity": 2, "unit_price": 0.01, "line_total": 0.01}]}).json()
@@ -173,15 +173,15 @@ record("T-AZ-4", "PASS" if made and s["sale"]["total"] == 10.0 else "FAIL",
 # ── T-IN-1/2/3: type confusion + limits on write endpoints (looking for 500s) ────────────
 fuzz = [
     ("POST", "products/create/", {"name": "Fuzz", "sku": "abc", "price": 1, "stock_quantity": 1}),
-    ("POST", "products/create/", {"name": "Fuzz", "sku": 5, "price": "abc", "stock_quantity": 1}),
-    ("POST", "products/create/", {"name": "Fuzz", "sku": 6, "price": 1, "stock_quantity": "lots"}),
+    ("POST", "products/create/", {"name": "Fuzz", "sku": "5", "price": "abc", "stock_quantity": 1}),
+    ("POST", "products/create/", {"name": "Fuzz", "sku": "6", "price": 1, "stock_quantity": "lots"}),
     ("POST", "products/create/", {"name": "Fuzz", "sku": 2 ** 40, "price": 1, "stock_quantity": 1}),
-    ("POST", "products/create/", {"name": "Fuzz", "sku": 7, "price": 1, "stock_quantity": 2 ** 40}),
-    ("POST", "products/create/", {"name": "Fuzz", "sku": 8, "price": 1, "stock_quantity": 1, "categories": "abc"}),
-    ("POST", "products/create/", {"name": "Fuzz", "sku": 9, "price": 1, "stock_quantity": 1, "sub_category": "abc"}),
-    ("POST", "products/create/", {"name": "Fuzz", "sku": 10, "price": 1, "stock_quantity": 1, "description": {"a": 1}}),
-    ("POST", "products/create/", {"name": "Fuzz", "sku": 11, "price": 1, "stock_quantity": 1, "discontinued": "banana"}),
-    ("POST", "products/create/", {"name": ["list"], "sku": 12, "price": 1, "stock_quantity": 1}),
+    ("POST", "products/create/", {"name": "Fuzz", "sku": "7", "price": 1, "stock_quantity": 2 ** 40}),
+    ("POST", "products/create/", {"name": "Fuzz", "sku": "8", "price": 1, "stock_quantity": 1, "categories": "abc"}),
+    ("POST", "products/create/", {"name": "Fuzz", "sku": "9", "price": 1, "stock_quantity": 1, "sub_category": "abc"}),
+    ("POST", "products/create/", {"name": "Fuzz", "sku": "10", "price": 1, "stock_quantity": 1, "description": {"a": 1}}),
+    ("POST", "products/create/", {"name": "Fuzz", "sku": "11", "price": 1, "stock_quantity": 1, "discontinued": "banana"}),
+    ("POST", "products/create/", {"name": ["list"], "sku": "12", "price": 1, "stock_quantity": 1}),
     ("POST", "products/create/", []),
     ("PUT", f"products/PID/update/", {"price": "free"}),
     ("PUT", f"products/PID/update/", {"sku": "x"}),
@@ -240,7 +240,7 @@ js_link = call("POST", f"products/{b_prod_id}/patterns/add/", token=tb, json_bod
 record("T-IN-6", "FAIL" if js_link.status_code == 201 else "PASS", f"pattern link 'javascript:...' -> {js_link.status_code} (rendered as <a href> in EditProduct.razor)")
 
 # ── T-RACE-5: two phones selling at the same time → stock lost updates? ──────────────────
-p = call("POST", "products/create/", token=tb, json_body={"name": "Race item", "sku": 500, "price": 2, "stock_quantity": 20}).json()
+p = call("POST", "products/create/", token=tb, json_body={"name": "Race item", "sku": "500", "price": 2, "stock_quantity": 20}).json()
 out = burst([lambda s: s_call(s, "POST", "sales/create/", tb, {"market_id": b_market["id"], "payment_method": "cash", "customer_type": "adult",
                                                               "items": [{"product_id": p["id"], "quantity": 1}]}) for _ in range(10)])
 ok = sum(1 for x in out if not isinstance(x, Exception) and x.status_code == 201)
@@ -250,7 +250,7 @@ record("T-RACE-5", "FAIL" if stock != 20 - ok else "PASS", f"10 parallel 1-item 
 # ── T-RACE-5b: a sale silently undoes a product edit made at the same moment ─────────────
 reverted = 0
 for i in range(8):
-    q = call("POST", "products/create/", token=tb, json_body={"name": f"Edit race {i}", "sku": 600 + i, "price": 2, "stock_quantity": 50}).json()
+    q = call("POST", "products/create/", token=tb, json_body={"name": f"Edit race {i}", "sku": str(600 + i), "price": 2, "stock_quantity": 50}).json()
     burst([lambda s: s_call(s, "PUT", f"products/{q['id']}/update/", tb, {"price": 9, "name": "Edited name"}),
            lambda s: s_call(s, "POST", "sales/create/", tb, {"market_id": b_market["id"], "payment_method": "cash", "customer_type": "adult",
                                                            "items": [{"product_id": q["id"], "quantity": 1}]})])
@@ -260,7 +260,7 @@ for i in range(8):
 record("T-RACE-5b", "FAIL" if reverted else "PASS", f"edit + sale at the same moment, 8 tries: the edit was silently undone {reverted} time(s)")
 
 # ── T-RACE-9: change-stock taps from two devices ─────────────────────────────────────────
-p2 = call("POST", "products/create/", token=tb, json_body={"name": "Tap item", "sku": 700, "price": 2, "stock_quantity": 0}).json()
+p2 = call("POST", "products/create/", token=tb, json_body={"name": "Tap item", "sku": "700", "price": 2, "stock_quantity": 0}).json()
 burst([lambda s: s_call(s, "POST", f"products/{p2['id']}/change-stock/", tb, {"action": "add"}) for _ in range(20)])
 record("T-RACE-9", "FAIL" if Product.objects.get(id=p2["id"]).stock_quantity != 20 else "PASS",
        f"20 parallel '+1' taps -> stock {Product.objects.get(id=p2['id']).stock_quantity} (should be 20)")
@@ -281,10 +281,10 @@ reuse = call("POST", "subcategories/create/", token=tb, json_body={"name": "Diff
 record("T-RACE-7", "FAIL" if "Idem Cat" in reuse.text else "PASS",
        f"same key on a DIFFERENT endpoint -> {reuse.status_code} {reuse.text[:70]} (got the category reply, subcategory never made: "
        f"{not SubCategory.objects.filter(user__username=B['username'], name='Different Thing').exists()})")
-dup_sku_key = call("POST", "products/create/", token=tb, json_body={"name": "Dup sku", "sku": 700, "price": 1, "stock_quantity": 1},
+dup_sku_key = call("POST", "products/create/", token=tb, json_body={"name": "Dup sku", "sku": "700", "price": 1, "stock_quantity": 1},
                    headers={"Idempotency-Key": str(uuid.uuid4())})
 record("T-IN-7", "INFO", f"duplicate SKU via create -> {dup_sku_key.status_code}")
-out = burst([lambda s, n=n: s_call(s, "POST", "products/create/", tb, {"name": f"Sku race {n}", "sku": 900, "price": 1, "stock_quantity": 1},
+out = burst([lambda s, n=n: s_call(s, "POST", "products/create/", tb, {"name": f"Sku race {n}", "sku": "900", "price": 1, "stock_quantity": 1},
                                    {"Idempotency-Key": str(uuid.uuid4())}) for n in range(4)])
 record("T-RACE-10", "FAIL" if any(status_of(x) == 500 for x in out) else "PASS", f"4 parallel creates with the same SKU -> {[status_of(x) for x in out]}")
 
