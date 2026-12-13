@@ -1,0 +1,57 @@
+/* Phase 2 (Task 8). Only tokens.css values. */
+.ui-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: var(--space-2);
+    padding: var(--space-6) var(--space-4);
+    font-family: var(--font-body);
+    font-style: normal;
+    animation: ui-empty-in var(--dur-page) var(--ease-out) both;
+}
+
+@keyframes ui-empty-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* reduce motion: it's simply there */
+@media (prefers-reduced-motion: reduce) {
+    .ui-empty {
+        animation: none;
+    }
+}
+
+:root[data-reduce-motion="true"] .ui-empty {
+    animation: none;
+}
+
+.ui-empty__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border-radius: var(--radius-lg);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-text);
+    margin-bottom: var(--space-2);
+}
+
+.ui-empty__title {
+    margin: 0;
+    font-family: var(--font-head);
+    font-weight: var(--weight-head);
+    font-size: var(--text-lg);
+    line-height: 1.3;
+    color: var(--color-text);
+}
+
+.ui-empty__text {
+    margin: 0 0 var(--space-3);
+    max-width: 34ch;                  /* a short, easy-to-read line */
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+}

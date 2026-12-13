@@ -142,3 +142,23 @@ a section on `/design` showing every state. Pages built in Phase 3 use these ins
   load from the app, press = 0.96, reduce motion = no transition time, every kind ≥ 4.5:1 in light and dark). With the guard
   removed, the Loading and double-tap checks fail. `iconcheck` (12 uses, licence there), `themecheck` 84/84 (+ the haptics
   rule). `uicheck design --within .ds-page` 4/4 at 390 and 1280 (the new `--within` skips today's top bar until Task 13).
+- **Task 8: Card, StatCard, Badge, EmptyState, Skeleton, ui-stagger.**
+  - **`<Card>`** floats on a soft shadow (`Elevation` 1 cards / 2 top bar / 3 menus). With `OnClick` the **whole card is one
+    button** (Tab + Enter work); such a card must not hold other buttons.
+  - **`<StatCard Label="Stock value" Value="$1,284" Hint="Across 86 products" Icon="package" Tint="1" />`**: phone = small
+    (three in a row, value 20 px, no hint, no icon: the label needs the room); Windows (768 px+) = value 28 px with the hint and
+    icon. `Tint` 1-3 picks the soft background, so neighbours differ. Too-long values end in "…" (full value as tooltip).
+    `Loading` shows skeletons in the same slots: every line has a fixed height, so nothing jumps when the number arrives.
+  - **`<Badge Text="Low stock" Tone="BadgeTone.Warning" />`**: Neutral (today's category pill), Accent, Success, Warning,
+    Danger. Long text ends in "…".
+  - **`<EmptyState Icon="package" Title="No products yet" Text="..." ActionText="Add a product" OnAction="..." />`**: the soft
+    square + coral icon, title, one line, the button; fades in (DS-11), just appears with reduce motion.
+  - **`<Skeleton Shape="SkeletonShape.Line" Width="70%" />`** (Line / Box / Circle): grey-pink, softly pulsing; still with reduce
+    motion. Never a spinner.
+  - **`class="ui-stagger"`** (in `wwwroot/css/ui.css`, the shared helpers): its children arrive 45 ms apart (the skill's Home
+    stat cards), the 8th and later together; at once with reduce motion.
+- **Checks for Task 8:** `t_cards_live.mjs` 21/21 (shadows, clickable card by keyboard, stat cards at phone + Windows widths,
+  labels fit, long values, same height loading on both, badge contrast light + dark, long badge, empty state + its button,
+  skeleton shapes + pulse, stagger delays, reduce motion turns pulse / fade / stagger off, and **no Blazor error on the page**).
+  That last one found a real bug while building: two neighbours with the same `@key` stopped the whole page. `iconcheck` now
+  checks every component's `Icon="..."` (16 uses; a typo was caught when tried).

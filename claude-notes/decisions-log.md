@@ -1514,3 +1514,17 @@ adds, real 404s block until resolved, discarding warns that the product's market
 - **Loading = a softly pulsing bar**, not a moving gradient sweep (the look has no gradients); still under reduce motion.
 - **`uicheck --within <selector>`** checks tap sizes inside one part of the page, so `/design` can pass while today's top bar
   (Task 13) still fails.
+
+## 2026-12-13 — Phase 2 Task 8: Card, StatCard, Badge, EmptyState, Skeleton, ui-stagger
+- **Stagger is 45 ms, not the plan's 30 ms:** the skill (from the picked mockups) says stat cards arrive 45 ms apart. Capped
+  at the 8th item so a long list never waits.
+- **StatCard has a `Tint` (1-3)** for the card-1/2/3 backgrounds (the skill: each card a different tint). On phones it hides
+  the hint **and the icon**: with the icon, labels were cut to "Stock …".
+- **A clickable Card is a real `<button>`** (Tab, Enter, Space for free); it must not hold other buttons.
+- **Skeleton = a soft pulse** (`--color-border-soft`), not a moving gradient (the look has no gradients). Sizes are cleaned
+  before going into the style (`CssLength`).
+- **EmptyState's button is Primary** (it is the one thing to do on that screen); no ActionText = no button.
+- **`wwwroot/css/ui.css`** holds helpers that style the children of any element (`ui-stagger`).
+- **`/design` has less padding on phones:** inside today's layout it was ~70 px narrower than a real phone's Home, too
+  tight to judge the stat cards fairly (a real Home row is ~358 px; three labels fit there with room to spare).
+- **Live checks now report a Blazor crash as its own failure**, after a duplicate `@key` silently froze `/design`.

@@ -208,3 +208,74 @@
     border-radius: var(--radius-sm);
 }
 
+/* ── the Cards section (Task 8) ── */
+.ds-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: var(--space-3);
+}
+
+/* one row of three on a phone (the skill), roomier on Windows */
+.ds-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+}
+
+@media (min-width: 768px) {
+    .ds-stats {
+        gap: var(--space-4);
+    }
+}
+
+.ds-row--top-gap {
+    margin-top: var(--space-3);
+}
+
+.ds-row--middle-plain {
+    align-items: center;
+}
+
+/* a narrow box, to show what a long value does */
+.ds-narrow {
+    max-width: 160px;
+}
+
+.ds-skeletons {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+}
+
+.ds-skeleton-lines {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.ds-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-md);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-text);
+    font-weight: var(--weight-strong);
+}
+
+/* Phones: less padding round the page and its sections. Inside today's layout (its margins, plus the Windows scrollbar when
+   checking at 390 px) the sections were ~70 px narrower than a real phone's Home, too tight to judge the stat cards fairly. */
+@media (max-width: 767px) {
+    .ds-page {
+        padding: var(--space-4) var(--space-3) var(--space-7);
+    }
+
+    .ds-section {
+        padding: var(--space-3);
+    }
+}
+

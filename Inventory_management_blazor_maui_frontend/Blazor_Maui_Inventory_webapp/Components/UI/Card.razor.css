@@ -1,0 +1,42 @@
+/* Phase 2 (Task 8). Only tokens.css values. */
+.ui-card {
+    display: block;
+    width: 100%;
+    background: var(--color-surface);
+    color: var(--color-text);
+    border-radius: var(--radius-lg);
+    padding: var(--space-4);
+    font-family: var(--font-body);
+    font-style: normal;
+}
+
+.ui-card--e1 { box-shadow: var(--shadow-1); }
+.ui-card--e2 { box-shadow: var(--shadow-2); }
+.ui-card--e3 { box-shadow: var(--shadow-3); }
+
+/* a whole card you can tap: a <button> that looks like a card */
+.ui-card--clickable {
+    min-height: 44px;
+    border: none;
+    text-align: left;
+    font: inherit;
+    font-style: normal;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform var(--dur-small) var(--ease-spring), box-shadow var(--dur-small) var(--ease-out);
+}
+
+.ui-card--clickable:hover {
+    box-shadow: var(--shadow-3);
+}
+
+.ui-card--clickable:active {
+    transform: scale(.98);
+    transition-duration: var(--dur-press);
+    transition-timing-function: var(--ease-out);
+}
+
+.ui-card--clickable:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}

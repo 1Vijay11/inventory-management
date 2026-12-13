@@ -99,18 +99,21 @@ leaves faster than it came. Stays while hovered / focused.
 ## Empty states (Task 8)
 
 A soft rounded square with a line icon in coral, a short title (Nunito, 700, 18 px), one or two lines saying what to do next, and
-the button that does it. No apologies, no jokes.
+the button that does it. No apologies, no jokes. In code: `<EmptyState Icon="package" Title="..." Text="..." ActionText="..." OnAction="..." />`.
 
 ## Loading (Task 8)
 
 A skeleton shaped like the real layout (grey-pink lines with a slow shimmer). **Never a spinner.** The shimmer stops with reduce
-motion.
+motion. In code: `<Skeleton Shape="SkeletonShape.Line" Width="70%" />` (Line / Box / Circle); a StatCard has `Loading`.
 
 ## Stat cards (Task 8)
 
 Phone: **one row of three small cards** (label 13 px, value 20 px Nunito 700; money in whole dollars so it fits). Windows: bigger
 (value 28 px) with a one-line hint under it. Each card a different soft tint (`--color-card-1/2/3`), `--shadow-1`, no outline.
-They arrive one after another (45 ms apart) when Home first opens.
+They arrive one after another (45 ms apart) when Home first opens: put `class="ui-stagger"` on the row.
+In code: `<StatCard Label Value Hint Icon Tint="1-3" Loading />` (phones hide the hint and the icon). Badges:
+`<Badge Text Tone="BadgeTone.Neutral|Accent|Success|Warning|Danger" />`. Cards: `<Card Elevation="1-3">`; with `OnClick` the
+whole card is one button (put no other buttons inside).
 
 ## Sheets and dialogs (Task 11)
 

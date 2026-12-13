@@ -275,7 +275,7 @@ can rely on them.
 - `Badge`: `Text`, `Tone` (`Neutral | Accent | Success | Warning | Danger`).
 - `EmptyState`: `Icon`, `Title`, `Text`, `ActionText`, `OnAction` (fades in, DS-11).
 - `Skeleton`: `Width`, `Height`, `Shape` (`Line | Box | Circle`); shimmer stops with reduce motion.
-- Stagger helper: a CSS class `ui-stagger` that delays children 30 ms apart (0 with reduce motion).
+- Stagger helper: a CSS class `ui-stagger` that delays children 30 ms apart (0 with reduce motion). **✅ Done 2026-12-13** (45 ms per the skill; `t_cards_live` 21/21, decisions log).
 
 ### Task 9: TextField, CodeInput
 - `TextField`: `Label`, `Value` + `ValueChanged`, `Type` (`Text | Password | Email | Number | Decimal`), `Placeholder`, `Hint`,

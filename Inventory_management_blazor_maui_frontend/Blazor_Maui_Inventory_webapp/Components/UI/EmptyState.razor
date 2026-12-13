@@ -1,0 +1,26 @@
+@* Phase 2 (Task 8): what a page shows when there's nothing to show yet ("No products yet"). A soft square with a coral line
+   icon, a short title, one or two lines saying what to do next, and the button that does it. No apologies, no jokes.
+   It fades in (wishlist DS-11: "Your cart is empty" arrives smoothly), and just appears with reduce motion.
+   No ActionText = no button (for "nothing here yet, and nothing you can do about it"). *@
+
+<div @attributes="AdditionalAttributes" class="ui-empty">
+    <div class="ui-empty__icon">
+        @* Written out in full: inside EmptyState, plain "Icon" means the Icon parameter below *@
+        <Blazor_Maui_Inventory_webapp.Components.UI.Icon Name="@Icon" Size="28" />
+    </div>
+    <h3 class="ui-empty__title">@Title</h3>
+    <p class="ui-empty__text">@Text</p>
+    @if (!string.IsNullOrEmpty(ActionText))
+    {
+        <Button Variant="ButtonVariant.Primary" OnClick="OnAction">@ActionText</Button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Icon { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string Text { get; set; } = "";
+    [Parameter] public string? ActionText { get; set; }
+    [Parameter] public EventCallback OnAction { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+}

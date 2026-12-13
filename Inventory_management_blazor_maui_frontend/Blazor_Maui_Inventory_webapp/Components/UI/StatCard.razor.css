@@ -1,0 +1,94 @@
+/* Phase 2 (Task 8). Only tokens.css values. Phone first; Windows sizes in the media rule at the bottom.
+   Every line has a FIXED height, so the card is exactly as tall loading as loaded. */
+.ui-stat-card {
+    min-width: 0;                     /* lets three share a phone row; long values end in "…" instead of stretching it */
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-3);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-1);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-style: normal;
+}
+
+.ui-stat-card--tint1 { background: var(--color-card-1); }
+.ui-stat-card--tint2 { background: var(--color-card-2); }
+.ui-stat-card--tint3 { background: var(--color-card-3); }
+
+/* the label line (and the icon) */
+.ui-stat-card__top {
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    color: var(--color-accent-text);  /* the icon */
+}
+
+.ui-stat-card__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-mid);
+    line-height: 20px;
+}
+
+.ui-stat-card__value {
+    height: 26px;
+    line-height: 26px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-head);
+    font-weight: var(--weight-head);
+    font-size: var(--text-xl);
+    font-variant-numeric: tabular-nums;
+}
+
+/* while loading: a skeleton in the middle of the line's slot */
+.ui-stat-card__slot {
+    display: flex;
+    align-items: center;
+}
+
+/* phones: no room for a hint (loaded or loading), and the icon would squeeze the label into "Stock …" */
+.ui-stat-card__hint,
+.ui-stat-card__top ::deep .ui-icon {
+    display: none;
+}
+
+@media (min-width: 768px) {
+    .ui-stat-card {
+        padding: var(--space-4);
+    }
+
+    .ui-stat-card__value {
+        height: 36px;
+        line-height: 36px;
+        font-size: var(--text-2xl);
+    }
+
+    .ui-stat-card__hint {
+        display: block;
+        height: 18px;
+        line-height: 18px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--color-text-muted);
+        font-size: var(--text-xs);
+    }
+
+    .ui-stat-card__hint.ui-stat-card__slot {
+        display: flex;
+    }
+
+    .ui-stat-card__top ::deep .ui-icon {
+        display: inline-block;
+    }
+}

@@ -1,0 +1,50 @@
+@* Phase 2 (Task 8): one number with its label ("Stock value  $1,284"). Phone: small (three fit in a row, value 20 px, no hint).
+   Windows (768 px and wider): value 28 px with the hint under it, and the icon (phones hide it: the label needs the room). Tint 1-3 = the soft background (--color-card-1/2/3): give the
+   cards in one row different tints. A value too long for the card ends in "…"; the full value is its tooltip.
+   Loading: the same card with skeletons in the same slots, so nothing jumps when the number arrives (every line has a fixed
+   height, set in StatCard.razor.css). *@
+
+<div @attributes="AdditionalAttributes" class="ui-stat-card ui-stat-card--tint@(TintLevel)" aria-busy="@(Loading ? "true" : null)">
+    @if (Loading)
+    {
+        <div class="ui-stat-card__top ui-stat-card__slot"><Skeleton Width="60%" Height="10px" /></div>
+        <div class="ui-stat-card__value ui-stat-card__slot"><Skeleton Width="45%" Height="16px" /></div>
+        <div class="ui-stat-card__hint ui-stat-card__slot"><Skeleton Width="80%" Height="10px" /></div>
+    }
+    else
+    {
+        <div class="ui-stat-card__top">
+            <span class="ui-stat-card__label">@Label</span>
+            @if (!string.IsNullOrEmpty(Icon))
+            {
+                @* Written out in full: inside StatCard, plain "Icon" means the Icon parameter below *@
+                <Blazor_Maui_Inventory_webapp.Components.UI.Icon Name="@Icon" Size="18" />
+            }
+        </div>
+        <div class="ui-stat-card__value" title="@Value">@Value</div>
+        @if (!string.IsNullOrEmpty(Hint))
+        {
+            <div class="ui-stat-card__hint">@Hint</div>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public string Label { get; set; } = "";
+    [Parameter] public string Value { get; set; } = "";
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public bool Loading { get; set; }
+    [Parameter] public int Tint { get; set; } = 1;   // 1, 2 or 3
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private int TintLevel
+    {
+        get
+        {
+            if (Tint < 1) return 1;
+            if (Tint > 3) return 3;
+            return Tint;
+        }
+    }
+}

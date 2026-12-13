@@ -1,0 +1,44 @@
+/* Phase 2 (Task 8). Only tokens.css values. Neutral = today's category pill (the user kept that look). */
+.ui-badge {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+    padding: 2px 10px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-full);
+    font-family: var(--font-body);
+    font-style: normal;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-mid);
+    line-height: 18px;
+}
+
+.ui-badge--neutral {
+    background: var(--color-tag);
+    border-color: var(--color-tag-border);
+    color: var(--color-text-muted);
+}
+
+.ui-badge--accent {
+    background: var(--color-accent-soft);
+    border-color: var(--color-accent-line);
+    color: var(--color-accent-text);
+}
+
+.ui-badge--success {
+    background: var(--color-success-soft);
+    color: var(--color-success);
+}
+
+.ui-badge--warning {
+    background: var(--color-warning-soft);
+    color: var(--color-warning);
+}
+
+.ui-badge--danger {
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+}

@@ -1,0 +1,24 @@
+@* Phase 2 (Task 8): a placeholder shaped like what's coming (never a spinner). A soft grey-pink shape that slowly pulses;
+   the pulse stops with reduce motion. Screen readers skip it: whatever holds it says it's busy (aria-busy). *@
+
+<span class="ui-skeleton ui-skeleton--@Shape.ToString().ToLowerInvariant()" style="@StyleText" aria-hidden="true"
+      @attributes="AdditionalAttributes"></span>
+
+@code {
+    [Parameter] public string Width { get; set; } = "100%";
+    [Parameter] public string? Height { get; set; }   // empty = 12 px for a line, 48 px for a box; a circle uses Width
+    [Parameter] public SkeletonShape Shape { get; set; } = SkeletonShape.Line;
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string StyleText
+    {
+        get
+        {
+            var width = CssLength.Clean(Width, "100%");
+            if (Shape == SkeletonShape.Circle) return $"width:{width};height:{width}";
+
+            var defaultHeight = Shape == SkeletonShape.Box ? "48px" : "12px";
+            return $"width:{width};height:{CssLength.Clean(Height, defaultHeight)}";
+        }
+    }
+}

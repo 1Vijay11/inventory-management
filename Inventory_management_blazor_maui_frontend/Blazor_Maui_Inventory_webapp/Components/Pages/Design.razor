@@ -106,6 +106,68 @@
         </div>
     </section>
 
+    <section class="ds-section" id="ds-cards" aria-labelledby="ds-cards-heading">
+        <h2 class="ds-heading" id="ds-cards-heading">Cards</h2>
+        <p class="ds-hint">Opened <span data-test="card-count">@_cardCount</span> times.</p>
+
+        <h3 class="ds-subheading">Card</h3>
+        <div class="ds-cards">
+            <Card OnClick="CountCardAsync" data-test="card-click">The whole card is one button: tap it, or Tab to it and press Enter.</Card>
+            <Card Elevation="1" data-test="card-e1">Level 1: cards, the table, stat cards.</Card>
+            <Card Elevation="2" data-test="card-e2">Level 2: the top bar.</Card>
+            <Card Elevation="3" data-test="card-e3">Level 3: menus, sheets, dialogs, toasts.</Card>
+        </div>
+
+        <h3 class="ds-subheading">Stat cards</h3>
+        <div class="ds-stats ui-stagger" data-test="stat-row" @key="@($"stats-{_replay}")">
+            <StatCard Label="Stock value" Value="$1,284" Hint="Across 86 products" Icon="package" Tint="1" Loading="_statsLoading" />
+            <StatCard Label="Low stock" Value="7" Hint="At or under their alert" Icon="triangle-alert" Tint="2" Loading="_statsLoading" />
+            <StatCard Label="This month" Value="$312" Hint="From 2 markets" Icon="trending-up" Tint="3" Loading="_statsLoading" />
+        </div>
+        <div class="ds-row ds-row--top-gap">
+            <Button Variant="ButtonVariant.Ghost" OnClick="ToggleStatsLoading" data-test="stat-loading-toggle">@(_statsLoading ? "Show the numbers" : "Show loading")</Button>
+            <Button Variant="ButtonVariant.Ghost" OnClick="Replay" data-test="replay">Replay the arrival</Button>
+        </div>
+        <div class="ds-narrow">
+            <StatCard Label="A very long value" Value="$1,234,567,890.00" Hint="Ends in ... with the full value as tooltip" data-test="stat-long" />
+        </div>
+
+        <h3 class="ds-subheading">Badges</h3>
+        <div class="ds-row ds-row--middle-plain">
+            <Badge Text="Flowers" data-test="badge-neutral" />
+            <Badge Text="Picked" Tone="BadgeTone.Accent" data-test="badge-accent" />
+            <Badge Text="Synced" Tone="BadgeTone.Success" data-test="badge-success" />
+            <Badge Text="Low stock" Tone="BadgeTone.Warning" data-test="badge-warning" />
+            <Badge Text="Out of stock" Tone="BadgeTone.Danger" data-test="badge-danger" />
+            <Badge Text="A category with a very, very long name that would never fit on one phone line" data-test="badge-long" />
+        </div>
+
+        <h3 class="ds-subheading">Empty state</h3>
+        <Card>
+            <EmptyState Icon="package" Title="No products yet" Text="Add your first product and it shows up here."
+                        ActionText="Add a product" OnAction="CountCardAsync" data-test="empty-demo" @key="@($"empty-{_replay}")" />
+        </Card>
+
+        <h3 class="ds-subheading">Loading</h3>
+        <div class="ds-skeletons">
+            <Skeleton Shape="SkeletonShape.Circle" Width="40px" data-test="skeleton-circle" />
+            <div class="ds-skeleton-lines">
+                <Skeleton Width="70%" data-test="skeleton-line" />
+                <Skeleton Width="45%" />
+            </div>
+        </div>
+        <Skeleton Shape="SkeletonShape.Box" Height="64px" data-test="skeleton-box" />
+
+        <h3 class="ds-subheading">Arriving one after another</h3>
+        <div class="ds-row ui-stagger" data-test="stagger-demo" @key="@($"chips-{_replay}")">
+            <span class="ds-chip">1</span>
+            <span class="ds-chip">2</span>
+            <span class="ds-chip">3</span>
+            <span class="ds-chip">4</span>
+            <span class="ds-chip">5</span>
+        </div>
+    </section>
+
     <section class="ds-section" aria-labelledby="ds-colours-heading">
         <h2 class="ds-heading" id="ds-colours-heading">Colours</h2>
         <p class="ds-hint">Brand @_shown.Brand. Each box shows the colour on screen now; the numbers are its light and dark values.</p>
@@ -149,6 +211,28 @@
     private Dictionary<string, string> _light = new();      // the shown brand's colours, for the labels
     private Dictionary<string, string> _dark = new();
     private string _problem = "";
+
+    // ── the Cards section ──
+    private int _cardCount;          // how many times a card / the empty state's button ran (the live check reads it)
+    private bool _statsLoading;      // the "Show loading" switch for the stat cards
+    private int _replay;             // changing it re-creates the stat cards, empty state and chips, so they arrive again
+                                     // (each gets its own key, like "stats-2": two neighbours with the same key stop the page)
+
+    private Task CountCardAsync()
+    {
+        _cardCount++;
+        return Task.CompletedTask;
+    }
+
+    private void ToggleStatsLoading()
+    {
+        _statsLoading = !_statsLoading;
+    }
+
+    private void Replay()
+    {
+        _replay++;
+    }
 
     // ── the Buttons section ──
     private int _count;           // how many times a demo button ran (the live check reads it)
