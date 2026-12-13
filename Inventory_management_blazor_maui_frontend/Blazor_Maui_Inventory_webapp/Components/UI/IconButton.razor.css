@@ -1,0 +1,64 @@
+/* Phase 2 (Task 7). Only tokens.css values. Same kinds as Button. */
+
+.ui-icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1.5px solid transparent;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform var(--dur-small) var(--ease-spring),
+                background-color var(--dur-small) var(--ease-out),
+                color var(--dur-small) var(--ease-out);
+}
+
+.ui-icon-button:active:not(:disabled) {
+    transform: scale(.92);
+    transition-duration: var(--dur-press);
+    transition-timing-function: var(--ease-out);
+}
+
+.ui-icon-button:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+.ui-icon-button--ghost {
+    background: transparent;
+    color: var(--color-accent-text);
+}
+
+.ui-icon-button--ghost:hover:not(:disabled),
+.ui-icon-button--secondary:hover:not(:disabled) {
+    background: var(--color-accent-soft);
+}
+
+.ui-icon-button--secondary {
+    background: var(--color-surface);
+    border-color: var(--color-border);
+    color: var(--color-text);
+}
+
+.ui-icon-button--primary {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+}
+
+.ui-icon-button--primary:hover:not(:disabled) {
+    background: var(--color-accent-hover);
+}
+
+.ui-icon-button--danger {
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+}
+
+.ui-icon-button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}

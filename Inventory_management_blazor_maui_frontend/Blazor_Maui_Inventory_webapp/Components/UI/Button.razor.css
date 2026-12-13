@@ -1,0 +1,143 @@
+/* Phase 2 (Task 7). Only tokens.css values. The kinds: components.md "Buttons" in the design skill. */
+
+.ui-button {
+    position: relative;               /* the loading shimmer sits on top */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: 48px;
+    padding: var(--space-2) var(--space-5);
+    border: 1.5px solid transparent;
+    border-radius: var(--radius-md);
+    font-family: var(--font-body);
+    font-style: normal;               /* today's app.css makes everything italic */
+    font-size: var(--text-base);
+    font-weight: var(--weight-mid);
+    line-height: 1.25;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    /* letting go springs back; colours fade */
+    transition: transform var(--dur-small) var(--ease-spring),
+                background-color var(--dur-small) var(--ease-out),
+                border-color var(--dur-small) var(--ease-out),
+                color var(--dur-small) var(--ease-out),
+                box-shadow var(--dur-small) var(--ease-out);
+}
+
+/* pressing goes down quickly */
+.ui-button:active:not(:disabled):not(.is-loading) {
+    transform: scale(.96);
+    transition-duration: var(--dur-press);
+    transition-timing-function: var(--ease-out);
+}
+
+.ui-button:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+/* ── sizes: all at least 44 px tall ── */
+.ui-button--small {
+    min-height: 44px;
+    padding: var(--space-1) var(--space-4);
+    font-size: var(--text-sm);
+}
+
+.ui-button--large {
+    min-height: 56px;
+    padding: var(--space-2) var(--space-6);
+    font-size: var(--text-lg);
+}
+
+/* ── kinds ── */
+.ui-button--primary {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-weight: var(--weight-strong);
+    box-shadow: 0 4px 14px var(--glow-accent);   /* the soft coral glow under the main button */
+}
+
+.ui-button--primary:hover:not(:disabled) {
+    background: var(--color-accent-hover);
+}
+
+.ui-button--secondary {
+    background: var(--color-surface);
+    border-color: var(--color-border);
+    color: var(--color-text);
+}
+
+.ui-button--secondary:hover:not(:disabled) {
+    background: var(--color-accent-soft);
+}
+
+.ui-button--ghost {
+    background: transparent;
+    color: var(--color-accent-text);
+}
+
+.ui-button--ghost:hover:not(:disabled) {
+    background: var(--color-accent-soft);
+}
+
+.ui-button--danger {
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+    font-weight: var(--weight-strong);
+}
+
+.ui-button--danger:hover:not(:disabled) {
+    border-color: var(--color-danger);
+}
+
+/* ── can't be pressed ── */
+.ui-button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+/* ── loading: the words stay (so the width stays) but can't be seen; a soft bar pulses where they were ── */
+.ui-button.is-loading {
+    cursor: progress;
+}
+
+.ui-button.is-loading .ui-button__label {
+    color: transparent;
+}
+
+.ui-button.is-loading ::deep .ui-icon {
+    visibility: hidden;
+}
+
+.ui-button__shimmer {
+    position: absolute;
+    left: var(--space-5);
+    right: var(--space-5);
+    top: 50%;
+    height: 10px;
+    margin-top: -5px;
+    border-radius: var(--radius-full);
+    background: currentColor;         /* the button's own text colour, faint */
+    opacity: .22;
+    animation: ui-button-shimmer 1.2s var(--ease-in-out) infinite alternate;
+}
+
+@keyframes ui-button-shimmer {
+    from { opacity: .14; }
+    to { opacity: .34; }
+}
+
+/* reduce motion: the bar stays still (it still says "busy") */
+@media (prefers-reduced-motion: reduce) {
+    .ui-button__shimmer {
+        animation: none;
+    }
+}
+
+:root[data-reduce-motion="true"] .ui-button__shimmer {
+    animation: none;
+}

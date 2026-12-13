@@ -1,8 +1,16 @@
 # Project Status
 
-*Last updated: 2026-12-13 (Phase 2: Task 6, theme on screen)*
+*Last updated: 2026-12-13 (Phase 2: Task 7, buttons)*
 
-## ▶ Now (2026-12-13): Phase 2 Task 6 ✅ on `v2/ds-tokens`: tokens.css, theme.js + ThemeService, dark mode, reduce motion.
+## ▶ Now (2026-12-13): Phase 2 Task 7 ✅ on `v2/ds-components`: Icon, Button, IconButton, haptics.
+`v2/ds-tokens` merged into main. New `Components/UI/` (Icon via Lucide masks, Button 4 kinds × 3 sizes with Loading / Disabled
+/ double-tap guard, IconButton 44 × 44, `IHapticService`), shown on `/design`. Checks: `t_buttons_live` 14/14, `iconcheck`,
+`themecheck` 84/84, `uicheck design --within .ds-page` 4/4 at 390 + 1280; Windows + Android 0 errors.
+**Next:** Task 8 (Card, StatCard, Badge, EmptyState, Skeleton) on the same branch; one review for the branch at the end.
+
+### Before: Phase 2 Task 6 ✅ (merged): tokens, theme switching, dark mode, reduce motion.
+
+### Task 6 details (2026-12-13): `v2/ds-tokens`: tokens.css, theme.js + ThemeService, dark mode, reduce motion.
 The profile's theme now reaches the screen (MainLayout → ThemeService → theme.js); new setting `theme.reduce_motion`; Nunito
 fonts stored in the app; first `/design` page (not in menus; Claude opens it in the Debug app). An old saved `#B9A5E8` reads as coral (lavender swatch is
 now `#B8A4E8`). app.css's duplicate kept for now (deleting changes today's look). Checks: server 9/9 + t_api 31/31,

@@ -10,6 +10,8 @@
                  android:supportsRtl="true"></application>
 	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 	<uses-permission android:name="android.permission.INTERNET" />
+	<!-- Phase 2: the tiny buzz some buttons give (HapticService). A normal permission: Android never asks the user. -->
+	<uses-permission android:name="android.permission.VIBRATE" />
 		<!-- Lets WebAuthenticator find the browser's secure tab (Chrome Custom Tabs) on Android 11+ -->
 	<queries>
 		<intent>

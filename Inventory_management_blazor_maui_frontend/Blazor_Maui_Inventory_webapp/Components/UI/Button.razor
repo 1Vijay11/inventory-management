@@ -1,0 +1,63 @@
+@inject IHapticService Haptics
+
+@* Phase 2 (Task 7): the app's button. Kinds and sizes: ButtonKinds.cs. Rules: the design skill, components.md "Buttons".
+   - Loading: a soft shimmer replaces the words (the button keeps its width) and taps do nothing.
+   - While its OnClick is still running, another tap is ignored, so a quick double tap can't save something twice.
+   - Disabled: greyed, can't be pressed or reached with Tab.
+   Anything else written on <Button ...> (data-test="...", aria-describedby="...") goes onto the <button>. It comes first, so
+   it can't replace the button's own class or type. *@
+
+<button @attributes="AdditionalAttributes" type="button" class="@CssClass" disabled="@Disabled"
+        aria-busy="@(Loading ? "true" : null)" @onclick="HandleClickAsync">
+    @if (!string.IsNullOrEmpty(Icon))
+    {
+        @* Written out in full: inside Button, plain "Icon" means the Icon parameter below, not the Icon component *@
+        <Blazor_Maui_Inventory_webapp.Components.UI.Icon Name="@Icon" Size="20" />
+    }
+    <span class="ui-button__label">@ChildContent</span>
+    @if (Loading)
+    {
+        <span class="ui-button__shimmer" aria-hidden="true"></span>
+    }
+</button>
+
+@code {
+    [Parameter] public ButtonVariant Variant { get; set; } = ButtonVariant.Secondary;
+    [Parameter] public ButtonSize Size { get; set; } = ButtonSize.Medium;
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public bool Loading { get; set; }
+    [Parameter] public bool Haptic { get; set; }          // a tiny buzz on phones (IHapticService)
+    [Parameter] public string? Icon { get; set; }         // an icon before the words: a file name in wwwroot/icons/
+    [Parameter] public EventCallback OnClick { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private bool _running;   // OnClick is still running (see the note at the top)
+
+    // e.g. "ui-button ui-button--primary ui-button--medium is-loading"
+    private string CssClass
+    {
+        get
+        {
+            var text = $"ui-button ui-button--{Variant.ToString().ToLowerInvariant()} ui-button--{Size.ToString().ToLowerInvariant()}";
+            if (Loading) text += " is-loading";
+            return text;
+        }
+    }
+
+    private async Task HandleClickAsync()
+    {
+        if (Disabled || Loading || _running) return;
+
+        _running = true;
+        try
+        {
+            if (Haptic) Haptics.Click();
+            await OnClick.InvokeAsync();
+        }
+        finally
+        {
+            _running = false;   // even if OnClick failed, the button works again
+        }
+    }
+}

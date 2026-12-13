@@ -117,3 +117,28 @@ tools, and that's what this uses.
   (Dark / Light / System change the colours to the palette's values, reduce motion → `0ms` and back, tokens loaded, Nunito
   loaded from the app, no italics, no title ring). `uicheck /design`: everything on the page is ≥ 44 px; the only small
   targets are today's top bar (the same on `/home`), which Task 13 rebuilds. Every check failed first.
+
+## 4. DS-components: the building blocks (branch `v2/ds-components`)
+
+Every component lives in `Components/UI/<Name>.razor` with its own `<Name>.razor.css`, uses only `tokens.css` values, and gets
+a section on `/design` showing every state. Pages built in Phase 3 use these instead of writing their own buttons.
+
+- **Task 7: Icon, Button, IconButton, haptics.**
+  - **`<Icon Name="plus" />`** is the only way to show an icon. The names are files in `wwwroot/icons/` (Lucide, ISC licence,
+    only the ones we use: plus, minus, check, x, save, download, trash-2). The SVG is used as a *mask* filled with the text
+    colour, so an icon is always the colour of the words around it. A wrong name shows an empty box, never a crash, and
+    `iconcheck.mjs` finds wrong names before you run the app. When the designer's icons arrive, they replace the files.
+  - **`<Button Variant="ButtonVariant.Primary" OnClick="SaveAsync">Save</Button>`**: kinds Primary (coral, one per screen),
+    Secondary (outlined, the default), Ghost (coral words), Danger (soft red); sizes Small 44 / Medium 48 / Large 56 px.
+    `Icon="save"` puts an icon before the words. `Disabled`, `Loading` (a soft pulsing bar replaces the words, the width stays,
+    taps do nothing) and `Haptic` (a tiny buzz on phones). **While its OnClick is still running, another tap is ignored**, so a
+    quick double tap on Save can't save twice. Pressing shrinks it a little and it springs back.
+  - **`<IconButton Icon="plus" Label="Add one" />`**: always 44 × 44; the label is what screen readers say and the tooltip.
+    Fast taps all count here (the stock − / + needs that).
+  - **Haptics:** `IHapticService.Click()` buzzes on Android / iPhone only, and never with the app's reduce motion switch on.
+    Android needed the VIBRATE permission (a normal one: Android never asks the user about it).
+- **Checks for Task 7:** `t_buttons_live.mjs` on the running app 14/14 (sizes and labels, Tab + Enter + Space, Loading and
+  Disabled ignore taps, a double tap on a slow button counts once, the width stays while loading, the unknown icon box, icons
+  load from the app, press = 0.96, reduce motion = no transition time, every kind ≥ 4.5:1 in light and dark). With the guard
+  removed, the Loading and double-tap checks fail. `iconcheck` (12 uses, licence there), `themecheck` 84/84 (+ the haptics
+  rule). `uicheck design --within .ds-page` 4/4 at 390 and 1280 (the new `--within` skips today's top bar until Task 13).

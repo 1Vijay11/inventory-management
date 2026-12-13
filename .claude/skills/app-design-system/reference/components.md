@@ -33,6 +33,11 @@ All: at least 44 px tall, `--radius-md`, 16 px text. Press: scale down a little 
 `--ease-spring`. Loading: a shimmer inside, same width, ignores taps (a double tap does nothing). Icon buttons are 44 x 44 even with
 a 20 px icon, and need a label (it becomes the tooltip and what screen readers say).
 
+In code (Task 7, `Components/UI/`): `<Button Variant="ButtonVariant.Primary" Size="ButtonSize.Large" Icon="save" Loading="_saving"
+OnClick="SaveAsync">Save</Button>`, `<IconButton Icon="plus" Label="Add one" OnClick="..." />`, `<Icon Name="check" />`. Never a
+plain `<button>` or an `<img>` icon on a new page. A Button ignores taps while its OnClick runs; an IconButton counts every tap.
+New icon = copy its Lucide SVG (same version) into `wwwroot/icons/`; `iconcheck.mjs` checks the names.
+
 ## The inventory table (Task 11 + the Home page)
 
 - **Tap anywhere on a product row to go straight to Edit product** (it shows every detail, so there is no separate details page).
@@ -136,4 +141,5 @@ Nothing loops on its own (except a loading shimmer), nothing blocks a second tap
 - `app.css` has a second, older copy of its first part (from "BASE VIEW CSS"); the second one wins. Don't add to either:
   new styles go in `tokens.css` values + the component's own `.razor.css`.
 - Try a theme on `/design` (preview only, nothing saved). Every new component gets a section there (plan Feature 4).
+- Check it with `node uicheck.mjs design --within .ds-page` (390 and `--width 1280`): `--within` skips today's top bar.
 

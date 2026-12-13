@@ -53,6 +53,59 @@
         }
     </section>
 
+    <section class="ds-section" id="ds-buttons" aria-labelledby="ds-buttons-heading">
+        <h2 class="ds-heading" id="ds-buttons-heading">Buttons</h2>
+        <p class="ds-hint">Pressed <span data-test="btn-count">@_count</span> times. Try Tab, Enter and Space too.</p>
+
+        <h3 class="ds-subheading">Kinds</h3>
+        <div class="ds-row">
+            <Button Variant="ButtonVariant.Primary" Icon="save" OnClick="CountAsync" data-test="kind-primary">Save product</Button>
+            <Button Variant="ButtonVariant.Secondary" OnClick="CountAsync" data-test="kind-secondary">Cancel</Button>
+            <Button Variant="ButtonVariant.Ghost" Icon="download" OnClick="CountAsync" data-test="kind-ghost">Export</Button>
+            <Button Variant="ButtonVariant.Danger" Icon="trash-2" OnClick="CountAsync" data-test="kind-danger">Delete</Button>
+        </div>
+
+        <h3 class="ds-subheading">Sizes</h3>
+        <div class="ds-row ds-row--bottom">
+            <Button Size="ButtonSize.Small" OnClick="CountAsync">Small</Button>
+            <Button OnClick="CountAsync" data-test="btn-demo">Medium</Button>
+            <Button Size="ButtonSize.Large" Variant="ButtonVariant.Primary" OnClick="CountAsync">Large</Button>
+        </div>
+
+        <h3 class="ds-subheading">States</h3>
+        <div class="ds-row">
+            <Button Variant="ButtonVariant.Primary" Disabled="true" OnClick="CountAsync" data-test="btn-disabled">Can't press</Button>
+            <Button Variant="ButtonVariant.Primary" Loading="true" OnClick="CountAsync" data-test="btn-loading">Saving</Button>
+            <Button Variant="ButtonVariant.Secondary" OnClick="SlowCountAsync" data-test="btn-slow">Slow (0.8 s)</Button>
+            <Button Variant="ButtonVariant.Secondary" Haptic="true" OnClick="CountAsync">Buzz (phones)</Button>
+        </div>
+        <div class="ds-row">
+            <Button Variant="ButtonVariant.Primary" Icon="check" Loading="_saveLoading" OnClick="CountAsync" data-test="btn-save">Save changes</Button>
+            <Button Variant="ButtonVariant.Ghost" OnClick="ToggleSaveLoading" data-test="btn-save-toggle">@(_saveLoading ? "Stop loading" : "Show loading")</Button>
+        </div>
+        <div class="ds-row">
+            <Button Variant="ButtonVariant.Secondary" OnClick="CountAsync">Save this product and add another one to the same market</Button>
+        </div>
+
+        <h3 class="ds-subheading">Icon buttons</h3>
+        <div class="ds-row">
+            <IconButton Icon="minus" Label="Take one away" OnClick="CountAsync" />
+            <IconButton Icon="plus" Label="Add one" OnClick="CountAsync" />
+            <IconButton Icon="x" Label="Close" Variant="ButtonVariant.Secondary" OnClick="CountAsync" />
+            <IconButton Icon="plus" Label="Add a product" Variant="ButtonVariant.Primary" OnClick="CountAsync" />
+            <IconButton Icon="trash-2" Label="Delete" Variant="ButtonVariant.Danger" OnClick="CountAsync" />
+            <IconButton Icon="plus" Label="Can't add" Disabled="true" OnClick="CountAsync" />
+        </div>
+
+        <h3 class="ds-subheading">Icons</h3>
+        <div class="ds-row ds-row--middle">
+            <Icon Name="check" Label="Done" />
+            <Icon Name="check" Size="28" />
+            <span class="ds-hint-inline">An unknown name is an empty box:</span>
+            <span class="ds-icon-frame"><Icon Name="not-a-real-icon" data-test="icon-unknown" /></span>
+        </div>
+    </section>
+
     <section class="ds-section" aria-labelledby="ds-colours-heading">
         <h2 class="ds-heading" id="ds-colours-heading">Colours</h2>
         <p class="ds-hint">Brand @_shown.Brand. Each box shows the colour on screen now; the numbers are its light and dark values.</p>
@@ -96,6 +149,28 @@
     private Dictionary<string, string> _light = new();      // the shown brand's colours, for the labels
     private Dictionary<string, string> _dark = new();
     private string _problem = "";
+
+    // ── the Buttons section ──
+    private int _count;           // how many times a demo button ran (the live check reads it)
+    private bool _saveLoading;    // the "Show loading" switch for the Save changes button
+
+    private Task CountAsync()
+    {
+        _count++;
+        return Task.CompletedTask;
+    }
+
+    // Like a save that takes a moment: a quick double tap must still count once (Button ignores taps while this runs)
+    private async Task SlowCountAsync()
+    {
+        await Task.Delay(800);
+        _count++;
+    }
+
+    private void ToggleSaveLoading()
+    {
+        _saveLoading = !_saveLoading;
+    }
 
     protected override void OnInitialized()
     {

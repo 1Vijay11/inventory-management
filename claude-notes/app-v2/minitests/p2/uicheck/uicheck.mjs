@@ -4,6 +4,7 @@
 // How: the Debug app opens port 9222 on this PC (MauiProgram.cs), and Playwright connects to it like a browser's dev tools.
 // Run (the Debug app must be running):   node uicheck.mjs home            (phone width, 390 px)
 //                                        node uicheck.mjs home --width 1280
+//                                        node uicheck.mjs design --within .ds-page   (tap sizes inside that part only)
 // Prints one PASS / FAIL line per check, then "N/M passed", and saves a screenshot in this folder's shots/.
 // Exit code: 0 all passed, 1 a check failed, 2 it couldn't check (app not running, wrong program, page redirected).
 
@@ -20,6 +21,11 @@ if (!path.startsWith("/")) path = "/" + path;
 let width = 390;
 const widthAt = process.argv.indexOf("--width");
 if (widthAt > 0) width = Number(process.argv[widthAt + 1]);
+// --within ".ds-page": check tap sizes only inside that part of the page. Phase 2 uses it on /design, where today's top bar
+// (rebuilt in Task 13) would otherwise fail every run. The other three checks still look at the whole page.
+let within = null;
+const withinAt = process.argv.indexOf("--within");
+if (withinAt > 0) within = process.argv[withinAt + 1];
 const height = width <= 500 ? 844 : 900;   // a phone screen, or a laptop window
 
 // The app's pages always live at this address inside the Windows web view (Blazor's fixed local address).
@@ -67,7 +73,7 @@ function report(name, problems) {
 }
 
 // ── the four checks (their code is in checks.mjs) ──
-report("tap targets are at least 44 × 44", await page.evaluate(findSmallTargets));
+report(within ? `tap targets inside ${within} are at least 44 × 44` : "tap targets are at least 44 × 44", await page.evaluate(findSmallTargets, within));
 report(`no sideways page scroll at ${width} px`, await page.evaluate(findSidewaysScroll));
 report("no emoji in the text", await page.evaluate(findEmoji));
 report("no spinners", await page.evaluate(findSpinners));

@@ -10,6 +10,7 @@
   <ItemGroup>
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Theme/ColorMath.cs" Link="ColorMath.cs" />
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Theme/ThemePalette.cs" Link="ThemePalette.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Haptics/HapticRules.cs" Link="HapticRules.cs" />
     <!-- only to check that the saved setting's default brand is the same coral -->
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Settings/LayoutSettings.cs" Link="LayoutSettings.cs" />
   </ItemGroup>

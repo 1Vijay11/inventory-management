@@ -1,0 +1,41 @@
+@* Phase 2 (Task 7): the ONLY way the app shows an icon (plan P2-D3). Name = a file in wwwroot/icons/ without ".svg".
+   The file is used as a CSS mask filled with the text colour around it, so an icon is always the colour of its text.
+   An unknown name shows an empty box of the same size (the mask doesn't load): never a crash. iconcheck.mjs catches typos.
+   Label: null = decoration only (screen readers skip it); text = the icon means something on its own ("Done"). *@
+
+<span @attributes="AdditionalAttributes" class="ui-icon" data-icon="@Name" style="@StyleText"
+      role="@(Label == null ? null : "img")" aria-label="@Label" aria-hidden="@(Label == null ? "true" : null)"></span>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter] public int Size { get; set; } = 20;
+    [Parameter] public string? Label { get; set; }
+
+    // Anything else written on <Icon ...> (data-test="...") goes onto the span
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string StyleText
+    {
+        get
+        {
+            var url = $"url('icons/{SafeName()}.svg')";
+            // -webkit- as well: older Android web views only know that spelling
+            return $"width:{Size}px;height:{Size}px;-webkit-mask-image:{url};mask-image:{url}";
+        }
+    }
+
+    // The name goes into the page's CSS, so only letters, digits and "-" are let through (file names are like "trash-2").
+    // Anything else is dropped, which just gives the empty box.
+    private string SafeName()
+    {
+        var kept = new System.Text.StringBuilder();
+        foreach (var letter in Name ?? "")
+        {
+            if ((letter >= 'a' && letter <= 'z') || (letter >= '0' && letter <= '9') || letter == '-')
+            {
+                kept.Append(letter);
+            }
+        }
+        return kept.ToString();
+    }
+}

@@ -267,7 +267,7 @@ can rely on them.
   `Loading` (shows a skeleton shimmer inside, keeps its width, ignores clicks), `Haptic`, `Icon` (string?), `OnClick`
   (`EventCallback`), `ChildContent`. Press = scale 0.96 over `--dur-press`. A double tap while `Loading` does nothing.
 - `IconButton`: `Icon`, `Label` (required: becomes `aria-label` + tooltip), `Variant`, `OnClick`; 44 × 44 even with a 20 px icon.
-- `IHapticService` / `HapticService` (P2-D10). Test: `/design` "Button" section; `uicheck`; Tab + Enter + Space work (Review Focus 5).
+- `IHapticService` / `HapticService` (P2-D10). Test: `/design` "Button" section; `uicheck`; Tab + Enter + Space work (Review Focus 5). **✅ Done 2026-12-13** (`t_buttons_live` 14/14, `iconcheck`, decisions log).
 
 ### Task 8: Card, StatCard, Badge, EmptyState, Skeleton
 - `Card`: `ChildContent`, `Elevation` (1–3), `OnClick` (optional: then the whole card is the target).

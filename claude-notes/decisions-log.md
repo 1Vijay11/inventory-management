@@ -1500,3 +1500,17 @@ adds, real 404s block until resolved, discarding warns that the product's market
 - Deferred (small, mostly matter in Phase 3): a very pale brand gives a near-invisible button against white; a `/design`
   preview stays until the next profile change; every profile change also asks the server once more; `#ABC` short colours
   must be saved as `#AABBCC`; a profile saved as Dark shows light for a moment at start-up.
+
+## 2026-12-13 — Phase 2 Task 7: Icon, Button, IconButton, haptics
+- **Icons are CSS masks** of the Lucide SVG files (1.91.0, only the 7 used), so an icon takes its text colour and a wrong name
+  is just an empty box. Names are cleaned to letters, digits and "-" before going into the CSS.
+- **Button ignores taps while its OnClick runs** (not only while `Loading`), so a double tap can't save twice before the page
+  has switched Loading on. IconButton doesn't (fast − / + taps must all count).
+- **IconButton also has `Disabled` and `Haptic`** (the brief listed Icon, Label, Variant, OnClick): the stock stepper needs both.
+  Defaults: Button = Secondary / Medium, IconButton = Ghost.
+- **Haptics follow the app's reduce motion switch only.** The phone's own "remove animations" setting isn't readable from C#
+  here; it still stops every animation (CSS), just not the buzz.
+- **Android VIBRATE permission added** (normal permission, no prompt; the Play Store lists it).
+- **Loading = a softly pulsing bar**, not a moving gradient sweep (the look has no gradients); still under reduce motion.
+- **`uicheck --within <selector>`** checks tap sizes inside one part of the page, so `/design` can pass while today's top bar
+  (Task 13) still fails.

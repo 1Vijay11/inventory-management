@@ -24,3 +24,4 @@ global using Blazor_Maui_Inventory_webapp.Models.Markets;
 global using Blazor_Maui_Inventory_webapp.Services.Markets;
 global using Blazor_Maui_Inventory_webapp.Services.Sales;
 global using Blazor_Maui_Inventory_webapp.Services.Theme;
+global using Blazor_Maui_Inventory_webapp.Services.Haptics;

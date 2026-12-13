@@ -6,9 +6,15 @@
 // A tick box or radio button counts as its <label> when it sits INSIDE one (the whole row is the target).
 // Known gaps (first version): a <label for=...> beside the box isn't counted, off-screen things (a closed slide-in menu) are
 // still measured, and a tap area made bigger with an invisible ::before isn't seen.
-export function findSmallTargets() {
+// within (optional): a CSS selector; only things inside it are checked (uicheck --within). Missing = the whole page.
+export function findSmallTargets(within) {
   const problems = [];
-  const things = document.querySelectorAll("button, a[href], [role=button], input, select, textarea");
+  let root = document;
+  if (within) {
+    root = document.querySelector(within);
+    if (!root) return [`nothing on the page matches --within "${within}"`];
+  }
+  const things = root.querySelectorAll("button, a[href], [role=button], input, select, textarea");
   for (const thing of things) {
     if (thing.type === "hidden") continue;
     let target = thing;

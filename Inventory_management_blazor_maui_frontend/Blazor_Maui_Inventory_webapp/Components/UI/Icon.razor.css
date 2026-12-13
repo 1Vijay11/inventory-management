@@ -1,0 +1,13 @@
+/* Phase 2 (Task 7). The size and the file are set by Icon.razor itself (style=""). */
+.ui-icon {
+    display: inline-block;
+    flex: none;                       /* never squashed inside a button */
+    vertical-align: middle;
+    background-color: currentColor;   /* the colour of the text around it */
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+}

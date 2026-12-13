@@ -314,6 +314,13 @@ if (args.Length == 2 && args[0] == "--preview")
 }
 
 Console.WriteLine($"lowest text pair: {lowest:0.00}:1 ({lowestName})");
+// ── Task 7: when a button may buzz the phone (P2-D10) ──
+Check("haptics: Android buzzes", Blazor_Maui_Inventory_webapp.Services.Haptics.HapticRules.ShouldBuzz("Android", reduceMotion: false));
+Check("haptics: iPhone buzzes", Blazor_Maui_Inventory_webapp.Services.Haptics.HapticRules.ShouldBuzz("iOS", reduceMotion: false));
+Check("haptics: never on Windows", !Blazor_Maui_Inventory_webapp.Services.Haptics.HapticRules.ShouldBuzz("WinUI", reduceMotion: false));
+Check("haptics: never with reduce motion on", !Blazor_Maui_Inventory_webapp.Services.Haptics.HapticRules.ShouldBuzz("Android", reduceMotion: true));
+Check("haptics: an unknown platform doesn't buzz", !Blazor_Maui_Inventory_webapp.Services.Haptics.HapticRules.ShouldBuzz("Tizen", reduceMotion: false));
+
 Console.WriteLine($"{passed}/{total} passed");
 return passed == total ? 0 : 1;
 
