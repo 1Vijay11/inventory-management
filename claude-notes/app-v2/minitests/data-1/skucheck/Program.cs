@@ -36,6 +36,14 @@ var list = new List<string> { "sku10", "sku2", "SKU3", "", "0009", "9", "a" };
 list.Sort(SkuRules.Compare);
 var sorted = string.Join(", ", list.Select(s => s == "" ? "\"\"" : s));
 Check($"sort -> 9, 0009, a, sku2, SKU3, sku10, \"\" (got {sorted})", sorted == "9, 0009, a, sku2, SKU3, sku10, \"\"");
+// review fixes
+Suggest(new[] { new string('9', 50) }, "");   // the next one would be 51 characters
+var tricky = new List<string> { "9a", "09", "9-" };
+tricky.Sort(SkuRules.Compare);
+var trickySorted = string.Join(", ", tricky);
+Check($"sort 9a, 09, 9- -> 09, 9-, 9a (got {trickySorted})", trickySorted == "09, 9-, 9a");
+Check("Compare(09, 9a) < 0 and Compare(9-, 9a) < 0 and Compare(09, 9-) < 0",
+	SkuRules.Compare("09", "9a") < 0 && SkuRules.Compare("9-", "9a") < 0 && SkuRules.Compare("09", "9-") < 0);
 Check("Matches(HAT-3, hat-3) = true", SkuRules.Matches("HAT-3", "hat-3"));
 Check("Matches(\"\", a) = false", !SkuRules.Matches("", "a"));
 Check("ForMessage(HAT-3) = \" (SKU HAT-3)\"", SkuRules.ForMessage("HAT-3") == " (SKU HAT-3)");

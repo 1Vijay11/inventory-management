@@ -220,6 +220,21 @@ public class OutboxService : IOutboxService
 		Changed?.Invoke();
 	}
 
+	// B-23 (DATA-1 review): reads a queued change's JSON, or null if it can't be read (e.g. saved by an older app version in a
+	// different shape, like a number SKU). Every caller already treats null as "nothing to look at", so a bad row can't crash
+	// the dependency checks or id swaps (which stalled the whole queue). SyncEngine's BuildRequest then marks it Failed.
+	internal static T? ReadPayloadOrNull<T>(string json) where T : class
+	{
+		try
+		{
+			return JsonSerializer.Deserialize<T>(json);
+		}
+		catch (JsonException)
+		{
+			return null;
+		}
+	}
+
 	public async Task RemoveEntityAndReferencesAsync(OutboxEntityKind kind, int id)
 	{
 		var connection = await _localDb.GetConnectionAsync();
@@ -307,7 +322,7 @@ public class OutboxService : IOutboxService
 
 		if (entry.Operation != OutboxOperation.CreateProduct && entry.Operation != OutboxOperation.UpdateProduct) return false;
 
-		var payload = JsonSerializer.Deserialize<CreateProductRequest>(entry.PayloadJson);
+		var payload = ReadPayloadOrNull<CreateProductRequest>(entry.PayloadJson);
 		if (payload is null) return false;
 
 		// Only negative ids are phone-only, positive ones already exist on the server.
@@ -425,7 +440,7 @@ public class OutboxService : IOutboxService
 			if (row.Operation == OutboxOperation.UpdateSale)
 			{
 				// The quantities are keyed by line id (as text). Build a new dictionary with the real ids as keys.
-				var request = JsonSerializer.Deserialize<UpdateSaleRequest>(row.PayloadJson);
+				var request = ReadPayloadOrNull<UpdateSaleRequest>(row.PayloadJson);
 				if (request is null) continue;
 
 				var newQuantities = new Dictionary<string, int>();
@@ -444,7 +459,7 @@ public class OutboxService : IOutboxService
 			}
 			else if (row.Operation == OutboxOperation.RemoveSaleItem)
 			{
-				var payload = JsonSerializer.Deserialize<SaleItemPayload>(row.PayloadJson);
+				var payload = ReadPayloadOrNull<SaleItemPayload>(row.PayloadJson);
 				if (payload is not null && realIdByLocalId.TryGetValue(payload.SaleItemId, out var realLineId))
 				{
 					payload.SaleItemId = realLineId;
@@ -481,7 +496,7 @@ public class OutboxService : IOutboxService
 		{
 			if (row.Operation == OutboxOperation.CreateSale)
 			{
-				var payload = JsonSerializer.Deserialize<SalePayload>(row.PayloadJson);
+				var payload = ReadPayloadOrNull<SalePayload>(row.PayloadJson);
 				if (payload is null) continue;
 
 				// Walk backwards so removing an item doesn't skip the next one.
@@ -499,7 +514,7 @@ public class OutboxService : IOutboxService
 			}
 			else if (row.Operation == OutboxOperation.UpdateSale)
 			{
-				var request = JsonSerializer.Deserialize<UpdateSaleRequest>(row.PayloadJson);
+				var request = ReadPayloadOrNull<UpdateSaleRequest>(row.PayloadJson);
 				if (request is null) continue;
 
 				foreach (var lineId in lineIds)
@@ -513,7 +528,7 @@ public class OutboxService : IOutboxService
 			}
 			else if (row.Operation == OutboxOperation.RemoveSaleItem)
 			{
-				var payload = JsonSerializer.Deserialize<SaleItemPayload>(row.PayloadJson);
+				var payload = ReadPayloadOrNull<SaleItemPayload>(row.PayloadJson);
 				if (payload is not null && lineIds.Contains(payload.SaleItemId))
 				{
 					await connection.DeleteAsync<OutboxEntry>(row.Id);   // removing a line that's already gone: nothing left to do
@@ -530,7 +545,7 @@ public class OutboxService : IOutboxService
 		var result = new List<int>();
 		foreach (var row in await GetRowsAsync(OutboxOperation.CreateSale))
 		{
-			var payload = JsonSerializer.Deserialize<SalePayload>(row.PayloadJson);
+			var payload = ReadPayloadOrNull<SalePayload>(row.PayloadJson);
 			if (payload is not null && payload.Request.MarketId == marketId) result.Add(row.EntityId);
 		}
 		return result;
@@ -541,7 +556,7 @@ public class OutboxService : IOutboxService
 		var result = new List<int>();
 		foreach (var row in await GetRowsAsync(OutboxOperation.CreateSale))
 		{
-			var payload = JsonSerializer.Deserialize<SalePayload>(row.PayloadJson);
+			var payload = ReadPayloadOrNull<SalePayload>(row.PayloadJson);
 			if (payload is null) continue;
 
 			foreach (var line in payload.Request.Items)
@@ -561,7 +576,7 @@ public class OutboxService : IOutboxService
 	// A sale waits while its market, or ANY product it sells, has a problem.
 	private async Task<bool> SaleHasStuckDependencyAsync(OutboxEntry entry)
 	{
-		var payload = JsonSerializer.Deserialize<SalePayload>(entry.PayloadJson);
+		var payload = ReadPayloadOrNull<SalePayload>(entry.PayloadJson);
 		if (payload is null) return false;
 
 		// The market only exists on the phone and its create is stuck -> the server has nowhere to put this sale
@@ -577,7 +592,7 @@ public class OutboxService : IOutboxService
 	// An expense waits while its phone-only market's create is stuck.
 	private async Task<bool> ExpenseHasStuckDependencyAsync(OutboxEntry entry)
 	{
-		var payload = JsonSerializer.Deserialize<CreateExpenseRequest>(entry.PayloadJson);
+		var payload = ReadPayloadOrNull<CreateExpenseRequest>(entry.PayloadJson);
 		if (payload is null) return false;
 		return payload.MarketId < 0 && await HasStuckCreateAsync(OutboxEntityKind.Market, payload.MarketId);
 	}
@@ -615,7 +630,7 @@ public class OutboxService : IOutboxService
 
 			if (operation == OutboxOperation.CreateSale)
 			{
-				var payload = JsonSerializer.Deserialize<SalePayload>(row.PayloadJson);
+				var payload = ReadPayloadOrNull<SalePayload>(row.PayloadJson);
 				if (payload is not null && payload.Request.MarketId == marketId) return true;
 			}
 		}
@@ -638,7 +653,7 @@ public class OutboxService : IOutboxService
 	{
 		if (row.Operation == OutboxOperation.CreateExpense && kind == OutboxEntityKind.Market)
 		{
-			var expense = JsonSerializer.Deserialize<CreateExpenseRequest>(row.PayloadJson);
+			var expense = ReadPayloadOrNull<CreateExpenseRequest>(row.PayloadJson);
 			if (expense is null || expense.MarketId != oldId) return false;
 
 			expense.MarketId = newId;
@@ -648,7 +663,7 @@ public class OutboxService : IOutboxService
 
 		if (row.Operation == OutboxOperation.CreateSale && (kind == OutboxEntityKind.Market || kind == OutboxEntityKind.Product))
 		{
-			var sale = JsonSerializer.Deserialize<SalePayload>(row.PayloadJson);
+			var sale = ReadPayloadOrNull<SalePayload>(row.PayloadJson);
 			if (sale is null) return false;
 
 			var changed = false;
@@ -695,7 +710,7 @@ public class OutboxService : IOutboxService
 	{
 		if (row.Operation != OutboxOperation.CreateProduct && row.Operation != OutboxOperation.UpdateProduct) return false;
 
-		var payload = JsonSerializer.Deserialize<CreateProductRequest>(row.PayloadJson);
+		var payload = ReadPayloadOrNull<CreateProductRequest>(row.PayloadJson);
 		if (payload is null) return false;
 
 		var changed = false;

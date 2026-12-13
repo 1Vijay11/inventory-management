@@ -537,8 +537,12 @@ else if (_data is not null)
             var sorted = new List<ProductListItem>(_data.Products);
             sorted.Sort((a, b) =>
             {
-                if (reverse && a.Sku != "" && b.Sku != "") return SkuRules.Compare(b.Sku, a.Sku);
-                return SkuRules.Compare(a.Sku, b.Sku);
+                var result = SkuRules.Compare(a.Sku, b.Sku);
+                if (reverse && a.Sku != "" && b.Sku != "") result = -result;
+                // Review fix: equal SKUs (e.g. all the products with none) are put in name order, so the list doesn't reshuffle
+                // every time it's sorted (List.Sort doesn't keep the old order of equal items).
+                if (result == 0) result = string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
+                return result;
             });
             _data.Products = sorted;
             return;

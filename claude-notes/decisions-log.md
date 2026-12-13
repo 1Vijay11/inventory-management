@@ -5,6 +5,14 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-12 — DATA-1 built (Claude's calls)
+- High–Low sort keeps products with no SKU at the bottom. Equal SKUs are sorted by name.
+- B-23 uses a new `OutboxEntry.UnreadableReplyCount`, and every queued-payload read goes through `ReadPayloadOrNull`.
+- The old web pages (`forms.py`, `views.py`) still assume number SKUs. They were left alone (rule 6b).
+- The CSV upload endpoint can overwrite a product with no SKU. The app doesn't use it, so it's logged in B-6 (IO-2).
+- Tested on the dev DB instead of a copy. The flow doc doubles as the snippets file.
+- Merged into `main` locally after the review (working-rules §6c). **Not pushed** until the app test and the prod backup.
+
 ## 2026-12-12 — Full code review, fixes, merged into `main`
 - **User:** merge everything into `main` once agents have reviewed it and it compiles. Unfinished branches stay open. One branch at a
   time (working-rules §6c). Then: the 5-agent review cost over 2M tokens, so from now on **one reviewer on the branch diff only**,

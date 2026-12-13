@@ -219,7 +219,7 @@ public class SyncEngine : ISyncEngine
 		// so park it as Failed and let the user decide, instead of retrying forever.
 		if (entry.Operation == OutboxOperation.UploadProductImage)
 		{
-			var imagePayload = JsonSerializer.Deserialize<ProductImagePayload>(entry.PayloadJson);
+			var imagePayload = OutboxService.ReadPayloadOrNull<ProductImagePayload>(entry.PayloadJson);   // B-23: unreadable -> null, never a crash
 			if (imagePayload?.PendingImageKey is null || !_images.HasCachedImage(imagePayload.PendingImageKey))
 			{
 				entry.Status = OutboxStatus.Failed;
@@ -233,7 +233,7 @@ public class SyncEngine : ISyncEngine
 		// Same safety check for a pattern FILE (links have no file).
 		if (entry.Operation == OutboxOperation.AddPattern)
 		{
-			var patternPayload = JsonSerializer.Deserialize<PatternPayload>(entry.PayloadJson);
+			var patternPayload = OutboxService.ReadPayloadOrNull<PatternPayload>(entry.PayloadJson);   // B-23: unreadable -> null, never a crash
 			if (patternPayload is not null && patternPayload.Type != "link"
 				&& (patternPayload.PendingFileKey is null || !_pendingFiles.Exists(patternPayload.PendingFileKey)))
 			{
@@ -400,8 +400,6 @@ public class SyncEngine : ISyncEngine
 		}
 	}
 
-	// F4: the wait after the Nth server error in a row (1st = 30 s ...). If the list is ever shorter than the
-	// count, the last (longest) wait is used again instead of crashing.
 	// B-23 (review 2026-12-12, done in DATA-1): the server said yes, but its answer couldn't be read (e.g. a field type this app
 	// version doesn't know). Before, the row went back to Pending and the round STOPPED: every 10 s the same reply, the same
 	// failure, and nothing behind it was ever sent, while the screen said "Couldn't reach the server".
@@ -429,6 +427,8 @@ public class SyncEngine : ISyncEngine
 		return true;     // carry on with the other rows
 	}
 
+	// F4: the wait after the Nth server error in a row (1st = 30 s ...). If the list is ever shorter than the
+	// count, the last (longest) wait is used again instead of crashing.
 	private static TimeSpan WaitAfterServerError(int errorCount)
 	{
 		var index = errorCount - 1;                          // the list starts at 0, the count at 1

@@ -2,6 +2,13 @@
 
 *Last updated: 2026-12-11 (App v2 planning started)*
 
+## ▶ Now (2026-12-12): DATA-1 (optional text SKU) merged into `main` (not pushed)
+Built on `v2/data-1-sku`: migration 0043, API checks, `SkuRules` (suggest / natural sort / search), app models and pages, cache v2,
+and B-23. One reviewer read the branch diff ("with fixes", no critical findings), and its findings are fixed (skucheck 23/23, t_sku_api 16/16,
+t_migration 5/5, Android 0 errors; Windows compiled, but the copy was blocked by the app being open).
+**Not pushed:** migration 0043 can't be undone. Push only after the user's app test (plan Task 4 Step 6, a–h) and a Neon backup.
+Flow doc: `app-v2/flows/DATA-1-sku-explained.md`. **Next:** DATA-4 step plan (design exists), written before any code.
+
 ## ▶ Now (2026-12-12): P1-prep + full review fixes merged into `main`
 The baseline (audit stages 1–12) and P1-prep were reviewed by 5 agents, and the important findings were fixed (bug log B-9…B-24, B-23 moved
 into DATA-1). Windows and Android build with 0 errors. Everything is fast-forwarded into `main`.

@@ -7,6 +7,9 @@ namespace Blazor_Maui_Inventory_webapp.Services.Products;
 // because the app has every product in its cache.
 public static class SkuRules
 {
+	// = FieldLimits.SkuMaxLength (written here too so this file stands on its own; the skucheck mini test links only this file)
+	private const int MaxSkuLength = 50;
+
 	// The next SKU to suggest on Add Product.
 	// skusNewestFirst: every SKU this account has, the newest product first (ProductService builds that order).
 	// The newest product's style is followed: after "sku00001" comes "sku00002", after "0009" comes "0010", after "A-99" comes "A-100".
@@ -64,6 +67,7 @@ public static class SkuRules
 		for (var tries = 0; tries < 1000; tries++)
 		{
 			var candidate = prefix + next.ToString().PadLeft(digits.Length, '0') + suffix;
+			if (candidate.Length > MaxSkuLength) return "";   // review fix: "999...9" + 1 would be 51 characters, which can't be saved
 			if (!taken.Contains(candidate)) return candidate;
 			next += 1;
 		}
@@ -106,6 +110,13 @@ public static class SkuRules
 
 			if (result != 0) return result;   // the first difference decides
 		}
+
+		// Review fix: if only ONE text still has chunks left, the one that ran out comes first ("09" before "9a"). Comparing the
+		// whole lengths here instead made "09" == "9a" while "9-" < "9a", an order List.Sort can't work with.
+		var aHasMore = i < a.Length;
+		var bHasMore = j < b.Length;
+		if (aHasMore && !bHasMore) return 1;
+		if (!aHasMore && bHasMore) return -1;
 
 		// Everything matched ("9" and "0009", "sku2" and "SKU2"): the shorter text first
 		return a.Length.CompareTo(b.Length);

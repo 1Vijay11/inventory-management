@@ -33,6 +33,7 @@ Built 2026-12-12 on branch `v2/data-1-sku`. Plan: `features/DATA-1-optional-sku.
 `SaleItem.product_sku_snapshot` and `StockSnapshot.product_sku_snapshot` became text too, but are never rewritten: a sale shows the SKU
 the product had when it was sold. Stats group sale lines by product **id**. For a deleted product (id gone) they group by
 `SKU + name` (`MarketStatsBuilder.ProductKey`), so two deleted products without a SKU don't merge into one row.
+Trade-off (review): a product renamed between its sales and then deleted shows as two rows in old stats. Rare, accepted.
 
 ## The phone cache
 `CacheSchema.CurrentVersion` went from 1 to 2. Each phone rebuilds its cache from the server once on the first start of this version.
@@ -50,6 +51,12 @@ Before, two things stopped the sync queue for good, while the screen said "Could
 ## Server migration 0043 (production: take a backup first)
 Order: drop the `sku >= 0` check, drop `unique_together (user, sku)`, change the 3 columns to text (`12` → `"12"`), add
 `product_sku_unique_when_set`. **No going back** once text SKUs exist, so the way back is restoring the backup.
+
+## Review fixes (same day)
+- Every place that reads a queued change uses `OutboxService.ReadPayloadOrNull`, so an unreadable row can't crash the dependency
+  checks or id swaps (those also stalled the queue).
+- `SkuRules.Compare`: if one text runs out first it comes first ("09" before "9a"), which keeps the order consistent for sorting.
+- A suggestion longer than 50 characters is not offered. Home's SKU sort puts equal SKUs in name order.
 
 ## Not touched
 The old Django web pages (`forms.py`, `views.py`) still assume number SKUs. They are being discontinued (working rules §6b).
