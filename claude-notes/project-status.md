@@ -1,6 +1,14 @@
 # Project Status
 
-*Last updated: 2026-12-12 (DATA-4 built)*
+*Last updated: 2026-12-12 (DATA-2 step plan written)*
+
+## ▶ Now (2026-12-12): DATA-2 step plan written, WAITING FOR THE USER'S OK
+`app-v2/features/DATA-2-step-plan.md`: 8 tasks (server models 0045 → value rules → field endpoints → products / sales carry the
+values → phone cache + `FieldService` → fields on `/settings` → plain dynamic Add / Edit Product + SKU off → finish). Needs the user's
+eye: Q-F1…Q-F9 (picks unchanged from the design) and new D1–D17, mainly **D2** (every custom value travels and is stored as text),
+**D6** (an edit only sends changed custom values; the server merges them), **D7** (a value for a deleted field is ignored, never a
+400), **D11** (built-in boxes stay where they are; new fields go in a "More fields" section until 3.4), **D15** (no cache version bump).
+No code changed. Branch `v2/data-2-fields` gets made when the plan is approved.
 
 ## ▶ Now (2026-12-12): DATA-4 (settings, business profile, layout profiles, KI-1) built on `v2/data-4-settings`
 All 8 plan tasks done (`app-v2/features/DATA-4-step-plan.md`): migration 0044, endpoints + `layout_settings.py`, logo, phone cache +

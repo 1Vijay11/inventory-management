@@ -82,7 +82,7 @@ so nothing disappears for the real account); new accounts get the defaults (SKU,
 | Q-F8 | A "Show as a Home column by default" tick per field? | No: columns are the layout profile's job (HOME-3) |
 | Q-F9 | Should Created at be editable (for products made before the app)? | No: automatic only, "unknown" for old products |
 
-## 5. Steps (outline; detailed before coding)
+## 5. Steps (outline; detailed in `DATA-2-step-plan.md`, 2026-12-12, waiting for the user's OK)
 
 1. Server: models + migration (field list, product columns, sale cost snapshot, backfill built-ins per account).
 2. Server: field endpoints + readers (one reader per kind) + mini tests (every kind at its limits, the 30-field cap, delete removes values).
