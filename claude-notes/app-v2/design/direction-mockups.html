@@ -111,16 +111,16 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .th:not([aria-sort]) .arr{opacity:0}
 .th[aria-sort=descending] .arr{transform:rotate(180deg)}
 .th.center{justify-self:center;margin-left:0}
-/* stepper: small round buttons you can see, a big area you can hit */
+/* stepper: plain + and - like today; each button is a big 48 x 52 tap area so a tap meant for it never opens the row */
 .step{display:grid;grid-template-columns:48px 28px 48px;align-items:center;justify-items:center}
-.step button{width:48px;height:52px;border:0;background:transparent;color:var(--c-accent-text);display:grid;place-items:center;cursor:pointer;padding:0}
-.step button span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--c-hover);transition:transform .2s var(--ease-settle),background-color .15s}
-.step button:hover span{background:var(--c-line-soft)}
-.step button:active span{transform:scale(.88);transition-duration:.08s}
-.step button svg.i{width:16px;height:16px;stroke-width:2.4}
-.step output{font-weight:var(--w-strong);font-size:16px;display:inline-block;min-width:28px;text-align:center;border-radius:9px;padding:1px 0;transition:background-color .2s,color .2s}
-.step output.low{background:var(--c-warning-soft);color:var(--c-warning)}
-.step output.out{background:var(--c-danger-soft);color:var(--c-danger)}
+.step button{width:48px;height:52px;border:0;background:transparent;color:var(--c-accent-text);display:grid;place-items:center;cursor:pointer;padding:0;border-radius:12px;transition:background-color .15s,transform .2s var(--ease-settle)}
+.step button:hover{background:var(--c-hover)}
+.step button:active{transform:scale(.9);transition-duration:.08s}
+.step button svg.i{width:18px;height:18px}
+/* low and out of stock: only the number's colour changes, no badge */
+.step output{font-weight:var(--w-strong);font-size:16px;display:inline-block;min-width:28px;text-align:center;transition:color .2s}
+.step output.low{color:var(--c-warning)}
+.step output.out{color:var(--c-danger)}
 .sub{background:var(--c-sub);cursor:pointer}
 .sub:hover{background:var(--c-hover)}
 .sub .nm{display:flex;align-items:center;gap:6px;font-weight:var(--w-strong);color:var(--c-ink)}
@@ -134,8 +134,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .kids .prod .nm{padding-left:16px}   /* indent the name only, so the price and stock columns stay in line */
 .kids .prod:hover{background:var(--c-hover)}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--c-ink-2);margin-top:10px;padding-left:4px}
-.legend span{display:inline-flex;align-items:center;gap:6px}
-.legend i{display:inline-block;width:22px;height:16px;border-radius:6px}
+.legend span{font-weight:var(--w-mid)}
 
 /* the product page (slides in over the list) */
 .detail{position:absolute;inset:0;background:var(--c-bg);transform:translateX(100%);transition:transform .32s var(--ease-ios);overflow:auto;padding:8px 16px 24px;box-shadow:-8px 0 24px rgba(0,0,0,.08);z-index:5}
@@ -143,11 +142,12 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .view[data-detail] .scr{transform:translateX(-25%);opacity:.5}
 .back{display:inline-flex;align-items:center;gap:2px;border:0;background:transparent;color:var(--c-accent-text);min-height:44px;padding:0 6px 0 0;cursor:pointer;font-size:16px;font-weight:var(--w-mid);font-style:var(--slant)}
 .detail h2{font-size:26px;font-weight:var(--w-head);line-height:1.2;margin-top:6px}
-.facts{margin-top:14px;background:var(--c-surface);border-radius:18px;box-shadow:var(--c-elev-1)}
-.facts>div{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;padding:0 16px;border-top:1px solid var(--c-line-soft);font-size:16px}
-.facts>div:first-child{border-top:0}
-.facts>div>span:first-child{color:var(--c-ink-2)}
-.detail .btn{width:100%;margin-top:16px}
+.detail .form{display:flex;flex-direction:column;gap:14px;margin-top:14px}
+.detail .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.detail .pick{justify-content:space-between;cursor:pointer;color:var(--c-ink-2)}
+.detail .stockbox{padding-left:0;justify-content:space-between}
+.detail .stockbox .hint{margin:0 12px 0 0;font-size:14px;color:var(--c-ink-2)}
+.detail .btns.end{justify-content:flex-end;margin-top:18px}
 
 /* menus and dropdowns: rounder, softer */
 .menu{position:absolute;z-index:20;min-width:230px;background:var(--c-surface);border-radius:18px;box-shadow:var(--c-elev-3);padding:8px;
@@ -349,7 +349,7 @@ footer p+p{margin-top:6px}
 
 <section><div class="wrap">
   <h2>Home on a phone</h2>
-  <p class="lead">Tap a product to open it (the plus and minus buttons only change the stock). Tap a header to sort, tap Bunnies to fold it, and try Filters, the bell and the menu.</p>
+  <p class="lead">Tap a product to edit it (the plus and minus buttons only change the stock). Tap a header to sort, tap Bunnies to fold it, and try Filters, the bell and the menu.</p>
   <div class="side">
     <div><div class="phone t" id="phone"></div>
       <div style="display:flex;justify-content:center"><label class="switch" style="margin-top:8px"><input type="checkbox" id="unsafe"> Show today's camera problem</label></div></div>
@@ -359,7 +359,7 @@ footer p+p{margin-top:6px}
 
 <section><div class="wrap">
   <h2>Home on Windows</h2>
-  <p class="lead">The same top bar as today, with the bell and Settings added. The filters stay in one bar because there's room. Click a row to open the product, click a header to sort.</p>
+  <p class="lead">The same top bar as today, with the bell and Settings added. The filters stay in one bar because there's room. Click a row to edit the product, click a header to sort.</p>
   <div class="desk t" id="desk"></div>
 </div></section>
 
@@ -395,7 +395,7 @@ footer p+p{margin-top:6px}
       "accent": "#E8927C", "accent-hover": "#E2836B", "accent-ink": "#2C1A0E", "accent-text": "#A64B35", "accent-line": "#E8B4A8", "accent-glow": "rgba(232,146,124,.30)",
       "sub": "#FFF1EE", "sub-child": "#FFF9F7", "cat": "#FAF0F0", "cat-line": "#F2DCC4",
       "card-1": "#FAF1EF", "card-2": "#F9F2E9", "card-3": "#FAF6EF", "toast": "#2C1A0E", "toast-ink": "#FFF6F2", "toast-act": "#F4B19F",
-      "success": "#25704A", "success-soft": "#E3F3E9", "warning": "#855300", "warning-soft": "#FCF0D6", "danger": "#B3261E", "danger-soft": "#FBE9E7", "danger-glow": "rgba(179,38,30,.15)",
+      "success": "#25704A", "success-soft": "#E3F3E9", "warning": "#9A6000", "warning-soft": "#FCF0D6", "danger": "#B3261E", "danger-soft": "#FBE9E7", "danger-glow": "rgba(179,38,30,.15)",
       "shadow": "rgba(120,60,40,.06)", "elev-1": "0 0 0 1px rgba(120,60,40,.06), 0 1px 2px rgba(120,60,40,.06), 0 4px 12px rgba(120,60,40,.05)",
       "elev-3": "0 0 0 1px rgba(120,60,40,.06), 0 8px 24px rgba(120,60,40,.14), 0 2px 6px rgba(120,60,40,.08)"},
     "dark": {"bg": "#1A1311", "surface": "#241B18", "bar": "#2B201C", "hover": "#33271F", "ink": "#F7EBE5", "ink-2": "#CDB2A6", "line": "#45352E", "line-soft": "#382A24",
@@ -460,6 +460,7 @@ for (const x of items) { if (x.kids) for (const k of x.kids) allProducts.push(k)
 const byId = (id) => allProducts.find((x) => x.id === id);
 const money = (v) => "$" + v.toFixed(2);
 const stockClass = (x) => x.s === 0 ? "out" : x.s <= x.low ? "low" : "";
+const stockNote = (x) => x.s === 0 ? "Out of stock" : x.s <= x.low ? "Low stock (alert at " + x.low + ")" : "Alert at " + x.low;
 const stockWords = (x) => x.s === 0 ? "out of stock" : x.s <= x.low ? "low on stock" : "in stock";
 const cats = ["Plushies", "Keychains", "Flowers", "Home", "Wearables", "Bags", "Baby", "Seasonal"];
 let openGroups = { phone: true, desk: true };
@@ -492,7 +493,7 @@ const sortBtn = (key, label, extra) => {
   const sortAttr = on ? ` aria-sort="${state.sort.dir === 1 ? "ascending" : "descending"}"` : "";
   return `<button class="th${extra ? " " + extra : ""}" data-sort="${key}"${sortAttr}><span>${label}</span><span class="arr">${I("up").replace('class="i"', 'class="i" style="width:14px;height:14px"')}</span></button>`;
 };
-const stepper = (x) => `<div class="step" data-step="${x.id}"><button aria-label="One less ${x.n}"><span>${I("minus")}</span></button><output class="${stockClass(x)}" title="${stockWords(x)}">${x.s}</output><button aria-label="One more ${x.n}"><span>${I("plus")}</span></button></div>`;
+const stepper = (x) => `<div class="step" data-step="${x.id}"><button aria-label="One less ${x.n}">${I("minus")}</button><output class="${stockClass(x)}" title="${stockWords(x)}">${x.s}</output><button aria-label="One more ${x.n}">${I("plus")}</button></div>`;
 
 function phoneRows() {
   let html = "";
@@ -541,11 +542,20 @@ const bellMenu = (id, style, verb) => `<div class="menu" id="${id}" style="${sty
 const whoBtn = `<button class="who"><span class="av">N</span><span class="tx"><b>Your name</b><small>Account &amp; security</small></span>${I("right")}</button>`;
 const detailPanel = (id) => `<div class="detail" id="${id}" aria-hidden="true"></div>`;
 function fillDetail(panel, x) {
+  // a row goes straight to Edit product: it already shows every detail, so there's no separate "details" step
+  const id = panel.id;
   panel.innerHTML = `<button class="back" data-close-detail>${I("left")}Inventory</button>
-    <h2 class="hd">${x.n}</h2>
-    <div class="facts"><div><span>Price</span><span>${money(x.p)}</span></div><div><span>Stock</span>${stepper(x)}</div>
-      <div><span>Category</span><span class="cat">${x.c}</span></div><div><span>SKU</span><span class="sku">${x.sku}</span></div></div>
-    <button class="btn btn-p">Edit product</button>`;
+    <h2 class="hd">Edit product</h2>
+    <div class="form">
+      <div class="field"><label for="${id}-n">Name</label><div class="box"><input id="${id}-n" value="${x.n}"></div></div>
+      <div class="two">
+        <div class="field"><label for="${id}-p">Price</label><div class="box"><span class="pre">$</span><input id="${id}-p" value="${x.p.toFixed(2)}" inputmode="decimal"></div></div>
+        <div class="field"><label for="${id}-s">SKU</label><div class="box"><input id="${id}-s" value="${x.sku}"></div></div>
+      </div>
+      <div class="field"><label>Category</label><div class="box pick"><span class="cat">${x.c}</span>${I("down")}</div></div>
+      <div class="field"><label>Stock</label><div class="box stockbox">${stepper(x)}<span class="hint" data-stock-note="${x.id}">${stockNote(x)}</span></div></div>
+    </div>
+    <div class="btns end"><button class="btn btn-s" data-close-detail>Cancel</button><button class="btn btn-p" data-close-detail>Save</button></div>`;
 }
 
 /* ── the phone ── */
@@ -565,7 +575,7 @@ phone.innerHTML = `<span class="clock" aria-hidden="true">9:41</span><span class
       <button class="fbtn" data-open-sheet>${I("sliders")}Filters<span class="count" id="p-count" hidden>0</span></button></div>
     <div class="tcard"><div class="trow head" id="p-head"></div><div id="p-rows"></div>
       <div class="empty" id="p-none" hidden style="padding:28px 16px"><div class="art">${I("search")}</div><b>No matches</b><p>Nothing called that. Check the spelling or clear the search.</p><button class="btn btn-s" id="p-clear">Clear search</button></div></div>
-    <div class="legend"><span><i style="background:var(--c-warning-soft)"></i>Low stock</span><span><i style="background:var(--c-danger-soft)"></i>Out of stock</span></div>
+    <div class="legend"><span style="color:var(--c-warning)">Amber number: low stock</span><span style="color:var(--c-danger)">Red number: out of stock</span></div>
   </div>${detailPanel("p-detail")}</div>
   <button class="shade" aria-label="Close" data-shade></button>
   <div class="sheet" id="p-sheet" role="dialog" aria-label="Filters"><div class="grab"></div>
@@ -590,7 +600,7 @@ document.getElementById("changes").innerHTML = [
   ["Your business name up top", "\"Vividly Hooked\" stands in for the business name you set. With no business name, it shows the app's name and icon."],
   ["Steady colours, softer shadows", "Today's coral and pinks, used the same way everywhere. Faint grey text is darker, buttons use dark text on coral, and cards float on a soft warm shadow instead of a hard outline."],
   ["Smaller stat cards", "One row instead of three big blocks, so the table shows without scrolling."],
-  ["Tap a row to open it", "Anywhere on a row opens the product, except the plus and minus buttons, which have big invisible hit areas so you don't miss. Low and out of stock tint the number itself instead of adding words."],
+  ["Tap a row to edit it", "Anywhere on a row goes straight to Edit product, except the plus and minus buttons, which have big invisible tap areas so you don't miss. Low stock turns the number amber, out of stock red, instead of adding words."],
   ["Click a header to sort", "Name, Price and Stock are plain buttons again: one click sorts, the next flips it. The little pill still shows on hover."],
   ["Subcategories keep their colour", "Bunnies is a subcategory: a slightly pink row that folds open, with its products a shade lighter, like today but softer."],
   ["A lighter filter bar", "Search filters as you type (no Search button). The toggles and categories move into one Filters sheet with round ticks, and a number shows how many are on."],
@@ -667,7 +677,7 @@ document.getElementById("demos").innerHTML = `
     <button class="btn btn-s" id="replay">Play again</button></div></div>
   <div class="demo t"><h3>Counts that settle</h3><p>Change the stock and the number rolls up or down into place, so you see it changed.</p>
     <div class="stage" style="align-items:center"><div class="big"><output id="cnt" style="display:inline-block">6</output></div>
-    <div class="step" style="grid-template-columns:48px 8px 48px"><button aria-label="One less" id="cminus"><span>${I("minus")}</span></button><span></span><button aria-label="One more" id="cplus"><span>${I("plus")}</span></button></div></div></div>
+    <div class="step" style="grid-template-columns:48px 8px 48px"><button aria-label="One less" id="cminus">${I("minus")}</button><span></span><button aria-label="One more" id="cplus">${I("plus")}</button></div></div></div>
   <div class="demo t"><h3>A sale saved</h3><p>The one moment allowed a bit of joy: the tick pops once, only when a sale is saved.</p>
     <div class="stage" style="min-height:170px;justify-content:flex-start"><button class="btn btn-p" id="sell">Save sale, ${money(24)}</button>
       <div class="toast-wrap" id="tw"><div class="toast" role="status"><span class="ic ok">${I("check")}</span><span class="txt">Sale saved, ${money(24)}</span><button class="act">Undo</button></div></div></div></div>
@@ -758,6 +768,7 @@ document.addEventListener("click", (e) => {
     if (now === x.s) return;
     x.s = now;
     for (const out of document.querySelectorAll(`[data-step="${x.id}"] output`)) { out.textContent = now; out.className = stockClass(x); out.title = stockWords(x); roll(out, up); }
+    for (const note of document.querySelectorAll(`[data-stock-note="${x.id}"]`)) note.textContent = stockNote(x);
     stats();
     return;
   }

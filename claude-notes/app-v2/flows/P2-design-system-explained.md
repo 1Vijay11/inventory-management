@@ -36,6 +36,8 @@ tools, and that's what this uses.
 
 ## 2. DS-direction: picking the look (branch `v2/ds-direction`)
 
+- **Round 4 (2026-12-13): the pick.** Nunito + Nunito Sans. Plain − / + again (big tap area kept), low / out of stock only colours
+  the number (amber / red). A row opens **Edit product** straight away. Later pages keep everything in the original plan.
 - **Round 3 (2026-12-13): your notes on round 2.** No ⋯ on rows: tap a row to open the product, − / + have big hit areas and never
   open it. Header buttons sort with one click (today's hover pill kept). Subcategory rows keep a softer pink and fold open. Round
   ticks in rounder dropdowns. Text boxes warm up on focus and shake once if you Save while wrong. Only four font weights. Low / out

@@ -1424,3 +1424,14 @@ adds, real 404s block until resolved, discarding warns that the product's market
 - `check-mockups.mjs` now 35 colour pairs (adds the subcategory and pill colours) and taps through sort, row open, + / −, folding,
   menus, the price box and the Windows row. Proved it can fail: with + also opening the product it reports
   "tapping + opened the product page".
+
+## 2026-12-13 — Phase 2 direction, round 4: the pick
+- **Font: Nunito (headings) + Nunito Sans (everything else)**, upright, four weights. P2-D4 decided.
+- **Stock buttons back to round 2's plain − / +** (no round badge). They keep the big invisible tap area (48 × 52 px) so a tap
+  meant for them never opens the row. **Low / out of stock = only the number's colour** (amber / red), no pill behind it.
+  Amber made brighter so it reads as amber, not brown: light `#9A6000` (was `#855300`), still ≥ 4.5:1 on every row colour
+  (lowest 4.59:1 on the amber tint).
+- **A row goes straight to Edit product.** No separate "details" page first: Edit already shows every detail.
+- **Reminder from the user:** every page made later keeps everything written in the original plan (wishlist, Q answers, master
+  plan); the mockups only settled the look. Added to the P2 plan's global constraints and to what Task 4's design skill must say.
+- Task 3 done. Next: Task 4 (our own design skill), one reviewer, merge `v2/ds-direction`.

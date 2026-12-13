@@ -43,7 +43,7 @@ layouts").
 | P2-D1 | Where the new code lives | `wwwroot/css/tokens.css`; `Services/Theme/` (colour maths, palette, theme service); `Components/UI/` (one `.razor` + `.razor.css` per component); `wwwroot/js/theme.js`, `wwwroot/js/ui.js` (the few things CSS can't do). The empty `Components/Pages/Componenets` folder is deleted. |
 | P2-D2 | Phone navigation | **Revised 2026-12-13 (user):** keep **today's top bar**: the menu button + slide-in menu from the right on phones, the links in the bar on Windows. Polished, not replaced: sticky, clear of the iPhone camera (safe area), a bell, Settings + sync problems in the menu / user menu. ~~Bottom tab bar + side rail~~ dropped: "strayed too far from the original". |
 | P2-D3 ⭐ | Icons until the designer's SVGs arrive (Q31) | **Lucide** (ISC licence, one consistent 24 px line style), only the icons we use, copied in as SVG files. `<Icon Name="..."/>` is the only way pages show icons, so swapping to the designer's set later = one folder + one file. No emoji as icons. |
-| P2-D4 ⭐ | Fonts | 2–3 pairings in the mockups, all **SIL Open Font Licence**, bundled in the app (no font downloads: the Privacy Policy promises that). |
+| P2-D4 | Fonts | **Picked 2026-12-13 (user): Nunito (headings) + Nunito Sans (everything else)**, upright, four weights only (400 / 500 / 600 / 700). Both **SIL Open Font Licence**, bundled in the app (no font downloads: the Privacy Policy promises that). |
 | P2-D5 ⭐ | The `/design` page | Kept in the app, hidden from the nav (like `/settings` today), until publishing. It shows every component in every state, light and dark, and is what the checks and screenshots run against. |
 | P2-D6 ⭐ | How components are tested | Logic in C# gets a console mini test (like `fieldcheck`). Looks get a **repeatable Node + Playwright script** (`minitests/p2/uicheck`, dev only, never shipped) that opens `/design` through the debug port at 390 px and 1280 px and checks the "never again" rules a machine can check (below), plus screenshots for you. |
 | P2-D7 ⭐ | Reduce motion (DS-20) | The phone/PC "reduce motion" setting is always respected. An in-app switch is added now as `theme.reduce_motion` in the layout profile (one known key added to `layout_settings.py`, default off); its settings box comes with the 3.2 Settings page. |
@@ -65,6 +65,9 @@ layouts").
 - **The brand colour + logo arrive later** (Q31): nothing may hard-code the default theme's colour; it's one constant.
 - **No new server endpoint**; the only server change in Phase 2 is the `theme.reduce_motion` key (Task 6).
 - **Never touch the old Django web app.**
+- **Every page built later keeps everything the user wrote in the original plan** (`01-wishlist.md`, the answers in
+  `02-gaps-and-questions.md`, `06-master-plan.md`). The direction mockups only settled the look; they don't replace any of it.
+  (User, 2026-12-13.)
 
 ## Review Focus
 
@@ -142,7 +145,8 @@ too, so you can open it on your phone).
     fade, reduce-motion off/on toggle;
   - **a phone-width Home** in each theme (the Q20 apps shape this).
 - [ ] **Step 2:** Check the page itself with the contrast rule (every text pair ≥ 4.5:1) and at 390 px (no sideways scroll).
-- [ ] **Step 3:** Send it. **You pick:** theme, font pairing, nav style, anything to change. Commit the file.
+- [x] **Step 3:** Send it. **You pick:** theme, font pairing, nav style, anything to change. Commit the file.
+      **Done 2026-12-13 after 4 rounds:** today's coral (readable text colours), Nunito + Nunito Sans, today's top bar + menu.
 
 ### Task 4: Write down the pick: our own design skill
 
@@ -153,6 +157,8 @@ too, so you can open it on your phone).
 - [ ] **Step 1:** The skill holds: the picked default theme (brand hex + font names), every token name and where it may be used
       (Task 5's list), the spacing + type scales, shadow levels, radius, motion durations + easings, the component rules
       (Tasks 7–12), the 16 never-again rules, and "how to check" (`uicheck`, `themecheck`). Plain English, the user can read it.
+      It also says: **before designing any page, re-read what the user wrote for it** (wishlist, Q answers, master plan); the
+      mockups only settled the look.
 - [ ] **Step 2:** Load the skill once in a fresh session (`/app-design-system`) to make sure Claude Code finds it.
 - [ ] **Step 3:** Commit; one reviewer; merge.
 

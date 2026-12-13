@@ -43,7 +43,8 @@ const pairs = [
   ["accent-text", "bg", 4.5], ["accent-text", "surface", 4.5], ["accent-text", "bar", 4.5], ["accent-text", "hover", 4.5], ["accent-text", "card-1", 4.5],
   ["toast-ink", "toast", 4.5], ["toast-act", "toast", 4.5],
   ["success", "success-soft", 4.5], ["warning", "warning-soft", 4.5], ["danger", "danger-soft", 4.5],
-  ["warning", "surface", 4.5], ["danger", "surface", 4.5],
+  ["warning", "surface", 4.5], ["danger", "surface", 4.5],   // the stock number turns amber / red on its row
+  ["warning", "sub-child", 4.5], ["danger", "sub-child", 4.5], ["warning", "hover", 4.5], ["danger", "hover", 4.5],
   ["accent-text", "surface", 3],   // the focus ring around a text box
   ["accent-text", "sub", 3]        // the chevron on a subcategory row
 ];
@@ -124,13 +125,13 @@ for (const width of [390, 1280]) {
       const stockAfter = await stockOf();
       if (await detailOpen()) { errors.push("tapping + opened the product page"); await page.keyboard.press("Escape"); await page.waitForTimeout(400); }
       if (Number(stockAfter) !== Number(stockBefore) + 1) errors.push(`+ near the edge: stock ${stockBefore} -> ${stockAfter}`);
-      // anywhere else on the row opens the product page; the back button closes it
+      // anywhere else on the row goes straight to Edit product; the back button closes it
       await page.click('#p-rows [data-open-product="3"] .pr');
       await page.waitForTimeout(400);
       const opened = await detailOpen();
-      const title = await page.evaluate(() => document.querySelector("#p-detail h2").textContent);
+      const title = await page.evaluate(() => document.querySelector("#p-detail h2").textContent + ": " + document.querySelector("#p-detail input").value);
       await page.click("#p-detail [data-close-detail]"); await page.waitForTimeout(400);
-      if (!opened || title !== "Tulip bouquet" || await detailOpen()) errors.push(`row tap: opened ${opened} (${title}), closed again ${!(await detailOpen())}`);
+      if (!opened || title !== "Edit product: Tulip bouquet" || await detailOpen()) errors.push(`row tap goes straight to Edit: opened ${opened} (${title}), closed again ${!(await detailOpen())}`);
       // the subcategory row folds shut and open
       await page.click("#p-rows .sub"); await page.waitForTimeout(350);
       const shut = await page.evaluate(() => !document.querySelector("#p-rows .kids").hasAttribute("data-open"));
