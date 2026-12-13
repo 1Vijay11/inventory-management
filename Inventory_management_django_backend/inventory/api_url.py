@@ -111,4 +111,14 @@ urlpatterns = [
     path('sale-items/<int:item_id>/delete/', api_views.sale_item_delete, name='api_sale_item_delete'),
 
     path('signup/', api_views.api_signup, name='api_signup'),
+
+    # DATA-4: account settings, business profile, layout profiles
+    path('account/settings/', api_views.account_settings_get, name='api_account_settings'),
+    path('account/settings/update/', api_views.account_settings_update, name='api_account_settings_update'),
+    path('account/profile/', api_views.business_profile_get, name='api_business_profile'),
+    path('account/profile/update/', api_views.business_profile_update, name='api_business_profile_update'),
+    path('layout-profiles/', api_views.layout_profile_list, name='api_layout_profile_list'),
+    path('layout-profiles/create/', api_views.layout_profile_create, name='api_layout_profile_create'),
+    path('layout-profiles/<int:profile_id>/update/', api_views.layout_profile_update, name='api_layout_profile_update'),
+    path('layout-profiles/<int:profile_id>/delete/', api_views.layout_profile_delete, name='api_layout_profile_delete'),
 ]

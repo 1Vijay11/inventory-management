@@ -3997,3 +3997,246 @@ def current_user(request):
         "storage_used_bytes": storage_used_bytes(user),
         "storage_limit_bytes": STORAGE_QUOTA_BYTES,
     })
+
+# ═══════════════════════════════════════════════════════════════
+#  DATA-4 (app v2): account settings, business profile, layout profiles
+# ═══════════════════════════════════════════════════════════════
+# Same rules as market mode: one GET per model with only its fields, one xxx_to_json helper used by the GET and the
+# writes (so the app can drop any reply straight into its cache), every write checks everything before saving.
+# Account settings + profile are changed online only (AD-2); layout profiles also come through the app's outbox.
+from .models import AccountSettings, BusinessProfile, LayoutProfile   # DATA-4
+from .layout_settings import clean_layout_settings                    # DATA-4: what may go in a layout's settings JSON
+
+
+def account_settings_to_json(row):
+    return {
+        "use_categories": row.use_categories,
+        "use_subcategories": row.use_subcategories,
+        "low_stock_default": row.low_stock_default,   # None = no low-stock warnings
+        "updated_at": row.updated_at,
+    }
+
+
+def business_profile_to_json(profile):
+    return {
+        "display_name": profile.display_name,
+        "business_name": profile.business_name,
+        "business_type": profile.business_type,
+        "logo_url": None,   # Task 3 fills this in (the logo's private address)
+        "updated_at": profile.updated_at,
+    }
+
+
+def layout_profile_to_json(profile):
+    return {
+        "id": profile.id,
+        "name": profile.name,
+        "settings": profile.settings,
+        "updated_at": profile.updated_at,
+    }
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated, HasAcceptedTerms])
+def account_settings_get(request):
+    """GET /api/account/settings/ : this account's settings (made with the defaults the first time)."""
+    return Response(account_settings_to_json(AccountSettings.for_user(request.user)))
+
+
+@api_view(['PUT'])
+@permission_classes([IsAuthenticated, HasAcceptedTerms])
+@idempotent
+def account_settings_update(request):
+    """
+    PUT /api/account/settings/update/
+    Body (send any of them): {"use_categories": true, "use_subcategories": false, "low_stock_default": 3 or null}
+    Returns the settings.
+    """
+    data, bad_body = readers.body_as_dict(request)
+    if bad_body is not None:
+        return bad_body
+    row = AccountSettings.for_user(request.user)
+
+    # Partial update: a field is only read if it was sent. Everything is read BEFORE saving: one bad field = no change.
+    changed_fields = []
+    for field, label in [("use_categories", "Use categories"), ("use_subcategories", "Use subcategories")]:
+        if field in data:
+            value, problem = readers.read_yes_no(data.get(field), label)
+            if problem is not None:
+                return Response({"error": problem}, status=400)
+            setattr(row, field, value)
+            changed_fields.append(field)
+
+    if "low_stock_default" in data:
+        value = data.get("low_stock_default")
+        if value is not None:   # null = "no low-stock warnings", which is allowed
+            value, problem = readers.read_whole_number(value, "Low stock level", limits.LOW_STOCK_MIN, limits.LOW_STOCK_MAX)
+            if problem is not None:
+                return Response({"error": problem}, status=400)
+        row.low_stock_default = value
+        changed_fields.append("low_stock_default")
+
+    # Only the fields that were sent: two devices changing different settings at the same moment don't undo each other.
+    # updated_at must be listed too, or auto_now doesn't write it.
+    row.save(update_fields=changed_fields + ["updated_at"])
+    return Response(account_settings_to_json(row))
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated, HasAcceptedTerms])
+def business_profile_get(request):
+    """GET /api/account/profile/ : the business profile (display name starts as the username)."""
+    return Response(business_profile_to_json(BusinessProfile.for_user(request.user)))
+
+
+@api_view(['PUT'])
+@permission_classes([IsAuthenticated, HasAcceptedTerms])
+@idempotent
+def business_profile_update(request):
+    """
+    PUT /api/account/profile/update/
+    Body (send any of them): {"display_name": "Jay", "business_name": "Jay's Knits", "business_type": "clothing"}
+    Returns the profile. (The logo has its own upload, because it's a file.)
+    """
+    data, bad_body = readers.body_as_dict(request)
+    if bad_body is not None:
+        return bad_body
+    profile = BusinessProfile.for_user(request.user)
+
+    changed_fields = []
+    if "display_name" in data:
+        value, problem = readers.read_text(data.get("display_name"), "Display name", limits.DISPLAY_NAME_MIN, limits.DISPLAY_NAME_MAX)
+        if problem is not None:
+            return Response({"error": problem}, status=400)
+        profile.display_name = value
+        changed_fields.append("display_name")
+
+    if "business_name" in data:
+        value, problem = readers.read_text(data.get("business_name"), "Business name", limits.BUSINESS_NAME_MIN, limits.BUSINESS_NAME_MAX)
+        if problem is not None:
+            return Response({"error": problem}, status=400)
+        profile.business_name = value
+        changed_fields.append("business_name")
+
+    if "business_type" in data:
+        value = data.get("business_type")
+        if value not in limits.BUSINESS_TYPES:
+            return Response({"error": "Pick a business type from the list."}, status=400)
+        profile.business_type = value
+        changed_fields.append("business_type")
+
+    profile.save(update_fields=changed_fields + ["updated_at"])
+    return Response(business_profile_to_json(profile))
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated, HasAcceptedTerms])
+def layout_profile_list(request):
+    """GET /api/layout-profiles/ : every layout profile of this account, ordered by id."""
+    profiles = LayoutProfile.objects.filter(user=request.user).order_by("id")
+    return Response([layout_profile_to_json(profile) for profile in profiles])
+
+
+def layout_name_taken(user, name, except_id=None):
+    """Is this name already used by another of this account's layout profiles? Capitals ignored ("Phone" = "phone")."""
+    others = LayoutProfile.objects.filter(user=user, name__iexact=name)
+    if except_id is not None:
+        others = others.exclude(id=except_id)
+    return others.exists()
+
+
+def name_taken_response(name):
+    return Response({"error": f"A layout profile called {name} already exists."}, status=400)
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated, HasAcceptedTerms])
+@idempotent
+def layout_profile_create(request):
+    """
+    POST /api/layout-profiles/create/
+    Body: {"name": "Phone", "settings": {...}}   (settings may be left out: the app then uses its defaults)
+    Returns the new profile (201).
+    """
+    data, bad_body = readers.body_as_dict(request)
+    if bad_body is not None:
+        return bad_body
+
+    name, problem = readers.read_text(data.get("name"), "Layout profile name", limits.LAYOUT_NAME_MIN, limits.LAYOUT_NAME_MAX)
+    if problem is not None:
+        return Response({"error": problem}, status=400)
+    settings_json, problem = clean_layout_settings(data.get("settings", {}))
+    if problem is not None:
+        return Response({"error": problem}, status=400)
+
+    with transaction.atomic():
+        # Lock this account's user row: two creates at the same moment can't both see "9 profiles" and both make a 10th + 11th.
+        user_limits.lock_user_row(request.user)
+        if LayoutProfile.objects.filter(user=request.user).count() >= limits.LAYOUT_PROFILES_MAX:
+            return Response({"error": f"You can have at most {limits.LAYOUT_PROFILES_MAX} layout profiles."}, status=400)
+        if layout_name_taken(request.user, name):
+            return name_taken_response(name)
+        profile = LayoutProfile.objects.create(user=request.user, name=name, settings=settings_json)
+
+    return Response(layout_profile_to_json(profile), status=201)
+
+
+@api_view(['PUT'])
+@permission_classes([IsAuthenticated, HasAcceptedTerms])
+@idempotent
+def layout_profile_update(request, profile_id):
+    """
+    PUT /api/layout-profiles/<profile_id>/update/
+    Body (send one or both): {"name": "Desktop", "settings": {...}}
+    settings REPLACES the whole JSON (the app always sends all of it): the last change wins.
+    Returns the profile.
+    """
+    data, bad_body = readers.body_as_dict(request)
+    if bad_body is not None:
+        return bad_body
+
+    with transaction.atomic():
+        # Lock the user row, the same lock create uses: a rename can't race a create into the same name.
+        user_limits.lock_user_row(request.user)
+        profile = get_object_or_404(LayoutProfile, id=profile_id, user=request.user)   # someone else's → 404
+
+        changed_fields = []
+        if "name" in data:
+            name, problem = readers.read_text(data.get("name"), "Layout profile name", limits.LAYOUT_NAME_MIN, limits.LAYOUT_NAME_MAX)
+            if problem is not None:
+                return Response({"error": problem}, status=400)
+            if layout_name_taken(request.user, name, except_id=profile.id):
+                return name_taken_response(name)
+            profile.name = name
+            changed_fields.append("name")
+
+        if "settings" in data:
+            settings_json, problem = clean_layout_settings(data.get("settings"))
+            if problem is not None:
+                return Response({"error": problem}, status=400)
+            profile.settings = settings_json
+            changed_fields.append("settings")
+
+        profile.save(update_fields=changed_fields + ["updated_at"])
+
+    return Response(layout_profile_to_json(profile))
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated, HasAcceptedTerms])
+@idempotent
+def layout_profile_delete(request, profile_id):
+    """
+    DELETE /api/layout-profiles/<profile_id>/delete/
+    Refused for the account's last profile: every device needs one to show its pages.
+    (A device that used the deleted profile moves to the first one left at its next refresh: the app does that, D5.)
+    """
+    with transaction.atomic():
+        # Lock the user row: two devices deleting the last two profiles at the same moment can't leave none.
+        user_limits.lock_user_row(request.user)
+        profile = get_object_or_404(LayoutProfile, id=profile_id, user=request.user)
+        if LayoutProfile.objects.filter(user=request.user).count() <= 1:
+            return Response({"error": "You need at least one layout profile."}, status=400)
+        profile.delete()
+
+    return Response({"success": True})

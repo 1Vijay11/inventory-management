@@ -496,6 +496,21 @@ class DeletedAccountToken(models.Model):
 #  DATA-4 (app v2): settings, business profile, layout profiles
 # ═══════════════════════════════════════════════════════════════
 
+def get_or_create_one(model, user, defaults):
+    """
+    The one row of `model` for this user, made the first time. Two requests at the same moment (two devices starting up)
+    can both try to make it: the second one's insert breaks the one-per-account rule. The savepoint (atomic) keeps that
+    failure from spoiling a transaction around us (@idempotent), and then we simply read the row the other request made.
+    """
+    from django.db import IntegrityError, transaction
+    try:
+        with transaction.atomic():
+            row, created = model.objects.get_or_create(user=user, defaults=defaults)
+            return row
+    except IntegrityError:
+        return model.objects.get(user=user)
+
+
 class AccountSettings(models.Model):
     """
     Settings about the DATA, one row per account, the same on every device (design: features/DATA-4-settings-and-profiles.md).
@@ -511,8 +526,7 @@ class AccountSettings(models.Model):
     @classmethod
     def for_user(cls, user):
         """This account's row, made with the defaults the first time it's asked for (no sign-up step needed)."""
-        row, created = cls.objects.get_or_create(user=user)
-        return row
+        return get_or_create_one(cls, user, {})
 
 
 def business_logo_path(instance, filename):
@@ -532,8 +546,7 @@ class BusinessProfile(models.Model):
     @classmethod
     def for_user(cls, user):
         """This account's row. The first time, the display name starts as the username (cut to fit), so it's never empty."""
-        row, created = cls.objects.get_or_create(user=user, defaults={"display_name": user.username[:50]})
-        return row
+        return get_or_create_one(cls, user, {"display_name": user.username[:50]})
 
 
 class LayoutProfile(models.Model):
