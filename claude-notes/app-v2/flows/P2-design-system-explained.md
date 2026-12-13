@@ -108,6 +108,9 @@ tools, and that's what this uses.
     to the new look (Phase 3, with screenshots); a note at both places says to edit the second copy.
   - **Next to the old CSS:** today's app.css makes the whole app italic, so new-look pages set `font-style: normal` on their
     root, and Blazor's "focus the title after a page change" gets no ring on new titles (it isn't something you did).
+- **Review fix:** a tinted background (bar, stat card) is nudged lighter (dark: darker) until green / amber / red all read
+  at 4.5:1 on it, so "Low stock" stays readable with any brand. `themecheck` (79) checks status colours on every background
+  and sweeps 3,000 random brands.
 - **Checks for Task 6:** server `minitests/p2/t_layout_reduce_motion.py` 9/9 (and DATA-4 `t_api` 31/31); `layoutcheck` 33/33
   (reduce motion read / written, the old lavender reads as coral, the new lavender is kept); `themecheck` 78/78 (+ no swatch is
   the old placeholder, tokens.css's coral blocks = `ThemePalette`); **`uicheck/t_theme_live.mjs`** on the running app 13/13

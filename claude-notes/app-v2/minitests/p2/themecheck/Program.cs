@@ -160,9 +160,12 @@ pairs.Add(("color-toast-action", "color-toast", 4.5));
 foreach (var status in new[] { "color-success", "color-warning", "color-danger" })
 {
 	pairs.Add((status, status + "-soft", 4.5));          // a status icon on its own tint
-	pairs.Add((status, "color-surface", 4.5));           // the stock number on a row
-	pairs.Add((status, "color-row-group-child", 4.5));   // ... on a subcategory's row
-	pairs.Add((status, "color-accent-soft", 4.5));       // ... on a hovered row
+	// Review fix: the stock number, "Low stock" stat card etc. can sit on ANY background (a row, a bar, a stat card),
+	// so each status colour must read on every one of them, like the text colours above
+	foreach (var back in backgrounds)
+	{
+		pairs.Add((status, back, 4.5));
+	}
 }
 
 var swatches = ThemePalette.Swatches;
@@ -234,6 +237,26 @@ foreach (var brand in brands)
 		Check(name + (problems.Count > 0 ? ": " + string.Join("; ", problems.Take(6)) : ""), problems.Count == 0);
 	}
 }
+
+// Review fix: 23 chosen brands aren't enough (the review's random sweep found pairs these missed). So also 3,000 random
+// brand colours (the same ones every run: fixed seed), light and dark, against every pair above.
+var random = new Random(2026);
+var sweepFailures = new List<string>();
+for (var n = 0; n < 3000; n++)
+{
+	var brand = "#" + random.Next(0, 0x1000000).ToString("X6");
+	foreach (var dark in new[] { false, true })
+	{
+		var palette = ThemePalette.Build(brand, dark);
+		foreach (var (text, back, minimum) in pairs)
+		{
+			var ratio = ColorMath.ContrastRatio(palette[text], palette[back]);
+			if (ratio < minimum) sweepFailures.Add($"{brand} {(dark ? "dark" : "light")}: {text} on {back} {ratio:0.00}:1");
+		}
+	}
+}
+Check($"3,000 random brands, light + dark: every pair readable [{sweepFailures.Count} failed{(sweepFailures.Count > 0 ? ", e.g. " + string.Join("; ", sweepFailures.Take(3)) : "")}]",
+	sweepFailures.Count == 0);
 
 // a broken brand falls back to the coral default exactly
 foreach (var broken in new string?[] { "blue", "", null, "#GGGGGG" })

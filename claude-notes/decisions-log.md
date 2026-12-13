@@ -1491,3 +1491,12 @@ adds, real 404s block until resolved, discarding warns that the product's market
   ring on a title Blazor focuses after a page change.
 - **`uicheck /design`** "fails" only on today's top bar (42 × 38 menu button etc., the same on `/home`); the `/design`
   content is all ≥ 44 px. Task 13 replaces the top bar.
+
+## 2026-12-13 — `v2/ds-tokens` review (one reviewer): no Critical, 1 Important fixed
+- **Fixed:** with a strong brand (pure blue, or the sky swatch) the amber "low stock" text could fall just under 4.5:1 on the
+  top bar or a stat card (4.37:1). Each tinted background now moves a little lighter (dark: darker) until green / amber / red
+  all read. `themecheck` now checks the status colours on every background and sweeps 3,000 random brands (599 failures
+  before the fix, 0 after). Coral is unchanged.
+- Deferred (small, mostly matter in Phase 3): a very pale brand gives a near-invisible button against white; a `/design`
+  preview stays until the next profile change; every profile change also asks the server once more; `#ABC` short colours
+  must be saved as `#AABBCC`; a profile saved as Dark shows light for a moment at start-up.

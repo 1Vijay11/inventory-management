@@ -7,7 +7,8 @@ The profile's theme now reaches the screen (MainLayout → ThemeService → them
 fonts stored in the app; first `/design` page (type the address). An old saved `#B9A5E8` reads as coral (lavender swatch is
 now `#B8A4E8`). app.css's duplicate kept for now (deleting changes today's look). Checks: server 9/9 + t_api 31/31,
 layoutcheck 33/33, themecheck 78/78, live `t_theme_live` 13/13; Windows + Android 0 errors.
-**Next:** one reviewer on `v2/ds-tokens`, fix, **your look at `/design`**, merge. Then Feature 4 (DS-components, Task 7).
+Reviewed (no Critical; 1 Important fixed: amber on tinted backgrounds, themecheck 79/79 with a 3,000-brand sweep).
+**Next:** **your look at `/design`**; then Feature 4 (DS-components, Task 7).
 
 ### Before: Phase 2 Task 5 ✅ on `v2/ds-tokens`: colour maths + palette engine, `themecheck` 75/75.
 Soft outlines kept and the 8 swatches OK'd by the user.

@@ -59,7 +59,41 @@ public static class ThemePalette
 		{
 			palette[key] = defaults[key];
 		}
+		KeepStatusReadable(palette, dark);
 		return palette;
+	}
+
+	// Review fix (2026-12-13): the status colours are fixed, so with a strong brand (pure blue, or the sky swatch) a tinted
+	// background like the bar or a stat card could end up a hair too dark for the amber "low stock" text (4.37:1).
+	// So: move each background a little lighter (dark mode: darker) until all three status colours read at 4.5:1.
+	// Moving a background AWAY from the text colours only makes every other text on it easier to read, so nothing
+	// else has to be checked again.
+	private static void KeepStatusReadable(Dictionary<string, string> palette, bool dark)
+	{
+		var statusColours = new List<string> { palette["color-success"], palette["color-warning"], palette["color-danger"] };
+		var step = dark ? -0.005 : 0.005;
+
+		foreach (var key in BackgroundKeys)
+		{
+			ColorMath.TryParseHex(palette[key], out var rgb);
+			var hsl = ColorMath.ToHsl(rgb);
+			var lightness = hsl.L;
+			var colour = palette[key];
+
+			// stops at white (light) / black (dark) at the latest: the status colours read on both
+			for (var tries = 0; tries < 200; tries++)
+			{
+				var readableOnIt = true;
+				foreach (var status in statusColours)
+				{
+					if (ColorMath.ContrastRatio(status, colour) < 4.5) readableOnIt = false;
+				}
+				if (readableOnIt) break;
+				lightness = ClampBetween(lightness + step, 0, 1);
+				colour = Shade(hsl.H, hsl.S, lightness);
+			}
+			palette[key] = colour;
+		}
 	}
 
 	private static readonly string[] StatusKeys =
@@ -209,14 +243,21 @@ public static class ThemePalette
 	}
 
 	// every background that text can sit on
+	private static readonly string[] BackgroundKeys =
+	{
+		"color-bg", "color-surface", "color-surface-raised", "color-bar", "color-accent-soft", "color-row-group",
+		"color-row-group-child", "color-card-1", "color-card-2", "color-card-3"
+	};
+
+	// the colours of those backgrounds
 	private static List<string> Backgrounds(Dictionary<string, string> palette)
 	{
-		return new List<string>
+		var colours = new List<string>();
+		foreach (var key in BackgroundKeys)
 		{
-			palette["color-bg"], palette["color-surface"], palette["color-surface-raised"], palette["color-bar"],
-			palette["color-accent-soft"], palette["color-row-group"], palette["color-row-group-child"],
-			palette["color-card-1"], palette["color-card-2"], palette["color-card-3"]
-		};
+			colours.Add(palette[key]);
+		}
+		return colours;
 	}
 
 	// the status keys are filled in by Build (copied from the default); adding them here keeps every palette's keys in one order
