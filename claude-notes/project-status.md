@@ -2,7 +2,16 @@
 
 *Last updated: 2026-12-12 (DATA-2 step plan written)*
 
-## ▶ Now (2026-12-13): DATA-2 on `v2/data-2-fields`: Task 1 ✅ → next: Task 2 (value rules)
+## ▶ Now (2026-12-13): DATA-2 on `v2/data-2-fields`: server side done (Tasks 1–4 ✅) → next: Task 5 (phone)
+**Task 2 ✅** (`9d842ca`): `field_values.py` (`clean_custom_value`, `merge_custom_values`, `custom_fields_by_id`) + readers
+`read_decimal`, `read_date`, `read_choice_list`. `t_field_values` 68/68.
+**Task 3 ✅** (`eec94b8`): `fields/`, `fields/create/`, `fields/<id>/update/`, `fields/<id>/delete/` (30-field cap with the user-row
+lock, labels unique ignoring capitals, delete removes values in one transaction). `t_fields_api` 36/36 (incl. 2 creates at once).
+**Task 4 ✅** (`b1a4efc`): product JSON + create / update carry low stock, cost, colour, size, created at (phone's time, D8) and
+`custom_values` (merge, stale ids ignored + logged); sale lines remember the cost; export has `fields.csv`, the new columns, one column
+per custom field, `unit_cost`; `seed_demo` gives DemoShop cost / low stock / 2 custom fields (t_seed 9/9, same 586 sales).
+`t_product_values_api` 29/29. Regression: `t_sku_api` 16/16, DATA-4 `t_api` 31/31, `t_logo` 12/12, audit `t_api.py` = baseline
+(17 PASS + 3 INFO, only T-RL-2; audit DB migrated to 0045). Bug log B-31 (DemoShop terms after a bump, test data only).
 **Task 1 ✅** (`50b824b`): migration **0045** (`FieldDefinition` + `ensure_builtins`, Product `low_stock_level` / `cost` / `colour` /
 `size` / `created_at` / `custom_values`, SaleItem `unit_cost_snapshot`, backfill: every existing account gets the 9 built-ins with
 SKU / description / photo / patterns on), limits, read-only admin. Applied to the dev DB. Mini tests: `t_models` 17/17,
