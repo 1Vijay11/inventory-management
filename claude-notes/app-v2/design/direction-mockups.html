@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pick a starting look</title>
+<meta name="claude:search" content="A design-direction page for an inventory and market-sales app for crafters. It shows the same phone Home screen in three pastel themes (rose, periwinkle, sage) in light and dark, sample components, navigation styles, three font choices and clickable motion examples. Works like a style guide or mood board you can tap through.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ── the page around the mockups: plain and neutral, so the themes are what you look at ── */
+:root{color-scheme:light dark;
+  --pbg:light-dark(#f6f6f4,#121212);--pcard:light-dark(#ffffff,#1c1c1c);--pink:light-dark(#1d1d1f,#f2f2f2);
+  --pmuted:light-dark(#5e5e63,#a8a8ad);--pline:light-dark(#e3e3e0,#2e2e2e);--pfocus:light-dark(#1d1d1f,#f2f2f2);
+  --ease-out:cubic-bezier(.2,.8,.2,1);--ease-ios:cubic-bezier(.32,.72,0,1);--ease-settle:cubic-bezier(.25,1.25,.4,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--pbg);color:var(--pink);font:16px/1.55 var(--font,"Figtree"),system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--pfocus);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header.top{padding:40px 0 20px}
+header.top h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:700;letter-spacing:-.02em}
+header.top p{margin-top:12px;max-width:62ch;color:var(--pmuted);font-size:17px}
+.bar{position:sticky;top:0;z-index:20;background:var(--pbg);border-bottom:1px solid var(--pline)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding-block:10px}
+.bar label.title{font-size:14px;color:var(--pmuted);margin-right:6px}
+.seg{display:inline-flex;background:var(--pline);border-radius:12px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;min-height:40px;padding:0 14px;border-radius:9px;cursor:pointer;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--pcard);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.grp{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.switch{display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-size:15px}
+.switch input{appearance:none;width:44px;height:26px;border-radius:13px;background:var(--pline);position:relative;margin:0;cursor:pointer;transition:background .2s var(--ease-out)}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s var(--ease-out)}
+.switch input:checked{background:var(--pink)}.switch input:checked::after{transform:translateX(18px)}
+section{padding:48px 0 8px}
+section>.wrap>h2{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.01em}
+section>.wrap>p.lead{margin-top:8px;color:var(--pmuted);max-width:66ch}
+.row3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px;margin-top:24px;justify-items:center}
+.cap{margin-top:12px;font-size:15px;color:var(--pmuted);text-align:center}
+.cap b{color:var(--pink);font-weight:600}
+.note{font-size:14px;color:var(--pmuted);margin-top:16px}
+
+/* ── a themed area: everything inside uses the theme's colours (set by the script as --c-… variables) ── */
+.t{background:var(--c-bg);color:var(--c-ink);font-family:var(--font,"Figtree"),system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.phone{width:min(100%,360px);height:740px;border-radius:40px;overflow:hidden;position:relative;display:flex;flex-direction:column;
+  box-shadow:0 0 0 1px var(--pline),0 12px 32px rgba(0,0,0,.10)}
+.scr{flex:1;overflow:auto;padding:12px 16px 16px}
+.nav-top{display:flex;align-items:center;justify-content:space-between;padding:36px 8px 0 16px;min-height:80px}
+.lt{font-size:32px;line-height:1.1;font-weight:700;letter-spacing:-.02em;padding:4px 16px 0}
+.icbtn{width:44px;height:44px;border:0;background:transparent;border-radius:12px;display:grid;place-items:center;cursor:pointer;color:var(--c-brand-text)}
+.icbtn:active{background:var(--c-surface-2)}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.search{display:flex;align-items:center;gap:8px;background:var(--c-surface-2);border-radius:12px;min-height:44px;padding:0 12px;color:var(--c-ink-2);margin-top:12px}
+.search input{border:0;background:transparent;outline:0;flex:1;font-size:16px;color:var(--c-ink)}
+.search input::placeholder{color:var(--c-ink-2)}
+.chips{display:flex;gap:8px;margin-top:12px;overflow-x:auto;padding-bottom:2px}
+.chip{flex:none;min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--c-line);background:var(--c-surface);font-size:15px;cursor:pointer;color:var(--c-ink)}
+.chip[aria-pressed=true]{background:var(--c-brand);border-color:var(--c-brand);color:var(--c-brand-ink)}
+.stats{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;margin-top:16px}
+.stat{background:var(--c-surface);border-radius:16px;padding:12px;box-shadow:0 0 0 1px var(--c-line)}
+.stat .k{font-size:13px;color:var(--c-ink-2)}
+.stat .v{font-size:20px;font-weight:700;margin-top:2px;letter-spacing:-.01em}
+.list{margin-top:16px;background:var(--c-surface);border-radius:16px;box-shadow:0 0 0 1px var(--c-line);overflow:hidden}
+.item{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 8px 8px 14px;border-top:1px solid var(--c-line)}
+.item:first-child{border-top:0}
+.item .nm{flex:1}
+.item .nm b{display:block;font-weight:600;font-size:16px;line-height:1.3}
+.item .nm span{font-size:14px;color:var(--c-ink-2)}
+.price{font-weight:600;font-size:15px}
+.badge{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;border-radius:8px;margin-left:6px;vertical-align:1px}
+.b-warn{background:var(--c-warning-soft);color:var(--c-warning)}
+.b-bad{background:var(--c-danger-soft);color:var(--c-danger)}
+.b-ok{background:var(--c-success-soft);color:var(--c-success)}
+.step{display:flex;align-items:center;background:var(--c-surface-2);border-radius:12px}
+.step button{width:44px;height:44px;border:0;background:transparent;color:var(--c-brand-text);display:grid;place-items:center;cursor:pointer;border-radius:12px}
+.step button svg.i{width:18px;height:18px}
+.step output{min-width:22px;text-align:center;font-weight:700;font-size:16px;display:inline-block;overflow:hidden}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--c-line);background:var(--c-surface);padding:4px 4px 20px}
+.tab{border:0;background:transparent;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;color:var(--c-ink-2);cursor:pointer;border-radius:12px}
+.tab[aria-current=page]{color:var(--c-brand-text);font-weight:600}
+.tab svg.i{width:24px;height:24px}
+
+/* the pieces */
+.pieces{border-radius:28px;padding:20px;margin-top:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;box-shadow:0 0 0 1px var(--pline)}
+.card{background:var(--c-surface);border-radius:18px;padding:16px;box-shadow:0 0 0 1px var(--c-line);display:flex;flex-direction:column;gap:12px}
+.card h3{font-size:14px;font-weight:600;color:var(--c-ink-2)}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:0;font-weight:600;font-size:16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  transition:transform .22s var(--ease-settle),background-color .15s var(--ease-out)}
+.btn:active{transform:scale(.97);transition-duration:.1s;transition-timing-function:var(--ease-out)}
+.btn-p{background:var(--c-brand);color:var(--c-brand-ink)}
+.btn-s{background:var(--c-brand-soft);color:var(--c-brand-text)}
+.btn-d{background:transparent;color:var(--c-danger);box-shadow:inset 0 0 0 1.5px var(--c-danger)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.field label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.field input{width:100%;min-height:44px;border-radius:12px;border:1.5px solid var(--c-line);background:var(--c-surface);padding:0 12px;font-size:16px;color:var(--c-ink)}
+.field.err input{border-color:var(--c-danger)}
+.field .msg{display:flex;gap:6px;align-items:flex-start;margin-top:6px;font-size:14px;color:var(--c-danger)}
+.field .msg svg.i{width:18px;height:18px;margin-top:2px}
+.dd{position:relative}
+.dd-btn{width:100%;min-height:44px;border-radius:12px;border:1.5px solid var(--c-line);background:var(--c-surface);display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 12px;font-size:16px;cursor:pointer;color:var(--c-ink)}
+.dd-btn svg.i{transition:transform .2s var(--ease-out)}
+.dd[data-open] .dd-btn svg.i{transform:rotate(180deg)}
+.dd-menu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:5;background:var(--c-surface);border-radius:14px;box-shadow:0 0 0 1px var(--c-line),0 10px 30px rgba(0,0,0,.14);
+  transform-origin:top center;opacity:0;transform:scale(.96) translateY(-4px);pointer-events:none;visibility:hidden;
+  transition:opacity .16s var(--ease-out),transform .18s var(--ease-out),visibility 0s .18s;display:flex;flex-direction:column;max-height:250px}
+.dd[data-open] .dd-menu{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition:opacity .16s var(--ease-out),transform .2s var(--ease-out),visibility 0s}
+.dd-list{overflow:auto;padding:6px}
+.dd-list label{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 8px;border-radius:10px;cursor:pointer;font-size:16px}
+.dd-list label:hover{background:var(--c-surface-2)}
+.dd-list input{width:20px;height:20px;accent-color:var(--c-brand);margin:0}
+.dd-foot{border-top:1px solid var(--c-line);padding:8px;display:flex;gap:8px;justify-content:flex-end;background:var(--c-surface);border-radius:0 0 14px 14px}
+.toast{display:flex;align-items:center;gap:10px;background:var(--c-ink);color:var(--c-bg);border-radius:14px;padding:12px 14px;font-size:15px;font-weight:500}
+.toast .ck{width:26px;height:26px;border-radius:50%;background:var(--c-success-soft);color:var(--c-success);display:grid;place-items:center;flex:none}
+.toast .ck svg.i{width:16px;height:16px;stroke-width:2.6}
+.empty{text-align:center;padding:8px 8px 4px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.empty .ic{width:56px;height:56px;border-radius:18px;background:var(--c-brand-soft);color:var(--c-brand-text);display:grid;place-items:center;margin-bottom:4px}
+.empty b{font-size:17px}.empty p{font-size:15px;color:var(--c-ink-2);max-width:30ch}
+.sk{display:flex;flex-direction:column;gap:10px}
+.sk i{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--c-surface-2) 0 40%,var(--c-line) 50%,var(--c-surface-2) 60% 100%);background-size:300% 100%;animation:shimmer 1.4s linear infinite}
+@keyframes shimmer{from{background-position:100% 0}to{background-position:0 0}}
+
+/* getting around */
+.navs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px;margin-top:24px;justify-items:center}
+.navs .phone{height:520px}
+.drawer{position:absolute;inset:0;z-index:4;display:flex;visibility:hidden;transition:visibility 0s .28s}
+.drawer .shade{position:absolute;inset:0;background:rgba(0,0,0,.32);opacity:0;transition:opacity .28s var(--ease-ios);border:0;padding:0;cursor:pointer}
+.drawer .panel{position:relative;width:78%;background:var(--c-surface);padding:60px 12px 12px;display:flex;flex-direction:column;gap:4px;transform:translateX(-100%);transition:transform .28s var(--ease-ios)}
+.drawer[data-open]{visibility:visible;transition:visibility 0s}
+.drawer[data-open] .shade{opacity:1}.drawer[data-open] .panel{transform:none}
+.drawer .panel button{display:flex;align-items:center;gap:12px;min-height:48px;border:0;background:transparent;border-radius:12px;padding:0 12px;font-size:16px;cursor:pointer;color:var(--c-ink);text-align:left}
+.drawer .panel button[aria-current=page]{background:var(--c-brand-soft);color:var(--c-brand-text);font-weight:600}
+.desk{width:100%;max-width:1100px;margin:28px auto 0;border-radius:18px;overflow:hidden;display:grid;grid-template-columns:auto 1fr;min-height:420px;box-shadow:0 0 0 1px var(--pline),0 12px 32px rgba(0,0,0,.08)}
+.rail{background:var(--c-surface);border-right:1px solid var(--c-line);padding:16px 10px;display:flex;flex-direction:column;gap:4px;width:200px}
+.rail .logo{display:flex;align-items:center;gap:10px;padding:4px 8px 16px;font-weight:700}
+.rail .logo i{width:28px;height:28px;border-radius:50%;background:var(--c-brand);display:block}
+.rail button{display:flex;align-items:center;gap:12px;min-height:44px;border:0;background:transparent;border-radius:12px;padding:0 10px;font-size:15px;cursor:pointer;color:var(--c-ink);text-align:left}
+.rail button[aria-current=page]{background:var(--c-brand-soft);color:var(--c-brand-text);font-weight:600}
+.desk main{padding:24px 28px}
+.desk table{width:100%;border-collapse:collapse;margin-top:16px;background:var(--c-surface);border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--c-line)}
+.desk th,.desk td{text-align:left;padding:12px 14px;border-top:1px solid var(--c-line);font-size:15px}
+.desk th{font-weight:600;color:var(--c-ink-2);border-top:0;font-size:14px}
+.scroll{overflow-x:auto}
+@media(max-width:720px){.rail{width:auto}.rail span,.rail .logo b{display:none}}
+
+/* motion */
+.demos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-top:24px}
+.demo{border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 0 0 1px var(--pline)}
+.demo h3{font-size:17px;font-weight:600}
+.demo p{font-size:15px;color:var(--c-ink-2)}
+.stage{background:var(--c-surface);border-radius:16px;box-shadow:0 0 0 1px var(--c-line);padding:16px;min-height:150px;display:flex;flex-direction:column;justify-content:center;gap:10px;position:relative;overflow:hidden}
+.stagger .stat{opacity:1}
+.stagger.play .stat{animation:enter .32s var(--ease-out) both;animation-delay:calc(var(--n) * 45ms)}
+@keyframes enter{from{opacity:0;transform:translateY(10px);filter:blur(4px)}}
+.mini{height:230px;padding:0}
+.mini .pg{position:absolute;inset:0;background:var(--c-surface);padding:14px;transition:transform .32s var(--ease-ios),opacity .32s var(--ease-ios)}
+.mini .pg2{transform:translateX(100%);box-shadow:-8px 0 24px rgba(0,0,0,.08)}
+.mini[data-on] .pg1{transform:translateX(-25%);opacity:.5}
+.mini[data-on] .pg2{transform:none}
+.mini .back{display:inline-flex;align-items:center;gap:2px;border:0;background:transparent;color:var(--c-brand-text);min-height:44px;padding:0 6px 0 0;cursor:pointer;font-size:16px}
+.mini .pg1 .item{cursor:pointer;border-radius:12px}
+.big{font-size:44px;font-weight:700;letter-spacing:-.02em;text-align:center;line-height:1.1}
+.roll-up{animation:rollUp .18s var(--ease-out)}.roll-down{animation:rollDown .18s var(--ease-out)}
+@keyframes rollUp{from{transform:translateY(45%);opacity:.2}}
+@keyframes rollDown{from{transform:translateY(-45%);opacity:.2}}
+.toast-wrap{position:absolute;left:12px;right:12px;bottom:12px;opacity:0;transform:translateY(16px);filter:blur(4px);pointer-events:none;
+  transition:opacity .18s var(--ease-out),transform .18s var(--ease-out),filter .18s var(--ease-out)}
+.toast-wrap[data-on]{opacity:1;transform:none;filter:none;transition-duration:.3s}
+.toast-wrap[data-on] .ck{animation:pop .45s var(--ease-settle) .08s both}
+@keyframes pop{from{transform:scale(.5);opacity:0}60%{transform:scale(1.12);opacity:1}}
+.swatches{display:flex;gap:8px}
+.swatches i{width:28px;height:28px;border-radius:50%;display:block;box-shadow:0 0 0 1px var(--c-line)}
+
+/* fonts */
+.fonts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:24px}
+.spec{border-radius:22px;padding:20px;box-shadow:0 0 0 1px var(--pline);display:flex;flex-direction:column;gap:10px;cursor:pointer;text-align:left;border:0}
+.spec[aria-pressed=true]{box-shadow:0 0 0 2px var(--c-brand)}
+.spec .nm{font-size:14px;color:var(--c-ink-2)}
+.spec .h{font-size:32px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.spec .r{display:flex;justify-content:space-between;font-size:16px}
+.spec .r b{font-weight:600}
+.spec p{font-size:15px;color:var(--c-ink-2)}
+
+footer{padding:48px 0 64px;color:var(--pmuted);font-size:14px}
+footer p+p{margin-top:6px}
+
+/* reduce motion: the phone/PC setting, or the switch at the top. Everything lands at its end state at once. */
+:root[data-reduce] *,:root[data-reduce] *::before,:root[data-reduce] *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important;transition-delay:0s!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important;transition-delay:0s!important}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.26s;animation-timing-function:var(--ease-out)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1>Pick a starting look</h1>
+  <p>The same app in three themes, three fonts, and two ways to get around, plus the small motions that make it feel alive. Everything works, so tap around. Rose is my suggestion for the default; the switches below change every mockup at once.</p>
+</div></header>
+
+<div class="bar"><div class="wrap">
+  <div class="grp"><label class="title" id="l-mode">Mockups in</label>
+    <div class="seg" role="group" aria-labelledby="l-mode" id="mode"><button aria-pressed="true" data-v="light">Light</button><button aria-pressed="false" data-v="dark">Dark</button></div></div>
+  <div class="grp"><label class="title" id="l-font">Font</label>
+    <div class="seg" role="group" aria-labelledby="l-font" id="font"><button aria-pressed="true" data-v="Figtree">Figtree</button><button aria-pressed="false" data-v="Inter">Inter</button><button aria-pressed="false" data-v="Poppins">Poppins</button></div></div>
+  <label class="switch"><input type="checkbox" id="reduce"> Reduce motion</label>
+</div></div>
+
+<section id="home"><div class="wrap">
+  <h2>Home, in each theme</h2>
+  <p class="lead">One brand colour per theme, used for the main button, the selected tab and links. Everything else stays quiet. Low stock and out of stock use the same amber and red in every theme.</p>
+  <div class="row3" id="homes"></div>
+</div></section>
+
+<section id="pieces-s"><div class="wrap">
+  <h2>The pieces</h2>
+  <p class="lead">Every screen is built from these. Pick a theme to see them in it.</p>
+  <div class="bar-inline" style="margin-top:16px"><div class="seg" role="group" aria-label="Theme for the pieces" id="ptheme"></div></div>
+  <div class="pieces t" id="pieces"></div>
+</div></section>
+
+<section id="nav-s"><div class="wrap">
+  <h2>Getting around</h2>
+  <p class="lead">On a phone: a tab bar at the bottom, where your thumb already is, or a menu button at the top (closer to today). On Windows: a rail down the left side. Try both phone versions.</p>
+  <div class="navs" id="navs"></div>
+  <div class="desk t" id="desk"></div>
+  <p class="cap">Windows: the rail keeps every section one click away. On a narrow window it shrinks to icons.</p>
+</div></section>
+
+<section id="motion-s"><div class="wrap">
+  <h2>Motion you can try</h2>
+  <p class="lead">Short and quiet: things answer your tap at once and settle into place. Nothing loops on its own, nothing blocks a second tap, and "Reduce motion" turns all of it off.</p>
+  <div class="demos" id="demos"></div>
+</div></section>
+
+<section id="fonts-s"><div class="wrap">
+  <h2>Fonts</h2>
+  <p class="lead">All three are free to ship inside the app (SIL Open Font Licence), so nothing downloads. Tap one to use it everywhere on this page.</p>
+  <div class="fonts" id="fonts"></div>
+</div></section>
+
+<footer><div class="wrap">
+  <p>Sample products and numbers. Icons are Lucide placeholders until the designer's set arrives.</p>
+  <p>This preview loads the fonts from Google Fonts; the app will carry its own copies.</p>
+</div></footer>
+
+<script>
+{
+/* ── the three themes, light and dark. Every text pair here was checked to be at least 4.5:1 (check-contrast.mjs). ── */
+/*THEMES*/const THEMES = {
+  "rose": {"name": "Rose", "light": {"bg": "#F7F2F3", "surface": "#FFFFFF", "surface-2": "#F7ECEF", "ink": "#2B1D22", "ink-2": "#6B565D", "line": "#EADCE0", "brand": "#B0466A", "brand-ink": "#FFFFFF", "brand-soft": "#FBE7EE", "brand-text": "#A13C5E", "success": "#25704A", "success-soft": "#E3F3E9", "warning": "#855300", "warning-soft": "#FCF0D6", "danger": "#B3261E", "danger-soft": "#FBE5E3"},
+           "dark": {"bg": "#181214", "surface": "#231B1E", "surface-2": "#2E2428", "ink": "#F7ECEF", "ink-2": "#C2ADB4", "line": "#3A2D32", "brand": "#F08DAB", "brand-ink": "#2B0F19", "brand-soft": "#3D2530", "brand-text": "#F59AB6", "success": "#7FD4A0", "success-soft": "#1D3326", "warning": "#F2C26B", "warning-soft": "#3A2E15", "danger": "#F4A49C", "danger-soft": "#3F201D"}},
+  "periwinkle": {"name": "Periwinkle", "light": {"bg": "#F3F4F9", "surface": "#FFFFFF", "surface-2": "#EDEFF9", "ink": "#1D2033", "ink-2": "#585D75", "line": "#DFE2EF", "brand": "#5059BD", "brand-ink": "#FFFFFF", "brand-soft": "#E8EAFB", "brand-text": "#4750B0", "success": "#25704A", "success-soft": "#E3F3E9", "warning": "#855300", "warning-soft": "#FCF0D6", "danger": "#B3261E", "danger-soft": "#FBE5E3"},
+           "dark": {"bg": "#12131B", "surface": "#1B1D28", "surface-2": "#252836", "ink": "#ECEEF8", "ink-2": "#A9AEC6", "line": "#2F3243", "brand": "#9EA6F2", "brand-ink": "#151838", "brand-soft": "#262A47", "brand-text": "#AAB1F5", "success": "#7FD4A0", "success-soft": "#1D3326", "warning": "#F2C26B", "warning-soft": "#3A2E15", "danger": "#F4A49C", "danger-soft": "#3F201D"}},
+  "sage": {"name": "Sage", "light": {"bg": "#F2F5F1", "surface": "#FFFFFF", "surface-2": "#EAF0E9", "ink": "#1C241F", "ink-2": "#536157", "line": "#DAE3D9", "brand": "#46725A", "brand-ink": "#FFFFFF", "brand-soft": "#E2EDE4", "brand-text": "#3F6950", "success": "#25704A", "success-soft": "#E3F3E9", "warning": "#855300", "warning-soft": "#FCF0D6", "danger": "#B3261E", "danger-soft": "#FBE5E3"},
+           "dark": {"bg": "#111512", "surface": "#1A201C", "surface-2": "#232B25", "ink": "#E9F0EA", "ink-2": "#A6B5AA", "line": "#2C3630", "brand": "#8FC3A0", "brand-ink": "#10261A", "brand-soft": "#22352A", "brand-text": "#9BCDAB", "success": "#7FD4A0", "success-soft": "#1D3326", "warning": "#F2C26B", "warning-soft": "#3A2E15", "danger": "#F4A49C", "danger-soft": "#3F201D"}}
+}/*END*/;
+
+const state = { mode: "light", font: "Figtree", pieces: "rose", fade: "rose" };
+const ico = {
+  house: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  plusc: '<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/>',
+  minus: '<path d="M5 12h14"/>',
+  more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  menu: '<path d="M4 12h16"/><path d="M4 6h16"/><path d="M4 18h16"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  left: '<path d="m15 18-6-6 6-6"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
+  box: '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+  chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-6"/>',
+  gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>'
+};
+const I = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ico[n]}</svg>`;
+
+/* sample products for a crochet stall */
+const products = [
+  { n: "Bunny amigurumi", c: "Plushies", p: 18, s: 6 },
+  { n: "Strawberry coasters, set of 4", c: "Home", p: 14, s: 2, low: true },
+  { n: "Bee keychain", c: "Keychains", p: 6, s: 0, out: true },
+  { n: "Tulip bouquet", c: "Flowers", p: 24, s: 9 },
+  { n: "Frog bucket hat", c: "Wearables", p: 32, s: 3, low: true }
+];
+const money = (v) => "$" + v.toFixed(2);
+
+/* turns a theme into CSS variables on an element */
+function paint(el, theme, mode) {
+  const colours = THEMES[theme][mode || state.mode];
+  for (const key in colours) el.style.setProperty("--c-" + key, colours[key]);
+}
+
+function itemRow(x, i) {
+  let badge = "";
+  if (x.out) badge = '<span class="badge b-bad">Out</span>';
+  else if (x.low) badge = '<span class="badge b-warn">Low</span>';
+  return `<div class="item"><div class="nm"><b>${x.n}</b><span>${x.c}, ${money(x.p)}</span>${badge}</div>
+    <div class="step" data-i="${i}"><button aria-label="One less">${I("minus")}</button><output>${x.s}</output><button aria-label="One more">${I("plus")}</button></div></div>`;
+}
+
+function homeScreen(withTabs) {
+  const value = products.reduce((sum, x) => sum + x.p * x.s, 0);
+  const units = products.reduce((sum, x) => sum + x.s, 0);
+  const top = withTabs
+    ? `<div class="nav-top"><span></span><button class="icbtn" aria-label="Search">${I("search")}</button></div>`
+    : `<div class="nav-top" style="padding-left:8px"><button class="icbtn" aria-label="Open menu" data-drawer>${I("menu")}</button><button class="icbtn" aria-label="Search">${I("search")}</button></div>`;
+  const tabs = withTabs ? `<nav class="tabs" aria-label="Main">
+      <button class="tab" aria-current="page">${I("house")}Home</button><button class="tab">${I("bag")}Market</button>
+      <button class="tab">${I("plusc")}Add</button><button class="tab">${I("more")}More</button></nav>` : "";
+  const drawer = withTabs ? "" : `<div class="drawer"><button class="shade" aria-label="Close menu"></button><div class="panel">
+      <button aria-current="page">${I("house")}Home</button><button>${I("bag")}Market</button><button>${I("plusc")}Add product</button>
+      <button>${I("chart")}Stats</button><button>${I("gear")}Settings</button></div></div>`;
+  return `${top}<div class="lt">Inventory</div><div class="scr">
+    <div class="search">${I("search")}<input aria-label="Search products" placeholder="Search products"></div>
+    <div class="chips"><button class="chip" aria-pressed="true">All</button><button class="chip" aria-pressed="false">Low stock</button><button class="chip" aria-pressed="false">Out of stock</button></div>
+    <div class="stats"><div class="stat"><div class="k">Stock value</div><div class="v">${money(value)}</div></div>
+      <div class="stat"><div class="k">Units</div><div class="v">${units}</div></div><div class="stat"><div class="k">Items</div><div class="v">${products.length}</div></div></div>
+    <div class="list">${products.map(itemRow).join("")}</div></div>${tabs}${drawer}`;
+}
+
+/* ── build everything ── */
+const homes = document.getElementById("homes");
+homes.innerHTML = Object.keys(THEMES).map((t) =>
+  `<div><div class="phone t" data-t="${t}">${homeScreen(true)}</div><p class="cap"><b>${THEMES[t].name}</b>${t === "rose" ? ", my suggested default" : ""}</p></div>`).join("");
+
+const ptheme = document.getElementById("ptheme");
+ptheme.innerHTML = Object.keys(THEMES).map((t) => `<button data-v="${t}" aria-pressed="${t === state.pieces}">${THEMES[t].name}</button>`).join("");
+
+document.getElementById("pieces").innerHTML = `
+  <div class="card"><h3>Stat card</h3><div class="stat" style="box-shadow:none;padding:0"><div class="k">Sales this market</div><div class="v" style="font-size:28px">$486.00</div><div class="k">31 items, 4 hours</div></div></div>
+  <div class="card"><h3>Product rows: normal, low stock, out of stock</h3><div class="list" style="margin:0">${[products[0], products[1], products[2]].map(itemRow).join("")}</div></div>
+  <div class="card"><h3>Buttons</h3><div class="btns"><button class="btn btn-p">Save product</button><button class="btn btn-s">Cancel</button><button class="btn btn-d">Delete</button></div></div>
+  <div class="card"><h3>Text field with an error</h3><div class="field err"><label for="pf">Price</label><input id="pf" value="-4" inputmode="decimal" aria-describedby="pfm" aria-invalid="true">
+    <div class="msg" id="pfm">${I("alert")}<span>Price can't be below $0.00.</span></div></div></div>
+  <div class="card" style="z-index:2"><h3>Dropdown, with Apply always in reach</h3>${dropdown("pc")}</div>
+  <div class="card"><h3>Toast</h3><div class="toast" role="status"><span class="ck">${I("check")}</span>Sale saved, ${money(24)}</div></div>
+  <div class="card"><h3>Empty state</h3><div class="empty"><span class="ic">${I("box")}</span><b>No products yet</b><p>Add your first product and it shows up here, ready to sell.</p><button class="btn btn-p" style="margin-top:6px">${I("plus")}Add product</button></div></div>
+  <div class="card"><h3>Loading (a placeholder in the shape of what's coming, no spinner)</h3><div class="sk"><i style="width:60%"></i><i></i><i style="width:80%"></i><i style="width:45%"></i></div></div>`;
+
+function dropdown(id) {
+  const cats = ["Plushies", "Keychains", "Flowers", "Home", "Wearables", "Bags", "Baby", "Seasonal"];
+  return `<div class="dd" id="${id}"><button class="dd-btn" aria-expanded="false" aria-controls="${id}-m">Categories: all<span>${I("down")}</span></button>
+    <div class="dd-menu" id="${id}-m"><div class="dd-list">${cats.map((c) => `<label><input type="checkbox" checked>${c}</label>`).join("")}</div>
+    <div class="dd-foot"><button class="btn btn-s" data-close>Clear</button><button class="btn btn-p" data-close>Apply</button></div></div></div>`;
+}
+
+document.getElementById("navs").innerHTML = `
+  <div><div class="phone t" data-follow>${homeScreen(true)}</div><p class="cap"><b>Tab bar</b>, my pick: one tap to any section</p></div>
+  <div><div class="phone t" data-follow>${homeScreen(false)}</div><p class="cap"><b>Menu button</b>: tap it to open the menu</p></div>`;
+
+document.getElementById("desk").innerHTML = `<nav class="rail" aria-label="Main">
+    <div class="logo"><i aria-hidden="true"></i><b>Your shop</b></div>
+    <button aria-current="page" aria-label="Home">${I("house")}<span>Home</span></button><button aria-label="Market">${I("bag")}<span>Market</span></button>
+    <button aria-label="Add product">${I("plusc")}<span>Add product</span></button><button aria-label="Stats">${I("chart")}<span>Stats</span></button><button aria-label="Settings">${I("gear")}<span>Settings</span></button></nav>
+  <main><div class="lt" style="padding:0">Inventory</div><div class="scroll"><table><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th></tr></thead><tbody>
+    ${products.map((x) => `<tr><td>${x.n}</td><td>${x.c}</td><td>${money(x.p)}</td><td>${x.s}${x.out ? '<span class="badge b-bad">Out</span>' : x.low ? '<span class="badge b-warn">Low</span>' : ""}</td></tr>`).join("")}
+  </tbody></table></div></main>`;
+
+document.getElementById("demos").innerHTML = `
+  <div class="demo t" data-follow><h3>Press</h3><p>Gives a little under your finger, then springs back. 100 ms in, 220 ms out.</p>
+    <div class="stage" style="align-items:center"><button class="btn btn-p" style="min-width:180px">Save product</button></div></div>
+  <div class="demo t" data-follow style="z-index:2"><h3>Grows from what you tapped</h3><p>The menu opens out of its button and closes faster than it opened.</p>
+    <div class="stage" style="justify-content:flex-start;overflow:visible">${dropdown("dm")}</div></div>
+  <div class="demo t" data-follow><h3>Arrives in order</h3><p>On first load the cards come in one after another, 45 ms apart, and come into focus.</p>
+    <div class="stage"><div class="stats stagger" id="stg" style="margin:0">${["Stock value|$612.00", "Units|26", "Items|5"].map((s, n) => `<div class="stat" style="--n:${n}"><div class="k">${s.split("|")[0]}</div><div class="v">${s.split("|")[1]}</div></div>`).join("")}</div>
+    <button class="btn btn-s" id="replay">Play again</button></div></div>
+  <div class="demo t" data-follow><h3>Page slide</h3><p>A product's page slides in over the list, the way iPhone apps do. Tap a product, then Back.</p>
+    <div class="stage mini" id="mini"><div class="pg pg1"><div class="list" style="margin:0">${products.slice(0, 3).map((x) => `<div class="item" role="button" tabindex="0" data-open-detail><div class="nm"><b>${x.n}</b><span>${money(x.p)}</span></div><span style="color:var(--c-ink-2)">${I("left").replace("m15 18-6-6 6-6", "m9 18 6-6-6-6")}</span></div>`).join("")}</div></div>
+      <div class="pg pg2" aria-hidden="true"><button class="back" id="back">${I("left")}Inventory</button><div style="font-size:22px;font-weight:700;margin-top:4px">Bunny amigurumi</div><p style="margin-top:4px">Plushies, ${money(18)}, 6 in stock</p></div></div></div>
+  <div class="demo t" data-follow><h3>Counts that settle</h3><p>Change the stock and the number rolls up or down into place, so you see it changed.</p>
+    <div class="stage" style="align-items:center"><div class="big"><output id="cnt" style="display:inline-block">6</output></div>
+    <div class="step"><button aria-label="One less" id="cminus">${I("minus")}</button><button aria-label="One more" id="cplus">${I("plus")}</button></div></div></div>
+  <div class="demo t" data-follow><h3>A sale saved</h3><p>The one moment allowed a bit of joy: the tick pops once. It only happens when a sale is saved.</p>
+    <div class="stage" style="min-height:170px;justify-content:flex-start"><button class="btn btn-p" id="sell">Save sale, ${money(24)}</button>
+      <div class="toast-wrap" id="tw"><div class="toast" role="status"><span class="ck">${I("check")}</span>Sale saved, ${money(24)}</div></div></div></div>
+  <div class="demo t" id="fade-demo"><h3>Theme fade</h3><p>When you change theme or dark mode, the colours cross-fade instead of flashing.</p>
+    <div class="stage" style="align-items:center"><div class="swatches"><i style="background:var(--c-brand)"></i><i style="background:var(--c-brand-soft)"></i><i style="background:var(--c-surface-2)"></i></div>
+    <button class="btn btn-p" id="fade">Next theme</button></div></div>
+  <div class="demo t" data-follow><h3>Reduce motion</h3><p>Turn it on at the top of the page (or in your phone's settings) and every motion above becomes an instant change. Nothing hides behind an animation.</p>
+    <div class="stage" style="align-items:center"><label class="switch" style="color:var(--c-ink)"><input type="checkbox" id="reduce2"> Reduce motion</label></div></div>`;
+
+document.getElementById("fonts").innerHTML = [
+  ["Figtree", "Friendly and clean, with a little warmth. My pick."],
+  ["Inter", "The closest free font to Apple's own. Neutral and very clear."],
+  ["Poppins", "Today's font, shown upright instead of italic. Rounder, more playful."]
+].map(([f, why]) => `<button class="spec t" data-follow data-font="${f}" aria-pressed="${f === state.font}" style="font-family:${f},system-ui,sans-serif">
+    <span class="nm">${f}</span><span class="h">Inventory</span>
+    <span class="r"><span>Bunny amigurumi</span><b>$18.00</b></span><span class="r"><span>Strawberry coasters</span><b>$14.00</b></span>
+    <p>${why}</p></button>`).join("");
+
+/* ── repaint: called whenever theme, mode or font changes ── */
+function repaint() {
+  for (const el of document.querySelectorAll("[data-t]")) paint(el, el.dataset.t);
+  for (const el of document.querySelectorAll("[data-follow]")) paint(el, state.pieces);
+  paint(document.getElementById("pieces"), state.pieces);
+  paint(document.getElementById("desk"), state.pieces);
+  paint(document.getElementById("fade-demo"), state.fade);
+  document.documentElement.style.setProperty("--font", `"${state.font}"`);
+  for (const b of document.querySelectorAll("#mode button")) b.setAttribute("aria-pressed", b.dataset.v === state.mode);
+  for (const b of document.querySelectorAll("#font button")) b.setAttribute("aria-pressed", b.dataset.v === state.font);
+  for (const b of document.querySelectorAll("#ptheme button")) b.setAttribute("aria-pressed", b.dataset.v === state.pieces);
+  for (const b of document.querySelectorAll(".spec")) b.setAttribute("aria-pressed", b.dataset.font === state.font);
+}
+/* theme changes cross-fade (View Transitions) where the browser has it and motion is allowed */
+function withFade(change) {
+  const reduced = document.documentElement.hasAttribute("data-reduce") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (document.startViewTransition && !reduced) document.startViewTransition(() => { change(); repaint(); });
+  else { change(); repaint(); }
+}
+repaint();
+
+document.getElementById("mode").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) withFade(() => state.mode = b.dataset.v); });
+document.getElementById("font").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { state.font = b.dataset.v; repaint(); } });
+ptheme.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) withFade(() => state.pieces = b.dataset.v); });
+document.getElementById("fonts").addEventListener("click", (e) => { const b = e.target.closest(".spec"); if (b) { state.font = b.dataset.font; repaint(); } });
+document.getElementById("fade").addEventListener("click", () => {
+  const order = Object.keys(THEMES);
+  withFade(() => state.fade = order[(order.indexOf(state.fade) + 1) % order.length]);
+});
+
+/* reduce motion: two switches, one setting */
+function setReduce(on) {
+  if (on) document.documentElement.setAttribute("data-reduce", ""); else document.documentElement.removeAttribute("data-reduce");
+  document.getElementById("reduce").checked = on;
+  document.getElementById("reduce2").checked = on;
+}
+document.getElementById("reduce").addEventListener("change", (e) => setReduce(e.target.checked));
+document.getElementById("reduce2").addEventListener("change", (e) => setReduce(e.target.checked));
+
+/* chips in each phone */
+document.addEventListener("click", (e) => {
+  const chip = e.target.closest(".chip");
+  if (!chip) return;
+  for (const c of chip.parentElement.children) c.setAttribute("aria-pressed", c === chip);
+});
+
+/* stock steppers: the number rolls the way it changed */
+function roll(out, up) {
+  out.classList.remove("roll-up", "roll-down");
+  void out.offsetWidth;   // restart the animation if it's tapped again quickly
+  out.classList.add(up ? "roll-up" : "roll-down");
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".step[data-i] button");
+  if (!b) return;
+  const out = b.parentElement.querySelector("output");
+  const up = b.getAttribute("aria-label") === "One more";
+  const now = Math.max(0, Number(out.textContent) + (up ? 1 : -1));
+  if (String(now) === out.textContent) return;
+  out.textContent = now;
+  roll(out, up);
+});
+const cnt = document.getElementById("cnt");
+document.getElementById("cplus").addEventListener("click", () => { cnt.textContent = Number(cnt.textContent) + 1; roll(cnt, true); });
+document.getElementById("cminus").addEventListener("click", () => { const n = Math.max(0, Number(cnt.textContent) - 1); if (String(n) !== cnt.textContent) { cnt.textContent = n; roll(cnt, false); } });
+
+/* dropdowns: open/close with a class so a second tap mid-animation simply reverses it */
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest(".dd-btn");
+  const close = e.target.closest("[data-close]");
+  const wasOpen = btn ? btn.parentElement.hasAttribute("data-open") : false;
+  // close every open menu, except the one you're ticking boxes inside
+  for (const dd of document.querySelectorAll(".dd[data-open]")) {
+    if (dd.contains(e.target) && !close && !btn) continue;
+    dd.removeAttribute("data-open"); dd.querySelector(".dd-btn").setAttribute("aria-expanded", "false");
+  }
+  // a tap on a closed menu's button opens it; a tap on an open one just closed it above
+  if (btn && !wasOpen) { btn.parentElement.setAttribute("data-open", ""); btn.setAttribute("aria-expanded", "true"); }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  for (const dd of document.querySelectorAll(".dd[data-open]")) { dd.removeAttribute("data-open"); dd.querySelector(".dd-btn").setAttribute("aria-expanded", "false"); dd.querySelector(".dd-btn").focus(); }
+  for (const d of document.querySelectorAll(".drawer[data-open]")) d.removeAttribute("data-open");
+});
+
+/* the menu-button phone */
+document.addEventListener("click", (e) => {
+  const opener = e.target.closest("[data-drawer]");
+  if (opener) { opener.closest(".phone").querySelector(".drawer").setAttribute("data-open", ""); return; }
+  const shut = e.target.closest(".drawer .shade, .drawer .panel button");
+  if (shut) shut.closest(".drawer").removeAttribute("data-open");
+});
+
+/* stagger replay */
+const stg = document.getElementById("stg");
+function playStagger() { stg.classList.remove("play"); void stg.offsetWidth; stg.classList.add("play"); }
+document.getElementById("replay").addEventListener("click", playStagger);
+new IntersectionObserver((entries, seen) => { if (entries[0].isIntersecting) { playStagger(); seen.disconnect(); } }, { threshold: .6 }).observe(stg);
+
+/* page slide */
+const mini = document.getElementById("mini");
+function showDetail(on) {
+  if (on) mini.setAttribute("data-on", ""); else mini.removeAttribute("data-on");
+  mini.querySelector(".pg2").setAttribute("aria-hidden", on ? "false" : "true");
+}
+mini.addEventListener("click", (e) => { if (e.target.closest("[data-open-detail]")) showDetail(true); if (e.target.closest("#back")) showDetail(false); });
+mini.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.closest("[data-open-detail]")) { e.preventDefault(); showDetail(true); } });
+
+/* sale saved */
+const tw = document.getElementById("tw");
+let hideTimer;
+document.getElementById("sell").addEventListener("click", () => {
+  tw.removeAttribute("data-on"); void tw.offsetWidth; tw.setAttribute("data-on", "");
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(() => tw.removeAttribute("data-on"), 2600);
+});
+}
+</script>
+</body>
+</html>

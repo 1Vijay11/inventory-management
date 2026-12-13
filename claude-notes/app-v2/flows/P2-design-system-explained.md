@@ -33,3 +33,14 @@ tools, and that's what this uses.
   folder and read its files before anything was installed. Only **design-motion-principles** is worth installing (text only, CSS-first,
   restraint for tools like ours). The rest are thin, repeat it, contradict it, or (Icons8) bring an online service and big downloads.
   The verdicts, and how to copy the one skill into `.claude/skills/`, are in `03` §1. You install it, not Claude.
+
+## 2. DS-direction: picking the look (branch `v2/ds-direction`)
+
+- **The mockup page** `claude-notes/app-v2/design/direction-mockups.html` (also a private claude.ai page, so it opens on a phone).
+  Built from the Q20 answer: Apple-style structure (large titles, grouped lists, 44 px targets), flat calm surfaces, no glass or
+  gradients; "alive" comes from small answers to your taps, not decoration. It shows: Home in Rose / Periwinkle / Sage (light +
+  dark), every core piece, tab bar vs menu button vs the Windows rail, 8 motion demos, and Figtree / Inter / Poppins.
+- **Theme colours** sit in the page as one JSON table (`/*THEMES*/ … /*END*/`) so a script can check them.
+- **`check-mockups.mjs`** (in `minitests/p2/uicheck/`, uses the Edge already on Windows): 18 colour pairs × 3 themes × 2 modes
+  (text ≥ 4.5:1, shapes ≥ 3:1; lowest text pair 5.22:1), then the page at 390 and 1280 px in light and dark (no sideways scroll,
+  no emoji, no spinners), and taps every demo to make sure none breaks. 11/11.
