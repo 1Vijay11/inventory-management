@@ -4,10 +4,13 @@
 // How: the Debug app opens port 9222 on this PC (MauiProgram.cs), and Playwright connects to it like a browser's dev tools.
 // Run (the Debug app must be running):   node uicheck.mjs home            (phone width, 390 px)
 //                                        node uicheck.mjs home --width 1280
-// Prints one PASS / FAIL line per check, then "N/M passed", and saves a screenshot in shots/.
+// Prints one PASS / FAIL line per check, then "N/M passed", and saves a screenshot in this folder's shots/.
+// Exit code: 0 all passed, 1 a check failed, 2 it couldn't check (app not running, wrong program, page redirected).
 
 import { chromium } from "playwright-core";
 import { mkdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { findSmallTargets, findSidewaysScroll, findEmoji, findSpinners } from "./checks.mjs";
 
 // ── read the command line ──
 // The page may be given with or without its first "/" ("home" or "/home"). Git Bash turns "/home" into a Windows folder path,
@@ -19,13 +22,35 @@ const widthAt = process.argv.indexOf("--width");
 if (widthAt > 0) width = Number(process.argv[widthAt + 1]);
 const height = width <= 500 ? 844 : 900;   // a phone screen, or a laptop window
 
+// The app's pages always live at this address inside the Windows web view (Blazor's fixed local address).
+const APP_ORIGIN = "https://0.0.0.1";
+
+// Stops with a clear reason and exit code 2, so "the tool couldn't check" never looks like "the checks failed" (code 1).
+async function stop(reason, browser) {
+  console.log(`CANNOT CHECK: ${reason}`);
+  if (browser) await browser.close();
+  process.exit(2);
+}
+
 // ── connect to the app and open the page ──
-const browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
-const page = browser.contexts()[0].pages()[0];
+let browser;
+try {
+  browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
+} catch {
+  await stop("nothing answered on port 9222. Is the Debug app running?");
+}
+const contexts = browser.contexts();
+if (contexts.length === 0 || contexts[0].pages().length === 0) await stop("connected, but there's no page open yet.", browser);
+const page = contexts[0].pages()[0];
+// Something else could hold port 9222 (a browser started with remote debugging). Then we'd be looking at the wrong program.
+if (new URL(page.url()).origin !== APP_ORIGIN) await stop(`port 9222 is not the app (it shows ${page.url()}).`, browser);
 await page.setViewportSize({ width, height });
-const address = new URL(page.url());
-await page.goto(`${address.origin}${path}`);
+await page.goto(`${APP_ORIGIN}${path}`);
 await page.waitForTimeout(1500);   // the page loads from the cache, then may redraw once after a background refresh
+// If the app sent us somewhere else (signed out → /login, or /login → /home when signed in), the results would be for the
+// wrong page under the right name. Refuse instead.
+const landedOn = new URL(page.url()).pathname;
+if (landedOn !== path) await stop(`asked for ${path} but the app redirected to ${landedOn}.`, browser);
 
 let passed = 0;
 let total = 0;
@@ -41,63 +66,19 @@ function report(name, problems) {
   if (problems.length > 15) console.log(`     … and ${problems.length - 15} more`);
 }
 
-// ── check 1: everything you can tap is at least 44 × 44 px (rule 3) ──
-// A tick box or radio button counts as its <label> when it has one (the whole row is the target).
-const smallTargets = await page.evaluate(() => {
-  const problems = [];
-  const things = document.querySelectorAll("button, a[href], [role=button], input, select, textarea");
-  for (const thing of things) {
-    if (thing.type === "hidden") continue;
-    let target = thing;
-    if ((thing.type === "checkbox" || thing.type === "radio") && thing.closest("label")) target = thing.closest("label");
-    const box = target.getBoundingClientRect();
-    if (box.width === 0 || box.height === 0) continue;                  // not shown right now
-    if (getComputedStyle(target).visibility === "hidden") continue;
-    if (box.width < 44 || box.height < 44) {
-      const text = (target.innerText || target.value || target.getAttribute("aria-label") || target.tagName).trim().slice(0, 30);
-      problems.push(`${target.tagName.toLowerCase()} "${text}" is ${Math.round(box.width)} × ${Math.round(box.height)}`);
-    }
-  }
-  return problems;
-});
-report("tap targets are at least 44 × 44", smallTargets);
-
-// ── check 2: the page never scrolls sideways (rule 7: only a table may, inside its own box) ──
-const sideways = await page.evaluate(() => {
-  const extra = document.documentElement.scrollWidth - window.innerWidth;
-  return extra > 0 ? [`the page is ${extra} px wider than the screen`] : [];
-});
-report(`no sideways page scroll at ${width} px`, sideways);
-
-// ── check 3: no emoji used as icons or decoration (rule 11) ──
-const emoji = await page.evaluate(() => {
-  const problems = [];
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  while (walker.nextNode()) {
-    // ©, ® and ™ count as "pictographic" in Unicode, but they're ordinary text signs, not emoji
-    const text = walker.currentNode.textContent.replace(/[©®™]/g, "");
-    if (/\p{Extended_Pictographic}/u.test(text)) problems.push(`"${text.trim().slice(0, 40)}"`);
-  }
-  return problems;
-});
-report("no emoji in the text", emoji);
-
-// ── check 4: no spinners, skeletons instead (rule 10) ──
-const spinners = await page.evaluate(() => {
-  const problems = [];
-  for (const element of document.querySelectorAll("*")) {
-    const animation = getComputedStyle(element).animationName || "";
-    const classes = typeof element.className === "string" ? element.className : "";
-    if (animation.includes("spin") || /spinner/i.test(classes)) problems.push(`${element.tagName.toLowerCase()}.${classes.split(" ")[0]}`);
-  }
-  return problems;
-});
-report("no spinners", spinners);
+// ── the four checks (their code is in checks.mjs) ──
+report("tap targets are at least 44 × 44", await page.evaluate(findSmallTargets));
+report(`no sideways page scroll at ${width} px`, await page.evaluate(findSidewaysScroll));
+report("no emoji in the text", await page.evaluate(findEmoji));
+report("no spinners", await page.evaluate(findSpinners));
 
 // ── a screenshot for the human ──
-mkdirSync("shots", { recursive: true });
+// Always this script's own shots/ folder (git-ignored), wherever it's run from, so a screenshot of your data can't end up
+// in a folder git would commit.
+const shotsDir = fileURLToPath(new URL("./shots/", import.meta.url));
+mkdirSync(shotsDir, { recursive: true });
 const name = path.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "root";
-await page.screenshot({ path: `shots/${name}-${width}.png`, fullPage: true });
+await page.screenshot({ path: `${shotsDir}${name}-${width}.png`, fullPage: true });
 
 console.log(`${passed}/${total} passed (screenshot: shots/${name}-${width}.png)`);
 await browser.close();   // only disconnects; the app keeps running

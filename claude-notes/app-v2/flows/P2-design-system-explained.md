@@ -14,12 +14,15 @@ tools, and that's what this uses.
 - **`uicheck`** (`minitests/p2/uicheck/`, a Node script, dev only, never shipped). With the Debug app running:
   `node uicheck.mjs home` (phone width, 390 px) or `node uicheck.mjs home --width 1280`. It connects through the port, opens the page,
   and checks the "never again" rules a machine can check:
-  1. everything you can tap is at least 44 × 44 px (a tick box counts as its whole label);
+  1. everything you can tap is at least 44 × 44 px (a tick box counts as its whole label when it sits inside the `<label>`);
   2. the page never scrolls sideways;
   3. no emoji used as icons (©, ® and ™ are allowed);
   4. no spinners.
-  It prints `PASS` / `FAIL` with the first 15 problems, `N/M passed`, and saves a screenshot in `shots/` (git-ignored: it can show
-  your data). `playwright-core` is pinned to one exact version in `package.json`.
+  It prints `PASS` / `FAIL` with the first 15 problems, `N/M passed`, and saves a screenshot in the uicheck folder's own `shots/`
+  wherever you run it from (git-ignored: it can show your data). `playwright-core` is pinned to one exact version in `package.json`.
+  The checks themselves are in `checks.mjs`. Exit code 0 = all passed, 1 = a check failed, 2 = it couldn't check: the app isn't
+  running, something else holds port 9222, or the page redirected (e.g. signed out → `/login`), so it never reports on the wrong page.
+  Review fixes (2026-12-13) are pinned by `t_review_fixes.mjs` (3/3).
   In Git Bash write the page without its first `/` (`home`), because Git Bash turns `/home` into a Windows folder path.
 - **Today's Home** (`before-home.txt`): 2/4 (small tap targets: the menu button, the column headers, the +/− buttons, the toggles;
   one `⚠` used as an icon). That's the "before" list; Phase 3 fixes it.

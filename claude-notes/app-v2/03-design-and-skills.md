@@ -30,7 +30,9 @@ Claude downloaded each one into a scratch folder and read its files (nothing was
 **How to install the ⭐ one (project scope, so it lives in git with the app):** from the repo folder,
 `git clone --depth 1 https://github.com/kylezantos/design-motion-principles %TEMP%\dmp` then copy
 `%TEMP%\dmp\skills\design-motion-principles` into `.claude\skills\design-motion-principles`. Vetted at commit `4a9ca87` (2026-05-30).
-Avoid `npx skills add`: that runs a separate installer we haven't read.
+Avoid `npx skills add`: that runs a separate installer we haven't read. (`%TEMP%` is for cmd; in PowerShell write `$env:TEMP`.)
+**Installed 2026-12-13** by the user in `C:\Users\bolto\.claude\skills\design-motion-principles` (user scope: every project, not in
+this repo's git). Claude checked it's identical to the vetted copy.
 
 **Skip:** anything built around React libraries (Framer Motion, React Spring, Magic UI, React Three Fiber). Our app is Blazor, so
 our motion is **plain CSS** (transitions, keyframes, the View Transitions API) plus a little JavaScript. Skills that teach React
