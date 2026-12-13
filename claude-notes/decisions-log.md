@@ -5,6 +5,22 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-12 — Full code review, fixes, merged into `main`
+- **User:** merge everything into `main` once agents have reviewed it and it compiles. Unfinished branches stay open. One branch at a
+  time (working-rules §6c). Then: the 5-agent review cost over 2M tokens, so from now on **one reviewer on the branch diff only**,
+  and a full sweep about monthly (memory `feedback-review-cost`).
+- **User:** item 7 of `audit/04-change-plan.md` stands. An ended market takes sales for 24 h (B-14b).
+- **Fixed:** B-9…B-22 and B-24 (`app-v2/05-bug-and-test-log.md`), with mini tests in `app-v2/minitests/review-fixes/` plus the P1-prep
+  ones. The audit's t_api and t_race_strong give the same results as Stage 12.
+- **Claude's calls:**
+  - B-23 (SyncEngine stall on an unreadable reply) moves into DATA-1, the feature that would trigger it. *If wrong:* a stalled
+    queue before DATA-1, which is unlikely because nothing changes the types until then.
+  - B-16: refuse a second Google account with a clear message instead of replacing the first one. *If wrong:* the user has to
+    disconnect in Settings first.
+  - B-20: no thousands separators in the money boxes.
+  - Minors are logged and not fixed.
+  - Migration 0042 is now the decoy purpose, so DATA-1's SKU migration becomes 0043.
+
 ## 2026-12-11 — P1-prep built (Claude's calls while building)
 - **Seed dates:** markets counted back from the last Saturday at least a week ago, 2–3 weeks apart (the plan's "2–4 weeks forward from
   10 months ago" could put markets in the future); names without seasons (they'd mismatch the moving dates).

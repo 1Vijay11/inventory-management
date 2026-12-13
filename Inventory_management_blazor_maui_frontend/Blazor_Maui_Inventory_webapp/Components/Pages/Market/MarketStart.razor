@@ -92,6 +92,9 @@
 
     private async Task StartAsync()
     {
+        // Review fix (2026-12-12): a second tap while the first is still saving is ignored (the disabled button alone
+        // isn't enough: a fast double tap can arrive before the button is redrawn as disabled, making two markets).
+        if (_saving) return;
         // Same checks as the server (F5e: FieldLimits), so the user hears "no" straight away
         var name = _name.Trim();
         _nameError = FieldLimits.CheckText(name, "Market name", FieldLimits.MarketNameMin, FieldLimits.MarketNameMax);

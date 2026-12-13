@@ -71,11 +71,24 @@ public class SaleService : ISaleService
 
 			var connection = await _localDb.GetConnectionAsync();
 			var rows = fresh.Select(ToCacheEntry).ToList();
+			var skipped = false;
 			await connection.RunInTransactionAsync(db =>   // delete + insert together, so a crash can't leave it half empty
 			{
+				// Review fix (2026-12-12): look at the outbox AGAIN here. The download can take seconds on market internet;
+				// a sale rung up in the meantime is only on this phone, and replacing the table would hide it until it syncs.
+				if (db.Table<OutboxEntry>().Count() > 0)
+				{
+					skipped = true;
+					return;
+				}
 				db.DeleteAll<SaleCacheEntry>();
 				db.InsertAll(rows);
 			});
+			if (skipped)
+			{
+				_log.Debug("Background sale refresh skipped: a change was queued while it downloaded.");
+				return;
+			}
 
 			_log.Debug("Saved {0} sale(s) to the local cache — notifying pages.", rows.Count);
 			SalesRefreshed?.Invoke();
@@ -308,6 +321,7 @@ public class SaleService : ISaleService
 		int marketId, string paymentMethod, string customerType, decimal discountAmount, decimal tipAmount)
 	{
 		_log.Info("Saving a sale for market {0} locally.", marketId);
+		var queued = false;   // review fix: set once the sale is in the outbox (from then on it WILL be sent)
 		try
 		{
 			var cart = await GetCartAsync();
@@ -350,6 +364,9 @@ public class SaleService : ISaleService
 			// ── 2. Phone-only ids: one for the sale, one for each line (lowest id we have, minus 1, never above -1) ──
 			var lowestSale = await connection.Table<SaleCacheEntry>().OrderBy(s => s.Id).FirstOrDefaultAsync();
 			var saleId = Math.Min(lowestSale?.Id ?? 0, 0) - 1;
+			// Review fix: phone-only ids get used again (-1 after the old -1 synced). Forget the old id's mapping, or a page
+			// showing the NEW -1 would be sent to the OLD sale's real id when the next sync finishes.
+			_replacedIds.Remove(saleId);
 			var lowestItem = await connection.Table<SaleItemCacheEntry>().OrderBy(i => i.Id).FirstOrDefaultAsync();
 			var nextItemId = Math.Min(lowestItem?.Id ?? 0, 0) - 1;
 
@@ -409,6 +426,7 @@ public class SaleService : ISaleService
 
 			// ── 3. Queue first (from here on the sale can't be lost), then save it and empty the cart together ──
 			await _outbox.EnqueueAsync(OutboxOperation.CreateSale, saleId, payload);
+			queued = true;
 
 			var saleRow = ToCacheEntry(sale);
 			await connection.RunInTransactionAsync(db =>
@@ -428,7 +446,12 @@ public class SaleService : ISaleService
 		}
 		catch (Exception ex)
 		{
-			_log.Error(ex, "CreateSaleAsync failed for market {0}.", marketId);
+			_log.Error(ex, "CreateSaleAsync failed for market {0} (already queued: {1}).", marketId, queued);
+			// Review fix: once it's queued the sale WILL reach the server, so never say "try again" (that made a second sale)
+			if (queued)
+			{
+				return (false, null, "The sale was saved and will be sent, but this screen couldn't finish updating. Don't ring it up again: check the sales list.", null);
+			}
 			return (false, null, "Something went wrong saving the sale. Your cart is still saved.", null);
 		}
 	}
@@ -565,6 +588,12 @@ public class SaleService : ISaleService
 		_log.Info("Deleting sale {0} locally.", saleId);
 		try
 		{
+			// Review fix: being sent right now? Then wait, or the server saves it anyway and it comes back (see IsBeingSentAsync).
+			if (await _outbox.IsBeingSentAsync(OutboxEntityKind.Sale, saleId))
+			{
+				return (false, "This sale is being sent to the server right now. Try again in a moment.");
+			}
+
 			var items = await LoadCachedItemsForSaleAsync(saleId);
 
 			// Anything still queued about this sale (its create, edits) is pointless now.

@@ -1,0 +1,22 @@
+{"id": "T-AZ-2", "verdict": "PASS", "detail": "23 cross-user calls; non-404 replies: {'POST sales/create/': 400}; A's rows intact: True; A's product unchanged: True; B attaching A's category/subcategory to own product -> categories=[], sub=None; list leaks: none", "at": "21:34:21"}
+{"id": "T-AZ-1", "verdict": "PASS", "detail": "64 URLs x GET/POST with no token; protected ones not answering 401: none; 5xx: none", "at": "21:34:26"}
+{"id": "T-AZ-3", "verdict": "PASS", "detail": "user on old Terms; views that did NOT answer terms_required: none", "at": "21:34:31"}
+{"id": "T-AZ-4", "verdict": "PASS", "detail": "extra user/id fields ignored: True; client-sent prices ignored -> server total 10.0 (expected 10.0)", "at": "21:34:32"}
+{"id": "T-IN-1", "verdict": "PASS", "detail": "25 malformed bodies -> 0 crashed with 500: []", "at": "21:34:35"}
+{"id": "T-IN-1b", "verdict": "INFO", "detail": "accepted without complaint (check if intended): []", "at": "21:34:35"}
+{"id": "T-IN-3", "verdict": "PASS", "detail": "3 MB JSON body -> 400 (JSON error: True); 2 MB notes -> 400 (must be refused: notes max 5,000); invalid JSON -> 400 (JSON error: True)", "at": "21:34:35"}
+{"id": "T-IN-6", "verdict": "PASS", "detail": "pattern link 'javascript:...' -> 400 (rendered as <a href> in EditProduct.razor)", "at": "21:34:36"}
+{"id": "T-RACE-5", "verdict": "PASS", "detail": "10 parallel 1-item sales: 10 recorded, stock 20 -> 10 (should be 10)", "at": "21:34:37"}
+{"id": "T-RACE-5b", "verdict": "PASS", "detail": "edit + sale at the same moment, 8 tries: the edit was silently undone 0 time(s)", "at": "21:34:41"}
+{"id": "T-RACE-9", "verdict": "PASS", "detail": "20 parallel '+1' taps -> stock 20 (should be 20)", "at": "21:34:44"}
+{"id": "T-RACE-8", "verdict": "PASS", "detail": "5 parallel 'start market' -> 1 running markets (rule: only one)", "at": "21:34:45"}
+{"id": "T-RACE-6", "verdict": "PASS", "detail": "6 parallel creates, same key -> 1 category, replies [201, 201, 201, 201, 201, 201]", "at": "21:34:46"}
+{"id": "T-RACE-7", "verdict": "PASS", "detail": "same key on a DIFFERENT endpoint -> 422 {\"error\":\"This request id was already used for something else.\",\"code\" (got the category reply, subcategory never made: True)", "at": "21:34:46"}
+{"id": "T-IN-7", "verdict": "INFO", "detail": "duplicate SKU via create -> 400", "at": "21:34:46"}
+{"id": "T-RACE-10", "verdict": "PASS", "detail": "4 parallel creates with the same SKU -> [400, 400, 400, 201]", "at": "21:34:47"}
+{"id": "T-FILE-2", "verdict": "PASS", "detail": "HTML-as-jpg 400, SVG 400, 144 MP bomb 400, 16 MB 400, fake docx 400, exe-as-pdf 400", "at": "21:34:48"}
+{"id": "T-FILE-3", "verdict": "PASS", "detail": "'../../evil.png' stored as 'products/77/images/6d3aca52cb84409bb23479384799d488.webp'", "at": "21:34:48"}
+{"id": "T-FILE-5", "verdict": "INFO", "detail": "text pattern containing <script> -> 201; served with ('text/plain; charset=utf-8', 'nosniff', 'inline; filename=\"8aca7d7cfe0245e8b88f7d8c19589757.txt\"')", "at": "21:34:48"}
+{"id": "T-FILE-4", "verdict": "PASS", "detail": "/media/<stored name> with DEBUG off -> 404", "at": "21:34:48"}
+{"id": "T-RL-2", "verdict": "FAIL", "detail": "40 parallel from one IP vs 10/min -> 17 got through; Retry-After header on 429: 60", "at": "21:34:55"}
+{"id": "T-2FA-6b", "verdict": "PASS", "detail": "60 pre-connected parallel guesses x6 rounds -> [{'wrong_evaluated': 2, 'compared': 3, 'right_won': True, 'attempts_in_db': 3}, {'wrong_evaluated': 2, 'compared': 5, 'right_won': False, 'attempts_in_db': 5}, {'wrong_evaluated': 3, 'compared': 4, 'right_won': True, 'attempts_in_db': 4}, {'wrong_evaluated': 1, 'compared': 2, 'right_won': True, 'attempts_in_db': 2}, {'wrong_evaluated': 4, 'compared': 5, 'right_won': False, 'attempts_in_db': 5}, {'wrong_evaluated': 2, 'compared': 5, 'right_won': False, 'attempts_in_db': 5}]", "at": "21:35:44"}

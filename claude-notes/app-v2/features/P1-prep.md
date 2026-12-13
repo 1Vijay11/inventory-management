@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+**Review fixes 2026-12-12:** version padding (B-9), NUL (B-10). Step 6b note: signed out, the app sends nothing until you tap Sign in / Google / Sign up, so the panel appears THEN, not as soon as the Login page opens.
+
 **Status:** ✅ built 2026-12-11 on branch `v2/p1-prep` (Tasks 1–4 + regression check done; snippets: `snippets/P1-prep-snippets.md`). **Waiting for the user's app test** (Task 5), then merge.
 
 **Goal:** Get the ground ready for v2: a realistic dev account in one command, a phone cache that can safely change shape, a

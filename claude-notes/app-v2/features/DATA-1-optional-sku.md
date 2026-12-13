@@ -9,7 +9,7 @@ the user's app test passes.
 **Goal:** A product's SKU is optional text (`sku00001`, `HAT-3`, `0009`, `77` or nothing), unique per account when filled in, with
 a next-SKU suggestion that understands text SKUs and sorting that puts 2 before 10. Nothing identifies a product by SKU any more.
 
-**Architecture:** **Server = data only.** The database column becomes text (migration 0042) with a "unique when not empty" rule;
+**Architecture:** **Server = data only.** The database column becomes text (migration 0043) with a "unique when not empty" rule;
 the two history columns (sale lines, stock snapshots) become text too, so old sales keep the SKU they were sold under. The serializer
 already sends `sku`; the views only change their checks. The `suggested-sku` endpoint is **deleted**: the app has every product in
 its cache, so it works out the suggestion and the sort order itself in one small helper, `SkuRules.cs`. The phone cache rebuilds
@@ -47,11 +47,13 @@ itself (cache version 2, from P1-prep).
 
 ---
 
-### Task 1: Server model change (migration 0042)
+> **Added 2026-12-12 (review, B-23):** this feature must also make SyncEngine count an unreadable 2xx reply like a 5xx (Failed after 5) and turn a payload that can't be built into a Failed row ("This change couldn't be read"). Otherwise an old queued payload with a number SKU stalls the whole queue. Migration number is now **0043** (0042 = decoy purpose).
+
+### Task 1: Server model change (migration 0043)
 
 **Files:**
 - Modify: `Inventory_management_django_backend/inventory/models.py` (`Product`, `SaleItem`, `StockSnapshot`)
-- Create: `Inventory_management_django_backend/inventory/migrations/0042_sku_text.py` (generated, then reviewed)
+- Create: `Inventory_management_django_backend/inventory/migrations/0043_sku_text.py` (generated, then reviewed)
 - Modify: `Inventory_management_django_backend/inventory/limits.py`
 
 **Interfaces:**
@@ -69,7 +71,7 @@ itself (cache version 2, from P1-prep).
 - [ ] **Step 3: Mini test** on `inventory_devcopy` (then dev): before → note 5 products' SKUs + 3 sale lines' snapshots; migrate →
   same values as text; in a Django shell: two products with `sku=""` for one user → allowed; two with `"A1"` → `IntegrityError`;
   `"A1"` for two different users → allowed. `makemigrations --check` clean.
-- [ ] **Step 4: Commit** `feat(sku): SKU columns become optional text (migration 0042)`.
+- [ ] **Step 4: Commit** `feat(sku): SKU columns become optional text (migration 0043)`.
 
 ### Task 2: Server view checks (and delete `suggested-sku`)
 

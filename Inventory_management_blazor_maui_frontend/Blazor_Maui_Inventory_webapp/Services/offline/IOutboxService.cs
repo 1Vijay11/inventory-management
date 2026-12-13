@@ -39,6 +39,7 @@ public interface IOutboxService
 	// The user discarded a stuck create: delete the entity's own rows AND take the id out of queued products
 	// that mention it (they still get created, just without that category/sub category). Unblocks them.
 	Task RemoveEntityAndReferencesAsync(OutboxEntityKind kind, int id);
+	Task<bool> IsBeingSentAsync(OutboxEntityKind kind, int id);   // review fix: one of its rows is InFlight right now
 
 	// True when this entity's create is Failed or Blocked: anything that needs it must wait.
 	Task<bool> HasStuckCreateAsync(OutboxEntityKind kind, int id);

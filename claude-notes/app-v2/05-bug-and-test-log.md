@@ -22,6 +22,64 @@ later").*
 | B-6 | Audit B-11 | Server `upload_csv` | No size limit, whole file in memory, non-UTF-8 → 500, raw DB errors shown, not atomic. | Open → IO-2 | Huge file / wrong encoding / bad row in the middle → clear 400, nothing saved |
 | B-7 | 2026-12-11, user | FIX-8, Sale History (phone) | Opening a sale row's mini table stretches the card and breaks the layout. | Open → DS | UI test (TEST-4) at phone width |
 | B-8 | 2026-12-11, user | FIX-5, burger menu | Picking a page leaves the menu open. | Open → DS | UI test (TEST-4) |
+| B-9 | 2026-12-12, review | Server `app_version.py` | "1.2" counted older than "1.2.0" (Windows sends 1.0.0.1): up-to-date phones could be locked out. "²" in the header → 500. A typo in MIN_APP_VERSION silently turned the check off. | **Fixed 2026-12-12** (review fixes): pad with zeros, ascii digits, start-up warning. `t_app_version.py` 12/12 | Versions of different lengths; non-ASCII digits |
+| B-10 | 2026-12-12, review | Server `create_device_token` | NUL in device_name / platform → 500 + orphan token (B-2 leftover). | **Fixed 2026-12-12** (review fixes). `t_device_name.py` 8/8 | NUL case |
+| B-11 | 2026-12-12, review | Server product / market saves, `process_existing_media` | Full-row `save()` after slow work wrote back old stock (a sale in between was undone); market_update could restart an ended market. | **Fixed 2026-12-12** (review fixes): `update_fields`. `t_backend_review.py` | Concurrent sale during edit / upload / media command |
+| B-12 | 2026-12-12, review | Server `delete_subcategory` | Products deleted by CASCADE kept their photo / pattern files forever (and freed quota). | **Fixed 2026-12-12** (review fixes). `t_backend_review.py` | Files gone after subcategory delete |
+| B-13 | 2026-12-12, review | Server sale update / delete / item delete | No row lock on the sale: two devices at once could put stock back twice or revive a deleted line. | **Fixed 2026-12-12** (review fixes): `select_for_update(of=("self",))`. Race not reproducible on the old code by the test (timing), new code passes | Two parallel deletes → stock once, 204 + 404 |
+| B-14b | 2026-12-12, review | Server `sale_create` | Ended market refused offline sales from a second device forever (approved plan said "up to ended_at + 24 h"). | **Fixed 2026-12-12** (review fixes) (user confirmed the plan, 2026-12-12) | Ended < 24 h → 201, > 24 h → 400 |
+| B-15 | 2026-12-12, review | Server decoys (F8d) | Decoys matched on every code screen; real codes only on their own → 2 requests told whether an email has an account. | **Fixed 2026-12-12** (review fixes): `DecoyChallenge.purpose`, migration 0042. `t_auth_review.py` | Reset decoy on the sign-in page → start_again |
+| B-16 | 2026-12-12, review | Server `google_link_confirm` | Account already linked to a different Google account → 500 on every try. | **Fixed 2026-12-12** (review fixes): clear 400 + IntegrityError caught. `t_auth_review.py` | Second Google account |
+| B-17 | 2026-12-12, review | App `/accept-terms` | Session-expired / account-deleted ignored there (only MainLayout listened): deleted account's data stayed on the device. | **Fixed 2026-12-12** (review fixes): `SessionWatcher` in Routes.razor. Needs the user's app test | Delete account on device 2 while device 1 is on /accept-terms |
+| B-18b | 2026-12-12, review | App delete sale / product | Deleting while its create was being sent (InFlight) → it came back from the server. | **Fixed 2026-12-12** (review fixes): refuse with "being sent, try again in a moment" | Delete during a slow send |
+| B-19 | 2026-12-12, review | App SaleNew / MarketStart / Add expense | Fast double tap could make two; a failure after queueing said "try again" (→ a second sale). | **Fixed 2026-12-12** (review fixes): busy guard + "saved, don't ring it up again" | Double tap; failure after enqueue |
+| B-20 | 2026-12-12, review | App `MarketFormat.ReadMoney` | "2,50" (French keyboard) read as $250. | **Fixed 2026-12-12** (review fixes): a lone comma is the decimal point, no thousands separators | "2,50" → 2.50; "1,250.00" → error |
+| B-21 | 2026-12-12, review | App sale + product background refresh | A change made during the download was hidden by the table replace. | **Fixed 2026-12-12** (review fixes): outbox checked again just before saving | Sale rung up during a slow refresh |
+| B-22 | 2026-12-12, review | App `SaleService._replacedIds` | Reused phone ids kept old mappings → Edit Sale could jump to an old sale. | **Fixed 2026-12-12** (review fixes): mapping forgotten when the id is handed out again | Reused -3 |
+| B-23 | 2026-12-12, review | App SyncEngine | A 2xx reply the app can't read, or a payload it can't build, sets the row back to Pending forever ("Couldn't reach the server"), stalling the queue. | Open → **DATA-1** (its type change is the likely trigger): count like 5xx, build errors → Failed | Old payload with `"Sku": 9` after DATA-1 |
+| B-24 | 2026-12-12, review | NuGet | Microsoft.Extensions.Validation 10.0.0 (CVE-2026-136568, transitive). | **Fixed 2026-12-12** (review fixes): pinned 10.0.16 | Build has no NU1903 |
+
+**Minor review findings (2026-12-12), open, each fixed when its area is next touched:**
+- Server:
+  - corrupt or truncated JPEG → 500 (wrap in try → 400); 60 MP decode memory
+  - market_end ignores the phone's end time; the app sends `{}`
+  - account export has no `sold_at` column
+  - snapshot default 0 for products made mid-market
+  - unused `add_pattern_files` endpoint (100 files per request)
+  - category/subcategory names unique ignoring case only in Python
+  - auth views `.strip()` / password on non-text values → 500
+  - limits fail open if the AuthEvent insert fails (bad X-Forwarded-For)
+  - open sign-in challenges survive a password reset or change
+  - `account_delete` not atomic
+  - domain-shaped usernames in emails
+  - squatter's terms acceptance kept after a reset claim
+  - Google sign-in to an inactive user issues a token
+  - prod `authtoken_token` table cleanup step (deploy checklist)
+  - warn when the console email backend is used in production
+  - seed `--replace` not atomic
+  - seed local-DB check looks at the host only
+- App:
+  - SyncEngine sends a request every 10 s while the update panel is up
+  - the update panel has no focus trap
+  - a failed legal document load never retries
+  - VerifyCode / LinkGoogle Resend and Enter have no busy guard
+  - device sign-out errors are wiped by the reload
+  - the export zip is left in the cache folder
+  - the typed username is logged on sign-in
+  - HttpClient has a 100 s timeout on auth calls
+  - a Windows Google timeout looks like a cancel
+  - AppState fields survive sign-out (→ B-4 / DATA-4)
+  - Android `dataExtractionRules`
+  - a late `me/` reply after sign-out
+  - other items' rows overtake a waiting row (unique names / SKUs)
+  - emoji count as 2 for minimum lengths
+  - the PNG shrinker turns transparency black
+  - photos over 15 MB are refused before shrinking
+  - UploadRules is missing the 60 MP / complete-image checks; queued files aren't added up
+  - the end time isn't sent
+  - SaleNew keeps stale product ids after a sync
+  - an account switch mid-request writes into the other account's DB (→ B-4 / DATA-4)
+  - duplicate usings (CS0105)
 
 ## Test ideas that came up while planning (not bugs)
 

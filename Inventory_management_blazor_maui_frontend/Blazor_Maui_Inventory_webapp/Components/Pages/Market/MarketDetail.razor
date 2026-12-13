@@ -977,6 +977,9 @@
 
     private async Task AddExpenseAsync()
     {
+        // Review fix (2026-12-12): a second tap while the first is still saving is ignored (the disabled button alone
+        // isn't enough: a fast double tap can arrive before the button is redrawn as disabled, making two expenses).
+        if (_busy) return;
         // Same checks as the server (F5e: FieldLimits)
         var description = _expenseDescription.Trim();
         var problem = FieldLimits.CheckText(description, "Description", FieldLimits.ExpenseDescriptionMin, FieldLimits.ExpenseDescriptionMax);

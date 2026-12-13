@@ -2,6 +2,13 @@
 
 *Last updated: 2026-12-11 (App v2 planning started)*
 
+## ▶ Now (2026-12-12): P1-prep + full review fixes merged into `main`
+The baseline (audit stages 1–12) and P1-prep were reviewed by 5 agents, and the important findings were fixed (bug log B-9…B-24, B-23 moved
+into DATA-1). Windows and Android build with 0 errors. Everything is fast-forwarded into `main`.
+**User's app test still open:** P1-prep Task 5 (DemoShop, update panel), plus B-17 (account deleted while on /accept-terms) and a
+double tap on Complete Sale. **Next feature:** DATA-1 on `v2/data-1-sku` (migration 0043; includes B-23).
+**Before installing on the real phone:** let it finish syncing first (the cache rebuild drops unsent changes, AD-5).
+
 ## ▶ Now (2026-12-11): App v2 planning (`app-v2/`)
 The user's notes dump was cleaned up into `app-v2/01-wishlist.md` (ids FIX / DS / HOME / MKT / DATA / ACC / IO / NOTIF / ADMIN /
 PAY / SQ / TEST / WEB). `app-v2/02-gaps-and-questions.md` = what the code changes about the plan + questions Q1–Q26 (Top 8 first,

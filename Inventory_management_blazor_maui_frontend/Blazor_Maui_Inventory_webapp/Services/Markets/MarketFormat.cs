@@ -19,7 +19,15 @@ public static class MarketFormat
 		var clean = (text ?? "").Trim().TrimStart('$');
 		if (clean == "") return 0;
 
-		if (!decimal.TryParse(clean, NumberStyles.Number, CultureInfo.InvariantCulture, out var value)) return null;
+		// Review fix (2026-12-12): French keyboards (Quebec) type "2,50". The old parse read the comma as a thousands
+		// separator, so "2,50" became $250.00. Now one comma with no dot IS the decimal point, and thousands separators
+		// aren't accepted at all ("1,250.00" -> not a number, the page asks again). Nobody types a $1,000+ tip by hand.
+		if (!clean.Contains('.') && clean.Split(',').Length == 2)
+		{
+			clean = clean.Replace(',', '.');
+		}
+
+		if (!decimal.TryParse(clean, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value)) return null;
 		if (value < 0) return null;
 		return Math.Round(value, 2);
 	}

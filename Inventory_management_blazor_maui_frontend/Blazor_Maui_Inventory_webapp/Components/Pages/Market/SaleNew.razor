@@ -361,6 +361,9 @@
 
     private async Task CompleteSaleAsync()
     {
+        // Review fix (2026-12-12): a second tap while the first is still saving is ignored (the disabled button alone
+        // isn't enough: a fast double tap can arrive before the button is redrawn as disabled, making two sales).
+        if (_saving) return;
         if (_market is null) return;
 
         // Check the money boxes first (same rules as the server)

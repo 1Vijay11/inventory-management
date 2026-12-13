@@ -51,6 +51,13 @@ don't plan, test or reason around it. The user is discontinuing it; only the MAU
 - **Risky features are built on their own branch** until they're proven to work, so going back is easy. `main` stays the
   known-good version.
 - Never commit secrets (`.env`), uploaded media, or Visual Studio's `.vs/` cache (all in `.gitignore`).
+- **Merging into `main` (user, 2026-12-11, updated):** once a feature branch is finished, **reviewed by ONE review agent on that branch's diff only** (full multi-agent sweep ~monthly, user 2026-12-12: cost)
+  its findings fixed, and it **compiles and passes its checks**, Claude merges it into `main` without
+  asking. The user is the final check after that; the commit history is the way back if something's wrong.
+- Branches that are **not finished stay open** until the feature is done; never merge half a feature.
+- **One branch at a time.** Finish and merge the current branch before starting the next (the exception: a mock/test feature the
+  user is trying outside the plan). This keeps merges conflict-free and nothing gets lost.
+- Pushing to GitHub still needs the user's OK.
 
 ## 6d. App v2 working mode (user, 2026-12-11)
 - Small steps + mini tests stay. For **big rewrites** (whole pages, the stylesheet) Claude explains the new structure in the flow doc

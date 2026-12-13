@@ -120,6 +120,14 @@ public class ProductService : IProductService
 				return;
 			}
 
+			// Review fix (2026-12-12): look at the outbox AGAIN. The download can take seconds; a product added or a stock tap
+			// made in the meantime is only on this phone, and overwriting the list would hide it until it syncs.
+			if (await _outbox.CountPendingAsync() > 0)
+			{
+				_log.Debug("Background product refresh skipped: a change was queued while it downloaded.");
+				return;
+			}
+
 			await SaveProductsToCacheAsync(fresh);
 			_log.Debug("Background product refresh found new data — notifying subscribers.");
 			ProductsRefreshed?.Invoke(ProductListBuilder.Build(fresh));
@@ -1036,6 +1044,12 @@ public class ProductService : IProductService
 		_log.Info("Deleting product {0} locally.", productId);
 		try
 		{
+			// Review fix: being sent right now? Then wait, or the server saves it anyway and it comes back (see IsBeingSentAsync).
+			if (await _outbox.IsBeingSentAsync(OutboxEntityKind.Product, productId))
+			{
+				return (false, "This product is being sent to the server right now. Try again in a moment.");
+			}
+
 			// A sale that sells this product is still waiting to be sent. Deleting the product now would make that sale
 			// impossible to save on the server (it needs the product to exist), so wait until the sales are sent.
 			var unsentSales = await _outbox.FindUnsentSaleIdsUsingProductAsync(productId);

@@ -1,0 +1,57 @@
+@* Review fix (2026-12-12): listens for "your session ended" / "your account was deleted" / "accept the new terms" from the
+   server, on EVERY page.
+   Why its own component: this used to live in MainLayout, but /accept-terms uses AuthLayout, so MainLayout (and its
+   listeners) was gone on exactly the page every device lands on after a terms update. A device sitting there missed
+   "account deleted": its data wasn't wiped and it was never sent to the login page.
+   It sits in Routes.razor OUTSIDE the Router (like UpdateRequiredPanel), so it's always there. It draws nothing. *@
+@implements IDisposable
+@using NLog
+@inject NavigationManager Nav
+@inject IAppStateService AppState
+@inject IAuthService AuthService
+@inject LogService LogService
+@inject SessionEvents SessionEvents
+
+@code {
+    private Logger? _log;
+
+    protected override void OnInitialized()
+    {
+        _log = LogService.GetLogger(nameof(SessionWatcher));
+        SessionEvents.SessionExpired += OnSessionExpired;   // the server rejected our token -> go to the login page
+        SessionEvents.TermsRequired += OnTermsRequired;     // A10g: the server wants the new terms accepted first
+    }
+
+    private void OnSessionExpired()
+    {
+        // This fires from inside an HTTP call (a background thread), so hop onto the UI thread before navigating.
+        InvokeAsync(async () =>
+        {
+            if (SessionEvents.AccountWasDeleted)
+            {
+                // G26: the account was deleted on another device → remove its data from this one first.
+                // (The login page reads AccountWasDeleted to show the right message, then resets it.)
+                _log?.Info("Account was deleted elsewhere: wiping its data, then going to the login page.");
+                await AuthService.ForgetDeletedAccountAsync();
+            }
+            else
+            {
+                _log?.Info("Session expired, going to the login page. Cache and unsent changes are kept.");
+            }
+            Nav.NavigateTo("/login", replace: true);
+        });
+    }
+
+    private void OnTermsRequired()
+    {
+        // A10g: fires from inside an HTTP call. Refreshing the profile sets AppState.NeedsTerms and raises ProfileChanged,
+        // and MainLayout's OnProfileChanged (A9f) does the redirect to /accept-terms (on /accept-terms itself: already there).
+        _ = AppState.RefreshProfileAsync();
+    }
+
+    public void Dispose()
+    {
+        SessionEvents.SessionExpired -= OnSessionExpired;   // singleton, so always unsubscribe
+        SessionEvents.TermsRequired -= OnTermsRequired;
+    }
+}

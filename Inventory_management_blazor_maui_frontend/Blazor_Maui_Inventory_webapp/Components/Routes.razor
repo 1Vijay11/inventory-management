@@ -19,6 +19,8 @@
 
 @* ACC-5: outside the Router on purpose, so it covers every page, signed in or not *@
 <UpdateRequiredPanel />
+@* Review fix: session expired / account deleted / new terms, handled on every page (also /accept-terms) *@
+<SessionWatcher />
 
 @code {
     private Logger? _log;

@@ -232,8 +232,7 @@
 
         Nav.LocationChanged += OnLocationChanged;
         AppState.ProfileChanged += OnProfileChanged;   // moved in here: listen for the name arriving from the server
-        SessionEvents.SessionExpired += OnSessionExpired;   // the server rejected our token -> go to the login page
-        SessionEvents.TermsRequired += OnTermsRequired;     // A10g: the server wants the new terms accepted first
+        // (Session expired / account deleted / terms required are handled by SessionWatcher, which is on every page.)
         UpdateMarketActive(Nav.Uri);
         await AppState.RefreshAuthAsync();   // now fast: it only checks the token
 
@@ -281,32 +280,6 @@
             });
         }
     }
-    private void OnSessionExpired()
-    {
-        // This fires from inside an HTTP call (a background thread), so hop onto the UI thread before navigating.
-        InvokeAsync(async () =>
-        {
-            if (SessionEvents.AccountWasDeleted)
-            {
-                // G26: the account was deleted on another device → remove its data from this one first.
-                // (The login page reads AccountWasDeleted to show the right message, then resets it.)
-                _log?.Info("Account was deleted elsewhere: wiping its data, then going to the login page.");
-                await AuthService.ForgetDeletedAccountAsync();
-            }
-            else
-            {
-                _log?.Info("Session expired, going to the login page. Cache and unsent changes are kept.");
-            }
-            Nav.NavigateTo("/login", replace: true);
-        });
-    }
-    private void OnTermsRequired()
-    {
-        // A10g: fires from inside an HTTP call. Refreshing the profile sets AppState.NeedsTerms and raises ProfileChanged,
-        // and OnProfileChanged (A9f) already does the redirect to /accept-terms.
-        _ = AppState.RefreshProfileAsync();
-    }
-
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
         UpdateMarketActive(e.Location);
@@ -348,8 +321,6 @@
         AppState.ProfileChanged -= OnProfileChanged;   // the service is a singleton, so always unsubscribe
         Outbox.Changed -= OnOutboxChanged;
         AppState.ActiveMarketChanged -= OnActiveMarketChanged;
-        SessionEvents.SessionExpired -= OnSessionExpired;   // singleton, so always unsubscribe
-        SessionEvents.TermsRequired -= OnTermsRequired;     // A10g
     }
 
     

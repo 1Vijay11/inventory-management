@@ -323,6 +323,19 @@ public class OutboxService : IOutboxService
 		return false;
 	}
 
+	// Review fix (2026-12-12): true when one of this thing's rows is being sent this very moment (InFlight).
+	// Deleting it then would race the sync engine: the row is removed here, but the server still saves the thing, and the
+	// reply puts it back in the cache (a deleted sale came back). The delete pages ask the user to try again in a moment.
+	public async Task<bool> IsBeingSentAsync(OutboxEntityKind kind, int id)
+	{
+		var rows = await GetEntityEntriesAsync(kind, id);
+		foreach (var row in rows)
+		{
+			if (row.Status == OutboxStatus.InFlight) return true;
+		}
+		return false;
+	}
+
 	public async Task<int> CountForEntityAsync(OutboxEntityKind kind, int id)
 	{
 		var rows = await GetEntityEntriesAsync(kind, id);
