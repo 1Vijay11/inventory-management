@@ -1,8 +1,11 @@
 # Project Status
 
-*Last updated: 2026-12-13 (DATA-2 Task 5: phone side of the data)*
+*Last updated: 2026-12-13 (DATA-2 Task 6: Product fields on /settings)*
 
-## ▶ Now (2026-12-13): DATA-2 on `v2/data-2-fields`: Tasks 1–5 ✅ → next: Task 6 (Product fields section on /settings)
+## ▶ Now (2026-12-13): DATA-2 on `v2/data-2-fields`: Tasks 1–6 ✅ → next: Task 7 (Add / Edit Product show the fields)
+**Task 6 ✅** (`f3a023f`): "Product fields" section on the temporary `/settings` page: on/off, rename, ↑/↓, pick-list options
+(one per line), add your own field (name + kind + options), delete with "Delete X? This removes it from N products." (inline
+Yes / Cancel). Online only. Windows build 0 errors. The click-through test moves to the user's app test (Task 8).
 **Task 5 ✅** (`7425da6`): phone `FieldValueRules` (same rules + sentences as the server; `fieldcheck` 59/59), `FieldService`
 (cache-first list, `IsOn`, create / update / move / delete online only with the AD-2 message, `CountValuesAsync` from the product
 cache), `ProductCustomValues` (JSON ↔ Dictionary, merge). Product cache / response / request carry low stock, cost, colour, size,
