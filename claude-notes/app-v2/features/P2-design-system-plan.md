@@ -311,7 +311,7 @@ can rely on them.
   Modal is not `<dialog>` so toasts stay usable; decisions log).
 
 ### Task 12: Close the component branch
-- [ ] Remove the empty `Components/Pages/Componenets` folder; `uicheck /design` 390 + 1280 light + dark + reduce motion → all
+- [x] Remove the empty `Components/Pages/Componenets` folder; `uicheck /design` 390 + 1280 light + dark + reduce motion → all
       PASS; screenshots to you; Windows + Android 0 errors; flow doc section; one reviewer; your look; merge.
 
 ## Feature 5 · DS-shell (branch `v2/ds-shell`)

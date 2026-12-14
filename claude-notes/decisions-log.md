@@ -1598,3 +1598,8 @@ adds, real 404s block until resolved, discarding warns that the product's market
   scrolling box), a stale roll after a sync / re-sort (only our own tap rolls now; rows get @key), one lasting screen-reader
   live region round the number, and documented that ChangeStock sets the stock before any await. t_overlays_live 38/38.
   Deferred minors: keyboard focus can drop when - turns off at 0; the Stock header sits ~2 px off-centre.
+
+## 2026-12-14 — Task 12: Feature 4 closed
+- `uicheck.mjs --dark / --reduce-motion` press `/design`'s own switches instead of faking the browser's settings, so the
+  check sees the app's real dark mode and reduce motion. They refuse other pages (no switches there) rather than check the
+  wrong thing. Your look at `/design` was the table note, now fixed; Feature 4 merged.

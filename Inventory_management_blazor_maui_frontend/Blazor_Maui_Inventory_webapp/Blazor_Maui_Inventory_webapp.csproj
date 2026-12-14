@@ -93,7 +93,6 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <Folder Include="Components\Pages\Componenets\" />
 	  <Folder Include="Resources\Images\" />
 	</ItemGroup>
 

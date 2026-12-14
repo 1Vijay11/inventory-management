@@ -234,3 +234,8 @@ a section on `/design` showing every state. Pages built in Phase 3 use these ins
   - A table that scrolls sideways fades at its right edge **only while there's more to scroll to** (a scroll-linked CSS
     animation), so on Windows, where it fits, it keeps a clean edge.
   - Checks: `t_overlays_live.mjs` 35/35 (stepper sizes, labels, colours, edge room, fade only when scrollable).
+
+- **Closing Feature 4 (Task 12, 2026-12-14):** the empty `Components/Pages/Componenets` folder is gone. `uicheck.mjs` can
+  now check `/design` in dark mode and with reduce motion (`--dark`, `--reduce-motion`; it presses the page's own switches and
+  puts them back). All 8 runs (390 / 1280 × light / dark / still / dark + still) pass. Feature 4 is done: every building
+  block the pages need now exists and is on `/design`.

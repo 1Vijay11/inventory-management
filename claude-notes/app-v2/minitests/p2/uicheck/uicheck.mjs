@@ -5,6 +5,7 @@
 // Run (the Debug app must be running):   node uicheck.mjs home            (phone width, 390 px)
 //                                        node uicheck.mjs home --width 1280
 //                                        node uicheck.mjs design --within .ds-page   (tap sizes inside that part only)
+//                                        node uicheck.mjs design --dark --reduce-motion   (only /design has the switches)
 // Prints one PASS / FAIL line per check, then "N/M passed", and saves a screenshot in this folder's shots/.
 // Exit code: 0 all passed, 1 a check failed, 2 it couldn't check (app not running, wrong program, page redirected).
 
@@ -27,6 +28,10 @@ let within = null;
 const withinAt = process.argv.indexOf("--within");
 if (withinAt > 0) within = process.argv[withinAt + 1];
 const height = width <= 500 ? 844 : 900;   // a phone screen, or a laptop window
+// --dark / --reduce-motion: check the page in dark mode and/or with reduce motion on. They press the design page's own
+// switches (the real app code, not a browser pretend), so they only work on /design; the page is put back afterwards.
+const dark = process.argv.includes("--dark");
+const reduceMotion = process.argv.includes("--reduce-motion");
 
 // The app's pages always live at this address inside the Windows web view (Blazor's fixed local address).
 const APP_ORIGIN = "https://0.0.0.1";
@@ -58,6 +63,25 @@ await page.waitForTimeout(1500);   // the page loads from the cache, then may re
 const landedOn = new URL(page.url()).pathname;
 if (landedOn !== path) await stop(`asked for ${path} but the app redirected to ${landedOn}.`, browser);
 
+// Presses a switch on the page, or stops if this page doesn't have it
+async function press(test) {
+  const button = await page.$(`[data-test="${test}"]`);
+  if (button === null) await stop(`--dark / --reduce-motion need the switch [data-test="${test}"], which only /design has.`, browser);
+  await button.click();
+  await page.waitForTimeout(400);
+}
+let mode = "light";
+if (dark) {
+  await press("mode-dark");
+  mode = "dark";
+} else if (reduceMotion) {
+  await press("mode-light");
+}
+if (reduceMotion) {
+  if ((await page.getAttribute('[data-test="reduce-motion"]', "aria-pressed")) !== "true") await press("reduce-motion");
+  mode += ", reduce motion";
+}
+
 let passed = 0;
 let total = 0;
 function report(name, problems) {
@@ -83,9 +107,15 @@ report("no spinners", await page.evaluate(findSpinners));
 // in a folder git would commit.
 const shotsDir = fileURLToPath(new URL("./shots/", import.meta.url));
 mkdirSync(shotsDir, { recursive: true });
-const name = path.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "root";
+let name = path.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "root";
+if (dark) name += "-dark";
+if (reduceMotion) name += "-still";
 await page.screenshot({ path: `${shotsDir}${name}-${width}.png`, fullPage: true });
 
-console.log(`${passed}/${total} passed (screenshot: shots/${name}-${width}.png)`);
+// put the switches back as the other checks expect them (light, motion on)
+if (reduceMotion) await press("reduce-motion");
+if (dark) await press("mode-light");
+
+console.log(`${passed}/${total} passed in ${mode} (screenshot: shots/${name}-${width}.png)`);
 await browser.close();   // only disconnects; the app keeps running
 process.exitCode = passed === total ? 0 : 1;

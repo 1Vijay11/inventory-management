@@ -1,6 +1,6 @@
 # Project Status
 
-*Last updated: 2026-12-13 (Phase 2: Task 7, buttons)*
+*Last updated: 2026-12-14 (Phase 2: Task 12, Feature 4 closed)*
 
 ## ▶ Now (2026-12-13): Phase 2 Task 11 ✅ on `v2/ds-components`: Table, Tabs, Steps, Toast, Modal. Feature 4 built.
 `t_overlays_live` 25/25 three runs in a row; every earlier live check, `iconcheck` 31 uses, tap sizes at 390 + 1280,
@@ -9,8 +9,10 @@ Branch review done (no Critical; 6 Important + 1 re-graded, all fixed with a fai
 failing Undo, toasts from background threads, stuck pause, sheet cleanup on leaving, brand-coloured focus glow, shade token).
 New checks: `cssrules.mjs`, `toastcheck` (C#), 4 more in `t_overlays_live` (29/29). Merged into main.
 Then (2026-12-14, user feedback) `v2/ds-table-fix`: room at the table's edges, new `StockStepper` (- and +), the sideways fade
-only when there's more to scroll. `t_overlays_live` 35/35.
-**Next:** Feature 5 (Task 12) on a new branch.
+only when there's more to scroll. Review fixed (shadow under the fade, roll only on own tap, live region); 38/38; merged.
+Task 12 ✅ (`v2/ds-close`): empty `Componenets` folder gone; `uicheck` gained `--dark` / `--reduce-motion`; `/design` passes
+at 390 + 1280 in light, dark, reduce motion and dark + reduce motion (8/8 runs). **Feature 4 is closed.**
+**Next:** Feature 5 · DS-shell (Task 13, new MainLayout) on `v2/ds-shell`.
 
 ### Before: Phase 2 Task 10 ✅: Dropdown, DropdownItem, Select, MultiSelect (`t_selects_live` 27/27, new `wwwroot/js/ui.js`).
 
