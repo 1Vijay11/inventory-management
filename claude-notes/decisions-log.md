@@ -1659,6 +1659,7 @@ adds, real 404s block until resolved, discarding warns that the product's market
   account is connected." was turning into "We couldn't find that"); a number only counts as a status number after "error" or
   "status" (so "must be 100 characters or fewer" is shown); the stock +/- error now goes through FriendlyMessages too.
   messagecheck 66/66 -> 3 new rows failed -> 69/69.
-- Open, for you: when the sign-in code email fails the API says "Couldn't send your sign-in code. Please try again." but the
-  table's `server_error` row turns it into "Something went wrong on our side." Keep the table, or let the API's sentence win?
+- **You decided (2026-12-14): the API's sentence wins for `server_error` too.** So "Couldn't send your sign-in code. Please
+  try again." shows. The API's own 500 catch-all ("Something went wrong on our side. Please try again.") still becomes the
+  table's sentence. messagecheck 70/70.
 - Left as is: Sync problems rows saved before this change keep their old text until they're retried (dev data only).

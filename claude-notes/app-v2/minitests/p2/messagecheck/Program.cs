@@ -35,6 +35,9 @@ Check("app_update_required", FriendlyMessages.ForReply(426, "app_update_required
 Check("request_too_big", FriendlyMessages.ForReply(400, "request_too_big", "That request is too big."), TooBig);
 Check("not_found", FriendlyMessages.ForReply(404, "not_found", "Not found."), NotFound);
 Check("server_error", FriendlyMessages.ForReply(500, "server_error", "Something went wrong on our side. Please try again."), OurSide);
+// You (2026-12-14): when the sign-in code email fails, the API's own sentence wins over "Something went wrong on our side"
+const string CodeNotSent = "Couldn't send your sign-in code. Please try again.";
+Check("server_error with a real sentence -> that sentence", FriendlyMessages.ForReply(503, "server_error", CodeNotSent), CodeNotSent);
 Check("request_id_reused", FriendlyMessages.ForReply(409, "request_id_reused", "This request id was already used for something else."),
 	"That didn't go through. Please try again.");
 Check("invalid_request_id", FriendlyMessages.ForReply(400, "invalid_request_id", "This request id isn't valid."),

@@ -5,9 +5,9 @@
 ## ▶ Now (2026-12-14): Phase 2 Task 14 ✅ (FIX-1, plain words). **Phase 2 is done.**
 Branch `v2/fix-1-messages`. New `Services/App/FriendlyMessages.cs`: every "no" from the API and every "no internet" goes
 through it, so you never see "server", "HTTP", "cache", "sync" or a number like 404. The log keeps the numbers ("status 500").
-`minitests/p2/messagecheck` (C#): failed first (no FriendlyMessages), now 69/69 (3 rows added after review), and it also scans the app's code for any
+`minitests/p2/messagecheck` (C#): failed first (no FriendlyMessages), now 70/70 (4 rows added after review + your server_error choice), and it also scans the app's code for any
 sentence with a banned word left over (0). Windows + Android 0 errors. Sync issues page heading now "Sync problems".
-One change from the table, on purpose: `bad_request` keeps the API's own sentence (see decisions-log, 2026-12-14 Step 3).
+One change from the table, on purpose: `bad_request`, `not_found` and `server_error` keep the API's own sentence (see decisions-log, 2026-12-14 Step 3).
 **Next:** Phase 3 (see `app-v2/README.md`). Neon migrations wait until we go to production (you, 2026-12-14).
 
 ## ▶ Now (2026-12-13): Phase 2 Task 11 ✅ on `v2/ds-components`: Table, Tabs, Steps, Toast, Modal. Feature 4 built.
