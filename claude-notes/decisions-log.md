@@ -1622,3 +1622,14 @@ adds, real 404s block until resolved, discarding warns that the product's market
   off inside sheets / menus / anything that scrolls by itself.
 - Found while testing: a screenshot strip above the bar came from a theme fade (View Transitions) frozen while the app window
   was covered (WebView stops painting). Not a bug in the app; restart the app before screenshots after theme switching.
+
+## 2026-12-14 — Task 13: your app test + review
+- You: "Sync problems should not be a nav menu option": it now shows in the menu ONLY while a change couldn't be sent, and
+  the bell pulses (rocks a little, its red dot rings) until it's sorted. With reduce motion: just the still red dot.
+- Review fixes (each with a failing check first): a page keyed by its kind (`market/#`), so a market made offline that gets
+  its real number keeps what you were typing; links in the bar from 1100 px (at 1000 px with a market running the bar
+  overflowed); the Windows stretch leaves floating boxes (dialogs, menus) alone. Also: the stretch starts once, follows the
+  computer's reduce motion and ignores sideways scrolls; an older logo load can't overwrite a newer one; "haven't been sent".
+- Deferred: the confirm box opens with the Windows name menu still open; a business name without a logo shows the app's
+  logo (a first-letter circle may be nicer); 2 px / 9 px sizes off the spacing scale; iPhone landscape side safe areas;
+  the old navbar rules in app.css are now unused (remove with Bootstrap in Phase 3).

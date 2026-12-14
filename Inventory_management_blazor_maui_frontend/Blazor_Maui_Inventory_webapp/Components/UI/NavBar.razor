@@ -14,11 +14,14 @@
    Rules: the design skill, components.md "Top bar and menu". In short:
    - Sticky at the top, clear of the iPhone camera (safe area). Left: logo + business name (no business name = the app's name
      and icon). Right: the bell and, on phones, the menu button.
-   - Phone (under 900 px): the menu slides in from the right over a shade. Pages (current one coral), a line, Settings and
-     Sync problems, then your name (opens Account & security) and Sign out. It closes on Escape, on the shade, and after
+   - Phone and narrow windows (under 1100 px): the menu slides in from the right over a shade. Pages (current one coral), a
+     line, Settings (and Sync problems, only while a change couldn't be sent), then your name (opens Account & security) and
+     Sign out. It closes on Escape, on the shade, and after
      any pick (never-again 8). While it's open the focus stays inside it.
-   - Windows (900 px and up): the page links sit in the bar; the name button opens a small menu (your name, Settings, Sign out).
-   - The bell: a red dot when changes couldn't be sent, and a small panel that says so (real notifications come in Phase 3.8).
+   - Windows (1100 px and up, where everything fits even with a market running): the page links sit in the bar; the name button opens a small menu (your name, Settings, Sign out).
+   - The bell: when changes couldn't be sent it gets a red dot and pulses for attention (not with reduce motion), and its
+     small panel takes you to Sync problems (you, 2026-12-14: Sync problems is not a normal menu item). Real notifications
+     come in Phase 3.8.
    - The "live market" pill (Windows) / menu rows (phone) show while a market is running, like today. *@
 
 <header class="app-bar" data-test="app-bar">
@@ -57,7 +60,7 @@
     </nav>
 
     <div class="app-bar__end">
-        <div class="app-bell">
+        <div class="app-bell @(_attentionCount > 0 ? "needs-you" : "")">
             <Dropdown Label="@BellLabel" AlignEnd="true" data-test="bell">
                 <Trigger>
                     <Icon Name="bell" Size="22" />
@@ -151,13 +154,14 @@
         <a href="/settings" class="app-side__link" aria-current="@CurrentMark(Section.Settings)" data-test="side-link-settings" @onclick="PickedAsync">
             <Icon Name="settings" />Settings
         </a>
-        <a href="/sync-issues" class="app-side__link" aria-current="@CurrentMark(Section.SyncProblems)" data-test="side-link-sync" @onclick="PickedAsync">
-            <Icon Name="refresh-cw" />Sync problems
-            @if (_attentionCount > 0)
-            {
+        @* Only while something couldn't be sent (not a normal menu item) *@
+        @if (_attentionCount > 0)
+        {
+            <a href="/sync-issues" class="app-side__link" aria-current="@CurrentMark(Section.SyncProblems)" data-test="side-link-sync" @onclick="PickedAsync">
+                <Icon Name="refresh-cw" />Sync problems
                 <span class="app-side__count">@_attentionCount</span>
-            }
-        </a>
+            </a>
+        }
     </nav>
 
     <div class="app-side__account">
@@ -190,6 +194,7 @@
     private string _displayName = "";   // the business profile's display name ("" until it has been downloaded once)
     private string _username = "";
     private int _attentionCount;        // changes that couldn't be sent
+    private int _brandLoadNumber;       // which LoadBrandAsync is the newest (an older, slower one must not win)
 
     private string ShownName
     {
@@ -262,6 +267,10 @@
 
     private async Task LoadBrandAsync()
     {
+        // Two loads can overlap (sign out + sign in, a save + a refresh). Each one takes a number; only the newest one may
+        // show its result, or a slow logo download could put the previous person's logo back up.
+        _brandLoadNumber++;
+        var myNumber = _brandLoadNumber;
         try
         {
             // Nobody signed in, or in the middle of a switch: show the app's own name until the next person's details arrive
@@ -273,23 +282,27 @@
             }
 
             var profile = await AccountSettings.GetProfileAsync();   // this person's cache (refreshed in the background)
-            _displayName = profile.DisplayName;
+            // The logo through the image cache, like /settings. No logo, or offline and never downloaded: the app's icon.
+            string? logo = null;
+            if (!string.IsNullOrWhiteSpace(profile.BusinessName))
+            {
+                logo = await ImageCache.GetImageDataUriAsync(profile.LogoUrl);
+            }
+            if (myNumber != _brandLoadNumber) return;   // a newer load started meanwhile: it shows its own result
 
+            _displayName = profile.DisplayName;
             if (string.IsNullOrWhiteSpace(profile.BusinessName))
             {
                 ShowAppBrand();
                 return;
             }
-
             _brandName = profile.BusinessName;
-            // The logo through the image cache, like /settings. No logo, or offline and never downloaded: the app's icon.
-            var logo = await ImageCache.GetImageDataUriAsync(profile.LogoUrl);
             _logoSrc = logo ?? AppIcon;
         }
         catch (Exception ex)
         {
             _log?.Debug(ex, "Couldn't read the business name / logo; showing the app's name.");
-            ShowAppBrand();
+            if (myNumber == _brandLoadNumber) ShowAppBrand();
         }
     }
 
@@ -364,7 +377,7 @@
             var unsent = await Outbox.CountPendingAsync();
             if (unsent > 0)
             {
-                var message = $"{unsent} change(s) haven't reached the server yet. They stay saved on this device and send the next time you sign in as {_username}.\n\nSign out anyway?";
+                var message = $"{unsent} change(s) haven't been sent yet. They stay saved on this device and send the next time you sign in as {_username}.\n\nSign out anyway?";
                 var confirmed = await JS.InvokeAsync<bool>("confirm", message);   // browser-style OK / Cancel box
                 if (!confirmed) return;
             }

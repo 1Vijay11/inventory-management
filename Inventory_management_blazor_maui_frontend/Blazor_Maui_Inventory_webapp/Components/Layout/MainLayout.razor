@@ -17,7 +17,7 @@
    a fresh box that fades in (P2-D9; instant with reduce motion). On Windows it also stretches a little at the top and bottom
    (wwwroot/js/ui.js, appUi.startElasticScroll). *@
 <main class="container py-4 app-main">
-    <div class="app-page" @key="PagePath">
+    <div class="app-page" @key="_pageKey">
         @Body
     </div>
 </main>
@@ -28,9 +28,31 @@
 @code {
     private Logger? _log;
 
-    // The page's address without "?..." (e.g. "market/12"): the key of the box around the page, so a new page fades in.
-    // Read while drawing, so it always matches the page the router is drawing (Nav.Uri is already the new address).
-    private string PagePath => Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].Trim('/').ToLowerInvariant();
+    // The key of the box around the page: a new key = a new box that fades in. It's the KIND of page, so only a different
+    // page fades in: numbers are swapped for "#" ("market/12" and "market/-3" are both "market/#"), and "?..." is dropped.
+    // Then a market made offline that gets its real number, or a page changing its own "?...", stays the same page and
+    // keeps whatever was being typed.
+    private string _pageKey = "";
+
+    // Runs when the router hands this layout a page (a new address); not when MainLayout redraws for its own reasons
+    protected override void OnParametersSet()
+    {
+        _pageKey = PageKindOf(Nav.ToBaseRelativePath(Nav.Uri));
+    }
+
+    private static string PageKindOf(string relativeAddress)
+    {
+        var path = relativeAddress.Split('?')[0].Trim('/').ToLowerInvariant();
+        var parts = path.Split('/');
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (int.TryParse(parts[i], out _))
+            {
+                parts[i] = "#";
+            }
+        }
+        return string.Join("/", parts);
+    }
 
     private string _username = "";   // who the theme is for: a different name means a different person
 

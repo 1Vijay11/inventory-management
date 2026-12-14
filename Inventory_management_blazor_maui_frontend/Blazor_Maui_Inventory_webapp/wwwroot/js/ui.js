@@ -70,10 +70,14 @@ window.appUi.letFocusGo = function (panel) {
 
 // Phase 2 (Task 13): elastic scrolling for Windows (DS-12). iPhones bounce and Android phones stretch by themselves; Windows
 // stops dead. Here: scrolling on past the top (or the bottom) pulls the page a little (at most 24 px, harder the further it
-// goes), and when the wheel stops it springs back. Not with reduce motion, not while a sheet or the phone menu is open, and
-// not when the wheel is over something that scrolls by itself (a table, a list in a menu).
-// Called once by MainLayout on Windows.
+// goes), and when the wheel stops it springs back. Not with reduce motion (the app's switch or the computer's), not while a
+// sheet or the phone menu is open, and not when the wheel is over something that scrolls by itself (a table, a list) or
+// floats above the page (a dialog, a menu's tap-catcher: those would move with the page).
+// Called by MainLayout on Windows; only the first call does anything (MainLayout is made again after each sign-in).
 window.appUi.startElasticScroll = function () {
+    if (window.appUi.elasticOn) return;
+    window.appUi.elasticOn = true;
+
     var pull = 0;            // how far the page is pulled now (px; + = down, at the top)
     var springTimer = null;
 
@@ -89,9 +93,11 @@ window.appUi.startElasticScroll = function () {
         page.style.transform = "";
     }
 
+    // true = leave the page still: the wheel is over something that scrolls by itself, or that floats above the page
     function scrollsByItself(element) {
         while (element && element !== document.body) {
             var look = getComputedStyle(element);
+            if (look.position === "fixed") return true;
             var canScroll = (look.overflowY === "auto" || look.overflowY === "scroll") && element.scrollHeight > element.clientHeight;
             if (canScroll) return true;
             element = element.parentElement;
@@ -100,15 +106,18 @@ window.appUi.startElasticScroll = function () {
     }
 
     window.addEventListener("wheel", function (e) {
+        // the cheap checks first: this runs on every wheel turn
+        if (e.deltaY === 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;   // sideways (a table on a touchpad)
         var html = document.documentElement;
-        if (html.getAttribute("data-reduce-motion") === "true") return;
-        if (html.classList.contains("ui-has-sheet")) return;
-        if (scrollsByItself(e.target)) return;
-
         var atTop = window.scrollY <= 0;
         var atBottom = window.innerHeight + window.scrollY >= html.scrollHeight - 1;
         var goingUp = e.deltaY < 0;
         if (!(atTop && goingUp) && !(atBottom && !goingUp)) return;
+
+        if (html.getAttribute("data-reduce-motion") === "true") return;
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        if (html.classList.contains("ui-has-sheet")) return;
+        if (scrollsByItself(e.target)) return;
 
         var page = pageBox();
         if (!page) return;

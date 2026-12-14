@@ -90,6 +90,30 @@ const hasDot = (await page.$$('[data-test="bell"] .app-bell__dot')).length === 1
 const hasSyncItem = (await page.$$('[data-test="bell-sync"]')).length === 1;
 check(`the bell opens a small panel; the red dot shows only when a change couldn't be sent [${bellPanel.slice(0, 50)}; dot ${hasDot}, sync item ${hasSyncItem}]`,
   bellPanel.length > 0 && hasDot === hasSyncItem);
+const pulse = await page.$eval('[data-test="bell"]', (button) => {
+  const dot = button.querySelector(".app-bell__dot");
+  return { dot: dot !== null, pulsing: dot !== null && getComputedStyle(dot, "::after").animationName !== "none" && getComputedStyle(button).animationName !== "none" };
+});
+check(`the bell pulses for attention exactly when a change couldn't be sent [dot ${pulse.dot}, pulsing ${pulse.pulsing}]`, pulse.dot === pulse.pulsing);
+// the pulse itself, shown the way the bar shows it when a change couldn't be sent (the wrapper's class + the dot), because a
+// real failed change can't be made on purpose here
+const pulseLook = async () => page.evaluate(() => {
+  const wrapper = document.querySelector(".app-bell");
+  const button = wrapper.querySelector('[data-test="bell"]');
+  wrapper.classList.add("needs-you");
+  const dot = document.createElement("span");
+  dot.className = "app-bell__dot";
+  button.appendChild(dot);
+  const ring = getComputedStyle(dot, "::after");
+  const result = { rock: getComputedStyle(button).animationName !== "none" && getComputedStyle(button).animationDuration !== "0s",
+    ring: ring.animationName !== "none" && ring.animationDuration !== "0s", repeats: ring.animationIterationCount };
+  dot.remove();
+  wrapper.classList.remove("needs-you");
+  return result;
+});
+const looking = await pulseLook();
+check(`with a change that couldn't be sent, the bell rocks and its dot rings, over and over [rock ${looking.rock}, ring ${looking.ring}, ${looking.repeats}]`,
+  looking.rock && looking.ring && looking.repeats === "infinite");
 await page.keyboard.press("Escape");
 await page.waitForTimeout(300);
 
@@ -115,9 +139,12 @@ const linkHeights = await page.$$eval('[data-test="side-menu"] a, [data-test="si
 check(`every menu row is at least 44 px tall [${Math.min(...linkHeights)} px smallest of ${linkHeights.length}]`, Math.min(...linkHeights) >= 44);
 
 const order = await page.$$eval('[data-test="side-menu"] [data-test^="side-"]', (items) => items.map((i) => i.dataset.test));
-check(`menu order: pages, Settings, Sync problems, your name, Sign out [${order.join(" ")}]`,
-  order.indexOf("side-link-home") < order.indexOf("side-link-settings") && order.indexOf("side-link-settings") < order.indexOf("side-link-sync")
-  && order.indexOf("side-link-sync") < order.indexOf("side-account") && order.indexOf("side-account") < order.indexOf("side-sign-out"));
+check(`menu order: pages, Settings, your name, Sign out [${order.join(" ")}]`,
+  order.indexOf("side-link-home") < order.indexOf("side-link-settings") && order.indexOf("side-link-settings") < order.indexOf("side-account")
+  && order.indexOf("side-account") < order.indexOf("side-sign-out"));
+// user, 2026-12-14: Sync problems is not a normal menu item; it only shows when a change couldn't be sent, and the bell pulses
+const syncRow = order.includes("side-link-sync");
+check(`"Sync problems" is in the menu only when a change couldn't be sent [row ${syncRow}, red dot ${hasDot}]`, syncRow === hasDot);
 
 await page.keyboard.press("Escape");
 await page.waitForTimeout(450);
@@ -145,6 +172,39 @@ for (const type of ["mousePressed", "mouseReleased"]) {
 }
 await page.waitForTimeout(900);
 check(`the mouse back button goes back [${pathNow()}]`, pathNow() === "/home");
+
+// a page whose address only changes its number (a market made offline gets its real id) stays the same page: no rebuild
+await page.evaluate(() => Blazor.navigateTo("/market"));
+await page.waitForTimeout(1500);
+const marketLinks = await page.$$eval('a[href^="/market/"], a[href^="market/"]', (links) => [...new Set(links.map((a) => a.getAttribute("href").replace(/^\//, "")).filter((h) => /^market\/-?\d+$/.test(h)))]);
+if (marketLinks.length >= 1) {
+  await page.evaluate((to) => Blazor.navigateTo("/" + to), marketLinks[0]);
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => { document.querySelector(".app-page").dataset.sameBox = "yes"; });
+  const other = marketLinks.length >= 2 ? marketLinks[1] : `${marketLinks[0]}?again=1`;
+  await page.evaluate((to) => Blazor.navigateTo("/" + to), other);
+  await page.waitForTimeout(1500);
+  const sameBox = await page.$eval(".app-page", (el) => el.dataset.sameBox === "yes");
+  check(`a market page swapping its number keeps the page (nothing typed is lost) [${marketLinks[0]} -> ${other}, same page ${sameBox}]`, sameBox);
+} else {
+  check("a market page swapping its number keeps the page [no market to try: make one first]", false);
+}
+await page.evaluate(() => Blazor.navigateTo("/home"));
+await page.waitForTimeout(1200);
+
+// a narrower Windows window: the bar never runs out of room (the links only move into the bar once they fit)
+for (const width of [1000, 1100]) {
+  await page.setViewportSize({ width, height: 800 });
+  await page.waitForTimeout(400);
+  const room = await page.$eval('[data-test="app-bar"]', (bar) => {
+    const last = bar.querySelector(".app-user .ui-dropdown__trigger");
+    const lastShown = last && getComputedStyle(last.closest(".app-user")).display !== "none";
+    return { fits: bar.scrollWidth <= bar.clientWidth + 1, nameButtonInside: !lastShown || last.getBoundingClientRect().right <= document.documentElement.clientWidth,
+      pageScrolls: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 };
+  });
+  check(`at ${width} px the bar fits: nothing pushed off the edge, no sideways page scroll [fits ${room.fits}, name button inside ${room.nameButtonInside}, page scrolls ${room.pageScrolls}]`,
+    room.fits && room.nameButtonInside && !room.pageScrolls);
+}
 
 // ── Windows ──
 await page.setViewportSize({ width: 1280, height: 900 });
@@ -176,6 +236,22 @@ const settled = await page.$eval(".app-page", (el) => new DOMMatrix(getComputedS
 check(`scrolling past the top pulls the page a little and it springs back [${pulled.toFixed(1)} px, then ${settled.toFixed(1)} px]`,
   pulled > 2 && pulled <= 24 && Math.abs(settled) < 0.5);
 
+// a box floating over the page (a dialog, a menu's tap-catcher) never moves with the stretch
+await page.evaluate(() => {
+  const box = document.createElement("div");
+  box.id = "floating-test";
+  box.style.cssText = "position:fixed;left:100px;top:300px;width:300px;height:200px;z-index:950";
+  document.querySelector(".app-page").appendChild(box);
+});
+await page.evaluate(() => window.scrollTo(0, 0));
+await page.mouse.move(250, 400);
+for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -120);
+await page.waitForTimeout(60);
+const overFloating = await page.$eval(".app-page", (el) => new DOMMatrix(getComputedStyle(el).transform).m42);
+await page.evaluate(() => document.getElementById("floating-test").remove());
+await page.waitForTimeout(700);
+check(`scrolling over a box floating above the page leaves the page still [${overFloating.toFixed(1)} px]`, Math.abs(overFloating) < 0.5);
+
 // reduce motion: no fade, no pull
 await page.goto(`${APP_ORIGIN}/design`);
 await page.waitForTimeout(1500);
@@ -187,6 +263,8 @@ for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -120);
 await page.waitForTimeout(60);
 const stillPull = await page.$eval(".app-page", (el) => new DOMMatrix(getComputedStyle(el).transform).m42);
 check(`with reduce motion the page appears at once and doesn't stretch [${still}, ${stillPull.toFixed(1)} px]`, still === "0s" && Math.abs(stillPull) < 0.5);
+const stillBell = await pulseLook();
+check(`with reduce motion the bell keeps still (just the red dot) [rock ${stillBell.rock}, ring ${stillBell.ring}]`, !stillBell.rock && !stillBell.ring);
 
 check(`no Blazor error on the page [${blazorErrors.length ? blazorErrors[0] : "none"}]`, blazorErrors.length === 0);
 

@@ -7,17 +7,19 @@ The mockup page shows each one working: `claude-notes/app-v2/design/direction-mo
 
 - Sticky, `--color-bar`, `--shadow-2`. Padded with `env(safe-area-inset-top)` so the **iPhone camera and clock never cover it**.
 - Left: logo (round, 36 px) + **business name**; no business name set = the **app's name** and icon.
-- Right: the **bell** (red dot when something needs you) and, on phones, the menu button.
+- Right: the **bell** (red dot when something needs you) and, on phones, the menu button. When changes couldn't be sent the
+  bell **pulses** (rocks a little, its dot sends out rings) until it's sorted; still with reduce motion.
 - Phone menu slides in from the right (`--dur-page`, `--ease-in-out`) over a dim shade. Order: pages (current page in coral), a
-  line, Settings and Sync problems (red count), then at the bottom **your name** (avatar + "Your name / Account & security" + a
+  line, Settings (and **Sync problems with its red count, only while a change couldn't be sent**: never a normal menu item,
+  user 2026-12-14), then at the bottom **your name** (avatar + "Your name / Account & security" + a
   chevron: the whole box is the button to Account & security), then Sign out in red. No separate "Account & security" item.
 - Windows: the page links sit in the bar (current one coral, with dark text); the name button opens a small menu with the same
   name box, Settings and Sign out.
 - The menu closes after you pick something (never-again 8).
-- In code (Task 13): `Components/UI/NavBar.razor`, shown by MainLayout on every signed-in page. Links in the bar from 900 px up;
-  the menu button below. The bell is a small `<Dropdown>` (red dot + "N changes couldn't be sent" when the outbox has failed
+- In code (Task 13): `Components/UI/NavBar.razor`, shown by MainLayout on every signed-in page. Links in the bar from 1100 px
+  up (that's what the bar needs with a market running); the menu button below. The bell is a small `<Dropdown>` (red dot + "N changes couldn't be sent" when the outbox has failed
   changes) until Phase 3.8. No business name = the app's name and icon (`AppName` / `AppIcon` at the top of NavBar's code).
-  Each page sits in `<div class="app-page" @key=...>`, so a new page fades in (`--dur-small`; instant with reduce motion), and
+  Each page sits in `<div class="app-page" @key=...>` keyed by the KIND of page (`market/#`), so a different page fades in (`--dur-small`; instant with reduce motion), and
   on Windows the page stretches a little past its ends (`appUi.startElasticScroll`). No footer.
 
 ## Bell and notifications (Phase 3.8)

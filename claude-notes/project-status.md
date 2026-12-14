@@ -14,12 +14,15 @@ Task 12 ✅ (`v2/ds-close`): empty `Componenets` folder gone; `uicheck` gained `
 at 390 + 1280 in light, dark, reduce motion and dark + reduce motion (8/8 runs). **Feature 4 is closed.**
 Review of Task 12 fixed (uicheck puts the saved theme back; `t_uicheck_restore` 0/3 → 3/3); merged.
 
-## ▶ Now (2026-12-14): Phase 2 Task 13 built on `v2/ds-shell` (new top bar + menu), **waiting for your app test**
+## ▶ Now (2026-12-14): Phase 2 Task 13 ✅ merged (new top bar + menu). Feature 5 done.
 New `NavBar` (bar + phone menu), MainLayout down to its own jobs (sync, theme, terms, markets), no footer, a new page fades
 in, Windows pages stretch a little at the ends. `t_shell_live` 24/24 twice; uicheck on /home /market /settings /design at
 390 + 1280 all pass; every earlier live check green; Windows + Android 0 errors.
-**Next:** one reviewer, then **your app test** on Windows + phone (every page opens, the menu works and closes, business name
-+ logo show, dark mode, Alt+← goes back on Windows), then merge.
+You tested it ("all is good"), with one change: Sync problems only shows while a change couldn't be sent (menu row + the
+bell pulses). Review fixed (a market page swapping its number no longer rebuilds; links in the bar from 1100 px so the bar
+always fits; the stretch leaves floating boxes alone; plus a logo race, reduce motion from the computer, sideways wheels).
+`t_shell_live` 32/32 twice; every check green; Windows + Android 0 errors.
+**Next:** Feature 6 · FIX-1 messages (Task 14) on `v2/fix-1-messages`.
 
 ### Before: Phase 2 Task 10 ✅: Dropdown, DropdownItem, Select, MultiSelect (`t_selects_live` 27/27, new `wwwroot/js/ui.js`).
 

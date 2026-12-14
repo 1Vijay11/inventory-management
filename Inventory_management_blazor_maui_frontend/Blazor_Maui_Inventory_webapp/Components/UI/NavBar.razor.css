@@ -129,6 +129,33 @@ a.app-brand:focus-visible {
     outline-offset: -2px;
 }
 
+/* Something couldn't be sent: the bell rocks gently and its dot sends out a ring, over and over, until it's sorted (you,
+   2026-12-14). Both lengths come from the timing tokens, so with reduce motion (tokens 0) they stop: just the still red dot. */
+.app-bell.needs-you ::deep .ui-dropdown__trigger {
+    animation: app-bell-rock calc(var(--dur-big) * 4) var(--ease-in-out) infinite;
+}
+
+@keyframes app-bell-rock {
+    0%, 70%, 100% { transform: rotate(0); }
+    76% { transform: rotate(-12deg); }
+    84% { transform: rotate(10deg); }
+    92% { transform: rotate(-6deg); }
+}
+
+.app-bell.needs-you ::deep .app-bell__dot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--color-danger);
+    animation: app-bell-ring calc(var(--dur-big) * 4) var(--ease-out) infinite;
+}
+
+@keyframes app-bell-ring {
+    0% { opacity: .6; transform: scale(1); }
+    60%, 100% { opacity: 0; transform: scale(2.6); }
+}
+
 /* the red dot: something needs you */
 .app-bell ::deep .app-bell__dot {
     position: absolute;
@@ -388,8 +415,9 @@ a.app-brand:focus-visible {
     color: var(--color-danger);
 }
 
-/* ── Windows: 900 px and up, the links in the bar, no menu button ── */
-@media (min-width: 900px) {
+/* ── Windows: 1100 px and up, the links in the bar, no menu button. Under that the phone menu: with a market running the
+   bar needs about 1100 px (brand, three links, the market pill, the bell, your name), and nothing in it should squash. ── */
+@media (min-width: 1100px) {
     .app-bar {
         gap: var(--space-3);
         padding-right: var(--space-5);

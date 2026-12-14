@@ -316,7 +316,7 @@ can rely on them.
 
 ## Feature 5 · DS-shell (branch `v2/ds-shell`)
 
-### Task 13: New MainLayout
+### Task 13: New MainLayout ✅ (2026-12-14)
 **Files:** Modify `Components/Layout/MainLayout.razor` + `.razor.css`; create `Components/UI/NavBar.razor` (+ css),
 `wwwroot/js/ui.js` (overscroll on Windows, back gestures); modify `wwwroot/index.html`.
 - Top bar: business **logo + business name top-left**, or the **app's name + icon** when no business name is set (revised
