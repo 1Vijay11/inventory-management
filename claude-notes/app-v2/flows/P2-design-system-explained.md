@@ -219,3 +219,11 @@ a section on `/design` showing every state. Pages built in Phase 3 use these ins
     sort headers and row names were under 44 px.
 - **Checks for Task 11:** `t_overlays_live.mjs` 25/25, three runs in a row (incl. Review Focus 2: the theme changes while a
   sheet, a menu and a toast are open and none of them closes). All earlier checks, tap sizes at 390 + 1280, Android pass.
+- **Branch review (Tasks 7–11), fixed before merging:**
+  - Entrance animations held their last frame forever (`fill-mode: both`), which silently killed the toast's leave fade and
+    a staggered card's press, and would trap menus / sheets inside staggered cards. Now `backwards`; `cssrules.mjs` checks it.
+  - Toasts: Undo tapped twice ran twice (now once); a failing Undo crashed the page (now a "Couldn't do that" toast); showing
+    toasts from a background thread could break the list (now locked); pausing is per toast (a paused toast pushed out left
+    every later toast stuck on screen). Checked by the new C# `toastcheck`.
+  - A sheet removed while open (e.g. Android back) now cleans up, so phone toasts don't float up on every later page.
+  - The focus glow follows the brand (it was always coral); the sheet's shade is a token (`--shade`), darker in dark mode.

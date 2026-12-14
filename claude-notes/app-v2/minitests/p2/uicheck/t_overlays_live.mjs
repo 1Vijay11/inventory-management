@@ -254,6 +254,43 @@ await page.waitForTimeout(400);
 await press("reduce-motion");
 check(`reduce motion: no slide [${calm}]`, calm.split(",").every((d) => parseFloat(d) === 0));
 
+// ── branch review fixes ──
+// a leaving toast really fades (an entrance animation that held its last frame used to stop the fade)
+await page.locator('[data-test="toast-undo"]').scrollIntoViewIfNeeded();
+await press("toast-undo");
+await page.mouse.move(10, 10);
+const fadeBefore = Number(await text("undo-count"));
+await page.dblclick('.ui-toast button >> text=Undo');   // a double tap
+await page.waitForTimeout(70);
+const midLeave = await page.$eval(".ui-toast.is-leaving", (t) => getComputedStyle(t).opacity).catch(() => "gone");
+await page.waitForTimeout(500);
+check(`a leaving toast fades (opacity mid-leave ${midLeave})`, midLeave !== "gone" && Number(midLeave) < 0.95);
+check(`a double-tapped Undo runs once [${fadeBefore} -> ${await text("undo-count")}]`, Number(await text("undo-count")) === fadeBefore + 1);
+
+// leaving the page with a sheet open cleans up (no "sheet open" mark left on the page, which moves phone toasts up)
+await page.locator('[data-test="modal-open"]').scrollIntoViewIfNeeded();
+await press("modal-open");
+const markWhileOpen = await page.evaluate(() => document.documentElement.classList.contains("ui-has-sheet"));
+await page.evaluate(() => window.Blazor.navigateTo("/"));
+await page.waitForTimeout(1200);
+const markAfter = await page.evaluate(() => document.documentElement.classList.contains("ui-has-sheet"));
+check(`leaving the page with a sheet open cleans up [mark while open ${markWhileOpen}, after leaving ${markAfter}]`, markWhileOpen && !markAfter);
+await page.evaluate(() => window.Blazor.navigateTo("/design"));
+await page.waitForTimeout(1500);
+
+// the focus glow follows the brand colour (it was always coral)
+await page.click('[aria-label="Brand colour #A9C2E2"]');
+await page.waitForTimeout(600);
+await page.locator('[data-test="field-name"]').scrollIntoViewIfNeeded();
+await page.click('[data-test="field-name"]');
+await page.waitForTimeout(400);
+const glow = await page.$eval('[data-test="field-name"]', (input) => {
+  const colours = getComputedStyle(input.closest(".ui-field__box")).boxShadow.match(/rgba?\([^)]*\)/g) || [];
+  return colours[colours.length - 1] || "none";
+});
+const glowParts = (glow.match(/[\d.]+/g) || []).map(Number);
+check(`the focus glow follows the brand: powder blue gives a blue glow [${glow}]`, glowParts.length >= 3 && glowParts[2] > glowParts[0]);
+
 check(`no Blazor error on the page [${blazorErrors.length ? blazorErrors[0] : "none"}]`, blazorErrors.length === 0);
 await page.click('[data-test="back-to-profile"]');
 console.log(`${passed}/${total} passed`);

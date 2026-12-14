@@ -84,8 +84,10 @@
     --shadow-1: 0 0 0 1px rgba(120,60,40,.06), 0 1px 2px rgba(120,60,40,.06), 0 4px 12px rgba(120,60,40,.05);
     --shadow-2: 0 1px 0 var(--color-border), 0 4px 14px rgba(120,60,40,.06);
     --shadow-3: 0 0 0 1px rgba(120,60,40,.06), 0 8px 24px rgba(120,60,40,.14), 0 2px 6px rgba(120,60,40,.08);
-    --glow-accent: rgba(232,146,124,.30);
+    /* the focus glow follows the brand: the accent, see-through (theme.js writes --color-accent for every brand) */
+    --glow-accent: color-mix(in srgb, var(--color-accent) 30%, transparent);
     --glow-danger: rgba(179,38,30,.15);
+    --shade: rgba(44,26,14,.38);   /* the dim layer behind a sheet or dialog */
 
     /* ── Motion ── */
     --dur-press: 100ms;
@@ -142,8 +144,9 @@
     --shadow-1: 0 0 0 1px rgba(255,235,225,.06), 0 1px 2px rgba(0,0,0,.4);
     --shadow-2: 0 1px 0 var(--color-border), 0 4px 14px rgba(0,0,0,.3);
     --shadow-3: 0 0 0 1px rgba(255,235,225,.08), 0 12px 32px rgba(0,0,0,.55);
-    --glow-accent: rgba(238,156,134,.22);
+    --glow-accent: color-mix(in srgb, var(--color-accent) 22%, transparent);
     --glow-danger: rgba(244,164,156,.18);
+    --shade: rgba(0,0,0,.6);       /* darker in dark mode, or the page behind barely dims */
 }
 
 /* ── Reduce motion: every timing becomes 0, so anything built with the --dur-* tokens just jumps to its end ──

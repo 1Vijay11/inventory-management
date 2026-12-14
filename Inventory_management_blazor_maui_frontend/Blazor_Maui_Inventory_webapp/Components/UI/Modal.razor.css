@@ -14,7 +14,7 @@
 .ui-modal__shade {
     position: absolute;
     inset: 0;
-    background: rgba(44, 26, 14, .38);
+    background: var(--shade);
     opacity: 1;
     transition: opacity var(--dur-page) var(--ease-out);
 }

@@ -163,3 +163,9 @@ Nothing loops on its own (except a loading shimmer), nothing blocks a second tap
 - Try a theme on `/design` (preview only, nothing saved). Every new component gets a section there (plan Feature 4).
 - Check it with `node uicheck.mjs design --within .ds-page` (390 and `--width 1280`): `--within` skips today's top bar.
 
+## Layers (which one sits on top)
+
+Menus 900 (the invisible tap-outside layer) / 901 (the panel) / 902 (an open menu's own button) → sheets and dialogs 950 →
+toasts 1000 (on top of everything, so "Undo" can always be tapped). Today's Bootstrap side menu (1040/1045) still sits above
+toasts until Task 13 replaces it. Entrance animations use `animation-fill-mode: backwards`, never `both` / `forwards`
+(a held last frame blocks later fades and presses, and traps menus and sheets inside the element); `cssrules.mjs` checks it.

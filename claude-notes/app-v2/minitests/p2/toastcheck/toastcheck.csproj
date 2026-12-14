@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Phase 2 (branch review fixes): links the app's toast service (no copies) and checks what the live checks can't reach:
+       a double-tapped or failing Undo, toasts shown from background threads, and the pause when a toast is pushed out.
+       Run: dotnet run -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Toasts/*.cs" LinkBase="Toasts" />
+  </ItemGroup>
+</Project>

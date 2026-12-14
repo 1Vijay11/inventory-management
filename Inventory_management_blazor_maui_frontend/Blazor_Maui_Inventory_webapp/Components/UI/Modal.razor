@@ -5,7 +5,10 @@
    - Escape, the close button or a tap on the shade closes it. While it's open the keyboard stays inside (wwwroot/js/ui.js),
      and the focus goes back to whatever opened it afterwards.
    - Use it with @bind-Open: <Modal @bind-Open="_editing" Title="Edit market"> ... <Footer> ... </Footer> </Modal>.
+   If the page goes away while it's open (Android back button, or the page stops showing it), it still lets the focus go and
+   clears the "sheet open" mark (DisposeAsync), or phone toasts would float up on every later page.
    Not the browser's own <dialog>: that blocks everything outside it, toasts included, and "Undo" must stay tappable. *@
+@implements IAsyncDisposable
 @inject IJSRuntime JS
 
 @if (_state != State.Closed)
@@ -106,6 +109,24 @@
         {
             _justOpened = false;
             await JS.InvokeVoidAsync("appUi.keepFocusInside", _panel);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_state != State.Open)
+        {
+            return;   // closed (or closing, which already let the focus go): nothing to clean up
+        }
+
+        _state = State.Closed;
+        try
+        {
+            await JS.InvokeVoidAsync("appUi.letFocusGo", _panel);
+        }
+        catch (JSDisconnectedException)
+        {
+            // the app is closing: there is no page left to clean up
         }
     }
 }

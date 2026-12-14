@@ -7,7 +7,8 @@ of them. The ones a machine can check are checked by `uicheck` (marked "checked"
    to do next. (One exception: **"Sync problems"** is the user's own name for that page and its menu item (NOTIF-2 / 8), so it
    may be used as a name. Sentences still say it plainly: "is sent when you're back online", not "syncs".)
 2. **Colours:** only the theme tokens, never a raw colour in a page. Every page uses the same tokens the same way.
-   *(Checked: a search for `#`, `rgb(` and `hsl(` in `Components/UI/**/*.razor.css` finds nothing.)*
+   *(Checked: `node cssrules.mjs` in `claude-notes/app-v2/minitests/p2/uicheck` finds no `#`, `rgb(`, `rgba(`, `hsl(` or `hsla(`
+   in `Components/UI/*.razor.css` or `wwwroot/css/ui.css`.)*
 3. **Targets:** anything tappable is at least 44 x 44 px, and the whole row / card is the target, not a tiny box inside it.
    *(Checked.)*
 4. **Dropdowns:** the action button (Apply) is always visible; only the options scroll, with a fade at the scroll edge.

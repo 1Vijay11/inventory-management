@@ -1577,3 +1577,13 @@ adds, real 404s block until resolved, discarding warns that the product's market
   open sheet's buttons (they covered Save; found in a screenshot).
 - **Numbers in tables never wrap** (prices broke as "$18." / "00" at 390 px; found in a screenshot, now checked).
 - **Sort headers are 44 px tall** (were 32; `uicheck` caught it) and the demo name buttons fill their cell.
+
+## 2026-12-13 — Phase 2: review of `v2/ds-components` (Tasks 7–11), fixed and merged
+- One reviewer on the whole branch: no Critical, 6 Important. Re-graded one Minor to Important (a paused toast pushed out
+  left later toasts on screen forever). All 7 fixed, each with a check that failed first (listed in the flow doc).
+- `--glow-accent` is now `color-mix(...)` of the accent, so it follows the brand without ThemePalette needing a new key.
+- Deferred (written down, not fixed): Tabs with no matching `Active` get no Tab stop; Home / End also scroll the page; a menu on
+  the right half of a phone needs `AlignEnd`; a row menu's tap-outside also opens the row; Windows High Contrast hides some
+  focus rings; a very long sheet title can push the X off; `-webkit-mask-image` for older WebViews; Select's value may not be
+  read out with its label; ToastHost isn't in the sign-in layout yet; Badge padding 2 px is off the scale; Skeleton takes
+  outside attributes last; a second shake within 0.4 s is skipped; MultiSelect says "dialog" without a dialog role.

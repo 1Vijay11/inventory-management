@@ -7,7 +7,7 @@
    stat cards arrive in order, 45 ms apart"). Only the first 8 are staggered; the 9th and later arrive with the 8th, so a long
    list never makes the user wait. With reduce motion they're simply there. ── */
 .ui-stagger > * {
-    animation: ui-arrive var(--dur-page) var(--ease-out) both;
+    animation: ui-arrive var(--dur-page) var(--ease-out) backwards;   /* backwards, never both: a held last frame would block later fades and presses */
 }
 
 .ui-stagger > :nth-child(2) { animation-delay: 45ms; }

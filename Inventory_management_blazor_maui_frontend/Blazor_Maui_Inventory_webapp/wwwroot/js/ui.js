@@ -54,12 +54,13 @@ window.appUi.keepFocusInside = function (panel) {
 };
 
 window.appUi.letFocusGo = function (panel) {
+    // first, even if the panel is already gone (its page closed): toasts go back down
+    document.documentElement.classList.remove("ui-has-sheet");
     if (!panel) return;
     if (panel.appUiOnKey) {
         panel.removeEventListener("keydown", panel.appUiOnKey);
         panel.appUiOnKey = null;
     }
-    document.documentElement.classList.remove("ui-has-sheet");
     var back = panel.appUiReturnTo;
     panel.appUiReturnTo = null;
     if (back && back.focus && document.contains(back)) {

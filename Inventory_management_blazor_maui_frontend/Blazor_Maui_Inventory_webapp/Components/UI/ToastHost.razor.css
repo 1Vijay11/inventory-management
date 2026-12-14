@@ -26,7 +26,7 @@
     box-shadow: var(--shadow-3);
     pointer-events: auto;
     transition: opacity 140ms var(--ease-out), transform 140ms var(--ease-out);
-    animation: ui-toast-in var(--dur-page) var(--ease-out) both;
+    animation: ui-toast-in var(--dur-page) var(--ease-out) backwards;   /* backwards, never both: a held last frame would block later fades and presses */
 }
 
 /* slides up and un-blurs in */

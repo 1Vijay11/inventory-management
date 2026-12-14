@@ -5,7 +5,10 @@
 ## ▶ Now (2026-12-13): Phase 2 Task 11 ✅ on `v2/ds-components`: Table, Tabs, Steps, Toast, Modal. Feature 4 built.
 `t_overlays_live` 25/25 three runs in a row; every earlier live check, `iconcheck` 31 uses, tap sizes at 390 + 1280,
 `themecheck` 85/85; Windows + Android 0 errors. `<ToastHost />` now sits in MainLayout.
-**Next:** one review of the whole `v2/ds-components` branch, fix what it finds, merge into main; then Feature 5 (Task 12).
+Branch review done (no Critical; 6 Important + 1 re-graded, all fixed with a failing check first: toast fade, double Undo,
+failing Undo, toasts from background threads, stuck pause, sheet cleanup on leaving, brand-coloured focus glow, shade token).
+New checks: `cssrules.mjs`, `toastcheck` (C#), 4 more in `t_overlays_live` (29/29). Merged into main.
+**Next:** Feature 5 (Task 12) on a new branch.
 
 ### Before: Phase 2 Task 10 ✅: Dropdown, DropdownItem, Select, MultiSelect (`t_selects_live` 27/27, new `wwwroot/js/ui.js`).
 

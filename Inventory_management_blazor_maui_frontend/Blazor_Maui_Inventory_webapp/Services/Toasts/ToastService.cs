@@ -1,7 +1,9 @@
 namespace Blazor_Maui_Inventory_webapp.Services.Toasts;
 
-// Phase 2 (Task 11). Each toast counts its own time on screen in small steps, skipping the steps while Paused, and leaves
-// after 4 s. At most 3 show at once: a 4th pushes the oldest out.
+// Phase 2 (Task 11). Each toast counts its own time on screen in small steps, skipping the steps while it's paused (the
+// pointer or keyboard is on it), and leaves after 4 s. At most 3 show at once: a 4th pushes the oldest out.
+// Safe from any thread: every change to the list happens inside lock (_messages), and Messages hands out a copy.
+// (Checked by claude-notes/app-v2/minitests/p2/toastcheck.)
 public class ToastService : IToastService
 {
 	private const int ShowForMilliseconds = 4000;
@@ -12,9 +14,18 @@ public class ToastService : IToastService
 	private readonly List<ToastMessage> _messages = new();
 	private int _lastId;
 
-	public IReadOnlyList<ToastMessage> Messages => _messages;
 	public event Action? Changed;
-	public bool Paused { get; set; }
+
+	public IReadOnlyList<ToastMessage> Messages
+	{
+		get
+		{
+			lock (_messages)
+			{
+				return new List<ToastMessage>(_messages);
+			}
+		}
+	}
 
 	public void Show(string text, ToastTone tone)
 	{
@@ -28,27 +39,36 @@ public class ToastService : IToastService
 
 	private void Add(ToastMessage toast)
 	{
-		_lastId++;
-		toast.Id = _lastId;
-		_messages.Add(toast);
-
-		// too many: the oldest one that isn't already leaving goes
-		if (CountNotLeaving() > MostAtOnce)
+		ToastMessage? pushedOut = null;
+		lock (_messages)
 		{
-			foreach (var old in _messages)
+			_lastId++;
+			toast.Id = _lastId;
+			_messages.Add(toast);
+
+			// too many: the oldest one that isn't already leaving goes
+			if (CountNotLeaving() > MostAtOnce)
 			{
-				if (!old.Leaving)
+				foreach (var old in _messages)
 				{
-					_ = DismissAsync(old);
-					break;
+					if (!old.Leaving)
+					{
+						pushedOut = old;
+						break;
+					}
 				}
 			}
 		}
 
+		if (pushedOut != null)
+		{
+			_ = DismissAsync(pushedOut);
+		}
 		Changed?.Invoke();
 		_ = HideLaterAsync(toast);   // runs on its own; the toast leaves when its time is up
 	}
 
+	// Call only inside lock (_messages)
 	private int CountNotLeaving()
 	{
 		var count = 0;
@@ -64,11 +84,11 @@ public class ToastService : IToastService
 		while (toast.ShownMilliseconds < ShowForMilliseconds)
 		{
 			await Task.Delay(StepMilliseconds);
-			if (!_messages.Contains(toast) || toast.Leaving)
+			if (!IsShowing(toast) || toast.Leaving)
 			{
 				return;   // already gone (Undo, or pushed out)
 			}
-			if (!Paused)
+			if (!toast.Paused)
 			{
 				toast.ShownMilliseconds += StepMilliseconds;
 			}
@@ -76,27 +96,64 @@ public class ToastService : IToastService
 		await DismissAsync(toast);
 	}
 
+	private bool IsShowing(ToastMessage toast)
+	{
+		lock (_messages)
+		{
+			return _messages.Contains(toast);
+		}
+	}
+
 	public async Task RunActionAsync(ToastMessage toast)
 	{
-		if (toast.OnAction != null)
+		// A second tap while the first is still running (or after it) does nothing: "Undo" must not undo twice
+		lock (_messages)
 		{
-			await toast.OnAction();
+			if (toast.Running || toast.Leaving)
+			{
+				return;
+			}
+			toast.Running = true;
 		}
-		Paused = false;   // the pointer was on the toast that is now going
+
+		var failed = false;
+		try
+		{
+			if (toast.OnAction != null)
+			{
+				await toast.OnAction();
+			}
+		}
+		catch (Exception)
+		{
+			// The page that asked for the toast may be gone by now, so its error can't go back there. Say it here.
+			failed = true;
+		}
+
 		await DismissAsync(toast);
+		if (failed)
+		{
+			Show("Couldn't do that. Try again.", ToastTone.Problem);
+		}
 	}
 
 	public async Task DismissAsync(ToastMessage toast)
 	{
-		if (toast.Leaving || !_messages.Contains(toast))
+		lock (_messages)
 		{
-			return;
+			if (toast.Leaving || !_messages.Contains(toast))
+			{
+				return;
+			}
+			toast.Leaving = true;
 		}
 
-		toast.Leaving = true;
 		Changed?.Invoke();
 		await Task.Delay(LeaveMilliseconds);
-		_messages.Remove(toast);
+		lock (_messages)
+		{
+			_messages.Remove(toast);
+		}
 		Changed?.Invoke();
 	}
 }

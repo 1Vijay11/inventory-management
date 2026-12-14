@@ -8,7 +8,7 @@
     padding: var(--space-6) var(--space-4);
     font-family: var(--font-body);
     font-style: normal;
-    animation: ui-empty-in var(--dur-page) var(--ease-out) both;
+    animation: ui-empty-in var(--dur-page) var(--ease-out) backwards;   /* backwards, never both: a held last frame would block later fades and presses */
 }
 
 @keyframes ui-empty-in {
