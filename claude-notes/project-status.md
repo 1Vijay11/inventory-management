@@ -1,6 +1,14 @@
 # Project Status
 
-*Last updated: 2026-12-14 (Phase 2: Task 12, Feature 4 closed)*
+*Last updated: 2026-12-14 (Phase 2: Task 14 Step 1, messages table approved)*
+
+## ▶ Now (2026-12-14): Phase 2 Task 14 (FIX-1, plain words): Step 1 ✅, the rest NOT started. Start a NEW chat.
+Branch `v2/fix-1-messages` (from main b6be55a). `app-v2/messages-table.md` written and **approved by you as written**.
+No C# changed yet. **Next (Claude, new chat):** Task 14 Steps 2 to 4 in `app-v2/features/P2-design-system-plan.md`:
+the `minitests/p2/messagecheck` console check first (must fail), then `Services/App/FriendlyMessages.cs`, then replace the
+39 `HTTP {` lines and the "server" sentences listed in the table (sections 3 + 4), log lines say "status N", the /design
+"Synced" badge says "Sent". Then Windows + Android builds, one reviewer, merge. **That finishes Phase 2.**
+Still waiting on you: OK to push main to GitHub; Neon migrations 0043 to 0045 (after a backup).
 
 ## ▶ Now (2026-12-13): Phase 2 Task 11 ✅ on `v2/ds-components`: Table, Tabs, Steps, Toast, Modal. Feature 4 built.
 `t_overlays_live` 25/25 three runs in a row; every earlier live check, `iconcheck` 31 uses, tap sizes at 390 + 1280,

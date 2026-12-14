@@ -1,6 +1,6 @@
 # FIX-1 messages table (Phase 2 Task 14, Q17): what the app says when something goes wrong
 
-**Status: waiting for your OK.** Nothing is coded until you approve (or change) these sentences.
+**Status: APPROVED by you on 2026-12-14, as written.** Code it exactly like this (Task 14 Steps 2 to 4).
 
 Rules (never-again 1): no "server", "HTTP", "cache", "sync", no status numbers like 404. Say what happened in plain words
 and what to do next. One exception you set: the page name **"Sync problems"** stays.
