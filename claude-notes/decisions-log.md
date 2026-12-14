@@ -1642,3 +1642,16 @@ adds, real 404s block until resolved, discarding warns that the product's market
 - Sync problems page reasons lose "server" ("This product was deleted on another device.", "Couldn't send this yet. It
   will try again by itself."). The page name "Sync problems" stays (your exception).
 - The log file keeps the numbers ("status 500") because they help find bugs and you never see them in the app.
+
+## 2026-12-14 — Task 14 Steps 2 to 4: FriendlyMessages built
+- **Ruling (Claude): `bad_request` keeps the API's own sentence.** The API adds the code `bad_request` to EVERY 400 reply
+  that has no code (backend `inventory/renderers.py`), including the useful ones like "A category with this name already
+  exists." Following the table word for word would have turned all of those into "That didn't work. Check what you entered".
+  So: for `bad_request` the API's sentence wins (table step 2); our sentence only shows when the API sent none, or sent one
+  of its catch-alls ("That request couldn't be understood.", "That request wasn't valid.", "Not found."). This is what the
+  table's own section 4 example shows. If you'd rather have the table exactly, it's one `if` in FriendlyMessages.ForReply.
+- The "Couldn't load your devices." style lines now read the reply and add the reason: "Couldn't load your devices.
+  Something went wrong on our side. Please try again in a moment."
+- The Sync problems page heading said "Sync issues"; it now says "Sync problems" (your name for it).
+- "This product is in 2 sale(s)..." keeps "sale(s)" (the number changes).
+- Push to main: you said any time (2026-12-14). Neon migrations: not until we go to production (you, 2026-12-14).

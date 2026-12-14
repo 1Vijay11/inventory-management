@@ -344,10 +344,11 @@ Test: `minitests/p2/messagecheck` console project.
   `AccountSettingsService` / `FieldService` / `LayoutProfileService`).
 - [x] **Step 1:** `messages-table.md`: every code / status → the sentence. **You approve the list** (Q17) before any code.
       ✅ Approved 2026-12-14 as written (commit 5d08434). Count found while making it: 39 `HTTP {` lines, not 42.
-- [ ] **Step 2:** `messagecheck` first: each table row → its sentence; no sentence contains a banned word (case-insensitive);
+- [x] **Step 2:** `messagecheck` first: each table row → its sentence; no sentence contains a banned word (case-insensitive);
       unknown code + 500 → the generic sentence. Run → fails.
-- [ ] **Step 3:** Write `FriendlyMessages`; replace the 42 lines; `grep -rn "HTTP {" Services Components` → 0 hits.
-- [ ] **Step 4:** `messagecheck` PASS; Windows + Android 0 errors; one reviewer; merge. **Phase 2 done.**
+- [x] **Step 3:** Write `FriendlyMessages`; replace the 42 lines; `grep -rn "HTTP {" Services Components` → 0 hits.
+- [x] **Step 4:** `messagecheck` PASS; Windows + Android 0 errors; one reviewer; merge. **Phase 2 done.**
+      ✅ 2026-12-14: 66/66, 0 `HTTP {` left, Windows + Android 0 errors.
 
 ---
 

@@ -80,3 +80,10 @@ The API sends a short `code` with most "no" answers. The app picks the sentence 
 `Services/App/FriendlyMessages.cs`: `ForReply(status, code, apiSentence)` (sections 1 + 2), `CouldNotConnect`,
 `ChangesOnAllDevicesOffline`. A console check (`minitests/p2/messagecheck`) proves every row gives its sentence and that no
 sentence anywhere contains a banned word.
+
+## How it was built (2026-12-14)
+
+`Services/App/FriendlyMessages.cs` holds every sentence above. Services call `FriendlyMessages.ForReply(status, code, error)`
+after a "no", `FriendlyMessages.CouldNotConnect` when the request never got through, and `WithReason("Couldn't load your
+devices.", ...)` where the screen says what failed first. One difference from the table: `bad_request` keeps the API's own
+sentence (the API puts that code on every 400, even the useful ones). Check: `minitests/p2/messagecheck` (`dotnet run`).
