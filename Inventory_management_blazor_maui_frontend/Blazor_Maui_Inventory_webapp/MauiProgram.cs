@@ -72,6 +72,7 @@ namespace Blazor_Maui_Inventory_webapp
 			builder.Services.AddSingleton<ILayoutProfileService, LayoutProfileService>();       // DATA-4
 			builder.Services.AddScoped<IThemeService, ThemeService>();   // Phase 2: Scoped because it needs IJSRuntime (see ThemeService)
 			builder.Services.AddScoped<IHapticService, HapticService>(); // Phase 2: Scoped because it reads ThemeService (reduce motion)
+			builder.Services.AddScoped<IToastService, ToastService>();   // Phase 2: one toast list for the app window (ToastHost in MainLayout draws it)
 			builder.Services.AddSingleton<IFieldService, FieldService>();                       // DATA-2: product fields
 			builder.Services.AddSingleton<ISubCategoryService, SubCategoryService>();
 			builder.Services.AddSingleton<IAppStateService, AppStateService>();

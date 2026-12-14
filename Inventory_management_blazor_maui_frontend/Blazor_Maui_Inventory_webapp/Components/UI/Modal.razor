@@ -1,0 +1,111 @@
+@* Phase 2 (Task 11): a sheet or dialog over the page. Rules: the design skill, components.md "Sheets and dialogs".
+   - Phones: a bottom sheet (round top corners, a grab handle) that slides up over a dim shade.
+     Windows (768 px and wider): a dialog in the middle of the screen that grows in.
+   - Title + a close button at the top; Footer = the buttons, which stay in sight at the bottom while the middle scrolls.
+   - Escape, the close button or a tap on the shade closes it. While it's open the keyboard stays inside (wwwroot/js/ui.js),
+     and the focus goes back to whatever opened it afterwards.
+   - Use it with @bind-Open: <Modal @bind-Open="_editing" Title="Edit market"> ... <Footer> ... </Footer> </Modal>.
+   Not the browser's own <dialog>: that blocks everything outside it, toasts included, and "Undo" must stay tappable. *@
+@inject IJSRuntime JS
+
+@if (_state != State.Closed)
+{
+    <div class="ui-modal @(_state == State.Closing ? "is-closing" : "")" @onkeydown="HandleKeyDownAsync">
+        <div class="ui-modal__shade" @onclick="CloseAsync"></div>
+        <div @ref="_panel" class="ui-modal__panel" role="dialog" aria-modal="true" aria-labelledby="@(_id)-title" tabindex="-1">
+            <div class="ui-modal__handle" aria-hidden="true"></div>
+            <div class="ui-modal__header">
+                <h2 class="ui-modal__title" id="@(_id)-title">@Title</h2>
+                <IconButton Icon="x" Label="Close" OnClick="CloseAsync" />
+            </div>
+            <div class="ui-modal__body">
+                @ChildContent
+            </div>
+            @if (Footer != null)
+            {
+                <div class="ui-modal__footer">
+                    @Footer
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    // Closed = not on the page. Open = shown. Closing = still on the page for its short slide away, then Closed.
+    private enum State { Closed, Open, Closing }
+
+    // The closing slide in Modal.razor.css (280 ms x .7) plus a little
+    private const int ClosingMilliseconds = 220;
+
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? Footer { get; set; }
+
+    private readonly string _id = "modal-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+    private ElementReference _panel;
+    private State _state = State.Closed;
+    private bool _justOpened;      // keep the focus inside once it's drawn
+    private int _closeNumber;      // which close is running, so an old one can't take away a reopened sheet
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Open && _state != State.Open)
+        {
+            _state = State.Open;     // opening, or reopening while it was still closing
+            _justOpened = true;
+        }
+        else if (!Open && _state == State.Open)
+        {
+            await StartClosingAsync();
+        }
+    }
+
+    // Escape, the close button or the shade: tell the page, which sets Open to false (OnParametersSetAsync does the rest)
+    private async Task CloseAsync()
+    {
+        if (_state == State.Open)
+        {
+            await OpenChanged.InvokeAsync(false);
+        }
+    }
+
+    private async Task StartClosingAsync()
+    {
+        _state = State.Closing;
+        _closeNumber++;
+        var thisClose = _closeNumber;
+        await JS.InvokeVoidAsync("appUi.letFocusGo", _panel);   // the focus goes back at once, not after the slide
+
+        _ = FinishClosingLaterAsync(thisClose);
+    }
+
+    private async Task FinishClosingLaterAsync(int thisClose)
+    {
+        await Task.Delay(ClosingMilliseconds);
+        if (_state == State.Closing && thisClose == _closeNumber)
+        {
+            _state = State.Closed;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task HandleKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            await CloseAsync();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_justOpened && _state == State.Open)
+        {
+            _justOpened = false;
+            await JS.InvokeVoidAsync("appUi.keepFocusInside", _panel);
+        }
+    }
+}

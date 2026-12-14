@@ -1,0 +1,84 @@
+@* Phase 2 (Task 11): the app's table. Rules: the design skill, components.md "The inventory table".
+   - The page writes the rows itself: <Table Columns="_columns"> @foreach (...) { <TableRow OnClick="..."> <td>...</td> </TableRow> } </Table>.
+     (No RowTemplate: that needs generics, which the working rules keep out.)
+   - The header sticks to the top while the page scrolls.
+   - Sort headers are plain buttons: the first click sorts by that column, the same one again flips the order. The table
+     only SHOWS the sort (SortKey / SortAscending) and tells the page through OnSort; the page sorts its own rows.
+   - Must fit its box (never-again 7): long words wrap. ScrollSideways="true" (Windows, many columns) lets it scroll sideways
+     inside its own box instead; the page never does. Then the box also scrolls down by itself (70% of the screen tall),
+     because a box that scrolls sideways can't have a header that sticks to the page.
+   - Number cells: <td class="is-end"> lines them up on the right (like ColumnAlign.End).
+   Anything else written on <Table ...> (data-test) goes onto the outer box. *@
+
+<div @attributes="AdditionalAttributes" class="ui-table-box @(ScrollSideways ? "ui-table-box--sideways" : "")">
+    <table class="ui-table @(ScrollSideways ? "ui-table--sideways" : "")" aria-label="@Label">
+        <thead>
+            <tr>
+                @foreach (var column in Columns)
+                {
+                    <th scope="col" class="ui-table__head @AlignClass(column.Align)" style="@WidthStyle(column)" aria-sort="@AriaSort(column)">
+                        @if (column.Sortable)
+                        {
+                            <button type="button" class="ui-table__sort @(column.Key == SortKey ? "is-sorted" : "")" @onclick="() => SortByAsync(column.Key)">
+                                <span>@column.Title</span>
+                                @if (column.Key == SortKey)
+                                {
+                                    <Blazor_Maui_Inventory_webapp.Components.UI.Icon Name="@(SortAscending ? "arrow-up" : "arrow-down")" Size="14" />
+                                }
+                            </button>
+                        }
+                        else
+                        {
+                            @column.Title
+                        }
+                    </th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @ChildContent
+        </tbody>
+    </table>
+</div>
+
+@code {
+    [Parameter] public List<TableColumn> Columns { get; set; } = new();
+    [Parameter] public RenderFragment? ChildContent { get; set; }     // the <TableRow>s
+    [Parameter] public string? Label { get; set; }                     // what the table is, for screen readers ("Products")
+    [Parameter] public bool ScrollSideways { get; set; }
+    [Parameter] public string? SortKey { get; set; }                   // the column it's sorted by now (null = none)
+    [Parameter] public bool SortAscending { get; set; } = true;
+    [Parameter] public EventCallback<TableSort> OnSort { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    // The same header again flips the order; a new header starts A to Z (smallest first)
+    private async Task SortByAsync(string key)
+    {
+        var sort = new TableSort { Key = key, Ascending = true };
+        if (key == SortKey)
+        {
+            sort.Ascending = !SortAscending;
+        }
+        await OnSort.InvokeAsync(sort);
+    }
+
+    private string? AriaSort(TableColumn column)
+    {
+        if (!column.Sortable) return null;
+        if (column.Key != SortKey) return "none";
+        return SortAscending ? "ascending" : "descending";
+    }
+
+    private static string AlignClass(ColumnAlign align)
+    {
+        if (align == ColumnAlign.End) return "is-end";
+        if (align == ColumnAlign.Center) return "is-center";
+        return "";
+    }
+
+    private static string? WidthStyle(TableColumn column)
+    {
+        if (string.IsNullOrEmpty(column.Width)) return null;
+        return $"width: {CssLength.Clean(column.Width, "auto")}";
+    }
+}

@@ -1,0 +1,261 @@
+// Phase 2 Task 11: Table, Tabs, Steps, Toast and Modal in the RUNNING app (Debug, Windows, port 9222), on /design.
+//   Table: sticky header; tapping a row opens it, a button inside the row does only its own thing; the name is a real button;
+//   sort headers flip; a "fit" table never scrolls sideways at 390 px, a wide one scrolls inside its own box only.
+//   Tabs: span the card's full width; tap and arrow keys pick. Steps: "Step 2 of 4", done / current marks.
+//   Toast: shows, hides after about 4 s, stays while the pointer is on it, Undo runs and closes it, they stack.
+//   Modal: a bottom sheet on phones and a centred dialog on Windows; focus goes in and stays in; Escape and the shade close it
+//   and focus goes back to the button; the buttons at the bottom stay in sight; a theme change while a sheet, a dropdown and
+//   a toast are open closes none of them (Review Focus 2).
+// Run from this folder (the Debug app must be running, signed in):   node t_overlays_live.mjs
+// Exit code: 0 all passed, 1 a check failed, 2 it couldn't check.
+
+import { chromium } from "playwright-core";
+
+const APP_ORIGIN = "https://0.0.0.1";
+
+async function stop(reason, browser) {
+  console.log(`CANNOT CHECK: ${reason}`);
+  if (browser) await browser.close();
+  process.exit(2);
+}
+
+let browser;
+try {
+  browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
+} catch {
+  await stop("nothing answered on port 9222. Is the Debug app running?");
+}
+const contexts = browser.contexts();
+if (contexts.length === 0 || contexts[0].pages().length === 0) await stop("connected, but there's no page open yet.", browser);
+const page = contexts[0].pages()[0];
+if (new URL(page.url()).origin !== APP_ORIGIN) await stop(`port 9222 is not the app (it shows ${page.url()}).`, browser);
+
+// a Blazor crash stops every control on the page: report it by name (see t_cards_live.mjs)
+const blazorErrors = [];
+page.on("console", (message) => {
+  const text = message.text();
+  if (message.type() === "error" && (text.includes("Microsoft.AspNetCore.Components") || text.includes("Unhandled exception"))) {
+    blazorErrors.push(text.split("\n")[0].slice(0, 200));
+  }
+});
+
+let passed = 0;
+let total = 0;
+function check(name, ok) {
+  total++;
+  if (ok) passed++;
+  console.log(`${ok ? "PASS" : "FAIL"} ${name}`);
+}
+const text = async (testName) => (await page.textContent(`[data-test="${testName}"]`)).trim();
+async function press(testName) {
+  await page.click(`[data-test="${testName}"]`);
+  await page.waitForTimeout(400);
+}
+const modalOpen = async () => (await page.$$(".ui-modal:not(.is-closing)")).length === 1;
+
+await page.setViewportSize({ width: 390, height: 844 });
+await page.goto(`${APP_ORIGIN}/design`);
+await page.waitForTimeout(1500);
+if (new URL(page.url()).pathname !== "/design") await stop(`the app showed ${new URL(page.url()).pathname}, not /design.`, browser);
+await press("mode-light");
+
+const sections = await page.$$eval("#ds-table, #ds-tabs, #ds-toasts", (s) => s.length);
+check(`/design has the Table, Tabs + steps and Toasts + sheets sections [${sections} of 3]`, sections === 3);
+if (sections !== 3) {
+  console.log(`${passed}/${total} passed`);
+  await browser.close();
+  process.exit(1);
+}
+
+// ── Table ──
+await page.locator('[data-test="table-fit"]').scrollIntoViewIfNeeded();
+const head = await page.$eval('[data-test="table-fit"] th', (th) => getComputedStyle(th).position);
+check(`the header sticks [${head}]`, head === "sticky");
+const openBefore = Number(await text("row-open-count"));
+const minusBefore = Number(await text("row-minus-count"));
+await page.click('[data-test="table-fit"] tbody tr >> nth=1', { position: { x: 200, y: 20 } });
+await page.waitForTimeout(300);
+check(`tapping a row opens it [${openBefore} -> ${await text("row-open-count")}, opened "${await text("row-opened")}"]`,
+  Number(await text("row-open-count")) === openBefore + 1 && (await text("row-opened")) !== "");
+await page.click('[data-test="row-minus-0"]');
+await page.waitForTimeout(300);
+check(`a button inside a row does only its own thing [minus ${minusBefore} -> ${await text("row-minus-count")}, opens still ${await text("row-open-count")}]`,
+  Number(await text("row-minus-count")) === minusBefore + 1 && Number(await text("row-open-count")) === openBefore + 1);
+await page.focus('[data-test="row-name-2"]');
+await page.keyboard.press("Enter");
+await page.waitForTimeout(300);
+check(`the name is a real button: Enter opens the row [opened "${await text("row-opened")}"]`, Number(await text("row-open-count")) === openBefore + 2);
+
+const sortHeader = '[data-test="table-fit"] th:has(button) >> nth=0';
+await page.click(`${sortHeader} >> button`);
+await page.waitForTimeout(300);
+const sortOnce = await page.getAttribute(sortHeader, "aria-sort");
+const firstOnce = (await page.textContent('[data-test="table-fit"] tbody tr >> nth=0')).trim().slice(0, 12);
+await page.click(`${sortHeader} >> button`);
+await page.waitForTimeout(300);
+const sortTwice = await page.getAttribute(sortHeader, "aria-sort");
+const firstTwice = (await page.textContent('[data-test="table-fit"] tbody tr >> nth=0')).trim().slice(0, 12);
+check(`a sort header sorts, and again flips it [${sortOnce} "${firstOnce}" -> ${sortTwice} "${firstTwice}"]`,
+  sortOnce === "ascending" && sortTwice === "descending" && firstOnce !== firstTwice);
+
+const priceWrapped = await page.$$eval('[data-test="table-fit"] tbody td:nth-child(2)', (cells) => cells.some((c) => {
+  const range = document.createRange();
+  range.selectNodeContents(c);
+  // "$" and the digits can be separate pieces on ONE line, so count the different line tops instead
+  const tops = new Set();
+  for (const rect of range.getClientRects()) tops.add(Math.round(rect.top));
+  return tops.size > 1;
+}));
+check(`numbers never break across lines [a price on more than one line: ${priceWrapped}]`, !priceWrapped);
+const fit = await page.$eval('[data-test="table-fit"]', (box) => ({ box: box.clientWidth, inner: box.scrollWidth }));
+const wide = await page.$eval('[data-test="table-wide"]', (box) => ({ box: box.clientWidth, inner: box.scrollWidth, overflow: getComputedStyle(box).overflowX }));
+const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+check(`at 390 px the fit table fits, the wide one scrolls in its own box, the page doesn't [fit ${fit.inner}/${fit.box}, wide ${wide.inner}/${wide.box} ${wide.overflow}, page ${pageWidth}]`,
+  fit.inner <= fit.box + 1 && wide.inner > wide.box + 20 && wide.overflow === "auto" && pageWidth <= 390);
+
+// ── Tabs + Steps ──
+await page.locator('[data-test="tabs"]').scrollIntoViewIfNeeded();
+const tabs = await page.$eval('[data-test="tabs"]', (list) => {
+  const card = list.parentElement;   // the card's inside: its width minus its padding
+  const style = getComputedStyle(card);
+  const inside = card.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  return { role: list.getAttribute("role"), tabs: list.querySelectorAll('[role="tab"]').length, width: Math.round(list.getBoundingClientRect().width), card: Math.round(inside) };
+});
+check(`tabs: a tablist spanning the full width [${tabs.role}, ${tabs.tabs} tabs, ${tabs.width}/${tabs.card} px]`, tabs.role === "tablist" && tabs.tabs === 3 && Math.abs(tabs.width - tabs.card) <= 1);
+await page.click('[data-test="tabs"] [role="tab"] >> nth=1');
+await page.waitForTimeout(300);
+const afterTap = await text("tabs-echo");
+await page.keyboard.press("ArrowRight");
+await page.waitForTimeout(300);
+const afterArrow = await text("tabs-echo");
+const focusedTab = await page.evaluate(() => document.activeElement?.getAttribute("aria-selected"));
+check(`tap picks a tab; the right arrow moves to the next and focuses it [${afterTap} -> ${afterArrow}, focus on selected ${focusedTab}]`,
+  afterTap === "sold" && afterArrow === "markets" && focusedTab === "true");
+
+const steps = await page.$eval('[data-test="steps"]', (s) => ({
+  text: s.textContent.replace(/\s+/g, " ").trim(),
+  done: s.querySelectorAll(".is-done").length,
+  current: s.querySelectorAll('[aria-current="step"]').length
+}));
+await press("steps-next");
+const stepsNext = await page.$eval('[data-test="steps"]', (s) => s.querySelectorAll(".is-done").length);
+check(`steps: "Step 2 of 4", one done, one current; Next moves on [${steps.text.slice(0, 30)}; done ${steps.done} -> ${stepsNext}, current ${steps.current}]`,
+  steps.text.includes("Step 2 of 4") && steps.done === 1 && steps.current === 1 && stepsNext === 2);
+
+// ── Toasts ──
+await page.locator('[data-test="toast-success"]').scrollIntoViewIfNeeded();
+await press("toast-success");
+await page.mouse.move(10, 10);   // the toast may appear under the pointer, which would pause it
+const toast = await page.$eval(".ui-toast", (t) => {
+  const host = t.closest(".ui-toasts");
+  const box = t.getBoundingClientRect();
+  return { text: t.textContent.trim(), live: host.getAttribute("aria-live") || host.getAttribute("role"), bottom: Math.round(innerHeight - box.bottom) };
+}).catch(() => null);
+check(`a toast shows at the bottom, read out politely [${toast ? `"${toast.text.slice(0, 20)}", ${toast.live}, ${toast.bottom} px from the bottom` : "none"}]`,
+  toast !== null && toast.text.includes("Product saved") && toast.live !== null && toast.bottom >= 0 && toast.bottom <= 120);
+await page.waitForTimeout(4600);
+check(`it hides by itself after about 4 s [${(await page.$$(".ui-toast")).length} left]`, (await page.$$(".ui-toast")).length === 0);
+
+await press("toast-problem");
+await page.hover(".ui-toast");
+await page.waitForTimeout(5000);
+const stayed = (await page.$$(".ui-toast")).length;
+await page.mouse.move(10, 10);
+await page.waitForTimeout(4800);
+check(`it stays while the pointer is on it, then hides [${stayed} while hovered, ${(await page.$$(".ui-toast")).length} after]`, stayed === 1 && (await page.$$(".ui-toast")).length === 0);
+
+const undoBefore = Number(await text("undo-count"));
+await press("toast-undo");
+await press("toast-success");
+await page.mouse.move(10, 10);
+const stacked = (await page.$$(".ui-toast")).length;
+await page.click('.ui-toast button >> text=Undo');
+await page.waitForTimeout(500);
+check(`toasts stack; Undo runs and closes its toast [${stacked} shown, undo ${undoBefore} -> ${await text("undo-count")}, ${(await page.$$(".ui-toast")).length} left]`,
+  stacked === 2 && Number(await text("undo-count")) === undoBefore + 1 && (await page.$$(".ui-toast")).length === 1);
+await page.waitForTimeout(4500);
+
+// ── Modal: phone = bottom sheet ──
+await page.locator('[data-test="modal-open"]').scrollIntoViewIfNeeded();
+await press("modal-open");
+const sheet = await page.evaluate(() => {
+  const dialog = document.querySelector(".ui-modal");
+  const panel = dialog.querySelector(".ui-modal__panel").getBoundingClientRect();
+  const footer = dialog.querySelector(".ui-modal__footer").getBoundingClientRect();
+  return { open: !dialog.classList.contains("is-closing"), title: dialog.querySelector(".ui-modal__title")?.textContent.trim(), focusInside: dialog.contains(document.activeElement),
+    bottomGap: Math.round(innerHeight - panel.bottom), width: Math.round(panel.width), screen: document.documentElement.clientWidth,
+    footer: `${Math.round(footer.top)}..${Math.round(footer.bottom)}`, panelBox: `${Math.round(panel.top)}..${Math.round(panel.bottom)}`, footerShown: footer.bottom <= innerHeight + 1 && footer.top >= panel.top };
+});
+check(`phone: a bottom sheet, full width, focus inside, title [${sheet.open}, "${sheet.title}", gap ${sheet.bottomGap}, ${sheet.width}/${sheet.screen} px, focus in ${sheet.focusInside}]`,
+  sheet.open && sheet.title === "Edit market" && sheet.bottomGap === 0 && sheet.width === sheet.screen && sheet.focusInside);
+check(`the buttons at the bottom are in sight even with a long body [${sheet.footerShown}; panel ${sheet.panelBox}, buttons ${sheet.footer}, screen ${await page.evaluate(() => innerHeight)}]`, sheet.footerShown);
+for (let i = 0; i < 12; i++) await page.keyboard.press("Tab");
+const stillInside = await page.evaluate(() => document.querySelector(".ui-modal").contains(document.activeElement));
+check(`Tab keeps the focus inside [${stillInside}]`, stillInside);
+await page.keyboard.press("Escape");
+await page.waitForTimeout(600);
+const focusBack = await page.evaluate(() => document.activeElement?.getAttribute("data-test"));
+check(`Escape closes it and the focus goes back to its button [open ${await modalOpen()}, focus on ${focusBack}]`, !(await modalOpen()) && focusBack === "modal-open");
+
+await press("modal-open");
+await page.mouse.click(195, 40);   // the shade above the sheet
+await page.waitForTimeout(600);
+check(`tapping the shade closes it [open ${await modalOpen()}]`, !(await modalOpen()));
+
+// Review Focus 2: sheet + dropdown + toast open, the theme changes: nothing closes
+await press("modal-open");
+await page.click('[data-test="modal-theme-later"]');   // switches light / dark in 1.5 s
+await page.click('[data-test="modal-toast"]');
+await page.click('[data-test="modal-select"]');
+await page.waitForTimeout(2200);
+const after = await page.evaluate(() => ({
+  mode: document.documentElement.getAttribute("data-mode"),
+  sheet: document.querySelectorAll(".ui-modal:not(.is-closing)").length === 1,
+  dropdown: document.querySelector('[data-test="modal-select"]')?.getAttribute("aria-expanded"),
+  toasts: document.querySelectorAll(".ui-toast").length
+}));
+const overlap = await page.evaluate(() => {
+  const toastBox = document.querySelector(".ui-toast")?.getBoundingClientRect();
+  const footer = document.querySelector(".ui-modal__footer")?.getBoundingClientRect();
+  return toastBox && footer ? Math.round(toastBox.bottom - footer.top) : 999;
+});
+check(`phone: a toast over a sheet sits above its buttons, not on them [overlap ${overlap} px]`, overlap <= 0);
+check(`a theme change while a sheet, a dropdown and a toast are open closes none of them [mode ${after.mode}, sheet ${after.sheet}, dropdown ${after.dropdown}, toasts ${after.toasts}]`,
+  after.mode === "dark" && after.sheet && after.dropdown === "true" && after.toasts === 1);
+await page.keyboard.press("Escape");
+await page.waitForTimeout(400);
+await page.keyboard.press("Escape");
+await page.waitForTimeout(600);
+await page.evaluate(() => window.scrollTo(0, 0));
+await press("mode-light");
+
+// ── Modal: Windows = centred dialog ──
+await page.setViewportSize({ width: 1280, height: 800 });
+await page.waitForTimeout(400);
+await page.locator('[data-test="modal-open"]').scrollIntoViewIfNeeded();
+await press("modal-open");
+const dialog = await page.$eval(".ui-modal__panel", (p) => {
+  const box = p.getBoundingClientRect();
+  return { centreX: Math.round(box.left + box.width / 2), centreY: Math.round(box.top + box.height / 2), width: Math.round(box.width),
+    screenX: Math.round(document.documentElement.clientWidth / 2), screenY: Math.round(innerHeight / 2) };
+});
+check(`Windows: a centred dialog, not full width [centre ${dialog.centreX},${dialog.centreY}, ${dialog.width} px]`,
+  Math.abs(dialog.centreX - dialog.screenX) <= 2 && Math.abs(dialog.centreY - dialog.screenY) <= 40 && dialog.width < 700);
+await page.keyboard.press("Escape");
+await page.waitForTimeout(600);
+await page.setViewportSize({ width: 390, height: 844 });
+
+// reduce motion: the sheet is simply there
+await press("reduce-motion");
+await press("modal-open");
+const calm = await page.$eval(".ui-modal__panel", (p) => getComputedStyle(p).transitionDuration);
+await page.keyboard.press("Escape");
+await page.waitForTimeout(400);
+await press("reduce-motion");
+check(`reduce motion: no slide [${calm}]`, calm.split(",").every((d) => parseFloat(d) === 0));
+
+check(`no Blazor error on the page [${blazorErrors.length ? blazorErrors[0] : "none"}]`, blazorErrors.length === 0);
+await page.click('[data-test="back-to-profile"]');
+console.log(`${passed}/${total} passed`);
+await browser.close();
+process.exitCode = passed === total ? 0 : 1;

@@ -1,0 +1,113 @@
+/* Phase 2 (Task 11). Only tokens.css values. Above everything, sheets included, so "Undo" can always be tapped. */
+.ui-toasts {
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    width: min(480px, calc(100vw - 2 * var(--space-4)));
+    transform: translateX(-50%);
+    pointer-events: none;   /* the empty space round the toasts doesn't block the page */
+    font-family: var(--font-body);
+    font-style: normal;
+}
+
+.ui-toast {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 52px;
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+    background: var(--color-toast);
+    color: var(--color-on-toast);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-3);
+    pointer-events: auto;
+    transition: opacity 140ms var(--ease-out), transform 140ms var(--ease-out);
+    animation: ui-toast-in var(--dur-page) var(--ease-out) both;
+}
+
+/* slides up and un-blurs in */
+@keyframes ui-toast-in {
+    from { opacity: 0; transform: translateY(16px); filter: blur(4px); }
+    to { opacity: 1; transform: none; filter: none; }
+}
+
+/* leaves faster than it came */
+.ui-toast.is-leaving {
+    opacity: 0;
+    transform: translateY(8px);
+}
+
+.ui-toast__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+}
+
+/* the soft + strong pairs: readable on the dark bar (light mode) and the light bar (dark mode) */
+.ui-toast__icon--success {
+    background: var(--color-success-soft);
+    color: var(--color-success);
+}
+
+.ui-toast__icon--problem {
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+}
+
+.ui-toast__icon--info {
+    background: var(--color-accent-soft);
+    color: var(--color-accent-text);
+}
+
+.ui-toast__text {
+    flex: 1;
+    min-width: 0;
+    font-weight: var(--weight-mid);
+    overflow-wrap: anywhere;
+}
+
+.ui-toast__action {
+    flex: none;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 var(--space-3);
+    border: none;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-toast-action);
+    font: inherit;
+    font-weight: var(--weight-head);
+    cursor: pointer;
+}
+
+.ui-toast__action:focus-visible {
+    outline: 2px solid var(--color-toast-action);
+    outline-offset: -2px;
+}
+
+/* Phones: while a sheet is open (ui.js marks the page), toasts sit above its buttons instead of covering Save */
+@media (max-width: 767px) {
+    :root.ui-has-sheet .ui-toasts {
+        bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ui-toast {
+        animation: none;
+        transition: none;
+    }
+}
+
+:root[data-reduce-motion="true"] .ui-toast {
+    animation: none;
+    transition: none;
+}

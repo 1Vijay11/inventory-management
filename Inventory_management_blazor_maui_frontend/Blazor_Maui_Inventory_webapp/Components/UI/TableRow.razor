@@ -1,0 +1,14 @@
+@* Phase 2 (Task 11): one row of a <Table>. With OnClick, tapping anywhere on the row runs it (e.g. open Edit product), and
+   the row tints and shows a pointer. The row is NOT a button (buttons can't hold buttons, and rows hold the stock buttons),
+   so also make the product name a real <button> for the keyboard and screen readers.
+   A button inside the row must not also open the row: give it @onclick:stopPropagation="true". *@
+
+<tr @attributes="AdditionalAttributes" class="ui-table__row @(OnClick.HasDelegate ? "is-clickable" : "")" @onclick="OnClick">
+    @ChildContent
+</tr>
+
+@code {
+    [Parameter] public EventCallback OnClick { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+}

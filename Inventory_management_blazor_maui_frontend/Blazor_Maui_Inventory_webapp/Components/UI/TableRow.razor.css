@@ -1,0 +1,13 @@
+/* Phase 2 (Task 11) */
+.ui-table__row {
+    transition: background-color var(--dur-small) var(--ease-out);
+}
+
+.ui-table__row.is-clickable {
+    cursor: pointer;
+}
+
+.ui-table__row.is-clickable:hover,
+.ui-table__row.is-clickable:active {
+    background: var(--color-accent-soft);
+}

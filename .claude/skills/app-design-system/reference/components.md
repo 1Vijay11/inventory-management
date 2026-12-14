@@ -62,6 +62,9 @@ New icon = copy its Lucide SVG (same version) into `wwwroot/icons/`; `iconcheck.
 - **Searching shows matching products flat**: group rows hide, and products inside a folded group still show.
 - Windows: the table scrolls sideways inside its own box if it must; the page never does. Phone: Name, Price, Stock only.
 - A column picker (the columns icon above the table) uses the round ticks below.
+- In code (Task 11): `<Table Columns="_columns" SortKey=".." SortAscending=".." OnSort="..">` with
+  `<TableRow OnClick="...">` rows the page writes; number cells `<td class="is-end">`; a button inside a row needs
+  `@onclick:stopPropagation="true"`. `ScrollSideways="true"` for Windows tables that can't fit.
 
 ## Search and filters
 
@@ -104,6 +107,8 @@ Dark bar (`--color-toast`), `--radius-lg`, `--shadow-3`, at the bottom. A round 
 text (500), and an action in `--color-toast-action` when it can be undone ("Undo"). Says exactly what happened ("Product saved",
 "Bee keychain deleted"); offline: "You're offline. Your change is saved on this device and is sent when you're back online." Slides up and un-blurs in;
 leaves faster than it came. Stays while hovered / focused.
+In code (Task 11): `Toasts.Show("Product saved", ToastTone.Success)` or `Toasts.Show("Bee keychain deleted",
+ToastTone.Success, "Undo", UndoAsync)` (inject `IToastService Toasts`). Don't use MessageBar on new pages.
 
 ## Empty states (Task 8)
 
@@ -128,6 +133,9 @@ whole card is one button (put no other buttons inside).
 
 Phone: bottom sheet (`--radius-xl` top corners, a grab handle, title + close button, sticky buttons at the bottom), slides up over
 a dim shade (`--dur-page`). Windows: a centred dialog. Escape or tapping the shade closes. Focus stays inside while open.
+In code (Task 11): `<Modal @bind-Open="_editing" Title="Edit market"> ...fields... <Footer> <Button>Cancel</Button>
+<Button Variant="ButtonVariant.Primary">Save market</Button> </Footer> </Modal>`. Tabs: `<Tabs Items="_tabs" @bind-Active="_tab" />`;
+progress: `<Steps Count="4" Current="_step" Labels="_labels" />`.
 
 ## Motion moments
 

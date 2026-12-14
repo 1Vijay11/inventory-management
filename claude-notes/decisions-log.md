@@ -1563,3 +1563,17 @@ adds, real 404s block until resolved, discarding warns that the product's market
   MultiSelect near the bottom opened with Apply 14 px below the screen (found by the test). The panel also has a 24 px
   bottom scroll margin, because it's still at 96% size when it measures itself.
 - **Not yet (written in Dropdown.razor):** arrow keys between items (Tab works) and opening upwards near the bottom.
+
+## 2026-12-13 — Phase 2 Task 11: Table, Tabs, Steps, Toast, Modal
+- **Table rows are the page's own markup** (`<TableRow>` inside `<Table>`), not `Rows` + `RowTemplate`: a template needs
+  generics (or casting every row), which the working rules keep out. The table shows the sort; the page sorts.
+- **The row's name button has no click handler**: its click reaches the row's OnClick, so a tap or Enter opens the row once
+  (with its own handler it would open twice). Buttons inside rows stop the click with `@onclick:stopPropagation`.
+- **Modal is a normal overlay, not the browser's `<dialog>`**: a modal `<dialog>` makes everything outside it untouchable,
+  toasts included, and an "Undo" toast must stay tappable while a sheet is open. Keeping the keyboard inside and giving
+  the focus back are two small helpers in `wwwroot/js/ui.js`.
+- **Toasts:** a Scoped `IToastService` (like ThemeService) + `<ToastHost />` in MainLayout. Each toast counts its own 4 s in
+  100 ms steps, skipping steps while paused (pointer or keyboard on a toast). At most 3. On phones they move up above an
+  open sheet's buttons (they covered Save; found in a screenshot).
+- **Numbers in tables never wrap** (prices broke as "$18." / "00" at 390 px; found in a screenshot, now checked).
+- **Sort headers are 44 px tall** (were 32; `uicheck` caught it) and the demo name buttons fill their cell.

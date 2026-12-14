@@ -288,3 +288,40 @@
 .ds-row--spread {
     justify-content: space-between;
 }
+
+/* Table demo: the name is a plain-looking button (the row opens on a tap; this lets the keyboard do it too) */
+.ds-row-name {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: var(--weight-strong);
+    text-align: left;
+    cursor: pointer;
+}
+
+.ds-row-name:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+}
+
+/* the demo stock button: plain minus in coral, a bigger tap area than it looks (the real stepper comes with Home) */
+.ds-row-minus {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-right: var(--space-1);
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--color-accent-text);
+    vertical-align: middle;
+    cursor: pointer;
+}

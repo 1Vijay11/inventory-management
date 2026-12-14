@@ -1,0 +1,144 @@
+/* Phase 2 (Task 11). Only tokens.css values. Phones: a bottom sheet. 768 px and wider: a centred dialog. */
+.ui-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 950;            /* above the page and its menus, under the toasts */
+    display: flex;
+    align-items: flex-end;   /* phones: the sheet sits on the bottom edge */
+    justify-content: center;
+    font-family: var(--font-body);
+    font-style: normal;
+}
+
+/* the dim shade over the page; a tap on it closes */
+.ui-modal__shade {
+    position: absolute;
+    inset: 0;
+    background: rgba(44, 26, 14, .38);
+    opacity: 1;
+    transition: opacity var(--dur-page) var(--ease-out);
+}
+
+.ui-modal__panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-height: 90vh;
+    background: var(--color-surface-raised);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    box-shadow: var(--shadow-3);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    transform: none;
+    opacity: 1;
+    transition: transform var(--dur-page) var(--ease-in-out), opacity var(--dur-page) var(--ease-out);
+}
+
+.ui-modal__panel:focus {
+    outline: none;
+}
+
+/* where it starts: below the screen (the sheet slides up), shade see-through */
+@starting-style {
+    .ui-modal__panel {
+        transform: translateY(100%);
+    }
+
+    .ui-modal__shade {
+        opacity: 0;
+    }
+}
+
+/* closing: back down, a little faster */
+.ui-modal.is-closing {
+    pointer-events: none;
+}
+
+.ui-modal.is-closing .ui-modal__panel {
+    transform: translateY(100%);
+    transition-duration: calc(var(--dur-page) * .7);
+}
+
+.ui-modal.is-closing .ui-modal__shade {
+    opacity: 0;
+    transition-duration: calc(var(--dur-page) * .7);
+}
+
+.ui-modal__handle {
+    flex: none;
+    width: 36px;
+    height: 5px;
+    margin: var(--space-2) auto 0;
+    border-radius: var(--radius-full);
+    background: var(--color-border);
+}
+
+.ui-modal__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    flex: none;
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
+}
+
+.ui-modal__title {
+    margin: 0;
+    color: var(--color-text);
+    font-family: var(--font-head);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-head);
+}
+
+/* only the middle scrolls */
+.ui-modal__body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 var(--space-5) var(--space-4);
+    color: var(--color-text);
+}
+
+.ui-modal__footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    flex: none;
+    padding: var(--space-3) var(--space-5) var(--space-4);
+    border-top: 1px solid var(--color-border-soft);
+}
+
+/* Windows and tablets: a centred dialog that grows in instead of sliding up */
+@media (min-width: 768px) {
+    .ui-modal {
+        align-items: center;
+        padding: var(--space-6);
+    }
+
+    .ui-modal__panel {
+        width: min(560px, 100%);
+        max-height: 85vh;
+        border-radius: var(--radius-xl);
+    }
+
+    .ui-modal__handle {
+        display: none;
+    }
+
+    .ui-modal__header {
+        padding-top: var(--space-4);
+    }
+
+    @starting-style {
+        .ui-modal__panel {
+            transform: scale(.96);
+            opacity: 0;
+        }
+    }
+
+    .ui-modal.is-closing .ui-modal__panel {
+        transform: scale(.96);
+        opacity: 0;
+    }
+}

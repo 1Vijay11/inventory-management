@@ -1,0 +1,65 @@
+@* Phase 2 (Task 11): draws the toasts from IToastService at the bottom of the screen. Put ONE in MainLayout.
+   Rules: the design skill, components.md "Toasts": a dark bar, a round icon, the words, maybe an action ("Undo").
+   Slides up and un-blurs in; leaves faster. The pointer on a toast (or the keyboard in it) stops its clock.
+   Screen readers hear new toasts (aria-live). *@
+@implements IDisposable
+@inject IToastService Toasts
+
+<div class="ui-toasts" aria-live="polite" role="status">
+    @foreach (var toast in Toasts.Messages)
+    {
+        <div class="ui-toast @(toast.Leaving ? "is-leaving" : "")" @key="toast.Id"
+             @onmouseenter="Pause" @onmouseleave="Resume" @onfocusin="Pause" @onfocusout="Resume">
+            <span class="ui-toast__icon ui-toast__icon--@ToneName(toast.Tone)" aria-hidden="true">
+                <Blazor_Maui_Inventory_webapp.Components.UI.Icon Name="@IconFor(toast.Tone)" Size="14" />
+            </span>
+            <span class="ui-toast__text">@toast.Text</span>
+            @if (!string.IsNullOrEmpty(toast.ActionText))
+            {
+                <button type="button" class="ui-toast__action" @onclick="() => Toasts.RunActionAsync(toast)">@toast.ActionText</button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Toasts.Changed += OnToastsChanged;
+    }
+
+    // The service changes from its own timers: redraw on the page's thread
+    private void OnToastsChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void Pause()
+    {
+        Toasts.Paused = true;
+    }
+
+    private void Resume()
+    {
+        Toasts.Paused = false;
+    }
+
+    private static string IconFor(ToastTone tone)
+    {
+        if (tone == ToastTone.Success) return "check";
+        if (tone == ToastTone.Problem) return "x";
+        return "info";
+    }
+
+    private static string ToneName(ToastTone tone)
+    {
+        if (tone == ToastTone.Success) return "success";
+        if (tone == ToastTone.Problem) return "problem";
+        return "info";
+    }
+
+    public void Dispose()
+    {
+        Toasts.Changed -= OnToastsChanged;
+    }
+}

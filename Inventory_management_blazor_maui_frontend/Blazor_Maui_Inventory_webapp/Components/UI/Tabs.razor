@@ -1,0 +1,82 @@
+@* Phase 2 (Task 11): a row of tabs that spans the full width of its card (never-again 9), like the iPhone's segmented control:
+   the chosen tab is a raised white pill on the soft bar.
+   Keyboard: Tab reaches the chosen tab only; the Left / Right arrows (and Home / End) pick the one beside it.
+   Items: (Key, Label) pairs. Anything else written on <Tabs ...> (data-test) goes onto the tab row. *@
+
+<div @attributes="AdditionalAttributes" class="ui-tabs" role="tablist" aria-label="@Label" @onkeydown="HandleKeyDownAsync">
+    @for (var index = 0; index < Items.Count; index++)
+    {
+        var item = Items[index];
+        var number = index;   // a copy for the @ref below (the loop's own counter changes)
+        var chosen = item.Key == Active;
+        <button @ref="_tabs[number]" type="button" role="tab" class="ui-tabs__tab @(chosen ? "is-active" : "")"
+                aria-selected="@(chosen ? "true" : "false")" tabindex="@(chosen ? "0" : "-1")" @onclick="() => PickAsync(item.Key)">
+            @item.Label
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter] public List<(string Key, string Label)> Items { get; set; } = new();
+    [Parameter] public string? Active { get; set; }
+    [Parameter] public EventCallback<string> ActiveChanged { get; set; }
+    [Parameter] public string? Label { get; set; }       // what the tabs choose between, for screen readers
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private ElementReference[] _tabs = Array.Empty<ElementReference>();
+    private int _focusAfterRender = -1;   // an arrow key picked this tab: focus it once it's drawn
+
+    protected override void OnParametersSet()
+    {
+        if (_tabs.Length != Items.Count)
+        {
+            _tabs = new ElementReference[Items.Count];
+        }
+    }
+
+    private async Task PickAsync(string key)
+    {
+        Active = key;
+        await ActiveChanged.InvokeAsync(key);
+    }
+
+    private int ActiveIndex()
+    {
+        for (var index = 0; index < Items.Count; index++)
+        {
+            if (Items[index].Key == Active)
+            {
+                return index;
+            }
+        }
+        return 0;
+    }
+
+    private async Task HandleKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (Items.Count == 0)
+        {
+            return;
+        }
+
+        var index = ActiveIndex();
+        if (e.Key == "ArrowRight") index = (index + 1) % Items.Count;                   // past the last goes round to the first
+        else if (e.Key == "ArrowLeft") index = (index - 1 + Items.Count) % Items.Count;
+        else if (e.Key == "Home") index = 0;
+        else if (e.Key == "End") index = Items.Count - 1;
+        else return;
+
+        _focusAfterRender = index;
+        await PickAsync(Items[index].Key);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusAfterRender >= 0 && _focusAfterRender < _tabs.Length)
+        {
+            var index = _focusAfterRender;
+            _focusAfterRender = -1;
+            await _tabs[index].FocusAsync();
+        }
+    }
+}

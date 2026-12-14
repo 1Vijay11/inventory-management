@@ -1,0 +1,38 @@
+/* Phase 2 (Task 11). Only tokens.css values. */
+.ui-steps {
+    font-family: var(--font-body);
+    font-style: normal;
+}
+
+.ui-steps__text {
+    margin: 0 0 var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+}
+
+.ui-steps__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ui-steps__step {
+    flex: 1;
+    height: 6px;
+    border-radius: var(--radius-full);
+    background: var(--color-border-soft);
+    transition: background-color var(--dur-page) var(--ease-out), height var(--dur-small) var(--ease-out);
+}
+
+.ui-steps__step.is-done {
+    background: var(--color-accent);
+}
+
+.ui-steps__step.is-current {
+    height: 8px;
+    background: var(--color-accent);
+}

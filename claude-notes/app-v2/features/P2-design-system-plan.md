@@ -307,6 +307,8 @@ can rely on them.
 - `Modal` / `BottomSheet` (sheet on phones, centred dialog on Windows): `Open` + `OpenChanged`, `Title`, `ChildContent`, dims the
   background (staging), Escape / backdrop tap closes, focus stays inside while open.
 - Review Focus 2: open a dropdown + a sheet + a toast on `/design`, switch theme and mode → nothing closes or jumps.
+- **✅ Done 2026-12-13** (`t_overlays_live` 25/25; Table takes rows as ChildContent + `TableRow` instead of a RowTemplate;
+  Modal is not `<dialog>` so toasts stay usable; decisions log).
 
 ### Task 12: Close the component branch
 - [ ] Remove the empty `Components/Pages/Componenets` folder; `uicheck /design` 390 + 1280 light + dark + reduce motion → all

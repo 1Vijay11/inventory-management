@@ -1,0 +1,108 @@
+/* Phase 2 (Task 11). Only tokens.css values. The rows come from the page, so their cells are reached with ::deep. */
+.ui-table-box {
+    background: var(--color-surface);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-1);
+    overflow: clip;   /* rounds the corners without becoming a scroll box (so the header can still stick to the page) */
+    font-family: var(--font-body);
+    font-style: normal;
+}
+
+.ui-table-box--sideways {
+    overflow: auto;
+    max-height: 70vh;
+    overscroll-behavior: contain;
+}
+
+.ui-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    color: var(--color-text);
+    font-size: var(--text-base);
+}
+
+.ui-table--sideways {
+    width: max-content;
+    min-width: 100%;
+}
+
+.ui-table__head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: var(--space-1) var(--space-3);
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border-soft);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.ui-table__head.is-end,
+.ui-table ::deep td.is-end {
+    text-align: right;
+}
+
+/* numbers never break across lines ("$18." / "00"); the name column gives up the room instead */
+.ui-table ::deep td.is-end,
+.ui-table ::deep td.is-center {
+    white-space: nowrap;
+    overflow-wrap: normal;
+}
+
+.ui-table__head.is-center,
+.ui-table ::deep td.is-center {
+    text-align: center;
+}
+
+/* sort header: a pill that hugs the words (not the whole column); the sorted one keeps it, in coral. 44 px tall: a finger. */
+.ui-table__sort {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 44px;
+    margin: 0 calc(var(--space-2) * -1);
+    padding: 0 var(--space-2);
+    border: 1px solid transparent;
+    border-radius: var(--radius-full);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    transition: background-color var(--dur-small) var(--ease-out), border-color var(--dur-small) var(--ease-out);
+}
+
+.ui-table__sort:hover {
+    background: var(--color-bar);
+    border-color: var(--color-border);
+}
+
+.ui-table__sort.is-sorted {
+    background: var(--color-bar);
+    border-color: var(--color-accent-line);
+    color: var(--color-accent-text);
+}
+
+.ui-table__sort:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 1px;
+}
+
+.ui-table ::deep td {
+    padding: var(--space-3);
+    border-bottom: 1px solid var(--color-border-soft);
+    overflow-wrap: anywhere;   /* a long word wraps instead of pushing the table wider than its box */
+    vertical-align: middle;
+}
+
+.ui-table--sideways ::deep td {
+    overflow-wrap: normal;
+    white-space: nowrap;
+}
+
+.ui-table ::deep tbody tr:last-child td {
+    border-bottom: none;
+}

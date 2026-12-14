@@ -3,6 +3,7 @@
 @inject IThemeService AppTheme
 @inject ILayoutProfileService LayoutProfiles
 @inject LogService LogService
+@inject IToastService Toasts
 @using NLog
 
 @* Phase 2 (Task 6): the design system's own page. Not in any menu (the app has no address bar):
@@ -231,6 +232,97 @@
         </div>
     </section>
 
+    <section class="ds-section" id="ds-table" aria-labelledby="ds-table-heading">
+        <h2 class="ds-heading" id="ds-table-heading">Table</h2>
+        <p class="ds-hint">Rows opened <span data-test="row-open-count">@_rowOpenCount</span> times
+            (last: "<span data-test="row-opened">@_rowOpened</span>"); minus tapped <span data-test="row-minus-count">@_rowMinusCount</span> times.</p>
+
+        <h3 class="ds-subheading">Fits the screen (tap a row, or a name then Enter)</h3>
+        <Table Columns="ProductColumns" Label="Products" SortKey="@_sort.Key" SortAscending="@_sort.Ascending" OnSort="SortProducts" data-test="table-fit">
+            @for (var index = 0; index < _products.Count; index++)
+            {
+                var product = _products[index];
+                var number = index;
+                <TableRow OnClick="() => OpenRow(product.Name)">
+                    @* No click handler of its own: Enter or a tap on the name reaches the row's OnClick *@
+                    <td><button type="button" class="ds-row-name" data-test="row-name-@number">@product.Name</button></td>
+                    <td class="is-end">$@product.Price.ToString("0.00")</td>
+                    <td class="is-end">
+                        <button type="button" class="ds-row-minus" aria-label="One less @product.Name" data-test="row-minus-@number"
+                                @onclick="MinusRow" @onclick:stopPropagation="true">
+                            <Icon Name="minus" Size="18" />
+                        </button>
+                        @product.Stock
+                    </td>
+                </TableRow>
+            }
+        </Table>
+
+        <h3 class="ds-subheading">Too wide: scrolls inside its own box</h3>
+        <Table Columns="WideColumns" Label="Every column" ScrollSideways="true" data-test="table-wide">
+            @foreach (var product in _products)
+            {
+                <TableRow>
+                    <td>@product.Name</td>
+                    <td>Plushies</td>
+                    <td>Bunnies</td>
+                    <td>BUN-PINK-01</td>
+                    <td class="is-end">$@product.Price.ToString("0.00")</td>
+                    <td class="is-end">$4.20</td>
+                    <td class="is-end">@product.Stock</td>
+                    <td class="is-end">5</td>
+                </TableRow>
+            }
+        </Table>
+    </section>
+
+    <section class="ds-section" id="ds-tabs" aria-labelledby="ds-tabs-heading">
+        <h2 class="ds-heading" id="ds-tabs-heading">Tabs and steps</h2>
+        <Card>
+            <Tabs Items="TabItems" @bind-Active="_tab" Label="Show" data-test="tabs" />
+            <p class="ds-hint ds-row--top-gap">Showing: <span data-test="tabs-echo">@_tab</span></p>
+        </Card>
+
+        <h3 class="ds-subheading">Steps</h3>
+        <Steps Count="4" Current="_step" Labels="StepLabels" data-test="steps" />
+        <div class="ds-row ds-row--top-gap">
+            <Button Variant="ButtonVariant.Ghost" OnClick="StepBack" data-test="steps-back">Back</Button>
+            <Button Variant="ButtonVariant.Ghost" OnClick="StepNext" data-test="steps-next">Next</Button>
+        </div>
+    </section>
+
+    <section class="ds-section" id="ds-toasts" aria-labelledby="ds-toasts-heading">
+        <h2 class="ds-heading" id="ds-toasts-heading">Toasts and sheets</h2>
+        <p class="ds-hint">Undo tapped <span data-test="undo-count">@_undoCount</span> times.</p>
+        <div class="ds-row">
+            <Button OnClick="ShowSaved" data-test="toast-success">Saved</Button>
+            <Button OnClick="ShowOffline" data-test="toast-problem">Offline</Button>
+            <Button OnClick="ShowDeleted" data-test="toast-undo">Deleted, with Undo</Button>
+        </div>
+        <div class="ds-row ds-row--top-gap">
+            <Button Variant="ButtonVariant.Primary" OnClick="OpenSheet" data-test="modal-open">Open a sheet</Button>
+        </div>
+
+        <Modal @bind-Open="_sheetOpen" Title="Edit market">
+            <ChildContent>
+                <TextField Label="Market name" @bind-Value="_marketName" />
+                <Select Label="Category" Options="Categories" @bind-Value="_sheetCategory" data-test="modal-select" />
+                <div class="ds-row">
+                    <Button Variant="ButtonVariant.Ghost" OnClick="SwitchModeLaterAsync" data-test="modal-theme-later">Switch light / dark in 1.5 s</Button>
+                    <Button Variant="ButtonVariant.Ghost" OnClick="ShowSaved" data-test="modal-toast">Show a toast</Button>
+                </div>
+                @for (var line = 1; line <= 12; line++)
+                {
+                    <p class="ds-hint">Line @line of a long sheet: only this middle part scrolls, the buttons stay at the bottom.</p>
+                }
+            </ChildContent>
+            <Footer>
+                <Button Variant="ButtonVariant.Ghost" OnClick="CloseSheet">Cancel</Button>
+                <Button Variant="ButtonVariant.Primary" OnClick="CloseSheet">Save market</Button>
+            </Footer>
+        </Modal>
+    </section>
+
     <section class="ds-section" aria-labelledby="ds-colours-heading">
         <h2 class="ds-heading" id="ds-colours-heading">Colours</h2>
         <p class="ds-hint">Brand @_shown.Brand. Each box shows the colour on screen now; the numbers are its light and dark values.</p>
@@ -274,6 +366,156 @@
     private Dictionary<string, string> _light = new();      // the shown brand's colours, for the labels
     private Dictionary<string, string> _dark = new();
     private string _problem = "";
+
+    // ── the Table section ──
+    // One demo product (a small class, so the rows can be sorted and shown)
+    private class DemoProduct
+    {
+        public string Name { get; set; } = "";
+        public decimal Price { get; set; }
+        public int Stock { get; set; }
+    }
+
+    private readonly List<DemoProduct> _products = new()
+    {
+        new DemoProduct { Name = "Pink bunny", Price = 18.00m, Stock = 7 },
+        new DemoProduct { Name = "Bee keychain", Price = 6.50m, Stock = 2 },
+        new DemoProduct { Name = "Tulip sticker pack with an extra long name", Price = 4.00m, Stock = 31 },
+        new DemoProduct { Name = "Axolotl plush", Price = 24.00m, Stock = 0 }
+    };
+
+    private readonly List<TableColumn> ProductColumns = new()
+    {
+        new TableColumn { Key = "name", Title = "Name", Sortable = true },
+        new TableColumn { Key = "price", Title = "Price", Align = ColumnAlign.End, Sortable = true },
+        new TableColumn { Key = "stock", Title = "Stock", Align = ColumnAlign.End, Width = "96px" }
+    };
+
+    private readonly List<TableColumn> WideColumns = new()
+    {
+        new TableColumn { Key = "name", Title = "Name" },
+        new TableColumn { Key = "category", Title = "Category" },
+        new TableColumn { Key = "subcategory", Title = "Subcategory" },
+        new TableColumn { Key = "sku", Title = "SKU" },
+        new TableColumn { Key = "price", Title = "Price", Align = ColumnAlign.End },
+        new TableColumn { Key = "cost", Title = "Cost", Align = ColumnAlign.End },
+        new TableColumn { Key = "stock", Title = "Stock", Align = ColumnAlign.End },
+        new TableColumn { Key = "alert", Title = "Low stock alert", Align = ColumnAlign.End }
+    };
+
+    private TableSort _sort = new() { Key = "", Ascending = true };
+    private int _rowOpenCount;
+    private string _rowOpened = "";
+    private int _rowMinusCount;
+
+    private void OpenRow(string name)
+    {
+        _rowOpenCount++;
+        _rowOpened = name;
+    }
+
+    private void MinusRow()
+    {
+        _rowMinusCount++;
+    }
+
+    private void SortProducts(TableSort sort)
+    {
+        _sort = sort;
+        _products.Sort(CompareProducts);
+    }
+
+    // Which of two products comes first, by the column and order the table asked for
+    private int CompareProducts(DemoProduct a, DemoProduct b)
+    {
+        int result;
+        if (_sort.Key == "price")
+        {
+            result = a.Price.CompareTo(b.Price);
+        }
+        else
+        {
+            result = string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase);
+        }
+
+        if (!_sort.Ascending)
+        {
+            result = -result;
+        }
+        return result;
+    }
+
+    // ── the Tabs and steps section ──
+    private string _tab = "stock";
+    private readonly List<(string Key, string Label)> TabItems = new()
+    {
+        ("stock", "In stock"),
+        ("sold", "Sold"),
+        ("markets", "Markets")
+    };
+
+    private int _step = 2;
+    private readonly List<string> StepLabels = new() { "Your shop", "Prices", "Markets", "Done" };
+
+    private void StepBack()
+    {
+        if (_step > 1) _step--;
+    }
+
+    private void StepNext()
+    {
+        if (_step < 4) _step++;
+    }
+
+    // ── the Toasts and sheets section ──
+    private int _undoCount;
+    private bool _sheetOpen;
+    private string _marketName = "Saturday craft market";
+    private string _sheetCategory = "";
+
+    private void ShowSaved()
+    {
+        Toasts.Show("Product saved", ToastTone.Success);
+    }
+
+    private void ShowOffline()
+    {
+        Toasts.Show("You're offline. Your change is saved on this device and is sent when you're back online.", ToastTone.Problem);
+    }
+
+    private void ShowDeleted()
+    {
+        Toasts.Show("Bee keychain deleted", ToastTone.Success, "Undo", UndoDeleteAsync);
+    }
+
+    private Task UndoDeleteAsync()
+    {
+        _undoCount++;
+        StateHasChanged();   // the toast's button runs this from the toast area, so this page redraws itself
+        return Task.CompletedTask;
+    }
+
+    private void OpenSheet()
+    {
+        _sheetOpen = true;
+    }
+
+    private void CloseSheet()
+    {
+        _sheetOpen = false;
+    }
+
+    // For the check "a theme change while things are open closes nothing" (Review Focus 2): leaves time to open a menu first
+    private async Task SwitchModeLaterAsync()
+    {
+        await Task.Delay(1500);
+        var next = "dark";
+        if (AppTheme.Current.Mode == "dark")
+        {
+            next = "light";
+        }
+        await TryModeAsync(next);
+    }
 
     // ── the Choosing section ──
     private int _menuCount;              // how many times a menu item ran (the live check reads it)

@@ -1,0 +1,53 @@
+@* Phase 2 (Task 11): how far along a multi-step thing is (wishlist DS-10), e.g. the setup pages.
+   "Step 2 of 4: Prices" above a row of segments: done ones are coral, the current one is coral too and a little taller,
+   the rest are soft. Screen readers hear each step and whether it's done.
+   Current counts from 1. Labels is optional (one per step). Anything else written on <Steps ...> (data-test) goes onto it. *@
+
+<div @attributes="AdditionalAttributes" class="ui-steps">
+    <p class="ui-steps__text">
+        Step @Current of @Count@(string.IsNullOrEmpty(LabelFor(Current)) ? "" : ": " + LabelFor(Current))
+    </p>
+    <ol class="ui-steps__bar">
+        @for (var step = 1; step <= Count; step++)
+        {
+            var state = StateOf(step);
+            <li class="ui-steps__step @state" aria-current="@(step == Current ? "step" : null)">
+                <span class="ui-visually-hidden">@NameFor(step) (@SpokenState(state))</span>
+            </li>
+        }
+    </ol>
+</div>
+
+@code {
+    [Parameter] public int Count { get; set; } = 1;
+    [Parameter] public int Current { get; set; } = 1;
+    [Parameter] public List<string>? Labels { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string StateOf(int step)
+    {
+        if (step < Current) return "is-done";
+        if (step == Current) return "is-current";
+        return "is-todo";
+    }
+
+    private static string SpokenState(string state)
+    {
+        if (state == "is-done") return "done";
+        if (state == "is-current") return "now";
+        return "to do";
+    }
+
+    private string? LabelFor(int step)
+    {
+        if (Labels == null || step < 1 || step > Labels.Count) return null;
+        return Labels[step - 1];
+    }
+
+    private string NameFor(int step)
+    {
+        var label = LabelFor(step);
+        if (string.IsNullOrEmpty(label)) return $"Step {step}";
+        return $"Step {step}, {label}";
+    }
+}

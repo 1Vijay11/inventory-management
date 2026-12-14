@@ -2,10 +2,12 @@
 
 *Last updated: 2026-12-13 (Phase 2: Task 7, buttons)*
 
-## ▶ Now (2026-12-13): Phase 2 Task 10 ✅ on `v2/ds-components`: Dropdown, DropdownItem, Select, MultiSelect.
-On `/design` ("Choosing"). `t_selects_live` 27/27 three runs in a row; all earlier live checks, `iconcheck` 29 uses, tap
-sizes pass; Windows + Android 0 errors. New `wwwroot/js/ui.js` (scroll a panel fully into view).
-**Next:** Task 11 (toasts, sheets, dialogs) on the same branch; then one review for the branch (end of Feature 4).
+## ▶ Now (2026-12-13): Phase 2 Task 11 ✅ on `v2/ds-components`: Table, Tabs, Steps, Toast, Modal. Feature 4 built.
+`t_overlays_live` 25/25 three runs in a row; every earlier live check, `iconcheck` 31 uses, tap sizes at 390 + 1280,
+`themecheck` 85/85; Windows + Android 0 errors. `<ToastHost />` now sits in MainLayout.
+**Next:** one review of the whole `v2/ds-components` branch, fix what it finds, merge into main; then Feature 5 (Task 12).
+
+### Before: Phase 2 Task 10 ✅: Dropdown, DropdownItem, Select, MultiSelect (`t_selects_live` 27/27, new `wwwroot/js/ui.js`).
 
 ### Before: Phase 2 Task 9 ✅ on `v2/ds-components`: TextField, CodeInput.
 `t_fields_live` 20/20. Found + fixed: fast typing lost letters (now every text box types through `@bind`).

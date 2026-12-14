@@ -200,3 +200,22 @@ a section on `/design` showing every state. Pages built in Phase 3 use these ins
   rows, pick closes, Escape + focus back, tap outside, reopen mid-close, reduce motion, Select label / placeholder / pick /
   marked choice, 50 options + a 255-character option at 390 px, "..." in the box, error, MultiSelect scroll + fade + Apply in
   sight, round 24 px ticks, Apply saves, Escape discards, Clear). Earlier checks, `iconcheck` 29 uses, tap sizes all pass.
+- **Task 11: Table, Tabs, Steps, Toast, Modal** (on `/design`: "Table", "Tabs and steps", "Toasts and sheets").
+  - **`<Table>` + `<TableRow>`**: the page writes its rows itself (a `RowTemplate` would need generics). Sticky header; sort
+    headers are 44 px pills that flip on a second click (the table shows the sort, the page sorts its rows via `OnSort`).
+    Fits its box (long names wrap, **numbers never break**); `ScrollSideways="true"` scrolls inside its own box. A
+    `TableRow` with `OnClick` opens on a tap anywhere; a button inside uses `@onclick:stopPropagation` so it doesn't also open
+    the row; the name is a real button with no handler of its own (its click reaches the row).
+  - **`<Tabs>`**: the iPhone-style segmented control, full card width; arrows / Home / End move between tabs.
+  - **`<Steps>`** (DS-10): "Step 2 of 4: Prices" over a bar of segments.
+  - **Toasts:** any page calls `IToastService.Show("Product saved", ToastTone.Success)` (or with "Undo" + what it does);
+    `<ToastHost />` in MainLayout draws them. 4 s each (the clock stops while the pointer / keyboard is on one), at most 3,
+    slide up + un-blur in, leave faster. Replaces MessageBar for new pages.
+  - **`<Modal>`**: a bottom sheet on phones, a centred dialog from 768 px. Escape / shade / X close it; the keyboard stays
+    inside (`appUi.keepFocusInside` in `ui.js`) and the focus goes back to the button that opened it. Title at the top,
+    `Footer` buttons stay in sight while the middle scrolls. **Not the browser's `<dialog>`**: that blocks everything outside
+    it, toasts included, and "Undo" must stay tappable. On phones a toast moves up above an open sheet's buttons.
+  - **Found and fixed while checking:** prices broke across lines ("$18." / "00"); a toast covered the sheet's Save button;
+    sort headers and row names were under 44 px.
+- **Checks for Task 11:** `t_overlays_live.mjs` 25/25, three runs in a row (incl. Review Focus 2: the theme changes while a
+  sheet, a menu and a toast are open and none of them closes). All earlier checks, tap sizes at 390 + 1280, Android pass.
