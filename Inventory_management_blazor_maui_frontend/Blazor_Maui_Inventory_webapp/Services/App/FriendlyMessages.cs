@@ -75,14 +75,14 @@ public static class FriendlyMessages
 		}
 		if (code == "app_update_required") return UpdateApp;
 		if (code == "request_too_big") return TooBig;
-		if (code == "not_found") return NotFound;
 		if (code == "server_error") return OurSide;
 		if (code == "request_id_reused" || code == "invalid_request_id") return DidNotGoThrough;
 		if (code == "invalid") return CheckWhatYouEntered;
 
-		// "bad_request" is special: the API puts it on EVERY 400 that has no code of its own, including the useful ones
-		// like "A category with this name already exists." So the API's own sentence still wins (step 2 below), and
-		// "bad_request" only gives our sentence when the API's was missing or one of its catch-alls.
+		// "bad_request" and "not_found" are special: the API puts them on EVERY 400 / 404 that has no code of its own,
+		// including the useful ones like "A category with this name already exists." or "No Google account is connected."
+		// So the API's own sentence still wins (step 2 below), and these codes only give our sentence (step 3, by status)
+		// when the API's was missing or one of its catch-alls like "Not found."
 		// (Ruling 2026-12-14, see decisions-log: the table's own example in section 4 shows that sentence being kept.)
 
 		// 2. The API's own sentence
@@ -119,8 +119,8 @@ public static class FriendlyMessages
 		return WithReason("Couldn't save this change.", status, code, apiSentence);
 	}
 
-	// True when the sentence has a word the user must never see, or a status number (100 to 599, e.g. "404").
-	// "Please wait 2 minutes" is fine: 2 is not a status number.
+	// True when the sentence has a word the user must never see, or a status number like "HTTP 404" / "error 500".
+	// A number only counts right after "http", "error" or "status": "must be 100 characters or fewer" is a limit, not a status.
 	public static bool HasBannedWord(string sentence)
 	{
 		// Cut the sentence into words: anything that isn't a letter or a digit ends a word
@@ -140,6 +140,7 @@ public static class FriendlyMessages
 		}
 		if (current != "") words.Add(current);
 
+		var previous = "";   // the word before this one, lower case
 		foreach (var word in words)
 		{
 			var lower = word.ToLowerInvariant();
@@ -148,8 +149,11 @@ public static class FriendlyMessages
 				if (lower == banned) return true;
 			}
 
-			// A status number: three digits, 100 to 599
-			if (int.TryParse(word, out int number) && word.Length == 3 && number >= 100 && number <= 599) return true;
+			// A status number: three digits, 100 to 599, right after "error" or "status" ("http" is already banned above)
+			bool afterStatusWord = previous == "error" || previous == "status";
+			if (afterStatusWord && int.TryParse(word, out int number) && word.Length == 3 && number >= 100 && number <= 599) return true;
+
+			previous = lower;
 		}
 		return false;
 	}

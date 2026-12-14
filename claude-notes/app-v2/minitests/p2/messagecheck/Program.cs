@@ -46,6 +46,15 @@ Check("bad_request with the API's generic sentence", FriendlyMessages.ForReply(4
 const string NameTaken = "A category with this name already exists.";
 Check("bad_request with a real sentence -> that sentence", FriendlyMessages.ForReply(400, "bad_request", NameTaken), NameTaken);
 
+// Review (2026-12-14): the API also stamps "not_found" on EVERY 404, so a 404 with a real sentence keeps it too
+const string NoGoogle = "No Google account is connected.";
+Check("not_found with a real sentence -> that sentence", FriendlyMessages.ForReply(404, "not_found", NoGoogle), NoGoogle);
+// Review: a limit like 100 is not a status number, so the API's sentence must be kept
+const string NameLimit = "Category name must be 100 characters or fewer.";
+Check("a sentence with a limit number is kept", FriendlyMessages.ForReply(400, "bad_request", NameLimit), NameLimit);
+const string WholeNumber = "Columns must be a whole number from 10 to 500.";
+Check("a sentence with a range up to 500 is kept", FriendlyMessages.ForReply(400, "bad_request", WholeNumber), WholeNumber);
+
 // ── Section 1 step 2: no code, the API's own sentence ──
 Check("no code, the API's sentence", FriendlyMessages.ForReply(400, null, NameTaken), NameTaken);
 Check("an API sentence with a banned word is not shown", FriendlyMessages.ForReply(400, null, "The server couldn't do that."), CheckEntered);

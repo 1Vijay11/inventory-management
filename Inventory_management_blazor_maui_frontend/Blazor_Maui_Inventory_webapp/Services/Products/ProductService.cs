@@ -379,7 +379,7 @@ public class ProductService : IProductService
 
 			var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
 			_log.Warn("ChangeStockAsync for product {0} got status {1}: {2}", productId, (int)response.StatusCode, error?.Error);
-			return (false, null, error?.Error ?? "Something went wrong.");
+			return (false, null, FriendlyMessages.ForReply((int)response.StatusCode, error?.Code, error?.Error));
 		}
 		catch (Exception ex)
 		{
