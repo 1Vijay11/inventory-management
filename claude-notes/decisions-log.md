@@ -1603,3 +1603,5 @@ adds, real 404s block until resolved, discarding warns that the product's market
 - `uicheck.mjs --dark / --reduce-motion` press `/design`'s own switches instead of faking the browser's settings, so the
   check sees the app's real dark mode and reduce motion. They refuse other pages (no switches there) rather than check the
   wrong thing. Your look at `/design` was the table note, now fixed; Feature 4 merged.
+- Review: uicheck now finishes with the page's own "Back to my theme" (inside try/finally), instead of pressing Light: a
+  profile that follows the computer was left on Light. New check `t_uicheck_restore.mjs` (0/3 on the old uicheck, 3/3 now).

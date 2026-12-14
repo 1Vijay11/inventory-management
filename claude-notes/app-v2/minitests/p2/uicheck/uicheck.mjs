@@ -29,7 +29,8 @@ const withinAt = process.argv.indexOf("--within");
 if (withinAt > 0) within = process.argv[withinAt + 1];
 const height = width <= 500 ? 844 : 900;   // a phone screen, or a laptop window
 // --dark / --reduce-motion: check the page in dark mode and/or with reduce motion on. They press the design page's own
-// switches (the real app code, not a browser pretend), so they only work on /design; the page is put back afterwards.
+// switches (the real app code, not a browser pretend), so they only work on /design. Afterwards the page's own "Back to my
+// theme" button puts back the saved theme (the switches only preview, they never save), even if a check crashes.
 const dark = process.argv.includes("--dark");
 const reduceMotion = process.argv.includes("--reduce-motion");
 
@@ -97,24 +98,27 @@ function report(name, problems) {
 }
 
 // ── the four checks (their code is in checks.mjs) ──
-report(within ? `tap targets inside ${within} are at least 44 × 44` : "tap targets are at least 44 × 44", await page.evaluate(findSmallTargets, within));
-report(`no sideways page scroll at ${width} px`, await page.evaluate(findSidewaysScroll));
-report("no emoji in the text", await page.evaluate(findEmoji));
-report("no spinners", await page.evaluate(findSpinners));
-
-// ── a screenshot for the human ──
-// Always this script's own shots/ folder (git-ignored), wherever it's run from, so a screenshot of your data can't end up
-// in a folder git would commit.
-const shotsDir = fileURLToPath(new URL("./shots/", import.meta.url));
-mkdirSync(shotsDir, { recursive: true });
+// the screenshot's name, e.g. design-dark-390.png
 let name = path.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "root";
 if (dark) name += "-dark";
 if (reduceMotion) name += "-still";
-await page.screenshot({ path: `${shotsDir}${name}-${width}.png`, fullPage: true });
 
-// put the switches back as the other checks expect them (light, motion on)
-if (reduceMotion) await press("reduce-motion");
-if (dark) await press("mode-light");
+try {
+  report(within ? `tap targets inside ${within} are at least 44 × 44` : "tap targets are at least 44 × 44", await page.evaluate(findSmallTargets, within));
+  report(`no sideways page scroll at ${width} px`, await page.evaluate(findSidewaysScroll));
+  report("no emoji in the text", await page.evaluate(findEmoji));
+  report("no spinners", await page.evaluate(findSpinners));
+
+  // ── a screenshot for the human ──
+  // Always this script's own shots/ folder (git-ignored), wherever it's run from, so a screenshot of your data can't end up
+  // in a folder git would commit.
+  const shotsDir = fileURLToPath(new URL("./shots/", import.meta.url));
+  mkdirSync(shotsDir, { recursive: true });
+  await page.screenshot({ path: `${shotsDir}${name}-${width}.png`, fullPage: true });
+} finally {
+  // the saved theme back, whatever it was (light, dark, or following the computer)
+  if (dark || reduceMotion) await press("back-to-profile");
+}
 
 console.log(`${passed}/${total} passed in ${mode} (screenshot: shots/${name}-${width}.png)`);
 await browser.close();   // only disconnects; the app keeps running
