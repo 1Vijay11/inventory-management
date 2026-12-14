@@ -243,7 +243,7 @@
             {
                 var product = _products[index];
                 var number = index;
-                <TableRow OnClick="() => OpenRow(product.Name)">
+                <TableRow OnClick="() => OpenRow(product.Name)" @key="product">
                     @* No click handler of its own: Enter or a tap on the name reaches the row's OnClick *@
                     <td><button type="button" class="ds-row-name" data-test="row-name-@number">@product.Name</button></td>
                     <td class="is-end">$@product.Price.ToString("0.00")</td>

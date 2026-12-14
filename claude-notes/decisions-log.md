@@ -1594,3 +1594,7 @@ adds, real 404s block until resolved, discarding warns that the product's market
   It follows the skill: plain coral icons, 48 x 52 tap areas, amber when low, red at 0, never opens the row.
 - The "scroll for more" fade on sideways tables only shows while there's more to scroll (a scroll-linked CSS animation);
   a fade that was always on cut off the rounded edge of a table that fits (seen on Windows).
+- Review (one reviewer, no Critical): fixed the sideways fade hiding the card's shadow (the fade now sits on an inner
+  scrolling box), a stale roll after a sync / re-sort (only our own tap rolls now; rows get @key), one lasting screen-reader
+  live region round the number, and documented that ChangeStock sets the stock before any await. t_overlays_live 38/38.
+  Deferred minors: keyboard focus can drop when - turns off at 0; the Stock header sits ~2 px off-centre.

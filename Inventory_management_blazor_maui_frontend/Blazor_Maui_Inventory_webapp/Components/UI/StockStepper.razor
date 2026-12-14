@@ -5,7 +5,10 @@
    - low / out of stock shows in the number's colour only: amber at or under LowAt, red at 0.
    - the number rolls up or down when it changes (not with reduce motion).
    - stock can't go below 0 (the - turns off).
-   Use: <StockStepper Value="product.Stock" ValueChanged="(stock) => SaveStockAsync(product, stock)" ItemName="@product.Name" LowAt="3" />
+   Use: <StockStepper Value="product.Stock" ValueChanged="(stock) => ChangeStock(product, stock)" ItemName="@product.Name" LowAt="3" />
+   ChangeStock must set product.Stock = stock FIRST, before anything it waits for (then save through the outbox), or the
+   page redraws with the old number in between and a quick second tap is lost.
+   Rows that can be sorted or filtered need @key="product" on their <TableRow>, so each stepper stays with its product.
    Anything else written on <StockStepper ...> (data-test) goes onto its outer box. *@
 
 <span @attributes="AdditionalAttributes" class="ui-stepper">
@@ -13,7 +16,10 @@
             @onclick="LessAsync" @onclick:stopPropagation="true">
         <Blazor_Maui_Inventory_webapp.Components.UI.Icon Name="minus" Size="18" />
     </button>
-    <span class="ui-stepper__value @StockClass @_rollClass" @key="Value" aria-live="polite">@Value</span>
+    @* The live region stays put (a screen reader reads out changes inside it); only the number inside is re-made each change *@
+    <span class="ui-stepper__count" aria-live="polite" aria-atomic="true">
+        <span class="ui-stepper__value @StockClass @_rollClass" @key="Value">@Value</span>
+    </span>
     <button type="button" class="ui-stepper__plus" aria-label="One more @ItemName" title="One more"
             @onclick="MoreAsync" @onclick:stopPropagation="true">
         <Blazor_Maui_Inventory_webapp.Components.UI.Icon Name="plus" Size="18" />
@@ -29,6 +35,19 @@
 
     // Which way the new number rolls in: up when it grew, down when it shrank (the @key above makes a new span each change)
     private string _rollClass = "";
+
+    // The number our own tap just set. Only that change rolls; a change from elsewhere (a sync, the rows being re-sorted)
+    // just shows the new number, or it would roll the wrong way or for the wrong product.
+    private int? _tappedTo;
+
+    protected override void OnParametersSet()
+    {
+        if (Value != _tappedTo)
+        {
+            _rollClass = "";
+        }
+        _tappedTo = null;
+    }
 
     private string StockClass
     {
@@ -48,6 +67,7 @@
         }
         _rollClass = "rolls-down";
         Value = Value - 1;
+        _tappedTo = Value;
         await ValueChanged.InvokeAsync(Value);
     }
 
@@ -55,6 +75,7 @@
     {
         _rollClass = "rolls-up";
         Value = Value + 1;
+        _tappedTo = Value;
         await ValueChanged.InvokeAsync(Value);
     }
 }

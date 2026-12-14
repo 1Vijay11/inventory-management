@@ -41,6 +41,11 @@
     cursor: not-allowed;
 }
 
+/* the lasting live region round the number */
+.ui-stepper__count {
+    display: inline-flex;
+}
+
 /* the number: same width for 1 to 3 digits, so the buttons don't jump */
 .ui-stepper__value {
     display: inline-block;

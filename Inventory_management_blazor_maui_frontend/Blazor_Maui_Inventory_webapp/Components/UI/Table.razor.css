@@ -8,14 +8,15 @@
     font-style: normal;
 }
 
-.ui-table-box--sideways {
+.ui-table-scroll--sideways {
     overflow: auto;
     max-height: 70vh;
     overscroll-behavior: contain;
     /* The right edge fades ONLY while there's more to scroll to, so a cut-off column reads as "scroll for more" and a table
        that fits (Windows) keeps its clean rounded edge. How: this animation follows the box's sideways scroll instead of
        the clock. It shows the fade until the very end of the scroll. When the box can't scroll at all, the browser
-       doesn't run it, so there is no fade. (Older WebViews without scroll-linked animations simply show no fade.) */
+       doesn't run it, so there is no fade. (A WebView without scroll-linked animations, e.g. iPhones before iOS 26, shows
+       no fade: the table still scrolls, there's just no hint.) This is the inner box, so the card's shadow stays. */
     animation: ui-table-more linear;
     animation-timeline: scroll(self inline);
 }
@@ -137,7 +138,8 @@
     padding-right: var(--space-6);
 }
 
-/* a cell holding a StockStepper: its buttons bring their own room, so the cell adds little */
+/* a cell holding a StockStepper: its buttons bring their own room, so the cell adds little. (In the last column this
+   wins over the 16 px edge rule on purpose: the + button's invisible tap area already keeps the icon ~19 px from the edge.) */
 .ui-table ::deep td:has(> .ui-stepper) {
     padding-top: 0;
     padding-bottom: 0;

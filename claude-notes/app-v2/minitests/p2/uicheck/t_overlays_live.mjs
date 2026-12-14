@@ -86,6 +86,15 @@ await page.waitForTimeout(300);
 check(`the stock + and - change only the stock, never open the row [${stockBefore} -> ${stockAfterPlus} -> ${await stockOf(0)}, opens still ${await text("row-open-count")}]`,
   stockAfterPlus === stockBefore + 1 && (await stockOf(0)) === stockBefore && Number(await text("row-open-count")) === openBefore + 1);
 
+// screen readers: the number sits in ONE lasting live region (a region that is re-created each tap is usually not read out)
+const liveRegion = await page.$('[data-test="stepper-0"] .ui-stepper__count[aria-live="polite"]');
+await page.click('[data-test="stepper-0"] .ui-stepper__plus');
+await page.waitForTimeout(300);
+const liveStayed = liveRegion ? await liveRegion.evaluate((el) => el.isConnected && el.querySelector(".ui-stepper__value") !== null) : false;
+await page.click('[data-test="stepper-0"] .ui-stepper__minus');
+await page.waitForTimeout(300);
+check(`the new stock number is read out: one lasting live region holds it [${liveRegion !== null}, still there after a tap ${liveStayed}]`, liveRegion !== null && liveStayed);
+
 const stepper = await page.$eval('[data-test="stepper-0"]', (box) => {
   const minus = box.querySelector(".ui-stepper__minus").getBoundingClientRect();
   const plus = box.querySelector(".ui-stepper__plus").getBoundingClientRect();
@@ -142,6 +151,14 @@ await page.waitForTimeout(300);
 check(`the name is a real button: Enter opens the row [opened "${await text("row-opened")}"]`, Number(await text("row-open-count")) === openBefore + 2);
 
 const sortHeader = '[data-test="table-fit"] th:has(button) >> nth=0';
+// a roll only follows the stepper's own tap: re-sorting the rows afterwards must not roll any number in
+await page.click('[data-test="stepper-1"] .ui-stepper__plus');
+await page.waitForTimeout(300);
+await page.click('[data-test="table-fit"] th:has(button) >> nth=1 >> button');   // sort by Price
+await page.waitForTimeout(300);
+const staleRolls = await page.$$eval('[data-test="table-fit"] .ui-stepper__value.rolls-up, [data-test="table-fit"] .ui-stepper__value.rolls-down', (n) => n.length);
+check(`numbers only roll for their own tap, not when the rows are sorted afterwards [${staleRolls} rolling]`, staleRolls === 0);
+
 await page.click(`${sortHeader} >> button`);
 await page.waitForTimeout(300);
 const sortOnce = await page.getAttribute(sortHeader, "aria-sort");
@@ -163,11 +180,14 @@ const priceWrapped = await page.$$eval('[data-test="table-fit"] tbody td:nth-chi
 }));
 check(`numbers never break across lines [a price on more than one line: ${priceWrapped}]`, !priceWrapped);
 const fit = await page.$eval('[data-test="table-fit"]', (box) => ({ box: box.clientWidth, inner: box.scrollWidth }));
-const wide = await page.$eval('[data-test="table-wide"]', (box) => ({ box: box.clientWidth, inner: box.scrollWidth, overflow: getComputedStyle(box).overflowX }));
+const wide = await page.$eval('[data-test="table-wide"] .ui-table-scroll', (box) => ({ box: box.clientWidth, inner: box.scrollWidth, overflow: getComputedStyle(box).overflowX }));
 const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-const hint = await page.$eval('[data-test="table-wide"]', (box) => getComputedStyle(box).maskImage || getComputedStyle(box).webkitMaskImage);
+const hint = await page.$eval('[data-test="table-wide"] .ui-table-scroll', (box) => getComputedStyle(box).maskImage || getComputedStyle(box).webkitMaskImage);
+const outerBox = await page.$eval('[data-test="table-wide"]', (box) => ({ shadow: getComputedStyle(box).boxShadow, mask: getComputedStyle(box).maskImage || getComputedStyle(box).webkitMaskImage }));
+check(`the faded table keeps its shadow (the fade is on the inside, not on the card) [shadow ${outerBox.shadow !== "none"}, card mask ${outerBox.mask}]`,
+  outerBox.shadow !== "none" && outerBox.mask === "none");
 check(`a table that scrolls sideways fades at its right edge, so it shows there's more [${hint.slice(0, 30)}]`, hint.includes("gradient"));
-const hintAtEnd = await page.$eval('[data-test="table-wide"]', async (box) => {
+const hintAtEnd = await page.$eval('[data-test="table-wide"] .ui-table-scroll', async (box) => {
   box.scrollLeft = box.scrollWidth;
   await new Promise((done) => setTimeout(done, 300));
   const mask = getComputedStyle(box).maskImage || getComputedStyle(box).webkitMaskImage;
@@ -297,12 +317,12 @@ await press("mode-light");
 // ── Modal: Windows = centred dialog ──
 await page.setViewportSize({ width: 1280, height: 800 });
 await page.waitForTimeout(400);
-const wideAtWindows = await page.$eval('[data-test="table-wide"]', (box) => ({
+const wideAtWindows = await page.$eval('[data-test="table-wide"] .ui-table-scroll', (box) => ({
   fits: box.scrollWidth <= box.clientWidth + 1, mask: getComputedStyle(box).maskImage || getComputedStyle(box).webkitMaskImage }));
 check(`Windows: the wide table fits, so its edge doesn't fade (nothing looks cut off) [fits ${wideAtWindows.fits}, ${wideAtWindows.mask.slice(0, 20)}]`,
   wideAtWindows.fits && wideAtWindows.mask === "none");
 await page.evaluate(() => {
-  const box = document.querySelector('[data-test="table-wide"]');
+  const box = document.querySelector('[data-test="table-wide"] .ui-table-scroll');
   box.scrollLeft = box.scrollWidth;
 });
 await page.locator('[data-test="modal-open"]').scrollIntoViewIfNeeded();

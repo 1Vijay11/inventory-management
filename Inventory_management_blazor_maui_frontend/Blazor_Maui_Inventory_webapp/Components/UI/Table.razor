@@ -10,7 +10,10 @@
    - Number cells: <td class="is-end"> lines them up on the right (like ColumnAlign.End).
    Anything else written on <Table ...> (data-test) goes onto the outer box. *@
 
-<div @attributes="AdditionalAttributes" class="ui-table-box @(ScrollSideways ? "ui-table-box--sideways" : "")">
+<div @attributes="AdditionalAttributes" class="ui-table-box">
+    @* Two boxes: the outer one is the card (shadow, round corners); the inner one scrolls and fades. A fade on the card
+       itself would also hide its shadow. *@
+    <div class="ui-table-scroll @(ScrollSideways ? "ui-table-scroll--sideways" : "")">
     <table class="ui-table @(ScrollSideways ? "ui-table--sideways" : "")" aria-label="@Label">
         <thead>
             <tr>
@@ -39,6 +42,7 @@
             @ChildContent
         </tbody>
     </table>
+    </div>
 </div>
 
 @code {

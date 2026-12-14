@@ -65,7 +65,8 @@ New icon = copy its Lucide SVG (same version) into `wwwroot/icons/`; `iconcheck.
 - In code (Task 11): `<Table Columns="_columns" SortKey=".." SortAscending=".." OnSort="..">` with
   `<TableRow OnClick="...">` rows the page writes; number cells `<td class="is-end">`; a button inside a row needs
   `@onclick:stopPropagation="true"`. `ScrollSideways="true"` for Windows tables that can't fit.
-  Stock: `<StockStepper Value="p.Stock" ValueChanged="..." ItemName="@p.Name" LowAt="p.LowStockAlert" />` in a `<td class="is-center">`.
+  Stock: `<StockStepper Value="p.Stock" ValueChanged="..." ItemName="@p.Name" LowAt="p.LowStockAlert" />` in a `<td class="is-center">`;
+  the handler sets `p.Stock` before any await (then saves through the outbox), and sortable rows get `@key="p"` on their `<TableRow>`.
   The first and last columns keep 16 px from the table's sides; nothing may sit against the rounded edge.
 
 ## Search and filters
