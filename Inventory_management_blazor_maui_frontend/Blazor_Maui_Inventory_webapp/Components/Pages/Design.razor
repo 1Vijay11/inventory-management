@@ -194,6 +194,43 @@
         </div>
     </section>
 
+    <section class="ds-section" id="ds-choosing" aria-labelledby="ds-choosing-heading">
+        <h2 class="ds-heading" id="ds-choosing-heading">Choosing</h2>
+        <p class="ds-hint">Menu items run <span data-test="dd-count">@_menuCount</span> times.</p>
+
+        <h3 class="ds-subheading">Menus</h3>
+        <div class="ds-row ds-row--spread">
+            <Dropdown data-test="dd">
+                <Trigger>Actions <Icon Name="chevron-down" Size="18" /></Trigger>
+                <ChildContent>
+                    <DropdownItem Icon="pencil" OnClick="CountMenu" data-test="dd-edit">Edit</DropdownItem>
+                    <DropdownItem Icon="copy" OnClick="CountMenu" data-test="dd-copy">Duplicate</DropdownItem>
+                    <DropdownItem Icon="trash-2" Danger="true" OnClick="CountMenu" data-test="dd-delete">Delete</DropdownItem>
+                </ChildContent>
+            </Dropdown>
+            <Dropdown AlignEnd="true" Label="More actions" data-test="dd-end">
+                <Trigger><Icon Name="ellipsis" /></Trigger>
+                <ChildContent>
+                    <DropdownItem Icon="download" OnClick="CountMenu">Export</DropdownItem>
+                    <DropdownItem Icon="copy" OnClick="CountMenu">Copy link</DropdownItem>
+                </ChildContent>
+            </Dropdown>
+        </div>
+
+        <div class="ds-fields">
+            <h3 class="ds-subheading">Pick one</h3>
+            <Select Label="Category" Options="Categories" @bind-Value="_category" Placeholder="Choose a category" data-test="sel" />
+            <p class="ds-hint">Value: "<span data-test="sel-echo">@_category</span>"</p>
+            <Select Label="50 options, one very long" Options="LongOptions" @bind-Value="_longPick" data-test="sel-long" />
+            <Select Label="Category (wrong)" Options="Categories" Error="Pick a category so the product can be found."
+                    data-test="sel-error" />
+
+            <h3 class="ds-subheading">Pick several</h3>
+            <MultiSelect Label="Markets" Options="LongOptions" @bind-Values="_markets" Placeholder="All markets" data-test="ms" />
+            <p class="ds-hint">Saved: "<span data-test="ms-echo">@string.Join(",", _markets)</span>"</p>
+        </div>
+    </section>
+
     <section class="ds-section" aria-labelledby="ds-colours-heading">
         <h2 class="ds-heading" id="ds-colours-heading">Colours</h2>
         <p class="ds-hint">Brand @_shown.Brand. Each box shows the colour on screen now; the numbers are its light and dark values.</p>
@@ -237,6 +274,44 @@
     private Dictionary<string, string> _light = new();      // the shown brand's colours, for the labels
     private Dictionary<string, string> _dark = new();
     private string _problem = "";
+
+    // ── the Choosing section ──
+    private int _menuCount;              // how many times a menu item ran (the live check reads it)
+    private string _category = "";
+    private string _longPick = "";
+    private List<string> _markets = new();
+
+    private readonly List<(string Value, string Label)> Categories = new()
+    {
+        ("plushies", "Plushies"),
+        ("keychains", "Keychains"),
+        ("stickers", "Stickers"),
+        ("prints", "Prints"),
+        ("pins", "Pins")
+    };
+
+    // 50 options; the 4th has a 255-character label (the most a name may hold), to see that it wraps
+    private readonly List<(string Value, string Label)> LongOptions = MakeLongOptions();
+
+    private static List<(string Value, string Label)> MakeLongOptions()
+    {
+        var options = new List<(string Value, string Label)>();
+        for (var number = 1; number <= 50; number++)
+        {
+            var label = $"Market {number}";
+            if (number == 4)
+            {
+                label = "Saturday craft market at the old town hall " + new string('x', 212);
+            }
+            options.Add(($"m{number}", label));
+        }
+        return options;
+    }
+
+    private void CountMenu()
+    {
+        _menuCount++;
+    }
 
     // ── the Text boxes section ──
     private TextField? _nameField;

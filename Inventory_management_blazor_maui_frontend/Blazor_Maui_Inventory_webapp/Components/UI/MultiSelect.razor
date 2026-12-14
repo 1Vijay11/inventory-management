@@ -1,0 +1,101 @@
+@* Phase 2 (Task 10): pick SEVERAL from a list (e.g. which markets to show).
+   Tapping a row ticks it (the whole row is the target, FIX-16; round ticks, never square boxes). The picks only count once
+   Apply is tapped; closing any other way (Escape, a tap outside) throws them away. Only the options scroll, with a fade
+   at the bottom, so Clear and Apply are always in sight (never-again 4).
+   The box shows the placeholder, the one pick, or "3 chosen". Anything else written on <MultiSelect ...> (data-test) goes
+   onto the button. *@
+
+<div class="ui-multi">
+    <label class="ui-multi__label" for="@_id">@Label</label>
+    <Dropdown @ref="_dropdown" @attributes="AdditionalAttributes" TriggerId="@_id" FullWidth="true" PopupKind="dialog"
+              BoxText="@ShownText" BoxTextIsPlaceholder="@(Values.Count == 0)" OnOpened="CopySavedPicks" Disabled="@Disabled">
+        <div class="ui-multi__list" role="group" aria-label="@Label">
+            @foreach (var option in Options)
+            {
+                var ticked = _draft.Contains(option.Value);
+                <button type="button" class="ui-multi__row" role="checkbox" aria-checked="@(ticked ? "true" : "false")"
+                        @onclick="() => Toggle(option.Value)">
+                    <span class="ui-multi__tick @(ticked ? "is-ticked" : "")" aria-hidden="true">
+                        <Icon Name="check" Size="16" />
+                    </span>
+                    <span class="ui-multi__text">@option.Label</span>
+                </button>
+            }
+        </div>
+        <div class="ui-multi__actions">
+            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="Clear">Clear</Button>
+            <div class="ui-multi__apply">
+                <Button Variant="ButtonVariant.Primary" Size="ButtonSize.Small" OnClick="ApplyAsync">Apply</Button>
+            </div>
+        </div>
+    </Dropdown>
+</div>
+
+@code {
+    [Parameter] public string Label { get; set; } = "";
+    [Parameter] public List<(string Value, string Label)> Options { get; set; } = new();
+    [Parameter] public List<string> Values { get; set; } = new();          // the saved picks
+    [Parameter] public EventCallback<List<string>> ValuesChanged { get; set; }
+    [Parameter] public string Placeholder { get; set; } = "Choose...";
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private readonly string _id = "multi-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+    private Dropdown? _dropdown;
+    private List<string> _draft = new();    // the picks while the panel is open, not saved until Apply
+
+    private string ShownText
+    {
+        get
+        {
+            if (Values.Count == 0)
+            {
+                return Placeholder;
+            }
+            if (Values.Count == 1)
+            {
+                foreach (var option in Options)
+                {
+                    if (option.Value == Values[0])
+                    {
+                        return option.Label;
+                    }
+                }
+            }
+            return $"{Values.Count} chosen";
+        }
+    }
+
+    // Each time it opens, start from what's saved (so picks made then thrown away don't come back)
+    private void CopySavedPicks()
+    {
+        _draft = new List<string>(Values);
+    }
+
+    private void Toggle(string value)
+    {
+        if (_draft.Contains(value))
+        {
+            _draft.Remove(value);
+        }
+        else
+        {
+            _draft.Add(value);
+        }
+    }
+
+    private void Clear()
+    {
+        _draft.Clear();
+    }
+
+    private async Task ApplyAsync()
+    {
+        Values = new List<string>(_draft);
+        await ValuesChanged.InvokeAsync(Values);
+        if (_dropdown != null)
+        {
+            await _dropdown.CloseAndFocusButtonAsync();
+        }
+    }
+}

@@ -1,0 +1,29 @@
+@* Phase 2 (Task 10): one row in a <Dropdown> menu. Tapping it runs OnClick, then closes the menu (never-again 8).
+   Danger: for "Delete" and the like (red text). Anything else written on it (data-test) goes onto the <button>. *@
+
+<button @attributes="AdditionalAttributes" type="button" class="ui-menu-item @(Danger ? "ui-menu-item--danger" : "")" @onclick="PickAsync">
+    @if (!string.IsNullOrEmpty(Icon))
+    {
+        <Blazor_Maui_Inventory_webapp.Components.UI.Icon Name="@Icon" Size="18" />
+    }
+    <span class="ui-menu-item__text">@ChildContent</span>
+</button>
+
+@code {
+    [CascadingParameter] public Dropdown? Owner { get; set; }    // the Dropdown this row sits in
+
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public bool Danger { get; set; }
+    [Parameter] public EventCallback OnClick { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private async Task PickAsync()
+    {
+        await OnClick.InvokeAsync();
+        if (Owner != null)
+        {
+            await Owner.CloseAndFocusButtonAsync();
+        }
+    }
+}

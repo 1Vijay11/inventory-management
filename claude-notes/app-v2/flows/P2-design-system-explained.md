@@ -180,3 +180,23 @@ a section on `/design` showing every state. Pages built in Phase 3 use these ins
 - **Checks for Task 9:** `t_fields_live.mjs` 20/20, six runs in a row (label, size, focus look, fast typing, hint + error
   linked for screen readers, slide-in, eye button, live rules, "$" + keyboard, disabled, shake + focus, reduce motion, code
   boxes: order, Backspace, letters, paste on top, 7th digit, error). Tap sizes in the section 44 px+; earlier checks still pass.
+- **Task 10: Dropdown, DropdownItem, Select, MultiSelect** (on `/design`, "Choosing" section).
+  - **`<Dropdown>`**: a button that opens a panel under it. The panel **grows from its button** (starts at 96% and see-through,
+    its corner at the button) and closes a bit faster. It's a CSS *transition* (with `@starting-style` for the first frame),
+    so tapping again mid-close simply turns it round. **Escape** closes and puts the focus back on the button; a **tap
+    outside** closes (an invisible layer covers the page while it's open; the menu's own button sits above it, so tapping the
+    button again toggles). `AlignEnd` for a button at the right edge.
+  - **`<DropdownItem>`** (new, not in the plan): a 46 px menu row; tapping it runs it and **closes the menu** (never-again 8).
+    It finds its menu through a `CascadingValue`, so pages don't have to close menus themselves.
+  - **`<Select>`**: one choice; looks like a text box; picking closes it; long lists scroll inside the panel, a long option
+    wraps, the box cuts a long choice with "...". `Options` are `(Value, Label)` string pairs (no generics).
+  - **`<MultiSelect>`**: round ticks (fill coral, tick pops in), whole row taps; only the options scroll, with a fade, and
+    **Clear / Apply stay in sight** (never-again 4). Picks count only on Apply; Escape or a tap outside throws them away.
+  - **First JavaScript helper for components:** `wwwroot/js/ui.js` → `appUi.showWhole(element)`. A panel opening near the
+    bottom of the screen scrolls the page just enough to show all of it (focus alone showed only part, cutting off Apply).
+    The panel also has a 24 px bottom scroll margin, because while it's still growing it measures 4% short.
+  - **Not yet:** arrow keys between items (Tab works) and opening upwards when there's no room below.
+- **Checks for Task 10:** `t_selects_live.mjs` 27/27, three runs in a row (grow origin both sides, surface + shadow, 46 px
+  rows, pick closes, Escape + focus back, tap outside, reopen mid-close, reduce motion, Select label / placeholder / pick /
+  marked choice, 50 options + a 255-character option at 390 px, "..." in the box, error, MultiSelect scroll + fade + Apply in
+  sight, round 24 px ticks, Apply saves, Escape discards, Clear). Earlier checks, `iconcheck` 29 uses, tap sizes all pass.

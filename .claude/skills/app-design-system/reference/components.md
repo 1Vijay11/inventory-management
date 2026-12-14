@@ -78,6 +78,10 @@ New icon = copy its Lucide SVG (same version) into `wwwroot/icons/`; `iconcheck.
 - **Round ticks** in multi-select: a 24 px circle that fills coral and draws a dark tick (`--ease-spring`); presses in a little.
   Never square checkboxes.
 - Multi-select: only the options scroll, with a fade at the bottom edge; **Clear / Apply stay visible** below them.
+- In code (Task 10): a menu = `<Dropdown Label="More actions" AlignEnd="true"><Trigger><Icon Name="ellipsis" /></Trigger>
+  <ChildContent><DropdownItem Icon="pencil" OnClick="...">Edit</DropdownItem>...</ChildContent></Dropdown>` (an item closes
+  the menu by itself; `Danger="true"` for Delete). One choice: `<Select Label="Category" Options="_options" @bind-Value="_x" />`;
+  several: `<MultiSelect Label="Markets" Options="_options" @bind-Values="_list" />`. Options are `(Value, Label)` string pairs.
 
 ## Text boxes (Task 9)
 

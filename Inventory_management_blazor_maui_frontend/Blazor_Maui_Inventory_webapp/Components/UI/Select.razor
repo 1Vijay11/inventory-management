@@ -1,0 +1,78 @@
+@* Phase 2 (Task 10): pick ONE from a list. Looks like a text box; tapping it opens the list under it.
+   Picking closes it (never-again 8) and the box shows the choice (cut with "..." if long). A long list scrolls inside the
+   panel; a long option wraps onto more lines. No generics (working rules): every value is a string.
+   Options: (Value, Label) pairs, e.g. ("keychains", "Keychains"). Anything else written on <Select ...> (data-test) goes
+   onto the button. *@
+
+<div class="ui-select @(HasError ? "has-error" : "")">
+    <label class="ui-select__label" for="@_id">@Label</label>
+    <Dropdown @ref="_dropdown" @attributes="AdditionalAttributes" TriggerId="@_id" FullWidth="true" PopupKind="listbox"
+              BoxText="@ShownText" BoxTextIsPlaceholder="@(SelectedLabel == null)" Invalid="@HasError"
+              DescribedBy="@(HasError ? _id + "-error" : null)" Disabled="@Disabled">
+        <div class="ui-select__list" role="listbox" aria-label="@Label">
+            @foreach (var option in Options)
+            {
+                var chosen = option.Value == Value;
+                <button type="button" class="ui-select__option @(chosen ? "is-chosen" : "")" role="option"
+                        aria-selected="@(chosen ? "true" : "false")" @onclick="() => PickAsync(option.Value)">
+                    <span class="ui-select__text">@option.Label</span>
+                    @if (chosen)
+                    {
+                        <Icon Name="check" Size="18" />
+                    }
+                </button>
+            }
+        </div>
+    </Dropdown>
+    @if (HasError)
+    {
+        <p class="ui-select__error" id="@(_id)-error">
+            <Icon Name="circle-alert" Size="16" />
+            <span>@Error</span>
+        </p>
+    }
+</div>
+
+@code {
+    [Parameter] public string Label { get; set; } = "";
+    [Parameter] public List<(string Value, string Label)> Options { get; set; } = new();
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public string Placeholder { get; set; } = "Choose...";
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private readonly string _id = "select-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+    private Dropdown? _dropdown;
+
+    private bool HasError => !string.IsNullOrEmpty(Error);
+
+    // The label of the chosen option, or null when nothing (or an unknown value) is chosen
+    private string? SelectedLabel
+    {
+        get
+        {
+            foreach (var option in Options)
+            {
+                if (option.Value == Value)
+                {
+                    return option.Label;
+                }
+            }
+            return null;
+        }
+    }
+
+    private string ShownText => SelectedLabel ?? Placeholder;
+
+    private async Task PickAsync(string value)
+    {
+        Value = value;
+        await ValueChanged.InvokeAsync(value);
+        if (_dropdown != null)
+        {
+            await _dropdown.CloseAndFocusButtonAsync();
+        }
+    }
+}

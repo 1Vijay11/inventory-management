@@ -283,3 +283,8 @@
 .ds-fields {
     max-width: 420px;
 }
+
+/* Choosing: one menu on the left, one at the right edge */
+.ds-row--spread {
+    justify-content: space-between;
+}

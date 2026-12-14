@@ -2,10 +2,13 @@
 
 *Last updated: 2026-12-13 (Phase 2: Task 7, buttons)*
 
-## ▶ Now (2026-12-13): Phase 2 Task 9 ✅ on `v2/ds-components`: TextField, CodeInput.
-On `/design` ("Text boxes"). `t_fields_live` 20/20 six runs in a row; earlier live checks, `iconcheck` 19 uses, tap sizes all
-pass; Windows + Android 0 errors. Found + fixed: fast typing lost letters (now every text box types through `@bind`).
-**Next:** Task 10 (Select, MultiSelect, Dropdown) on the same branch; one review for the branch at the end of Feature 4.
+## ▶ Now (2026-12-13): Phase 2 Task 10 ✅ on `v2/ds-components`: Dropdown, DropdownItem, Select, MultiSelect.
+On `/design` ("Choosing"). `t_selects_live` 27/27 three runs in a row; all earlier live checks, `iconcheck` 29 uses, tap
+sizes pass; Windows + Android 0 errors. New `wwwroot/js/ui.js` (scroll a panel fully into view).
+**Next:** Task 11 (toasts, sheets, dialogs) on the same branch; then one review for the branch (end of Feature 4).
+
+### Before: Phase 2 Task 9 ✅ on `v2/ds-components`: TextField, CodeInput.
+`t_fields_live` 20/20. Found + fixed: fast typing lost letters (now every text box types through `@bind`).
 
 ### Before: Phase 2 Task 8 ✅ on `v2/ds-components`: Card, StatCard, Badge, EmptyState, Skeleton, ui-stagger.
 On `/design` (Cards section). `t_cards_live` 21/21. Brand swatches changed to soft pastels (user: the first set was too

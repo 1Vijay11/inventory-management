@@ -1549,3 +1549,17 @@ adds, real 404s block until resolved, discarding warns that the product's market
 - **Today's pages have the same risk:** 26 text boxes (Login, Signup, VerifyCode, ForgotPassword, AccountSettings, AddProduct,
   AcceptTerms, LinkGoogle, Products/FieldEditor) use `value=` + `@oninput`. Not changed now (outside Task 9); each page gets
   TextField when Phase 3+ rebuilds it, which fixes it. If a user reports lost letters before then, this is why.
+
+## 2026-12-13 — Phase 2 Task 10: Dropdown, Select, MultiSelect
+- **Grow + shrink is a CSS transition** (with `@starting-style` for the first frame), not keyframes: a transition turns round
+  from wherever it is, which is what "can be reopened mid-close" needs, with no timers fighting.
+- **Tap outside = an invisible full-screen layer** under the panel while it's open (no JavaScript). The open menu's own button
+  sits above the layer so tapping it again closes it like a toggle; any other button underneath only closes the menu first.
+- **Added `DropdownItem`** (not in the plan): a menu row that closes its menu by itself (via a CascadingValue), so no page
+  can forget never-again 8.
+- **Select / MultiSelect use Dropdown's "box" look** (`BoxText`), so the text-box style lives in one place.
+- **MultiSelect picks count only on Apply**; any other close throws them away (a filter shouldn't change until you say so).
+- **First JS helper for components, `wwwroot/js/ui.js`:** Blazor can't scroll an element fully into view. Without it a
+  MultiSelect near the bottom opened with Apply 14 px below the screen (found by the test). The panel also has a 24 px
+  bottom scroll margin, because it's still at 96% size when it measures itself.
+- **Not yet (written in Dropdown.razor):** arrow keys between items (Tab works) and opening upwards near the bottom.

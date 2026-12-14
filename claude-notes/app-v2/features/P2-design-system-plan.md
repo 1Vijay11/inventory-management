@@ -294,6 +294,8 @@ can rely on them.
 - `Dropdown`: `Trigger` (RenderFragment), `ChildContent` (menu items), grows from its button (origin awareness); Escape and a tap
   outside close it; can be reopened mid-close (interruptible).
 - Review Focus 4: a 50-option list and 255-character labels at 390 px.
+- **✅ Done 2026-12-13** (`t_selects_live` 27/27; extra: `DropdownItem`, `wwwroot/js/ui.js`; no arrow keys or open-upwards
+  yet; decisions log).
 
 ### Task 11: Table, Tabs, Steps, Toast, Modal / BottomSheet
 - `Table`: `Columns` (`List<TableColumn>` with `Key`, `Title`, `Align`, `Width?`), `Rows` + a `RowTemplate`, sticky header,

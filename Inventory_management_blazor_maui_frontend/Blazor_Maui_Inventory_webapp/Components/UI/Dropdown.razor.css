@@ -1,0 +1,152 @@
+/* Phase 2 (Task 10). Only tokens.css values. */
+.ui-dropdown {
+    position: relative;
+    display: inline-block;
+    font-family: var(--font-body);
+    font-style: normal;
+}
+
+.ui-dropdown--full,
+.ui-dropdown--full .ui-dropdown__anchor {
+    display: block;
+    width: 100%;
+}
+
+/* the plain button: no look of its own, what's inside (Trigger) decides; 44 x 44 at least */
+.ui-dropdown__trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 var(--space-3);
+    border: 1.5px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-weight: var(--weight-strong);
+    cursor: pointer;
+    transition: border-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out);
+}
+
+.ui-dropdown__trigger:focus-visible {
+    outline: none;
+    border-color: var(--color-focus);
+    box-shadow: 0 0 0 1px var(--color-focus), 0 0 0 5px var(--glow-accent);
+}
+
+.ui-dropdown__trigger:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+/* the text-box look (Select, MultiSelect): 48 px, the choice on the left, a chevron on the right */
+.ui-dropdown--box .ui-dropdown__trigger {
+    display: flex;
+    width: 100%;
+    height: 48px;
+    justify-content: space-between;
+    font-weight: var(--weight-text);
+    font-size: var(--text-base);
+    text-align: left;
+}
+
+.ui-dropdown--box .ui-dropdown__trigger[aria-expanded="true"] {
+    border-color: var(--color-focus);
+    box-shadow: 0 0 0 1px var(--color-focus), 0 0 0 5px var(--glow-accent);
+}
+
+.ui-dropdown--box .ui-dropdown__trigger[aria-invalid="true"] {
+    background: var(--color-danger-soft);
+    border-color: var(--color-danger);
+}
+
+.ui-dropdown__value {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;   /* a long choice is cut with "..." so the box keeps its size */
+    white-space: nowrap;
+}
+
+.ui-dropdown__value.is-placeholder {
+    color: var(--color-text-muted);
+}
+
+.ui-dropdown__chevron {
+    display: inline-flex;
+    flex: none;
+    color: var(--color-text-muted);
+    transition: transform var(--dur-small) var(--ease-out);
+}
+
+.ui-dropdown__trigger[aria-expanded="true"] .ui-dropdown__chevron {
+    transform: rotate(180deg);
+}
+
+/* While open, its own button sits above the invisible layer, so tapping the button again closes it like a toggle */
+.ui-dropdown.is-open .ui-dropdown__anchor {
+    position: relative;
+    z-index: 902;
+}
+
+/* the invisible layer that closes it on a tap outside (above the page, under the panel) */
+.ui-dropdown__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+}
+
+/* the panel: grows from its button */
+.ui-dropdown__panel {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 901;
+    min-width: 200px;
+    max-width: min(340px, calc(100vw - 24px));
+    padding: var(--space-2);
+    background: var(--color-surface-raised);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-3);
+    transform-origin: top left;
+    /* When it opens near the bottom, the page scrolls to show all of it (ui.js) plus this much room. It must be more than
+       the 4% the panel is still growing by at that moment (panels stay under ~420 px, so ~17 px), or the bottom is cut. */
+    scroll-margin-bottom: var(--space-5);
+    opacity: 1;
+    transform: none;
+    transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out);
+}
+
+/* where it starts when it first appears (the browser animates from here to the look above) */
+@starting-style {
+    .ui-dropdown__panel {
+        opacity: 0;
+        transform: scale(.96);
+    }
+}
+
+.ui-dropdown__panel:focus {
+    outline: none;   /* the panel takes the focus only so the keyboard is inside it */
+}
+
+/* closing: back to small and see-through, a little faster; taps go through to the page */
+.ui-dropdown__panel.is-closing {
+    opacity: 0;
+    transform: scale(.96);
+    transition-duration: calc(var(--dur-small) * .7);
+    pointer-events: none;
+}
+
+.ui-dropdown--end .ui-dropdown__panel {
+    left: auto;
+    right: 0;
+    transform-origin: top right;
+}
+
+.ui-dropdown--full .ui-dropdown__panel {
+    right: 0;
+    max-width: none;
+}

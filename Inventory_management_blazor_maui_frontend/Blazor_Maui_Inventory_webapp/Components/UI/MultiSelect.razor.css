@@ -1,0 +1,109 @@
+/* Phase 2 (Task 10). Only tokens.css values. */
+.ui-multi {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-bottom: var(--space-4);
+    font-family: var(--font-body);
+    font-style: normal;
+}
+
+.ui-multi__label {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+    color: var(--color-text);
+    transition: color var(--dur-small) var(--ease-out);
+}
+
+.ui-multi:focus-within .ui-multi__label {
+    color: var(--color-accent-text);
+}
+
+/* only the options scroll; the fade at the bottom says "there's more". The padding lets the last row scroll clear of it. */
+.ui-multi__list {
+    display: flex;
+    flex-direction: column;
+    max-height: min(300px, 45vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: var(--space-5);
+    mask-image: linear-gradient(to bottom, black calc(100% - 28px), transparent);
+}
+
+.ui-multi__row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    min-height: 46px;
+    flex: none;
+    padding: var(--space-2) var(--space-3);
+    border: none;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--text-base);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--dur-small) var(--ease-out);
+}
+
+.ui-multi__row:hover {
+    background: var(--color-accent-soft);
+}
+
+.ui-multi__row:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+}
+
+.ui-multi__text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* the round tick: an empty ring; ticked, it fills coral and the tick pops in. Presses in a little. */
+.ui-multi__tick {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border: 1.5px solid var(--color-border);
+    border-radius: 50%;
+    background: var(--color-surface);
+    color: var(--color-on-accent);
+    transition: background-color var(--dur-small) var(--ease-out), border-color var(--dur-small) var(--ease-out),
+                transform var(--dur-press) var(--ease-out);
+}
+
+.ui-multi__tick ::deep .ui-icon {
+    transform: scale(0);
+    transition: transform var(--dur-small) var(--ease-spring);
+}
+
+.ui-multi__tick.is-ticked {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+}
+
+.ui-multi__tick.is-ticked ::deep .ui-icon {
+    transform: scale(1);
+}
+
+.ui-multi__row:active .ui-multi__tick {
+    transform: scale(.9);
+}
+
+/* Clear and Apply: always in sight under the list */
+.ui-multi__actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--color-border-soft);
+}
