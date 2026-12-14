@@ -1536,3 +1536,16 @@ adds, real 404s block until resolved, discarding warns that the product's market
   `#A9C2E2`, lilac `#C4B3E3`. A starting point to tune together.
 - `themecheck` now holds them to "soft": as light as coral (HSL lightness ≥ 0.69) and a button fill no stronger than coral's
   (between 1.6:1 and 2.4:1 against white, so a button still shows). Every text pair still reads at 4.5:1 for each of them.
+
+## 2026-12-13 — Phase 2 Task 9: TextField and CodeInput
+- **TextField** as the plan says, plus `Prefix` ("$" for money), `OnBlur` (the page starts checking as you type once you've left
+  the box, per the skill) and `FocusAndShakeAsync()` (the skill's "Save while wrong" shake + focus). Number / Decimal are text
+  boxes with the number keyboard (`inputmode`): a real number box changes when a mouse wheel scrolls over it and lets "e" in.
+- **CodeInput** is ONE real input on top of 6 drawn boxes (not 6 inputs): typing, Backspace, paste and the phone's code auto-fill
+  then work without any JavaScript. A paste on top of digits already typed replaces them. It got a `Label` (screen readers need one).
+- **Typing goes through `@bind`.** Found while testing: with `value=` + `@oninput`, typing fast lost letters ("Tulip" -> "Tuip",
+  3 runs in 5). `@bind:get` / `@bind:set` fixed it (6 runs in a row clean) and also removed a two-render workaround CodeInput
+  needed to drop typed letters. Made a rule in the skill's components.md for every text box from now on.
+- **Today's pages have the same risk:** 26 text boxes (Login, Signup, VerifyCode, ForgotPassword, AccountSettings, AddProduct,
+  AcceptTerms, LinkGoogle, Products/FieldEditor) use `value=` + `@oninput`. Not changed now (outside Task 9); each page gets
+  TextField when Phase 3+ rebuilds it, which fixes it. If a user reports lost letters before then, this is why.

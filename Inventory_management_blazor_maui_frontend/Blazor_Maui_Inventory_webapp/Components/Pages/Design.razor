@@ -168,6 +168,32 @@
         </div>
     </section>
 
+    <section class="ds-section" id="ds-fields" aria-labelledby="ds-fields-heading">
+        <h2 class="ds-heading" id="ds-fields-heading" tabindex="-1">Text boxes</h2>
+        <div class="ds-fields">
+            <TextField Label="Product name" @bind-Value="_name" Placeholder="e.g. Pink bunny" Hint="Shown on the price label."
+                       @ref="_nameField" data-test="field-name" />
+            <p class="ds-hint">You typed: "<span data-test="field-echo">@_name</span>"</p>
+            <Button Variant="ButtonVariant.Ghost" OnClick="ShakeNameAsync" data-test="field-shake">Pretend Save found a problem</Button>
+
+            <h3 class="ds-subheading">With an error</h3>
+            <TextField Label="SKU" Value="BUN-01" Error="That SKU is already used. Try another one." data-test="field-error" />
+
+            <h3 class="ds-subheading">Password, with live rules</h3>
+            <TextField Label="Password" Type="TextFieldType.Password" @bind-Value="_password" LiveRules="PasswordRules"
+                       autocomplete="new-password" data-test="field-password" />
+
+            <h3 class="ds-subheading">Money, and switched off</h3>
+            <TextField Label="Price" Type="TextFieldType.Decimal" Prefix="$" @bind-Value="_price" Placeholder="0.00" data-test="field-price" />
+            <TextField Label="Category" Value="Plushies" Disabled="true" data-test="field-disabled" />
+
+            <h3 class="ds-subheading">6-digit code</h3>
+            <CodeInput Label="Code from your email" @bind-Value="_code" data-test="code" />
+            <p class="ds-hint">Digits so far: "<span data-test="code-echo">@_code</span>"</p>
+            <CodeInput Label="Code (wrong)" Value="481" Error="That code didn't work. Check the email and try again." data-test="code-error" />
+        </div>
+    </section>
+
     <section class="ds-section" aria-labelledby="ds-colours-heading">
         <h2 class="ds-heading" id="ds-colours-heading">Colours</h2>
         <p class="ds-hint">Brand @_shown.Brand. Each box shows the colour on screen now; the numbers are its light and dark values.</p>
@@ -211,6 +237,46 @@
     private Dictionary<string, string> _light = new();      // the shown brand's colours, for the labels
     private Dictionary<string, string> _dark = new();
     private string _problem = "";
+
+    // ── the Text boxes section ──
+    private TextField? _nameField;
+    private string _name = "";
+    private string _password = "";
+    private string _price = "";
+    private string _code = "";
+
+    // DS-14: each rule turns green as it's met (the real rules come with the sign-up page)
+    private readonly List<(string Text, Func<string, bool> Met)> PasswordRules = new()
+    {
+        ("At least 8 characters", HasEightCharacters),
+        ("Has a number", HasANumber)
+    };
+
+    private static bool HasEightCharacters(string text)
+    {
+        return text.Length >= 8;
+    }
+
+    private static bool HasANumber(string text)
+    {
+        foreach (var character in text)
+        {
+            if (char.IsAsciiDigit(character))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // What a page does when Save finds this box wrong
+    private async Task ShakeNameAsync()
+    {
+        if (_nameField != null)
+        {
+            await _nameField.FocusAndShakeAsync();
+        }
+    }
 
     // ── the Cards section ──
     private int _cardCount;          // how many times a card / the empty state's button ran (the live check reads it)

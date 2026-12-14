@@ -1,0 +1,108 @@
+@* Phase 2 (Task 9): the 6-digit code box for "check your email" (wishlist FIX-2). Rules: the design skill, "Text boxes".
+   How it works: ONE real <input> lies on top of 6 drawn boxes, with its own letters made invisible. So typing, Backspace,
+   pasting and the phone's "fill in the code from your messages" (autocomplete="one-time-code") all just work, and the
+   boxes show the digits typed so far. The box after the last digit is marked as the current one.
+   - Only digits get in, at most 6.
+   - Pasting (or auto-filling) a whole code into a box that already holds digits replaces them with the new code.
+   Anything else written on <CodeInput ...> (data-test) goes onto the <input>. *@
+
+<div class="@CssClass">
+    <label class="ui-code__label" for="@_id">@Label</label>
+    <div class="ui-code__row">
+        @for (var i = 0; i < CodeLength; i++)
+        {
+            var digit = i < Digits.Length ? Digits[i].ToString() : "";
+            var current = _focused && i == CurrentBox;
+            <div class="ui-code__box @(current ? "is-current" : "")" aria-hidden="true">@digit</div>
+        }
+        <input @attributes="AdditionalAttributes" id="@_id" class="ui-code__input" type="text"
+               inputmode="numeric" autocomplete="one-time-code" disabled="@Disabled"
+               aria-invalid="@(HasError ? "true" : null)" aria-describedby="@(HasError ? _id + "-error" : null)"
+               @bind:get="Digits" @bind:set="HandleInputAsync" @bind:event="oninput" @onfocus="() => _focused = true" @onblur="() => _focused = false" />
+    </div>
+    @if (HasError)
+    {
+        <p class="ui-code__error" id="@(_id)-error">
+            <Icon Name="circle-alert" Size="16" />
+            <span>@Error</span>
+        </p>
+    }
+</div>
+
+@code {
+    private const int CodeLength = 6;
+
+    [Parameter] public string Label { get; set; } = "Code";
+    [Parameter] public string? Value { get; set; }        // 0 to 6 digits
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public string? Error { get; set; }        // empty = no error
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private readonly string _id = "code-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+    private bool _focused;
+
+    private bool HasError => !string.IsNullOrEmpty(Error);
+    private string Digits => Value ?? "";
+
+    // The box the next digit goes into (the last one once all 6 are filled)
+    private int CurrentBox => Math.Min(Digits.Length, CodeLength - 1);
+
+    private string CssClass
+    {
+        get
+        {
+            var text = "ui-code";
+            if (HasError) text += " has-error";
+            if (Disabled) text += " is-disabled";
+            return text;
+        }
+    }
+
+    // Called on every key press, through @bind (TextField's HandleInputAsync says why @bind and not value= + @oninput).
+    // @bind also puts the cleaned digits back in the box, so a typed letter disappears.
+    private async Task HandleInputAsync(string? text)
+    {
+        var typed = text ?? "";
+        var before = Digits;
+
+        // keep the digits only
+        var digits = "";
+        foreach (var character in typed)
+        {
+            if (char.IsAsciiDigit(character))
+            {
+                digits += character;
+            }
+        }
+
+        // More than 6 digits means a paste or auto-fill landed on top of the digits already there. If what was added is a
+        // whole code, the new code replaces the old digits (pasting "123456" when "1" was already typed gives 123456).
+        if (digits.Length > CodeLength)
+        {
+            var added = digits;
+            if (digits.StartsWith(before))
+            {
+                added = digits.Substring(before.Length);
+            }
+            else if (digits.EndsWith(before))
+            {
+                added = digits.Substring(0, digits.Length - before.Length);
+            }
+
+            if (added.Length >= CodeLength)
+            {
+                digits = added;
+            }
+        }
+
+        // at most 6 (a 7th typed digit is simply ignored)
+        if (digits.Length > CodeLength)
+        {
+            digits = digits.Substring(0, CodeLength);
+        }
+
+        Value = digits;
+        await ValueChanged.InvokeAsync(digits);
+    }
+}

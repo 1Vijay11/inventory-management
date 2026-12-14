@@ -283,6 +283,8 @@ can rely on them.
   each turns green as it's met, DS-14). The label is a real `<label for>`.
 - `CodeInput`: 6 one-digit boxes (FIX-2): typing moves to the next box, Backspace goes back, **pasting "123456" into any box fills
   all six**, `autocomplete="one-time-code"` for phone auto-fill, `Value` + `ValueChanged` (string of 0–6 digits), `Error`.
+- **✅ Done 2026-12-13** (`t_fields_live` 20/20; extra: `Prefix`, `OnBlur`, `FocusAndShakeAsync()`, CodeInput `Label`; typing
+  goes through `@bind` so fast typing can't lose letters; decisions log).
 
 ### Task 10: Select, MultiSelect, Dropdown
 - `Select<T>` is avoided (no generics, working rules): `Select` takes `Options` (`List<(string Value, string Label)>`), `Value` +

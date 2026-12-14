@@ -279,3 +279,7 @@
     }
 }
 
+/* Text boxes: about as wide as a phone form */
+.ds-fields {
+    max-width: 420px;
+}

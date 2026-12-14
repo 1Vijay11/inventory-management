@@ -164,3 +164,19 @@ a section on `/design` showing every state. Pages built in Phase 3 use these ins
   skeleton shapes + pulse, stagger delays, reduce motion turns pulse / fade / stagger off, and **no Blazor error on the page**).
   That last one found a real bug while building: two neighbours with the same `@key` stopped the whole page. `iconcheck` now
   checks every component's `Icon="..."` (16 uses; a typo was caught when tried).
+- **Task 9: TextField, CodeInput** (on `/design`, "Text boxes" section).
+  - **`<TextField>`**: label above (a real `<label for>`), 48 px box. Click in: the label warms to coral and a soft ring
+    shows. `Hint` = a help line under it. `Error` = red-tinted box and the message (with an icon) slides in; the PAGE decides
+    when (`OnBlur` tells it the user left the box). `Type`: Text / Email / Password (eye button to show / hide, DS-15) /
+    Number / Decimal (both plain text boxes with the number keyboard: a real number box changes when the mouse wheel scrolls
+    over it). `Prefix="$"` for money. `LiveRules` = rules under a password that turn green as they're met (DS-14).
+    `FocusAndShakeAsync()` = "Save found this wrong": one small shake and the cursor goes there (no shake with reduce motion).
+  - **`<CodeInput>`** (FIX-2): ONE real input lies on top of 6 drawn boxes, so typing, Backspace, paste and the phone's
+    "fill in the code" all just work; only digits get in, 6 at most; pasting a whole code on top of digits replaces them.
+  - **A bug found while building:** typing fast lost letters ("Tulip" came out "Tuip"). Each key goes from the screen to C#
+    and back; with a plain `value=` + `@oninput`, the box got redrawn with the text from one key earlier. Blazor's `@bind`
+    (here `@bind:get` / `@bind:set` / `@bind:event="oninput"`) tells C# what the box already holds, so it can't happen.
+    **Every text box in the app must type through `@bind`** (now a rule in the skill).
+- **Checks for Task 9:** `t_fields_live.mjs` 20/20, six runs in a row (label, size, focus look, fast typing, hint + error
+  linked for screen readers, slide-in, eye button, live rules, "$" + keyboard, disabled, shake + focus, reduce motion, code
+  boxes: order, Backspace, letters, paste on top, 7th digit, error). Tap sizes in the section 44 px+; earlier checks still pass.

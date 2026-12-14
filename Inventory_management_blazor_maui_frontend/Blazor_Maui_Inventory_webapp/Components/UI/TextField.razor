@@ -1,0 +1,162 @@
+@* Phase 2 (Task 9): the app's text box. Rules: the design skill, components.md "Text boxes".
+   - The label is a real <label for>, above the box. Focus warms it to coral and puts a soft ring round the box.
+   - Hint: a line of help under the box. Error: the box turns red-tinted and the message (what to do) slides in under it.
+     The page decides WHEN to show an error (the skill: as you type, once you've left the box; OnBlur tells the page).
+   - Password: the eye button shows / hides the letters (DS-15). LiveRules: each rule turns green as it's met (DS-14).
+   - Prefix: a "$" (or anything short) inside the box on the left, for money.
+   - Number / Decimal are plain text boxes with the number keyboard: a real number box changes its value when the mouse
+     wheel scrolls over it, and lets "e" in. The page checks the number.
+   - FocusAndShakeAsync(): "you pressed Save but this box is wrong" = one small shake, and the focus goes to the box.
+   Typing uses @bind:get / @bind:set (see HandleInputAsync for why).
+   Anything else written on <TextField ...> (data-test, autocomplete="new-password") goes onto the <input>. *@
+
+<div class="@CssClass">
+    <label class="ui-field__label" for="@_id">@Label</label>
+    <div class="ui-field__box">
+        @if (!string.IsNullOrEmpty(Prefix))
+        {
+            <span class="ui-field__prefix" aria-hidden="true">@Prefix</span>
+        }
+        <input @ref="_input" @attributes="AdditionalAttributes" id="@_id" class="ui-field__input"
+               type="@InputType" inputmode="@InputMode" placeholder="@Placeholder" maxlength="@MaxLength"
+               disabled="@Disabled" aria-invalid="@(HasError ? "true" : null)" aria-describedby="@DescribedBy"
+               @bind:get="Value" @bind:set="HandleInputAsync" @bind:event="oninput" @onblur="OnBlur" />
+        @if (Type == TextFieldType.Password)
+        {
+            <button type="button" class="ui-field__eye" disabled="@Disabled" @onclick="ToggleShowPassword"
+                    aria-label="@(_showPassword ? "Hide password" : "Show password")" title="@(_showPassword ? "Hide password" : "Show password")"
+                    aria-pressed="@(_showPassword ? "true" : "false")">
+                <Icon Name="@(_showPassword ? "eye-off" : "eye")" />
+            </button>
+        }
+    </div>
+    @if (!string.IsNullOrEmpty(Hint))
+    {
+        <p class="ui-field__hint" id="@(_id)-hint">@Hint</p>
+    }
+    @if (HasError)
+    {
+        <p class="ui-field__error" id="@(_id)-error">
+            <Icon Name="circle-alert" Size="16" />
+            <span>@Error</span>
+        </p>
+    }
+    @if (LiveRules != null && LiveRules.Count > 0)
+    {
+        <ul class="ui-field__rules" id="@(_id)-rules">
+            @foreach (var rule in LiveRules)
+            {
+                var met = rule.Met(Value ?? "");
+                <li class="ui-field__rule @(met ? "is-met" : "")">
+                    <span class="ui-field__tick" aria-hidden="true">
+                        @if (met)
+                        {
+                            <Icon Name="check" Size="12" />
+                        }
+                    </span>
+                    <span>@rule.Text</span>
+                    <span class="ui-visually-hidden">@(met ? "(done)" : "(not yet)")</span>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    [Parameter] public string Label { get; set; } = "";
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public TextFieldType Type { get; set; } = TextFieldType.Text;
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public string? Error { get; set; }            // empty = no error
+    [Parameter] public int? MaxLength { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string? Prefix { get; set; }           // "$" for money
+    [Parameter] public EventCallback OnBlur { get; set; }     // the user left the box (pages start checking it as you type then)
+    // DS-14: e.g. ("At least 8 characters", HasEightCharacters): each turns green when its check says yes
+    [Parameter] public List<(string Text, Func<string, bool> Met)>? LiveRules { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    // Every TextField on a page needs its own id, so its <label for> and the screen reader links point at the right box
+    private readonly string _id = "field-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+    private ElementReference _input;
+    private bool _showPassword;
+    private bool _shaking;
+
+    private bool HasError => !string.IsNullOrEmpty(Error);
+
+    private string CssClass
+    {
+        get
+        {
+            var text = "ui-field";
+            if (HasError) text += " has-error";
+            if (_shaking) text += " is-shaking";
+            if (Disabled) text += " is-disabled";
+            return text;
+        }
+    }
+
+    private string InputType
+    {
+        get
+        {
+            if (Type == TextFieldType.Password) return _showPassword ? "text" : "password";
+            if (Type == TextFieldType.Email) return "email";
+            return "text";   // Text, Number and Decimal (see the note at the top)
+        }
+    }
+
+    // Which keyboard a phone shows
+    private string? InputMode
+    {
+        get
+        {
+            if (Type == TextFieldType.Number) return "numeric";
+            if (Type == TextFieldType.Decimal) return "decimal";
+            if (Type == TextFieldType.Email) return "email";
+            return null;
+        }
+    }
+
+    // The hint, the error and the rules, for screen readers (read after the label)
+    private string? DescribedBy
+    {
+        get
+        {
+            var ids = new List<string>();
+            if (!string.IsNullOrEmpty(Hint)) ids.Add($"{_id}-hint");
+            if (HasError) ids.Add($"{_id}-error");
+            if (LiveRules != null && LiveRules.Count > 0) ids.Add($"{_id}-rules");
+            if (ids.Count == 0) return null;
+            return string.Join(" ", ids);
+        }
+    }
+
+    // Called on every key press. Blazor's @bind (not a plain value= + @oninput) matters here: the app sends each key to C#
+    // and back, and with a plain value= a fast typist loses letters (the box is redrawn with the text from one key earlier).
+    // @bind tells C# what the box already holds, so that can't happen.
+    private async Task HandleInputAsync(string? typed)
+    {
+        var text = typed ?? "";
+        Value = text;   // so the live rules update even if the page doesn't hand the value back
+        await ValueChanged.InvokeAsync(text);
+    }
+
+    private void ToggleShowPassword()
+    {
+        _showPassword = !_showPassword;
+    }
+
+    // "Save while something is wrong": one small shake (none with reduce motion: the CSS) and the focus goes to this box
+    public async Task FocusAndShakeAsync()
+    {
+        _shaking = true;
+        StateHasChanged();
+        await _input.FocusAsync();
+        await Task.Delay(400);   // a little longer than the 340 ms shake
+        _shaking = false;
+        StateHasChanged();
+    }
+}

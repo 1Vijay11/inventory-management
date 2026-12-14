@@ -2,11 +2,14 @@
 
 *Last updated: 2026-12-13 (Phase 2: Task 7, buttons)*
 
-## ▶ Now (2026-12-13): Phase 2 Task 8 ✅ on `v2/ds-components`: Card, StatCard, Badge, EmptyState, Skeleton, ui-stagger.
-On `/design` (Cards section). `t_cards_live` 21/21 (incl. "no Blazor error"), `iconcheck` 16 uses, all earlier live checks
-still pass, `uicheck design --within .ds-page` 4/4 at 390 + 1280; Windows + Android 0 errors.
-Brand swatches changed to soft pastels (user: the first set was too vibrant); a starting point to tune together.
-**Next:** Task 9 (text boxes) on the same branch; one review for the branch at the end of Feature 4.
+## ▶ Now (2026-12-13): Phase 2 Task 9 ✅ on `v2/ds-components`: TextField, CodeInput.
+On `/design` ("Text boxes"). `t_fields_live` 20/20 six runs in a row; earlier live checks, `iconcheck` 19 uses, tap sizes all
+pass; Windows + Android 0 errors. Found + fixed: fast typing lost letters (now every text box types through `@bind`).
+**Next:** Task 10 (Select, MultiSelect, Dropdown) on the same branch; one review for the branch at the end of Feature 4.
+
+### Before: Phase 2 Task 8 ✅ on `v2/ds-components`: Card, StatCard, Badge, EmptyState, Skeleton, ui-stagger.
+On `/design` (Cards section). `t_cards_live` 21/21. Brand swatches changed to soft pastels (user: the first set was too
+vibrant); a starting point to tune together.
 
 ### Before: Phase 2 Task 7 ✅ on `v2/ds-components`: Icon, Button, IconButton, haptics.
 `v2/ds-tokens` merged into main. New `Components/UI/` (Icon via Lucide masks, Button 4 kinds × 3 sizes with Loading / Disabled

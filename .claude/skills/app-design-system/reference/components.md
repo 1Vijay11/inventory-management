@@ -88,6 +88,11 @@ New icon = copy its Lucide SVG (same version) into `wwwroot/icons/`; `iconcheck.
   to do) **slides in** under the box. Checked as you type once you've left the box.
 - **Save while something is wrong:** the bad box gives **one small shake** (about 340 ms), and focus goes to it.
 - Money boxes show "$" inside on the left. Password boxes have the eye button.
+- In code (Task 9): `<TextField Label="Price" Type="TextFieldType.Decimal" Prefix="$" @bind-Value="_price" Error="@_priceError"
+  OnBlur="..." />` (Types: Text, Email, Password, Number, Decimal; `Hint`, `LiveRules` for password rules, `@ref` +
+  `FocusAndShakeAsync()` for "Save while wrong"). The 6-digit code: `<CodeInput Label="Code from your email" @bind-Value="_code" />`.
+- **Any `<input>` you type in must use `@bind` (or `@bind:get` / `@bind:set` with `@bind:event="oninput"`), never
+  `value="@x"` + `@oninput`.** In the app each key goes to C# and back; with the plain way a fast typist loses letters.
 
 ## Toasts (Task 11)
 

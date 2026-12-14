@@ -1,0 +1,202 @@
+/* Phase 2 (Task 9). Only tokens.css values. */
+.ui-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-bottom: var(--space-4);
+    font-family: var(--font-body);
+    font-style: normal;
+}
+
+.ui-field__label {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+    color: var(--color-text);
+    transition: color var(--dur-small) var(--ease-out);
+}
+
+.ui-field:focus-within .ui-field__label {
+    color: var(--color-accent-text);   /* the label warms to coral */
+}
+
+/* the box: the input, a "$" before it, an eye button after it */
+.ui-field__box {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    height: 48px;
+    padding: 0 var(--space-3);
+    background: var(--color-surface);
+    border: 1.5px solid var(--color-border);
+    border-radius: var(--radius-md);
+    transition: border-color var(--dur-small) var(--ease-out),
+                box-shadow var(--dur-small) var(--ease-out),
+                background-color var(--dur-small) var(--ease-out);
+}
+
+/* focus: a 2 px coral outline (the border + a 1 px ring) and the soft glow round it */
+.ui-field:focus-within .ui-field__box {
+    border-color: var(--color-focus);
+    box-shadow: 0 0 0 1px var(--color-focus), 0 0 0 5px var(--glow-accent);
+}
+
+.ui-field__input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: none;
+    outline: none;                     /* the box shows the focus instead */
+    background: transparent;
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--text-base);       /* 16 px or more: iPhones don't zoom in */
+}
+
+.ui-field__input::placeholder {
+    color: var(--color-text-muted);
+}
+
+.ui-field__prefix {
+    color: var(--color-text-muted);
+    font-weight: var(--weight-mid);
+}
+
+/* the password eye: a 44 x 44 tap area at the right end of the box */
+.ui-field__eye {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    margin-right: calc(var(--space-2) * -1);
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition: color var(--dur-small) var(--ease-out);
+}
+
+.ui-field__eye:hover {
+    color: var(--color-accent-text);
+}
+
+.ui-field__eye:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+}
+
+.ui-field__hint {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+}
+
+/* ── error ── */
+.has-error .ui-field__label {
+    color: var(--color-danger);
+}
+
+.has-error .ui-field__box {
+    background: var(--color-danger-soft);
+    border-color: var(--color-danger);
+}
+
+.ui-field.has-error:focus-within .ui-field__box {
+    border-color: var(--color-danger);
+    box-shadow: 0 0 0 1px var(--color-danger), 0 0 0 5px var(--glow-danger);
+}
+
+.ui-field__error {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0;
+    color: var(--color-danger);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-mid);
+    animation: ui-field-error-in var(--dur-small) var(--ease-out) both;
+}
+
+@keyframes ui-field-error-in {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* ── "Save while wrong": one small shake ── */
+.is-shaking .ui-field__box {
+    animation: ui-field-shake 340ms var(--ease-out);
+}
+
+@keyframes ui-field-shake {
+    0%, 100% { transform: none; }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+}
+
+/* ── live rules (DS-14): a round tick that fills green when the rule is met ── */
+.ui-field__rules {
+    list-style: none;
+    margin: var(--space-1) 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.ui-field__rule {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    transition: color var(--dur-small) var(--ease-out);
+}
+
+.ui-field__rule.is-met {
+    color: var(--color-success);
+}
+
+.ui-field__tick {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid var(--color-border);
+    border-radius: var(--radius-full);
+    transition: background-color var(--dur-small) var(--ease-out), border-color var(--dur-small) var(--ease-out);
+}
+
+.is-met .ui-field__tick {
+    background: var(--color-success-soft);
+    border-color: var(--color-success);
+}
+
+/* ── can't be typed in ── */
+.is-disabled .ui-field__box {
+    opacity: .55;
+}
+
+.is-disabled .ui-field__input {
+    cursor: not-allowed;
+}
+
+/* ── reduce motion: no slide, no shake ── */
+@media (prefers-reduced-motion: reduce) {
+    .ui-field__error,
+    .is-shaking .ui-field__box {
+        animation: none;
+    }
+}
+
+:root[data-reduce-motion="true"] .ui-field__error,
+:root[data-reduce-motion="true"] .is-shaking .ui-field__box {
+    animation: none;
+}
