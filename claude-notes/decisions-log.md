@@ -1633,3 +1633,32 @@ adds, real 404s block until resolved, discarding warns that the product's market
 - Deferred: the confirm box opens with the Windows name menu still open; a business name without a logo shows the app's
   logo (a first-letter circle may be nicer); 2 px / 9 px sizes off the spacing scale; iPhone landscape side safe areas;
   the old navbar rules in app.css are now unused (remove with Bootstrap in Phase 3).
+
+## 2026-12-14 — Task 14 Step 1: the messages table (Q17) approved
+- You approved `app-v2/messages-table.md` as written. The app picks a sentence by the API's `code` first, then the API's
+  own sentence (only if it has no banned word), then by the kind of answer (400 / 401 / 403 / 404 / 409 / 413 / 426 / 429 /
+  5xx / other). The API's wait-time sentences (`throttled`, `locked_out`) are kept because they say how long to wait.
+- No internet everywhere: "Couldn't connect. Check your internet and try again."
+- Sync problems page reasons lose "server" ("This product was deleted on another device.", "Couldn't send this yet. It
+  will try again by itself."). The page name "Sync problems" stays (your exception).
+- The log file keeps the numbers ("status 500") because they help find bugs and you never see them in the app.
+
+## 2026-12-14 — Task 14 Steps 2 to 4: FriendlyMessages built
+- **Ruling (Claude): `bad_request` keeps the API's own sentence.** The API adds the code `bad_request` to EVERY 400 reply
+  that has no code (backend `inventory/renderers.py`), including the useful ones like "A category with this name already
+  exists." Following the table word for word would have turned all of those into "That didn't work. Check what you entered".
+  So: for `bad_request` the API's sentence wins (table step 2); our sentence only shows when the API sent none, or sent one
+  of its catch-alls ("That request couldn't be understood.", "That request wasn't valid.", "Not found."). This is what the
+  table's own section 4 example shows. If you'd rather have the table exactly, it's one `if` in FriendlyMessages.ForReply.
+- The "Couldn't load your devices." style lines now read the reply and add the reason: "Couldn't load your devices.
+  Something went wrong on our side. Please try again in a moment."
+- The Sync problems page heading said "Sync issues"; it now says "Sync problems" (your name for it).
+- "This product is in 2 sale(s)..." keeps "sale(s)" (the number changes).
+- Push to main: you said any time (2026-12-14). Neon migrations: not until we go to production (you, 2026-12-14).
+- Review fixes (one reviewer): `not_found` also keeps the API's own sentence (the API stamps it on every 404, so "No Google
+  account is connected." was turning into "We couldn't find that"); a number only counts as a status number after "error" or
+  "status" (so "must be 100 characters or fewer" is shown); the stock +/- error now goes through FriendlyMessages too.
+  messagecheck 66/66 -> 3 new rows failed -> 69/69.
+- Open, for you: when the sign-in code email fails the API says "Couldn't send your sign-in code. Please try again." but the
+  table's `server_error` row turns it into "Something went wrong on our side." Keep the table, or let the API's sentence win?
+- Left as is: Sync problems rows saved before this change keep their old text until they're retried (dev data only).

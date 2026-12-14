@@ -96,7 +96,7 @@ public class AppStateService : IAppStateService
 			}
 			else
 			{
-				_log.Warn("Fetching current user profile got HTTP {0}.", (int)response.StatusCode);
+				_log.Warn("Fetching current user profile got status {0}.", (int)response.StatusCode);
 			}
 		}
 		catch (Exception ex)

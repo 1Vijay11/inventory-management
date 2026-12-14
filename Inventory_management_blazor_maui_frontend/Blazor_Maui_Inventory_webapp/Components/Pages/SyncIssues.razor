@@ -18,7 +18,7 @@
    Rows that are only WAITING on one of these (status Blocked) aren't listed; they go by themselves once it's sorted.
    ═══════════════════════════════════════════════════════════════ *@
 
-<h3>Sync issues</h3>
+<h3>Sync problems</h3>
 
 @if (_entries.Count == 0)
 {
@@ -182,7 +182,7 @@ else
 			var (salesChanged, salesDeleted, amountRemoved) = await SaleService.CountUnsentSalesUsingProductAsync(entry.EntityId);
 			if (salesChanged + salesDeleted > 0)
 			{
-				var warning = "This product doesn't exist on the server, so it can't be sold.\n\n" +
+				var warning = "This product was deleted on another device, so it can't be sold.\n\n" +
 				              "Discarding it also removes it from every sale that hasn't been sent yet " +
 				              $"(${MarketFormat.Money(amountRemoved)} comes off; its stock goes back):\n";
 				if (salesChanged > 0) warning += $"  • {salesChanged} sale(s) keep their other products — you can still edit them\n";
@@ -204,8 +204,8 @@ else
 			var expenses = await MarketService.GetExpensesAsync();
 			var expenseCount = expenses.Count(e => e.MarketId == entry.EntityId);
 
-			var warning = $"This market doesn't exist on the server.\n\nDiscarding it also deletes its {saleCount} unsent sale(s) " +
-			              $"(${MarketFormat.Money(saleTotal)}) and {expenseCount} expense(s) from this phone. Their stock goes back.\n\nContinue?";
+			var warning = $"This market was deleted on another device.\n\nDiscarding it also deletes its {saleCount} unsent sale(s) " +
+			              $"(${MarketFormat.Money(saleTotal)}) and {expenseCount} expense(s) from this device. Their stock goes back.\n\nContinue?";
 			if (!await JS.InvokeAsync<bool>("confirm", warning)) return;
 
 			await SaleService.DiscardUnsentSalesForMarketAsync(entry.EntityId);   // sales first (they point at the market)
@@ -213,7 +213,7 @@ else
 		}
 		else if (entry.Operation == OutboxOperation.CreateSale || (kind == OutboxEntityKind.Sale && entry.IsGoneOnServer))
 		{
-			if (!await JS.InvokeAsync<bool>("confirm", "Discard this sale? It isn't saved on the server, so it is removed from this phone and its stock goes back.")) return;
+			if (!await JS.InvokeAsync<bool>("confirm", "Discard this sale? It was never sent, so it's removed from this device and its stock goes back.")) return;
 			await SaleService.DiscardLocalSaleAsync(entry.EntityId);
 		}
 		else if (entry.Operation == OutboxOperation.CreateExpense)

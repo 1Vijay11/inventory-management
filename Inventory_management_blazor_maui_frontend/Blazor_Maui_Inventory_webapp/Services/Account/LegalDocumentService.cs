@@ -46,7 +46,7 @@ public class LegalDocumentService : ILegalDocumentService
 			}
 			else
 			{
-				_log.Warn("Legal document {0} ({1}) returned HTTP {2}.", page, language, (int)response.StatusCode);
+				_log.Warn("Legal document {0} ({1}) returned status {2}.", page, language, (int)response.StatusCode);
 			}
 		}
 		catch (Exception ex)

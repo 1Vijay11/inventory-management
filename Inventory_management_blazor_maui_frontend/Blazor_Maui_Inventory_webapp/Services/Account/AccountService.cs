@@ -25,7 +25,13 @@ public class AccountService : IAccountService
 		{
 			var response = await _http.GetAsync("sessions/");
 			if (!response.IsSuccessStatusCode)
-				return (false, new List<DeviceSessionModel>(), $"Couldn't load your devices (HTTP {(int)response.StatusCode}).");
+			{
+				// FIX-1: say what failed, then why in plain words (the status number only goes to the log)
+				var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
+				_log.Warn("Loading devices got status {0}.", (int)response.StatusCode);
+				return (false, new List<DeviceSessionModel>(),
+					FriendlyMessages.WithReason("Couldn't load your devices.", (int)response.StatusCode, error?.Code, error?.Error));
+			}
 
 			var devices = await response.Content.ReadJsonAsync<List<DeviceSessionModel>>();
 			return (true, devices ?? new List<DeviceSessionModel>(), null);
@@ -33,7 +39,7 @@ public class AccountService : IAccountService
 		catch (Exception ex)
 		{
 			_log.Warn(ex, "Loading signed-in devices failed.");
-			return (false, new List<DeviceSessionModel>(), "Couldn't reach the server. Check your connection and try again.");
+			return (false, new List<DeviceSessionModel>(), FriendlyMessages.CouldNotConnect);
 		}
 	}
 
@@ -47,12 +53,14 @@ public class AccountService : IAccountService
 				_log.Info("Signed out device session {0}.", sessionId);
 				return (true, null);
 			}
-			return (false, $"Couldn't sign that device out (HTTP {(int)response.StatusCode}).");
+			var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
+			_log.Warn("Signing out device session {0} got status {1}.", sessionId, (int)response.StatusCode);
+			return (false, FriendlyMessages.WithReason("Couldn't sign that device out.", (int)response.StatusCode, error?.Code, error?.Error));
 		}
 		catch (Exception ex)
 		{
 			_log.Warn(ex, "Signing out device session {0} failed.", sessionId);
-			return (false, "Couldn't reach the server. Check your connection and try again.");
+			return (false, FriendlyMessages.CouldNotConnect);
 		}
 	}
 
@@ -68,12 +76,14 @@ public class AccountService : IAccountService
 				_log.Info("Signed out {0} other device(s).", count);
 				return (true, count, null);
 			}
-			return (false, 0, $"Couldn't sign the other devices out (HTTP {(int)response.StatusCode}).");
+			var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
+			_log.Warn("Signing out other devices got status {0}.", (int)response.StatusCode);
+			return (false, 0, FriendlyMessages.WithReason("Couldn't sign the other devices out.", (int)response.StatusCode, error?.Code, error?.Error));
 		}
 		catch (Exception ex)
 		{
 			_log.Warn(ex, "Signing out other devices failed.");
-			return (false, 0, "Couldn't reach the server. Check your connection and try again.");
+			return (false, 0, FriendlyMessages.CouldNotConnect);
 		}
 	}
 
@@ -97,12 +107,12 @@ public class AccountService : IAccountService
 			}
 
 			var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
-			return (false, 0, error?.Error ?? $"Something went wrong (HTTP {(int)response.StatusCode}).");
+			return (false, 0, FriendlyMessages.ForReply((int)response.StatusCode, error?.Code, error?.Error));
 		}
 		catch (Exception ex)
 		{
 			_log.Warn(ex, "Change password request failed.");
-			return (false, 0, "Couldn't reach the server. Check your connection and try again.");
+			return (false, 0, FriendlyMessages.CouldNotConnect);
 		}
 	}
 
@@ -121,12 +131,12 @@ public class AccountService : IAccountService
 				return (true, info.EmailHint, null);
 			}
 
-			return (false, null, info?.Error ?? $"Something went wrong (HTTP {(int)response.StatusCode}).");
+			return (false, null, FriendlyMessages.ForReply((int)response.StatusCode, info?.Code, info?.Error));
 		}
 		catch (Exception ex)
 		{
 			_log.Warn(ex, "Start set password request failed.");
-			return (false, null, "Couldn't reach the server. Check your connection and try again.");
+			return (false, null, FriendlyMessages.CouldNotConnect);
 		}
 	}
 
@@ -162,12 +172,12 @@ public class AccountService : IAccountService
 			if (info?.AttemptsLeft is not null)
 				return (false, $"{info.Error} {info.AttemptsLeft} tries left.");
 
-			return (false, info?.Error ?? $"Something went wrong (HTTP {(int)response.StatusCode}).");
+			return (false, FriendlyMessages.ForReply((int)response.StatusCode, info?.Code, info?.Error));
 		}
 		catch (Exception ex)
 		{
 			_log.Warn(ex, "Set password request failed.");
-			return (false, "Couldn't reach the server. Check your connection and try again.");
+			return (false, FriendlyMessages.CouldNotConnect);
 		}
 	}
 
@@ -181,7 +191,11 @@ public class AccountService : IAccountService
 			if (response.StatusCode == HttpStatusCode.TooManyRequests)
 				return (false, null, "You can download your data 3 times a day. Please try again tomorrow.");
 			if (!response.IsSuccessStatusCode)
-				return (false, null, $"Couldn't download your data (HTTP {(int)response.StatusCode}).");
+			{
+				var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
+				_log.Warn("Downloading my data got status {0}.", (int)response.StatusCode);
+				return (false, null, FriendlyMessages.WithReason("Couldn't download your data.", (int)response.StatusCode, error?.Code, error?.Error));
+			}
 
 			byte[] zipBytes = await response.Content.ReadAsByteArrayAsync();
 
@@ -239,12 +253,12 @@ public class AccountService : IAccountService
 			}
 
 			var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
-			return (false, error?.Error ?? $"Something went wrong (HTTP {(int)response.StatusCode}).");
+			return (false, FriendlyMessages.ForReply((int)response.StatusCode, error?.Code, error?.Error));
 		}
 		catch (Exception ex)
 		{
 			_log.Warn(ex, "Accept terms request failed.");
-			return (false, "Couldn't reach the server. Check your connection and try again.");
+			return (false, FriendlyMessages.CouldNotConnect);
 		}
 	}
 }

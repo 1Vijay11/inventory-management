@@ -126,7 +126,7 @@ public class AuthService : IAuthService
 		catch (Exception ex)
 		{
 			_log.Error(ex, "Login request failed for user \"{0}\".", username);
-			return (false, "Couldn't reach the server. Check your connection and try again.");
+			return (false, FriendlyMessages.CouldNotConnect);
 		}
 	}
 	public async Task<(bool Success, string? ErrorMessage)> SignupAsync(string username, string email, string password, string passwordConfirm,
@@ -166,12 +166,12 @@ public class AuthService : IAuthService
 
 			var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
 			_log.Warn("Signup failed for user \"{0}\": {1}", username, error?.Error);
-			return (false, error?.Error ?? $"Something went wrong (HTTP {(int)response.StatusCode}).");
+			return (false, FriendlyMessages.ForReply((int)response.StatusCode, error?.Code, error?.Error));
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "Signup request failed for user \"{0}\".", username);
-			return (false, "Couldn't reach the server. Check your connection and try again.");
+			return (false, FriendlyMessages.CouldNotConnect);
 		}
 	}
 
@@ -214,12 +214,12 @@ public class AuthService : IAuthService
 			if (info?.AttemptsLeft is not null)
 				return (false, $"{info.Error} {info.AttemptsLeft} tries left.");
 
-			return (false, info?.Error ?? $"Something went wrong (HTTP {(int)response.StatusCode}).");
+			return (false, FriendlyMessages.ForReply((int)response.StatusCode, info?.Code, info?.Error));
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "Verify sign-in code request failed.");
-			return (false, "Couldn't reach the server. Check your connection and try again.");
+			return (false, FriendlyMessages.CouldNotConnect);
 		}
 	}
 
@@ -240,12 +240,12 @@ public class AuthService : IAuthService
 				ClearPendingCode();
 
 			// e.g. 429 "please wait": the server says how many seconds are left
-			return (false, info?.ResendIn ?? 0, info?.Error ?? $"Something went wrong (HTTP {(int)response.StatusCode}).");
+			return (false, info?.ResendIn ?? 0, FriendlyMessages.ForReply((int)response.StatusCode, info?.Code, info?.Error));
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "Resend sign-in code request failed.");
-			return (false, 0, "Couldn't reach the server. Check your connection and try again.");
+			return (false, 0, FriendlyMessages.CouldNotConnect);
 		}
 	}
 	private async Task<(bool Success, string? ErrorMessage)> ReadAuthResponse(HttpResponseMessage response)
@@ -267,11 +267,11 @@ public class AuthService : IAuthService
 				return (true, null);
 			}
 
-			_log.Warn("Auth response was successful (HTTP {0}) but the body didn't parse as a token.", (int)response.StatusCode);
+			_log.Warn("Auth response was successful (status {0}) but the body didn't parse as a token.", (int)response.StatusCode);
 		}
 
 		var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
-		return (false, error?.Error ?? $"Something went wrong (HTTP {(int)response.StatusCode}).");
+		return (false, FriendlyMessages.ForReply((int)response.StatusCode, error?.Code, error?.Error));
 	}
 
 	public async Task LogoutAsync()
@@ -393,7 +393,7 @@ public class AuthService : IAuthService
 		catch (Exception ex)
 		{
 			_log.Error(ex, "Google exchange request failed.");
-			return (false, "Couldn't reach the server. Check your connection and try again.");
+			return (false, FriendlyMessages.CouldNotConnect);
 		}
 	}
 
@@ -434,12 +434,12 @@ public class AuthService : IAuthService
 			if (info?.AttemptsLeft is not null)
 				return (false, $"{info.Error} {info.AttemptsLeft} tries left.");
 
-			return (false, info?.Error ?? $"Something went wrong (HTTP {(int)response.StatusCode}).");
+			return (false, FriendlyMessages.ForReply((int)response.StatusCode, info?.Code, info?.Error));
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "Confirm Google link request failed.");
-			return (false, "Couldn't reach the server. Check your connection and try again.");
+			return (false, FriendlyMessages.CouldNotConnect);
 		}
 	}
 
@@ -483,7 +483,7 @@ public class AuthService : IAuthService
 		catch (Exception ex)
 		{
 			_log.Error(ex, "Connect Google exchange failed.");
-			return (false, "Couldn't reach the server. Check your connection and try again.");
+			return (false, FriendlyMessages.CouldNotConnect);
 		}
 	}
 
@@ -500,12 +500,12 @@ public class AuthService : IAuthService
 				return (true, null);
 			}
 			var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
-			return (false, error?.Error ?? $"Something went wrong (HTTP {(int)response.StatusCode}).");
+			return (false, FriendlyMessages.ForReply((int)response.StatusCode, error?.Code, error?.Error));
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "Disconnect Google request failed.");
-			return (false, "Couldn't reach the server. Check your connection and try again.");
+			return (false, FriendlyMessages.CouldNotConnect);
 		}
 	}
 
@@ -605,12 +605,12 @@ public class AuthService : IAuthService
 				_log.Info("Password reset requested.");
 				return (true, null);
 			}
-			return (false, info?.Error ?? $"Something went wrong (HTTP {(int)response.StatusCode}).");
+			return (false, FriendlyMessages.ForReply((int)response.StatusCode, info?.Code, info?.Error));
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "Forgot password request failed.");
-			return (false, "Couldn't reach the server. Check your connection and try again.");
+			return (false, FriendlyMessages.CouldNotConnect);
 		}
 	}
 
@@ -647,12 +647,12 @@ public class AuthService : IAuthService
 			if (info?.AttemptsLeft is not null)
 				return (false, $"{info.Error} {info.AttemptsLeft} tries left.");
 
-			return (false, info?.Error ?? $"Something went wrong (HTTP {(int)response.StatusCode}).");
+			return (false, FriendlyMessages.ForReply((int)response.StatusCode, info?.Code, info?.Error));
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "Reset password request failed.");
-			return (false, "Couldn't reach the server. Check your connection and try again.");
+			return (false, FriendlyMessages.CouldNotConnect);
 		}
 	}
 
@@ -669,12 +669,12 @@ public class AuthService : IAuthService
 				_deleteChallenge = info.ChallengeToken;
 				return (true, info.EmailHint, null);
 			}
-			return (false, null, info?.Error ?? $"Something went wrong (HTTP {(int)response.StatusCode}).");
+			return (false, null, FriendlyMessages.ForReply((int)response.StatusCode, info?.Code, info?.Error));
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "Start delete account request failed.");
-			return (false, null, "Couldn't reach the server. Check your connection and try again.");
+			return (false, null, FriendlyMessages.CouldNotConnect);
 		}
 	}
 
@@ -700,13 +700,13 @@ public class AuthService : IAuthService
 					_deleteChallenge = null;
 				if (info?.AttemptsLeft is not null)
 					return (false, $"{info.Error} {info.AttemptsLeft} tries left.");
-				return (false, info?.Error ?? $"Something went wrong (HTTP {(int)response.StatusCode}).");
+				return (false, FriendlyMessages.ForReply((int)response.StatusCode, info?.Code, info?.Error));
 			}
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "Delete account request failed.");
-			return (false, "Couldn't reach the server. Check your connection and try again.");
+			return (false, FriendlyMessages.CouldNotConnect);
 		}
 
 		// The account is gone on the server. Now forget everything on this phone too.

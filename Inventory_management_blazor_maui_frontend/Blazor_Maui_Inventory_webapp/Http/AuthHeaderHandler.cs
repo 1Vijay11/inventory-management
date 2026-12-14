@@ -53,14 +53,14 @@ public class AuthHeaderHandler : DelegatingHandler
 			sentToken = token;
 		}
 
-		_log.Debug("HTTP {0} {1}", request.Method, request.RequestUri);
+		_log.Debug("Request {0} {1}", request.Method, request.RequestUri);
 
 		try
 		{
 			var response = await base.SendAsync(request, ct);
 
 			if (!response.IsSuccessStatusCode)
-				_log.Warn("HTTP {0} {1} returned {2}.", request.Method, request.RequestUri, (int)response.StatusCode);
+				_log.Warn("Request {0} {1} returned status {2}.", request.Method, request.RequestUri, (int)response.StatusCode);
 
 			// 401 = the server no longer accepts our token (signed out from another phone, or 30 days unused).
 			// Only react if we actually SENT a token. With no token a 401 is expected (we're simply not signed in).
@@ -98,7 +98,7 @@ public class AuthHeaderHandler : DelegatingHandler
 			// "server unreachable" / DNS / timeout failures for the whole app. Logged then
 			// rethrown — the service layer above decides what a failed call should mean for
 			// its own return value (empty list, null, a friendly error message, etc.).
-			_log.Error(ex, "HTTP {0} {1} failed before a response was received.", request.Method, request.RequestUri);
+			_log.Error(ex, "Request {0} {1} failed before a response was received.", request.Method, request.RequestUri);
 			throw;
 		}
 	}

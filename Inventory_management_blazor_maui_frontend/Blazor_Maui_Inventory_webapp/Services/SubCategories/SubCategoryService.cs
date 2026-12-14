@@ -60,7 +60,7 @@ public class SubCategoryService : ISubCategoryService
 			var response = await _http.GetAsync("subcategories/");
 			if (!response.IsSuccessStatusCode)
 			{
-				_log.Warn("Background subcategory refresh got HTTP {0}.", (int)response.StatusCode);
+				_log.Warn("Background subcategory refresh got status {0}.", (int)response.StatusCode);
 				return;
 			}
 

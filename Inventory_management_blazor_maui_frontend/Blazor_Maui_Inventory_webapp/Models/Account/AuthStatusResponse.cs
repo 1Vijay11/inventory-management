@@ -8,6 +8,7 @@ public class AuthStatusResponse
 {
 	public string? Status { get; set; }
 	public string? Error { get; set; }
+	public string? Code { get; set; }        // FIX-1: JSON "code", the API's short word for an error ("throttled"...)
 	public string? EmailHint { get; set; }   // JSON "email_hint" (snake_case is automatic)
 
 	public string? ChallengeToken { get; set; }   // JSON "challenge_token": the sign-in attempt the code belongs to

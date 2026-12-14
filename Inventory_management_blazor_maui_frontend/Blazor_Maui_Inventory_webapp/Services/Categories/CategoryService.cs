@@ -66,7 +66,7 @@ public class CategoryService : ICategoryService
 			var response = await _http.GetAsync("categories/");
 			if (!response.IsSuccessStatusCode)
 			{
-				_log.Warn("Background category refresh got HTTP {0}.", (int)response.StatusCode);
+				_log.Warn("Background category refresh got status {0}.", (int)response.StatusCode);
 				return;
 			}
 

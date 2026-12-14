@@ -62,7 +62,7 @@ public class MarketService : IMarketService
 			var response = await _http.GetAsync("markets/");
 			if (!response.IsSuccessStatusCode)
 			{
-				_log.Warn("Background market refresh got HTTP {0}.", (int)response.StatusCode);
+				_log.Warn("Background market refresh got status {0}.", (int)response.StatusCode);
 				return;
 			}
 
@@ -173,7 +173,7 @@ public class MarketService : IMarketService
 			var response = await _http.GetAsync("stock-snapshots/");
 			if (!response.IsSuccessStatusCode)
 			{
-				_log.Warn("Background stock snapshot refresh got HTTP {0}.", (int)response.StatusCode);
+				_log.Warn("Background stock snapshot refresh got status {0}.", (int)response.StatusCode);
 				return;
 			}
 
@@ -259,7 +259,7 @@ public class MarketService : IMarketService
 			var response = await _http.GetAsync("market-expenses/");
 			if (!response.IsSuccessStatusCode)
 			{
-				_log.Warn("Background expense refresh got HTTP {0}.", (int)response.StatusCode);
+				_log.Warn("Background expense refresh got status {0}.", (int)response.StatusCode);
 				return;
 			}
 

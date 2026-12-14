@@ -52,7 +52,7 @@ public class LayoutProfileService : ILayoutProfileService
 		var response = await _http.GetAsync("layout-profiles/");
 		if (!response.IsSuccessStatusCode)
 		{
-			_log.Warn("Layout profile refresh got HTTP {0}.", (int)response.StatusCode);
+			_log.Warn("Layout profile refresh got status {0}.", (int)response.StatusCode);
 			return;
 		}
 		var fresh = await response.Content.ReadJsonAsync<List<LayoutProfileResponse>>() ?? new();
@@ -443,7 +443,7 @@ public class LayoutProfileService : ILayoutProfileService
 	private static async Task<string> ReadErrorAsync(HttpResponseMessage response)
 	{
 		var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
-		return error?.Error ?? $"Something went wrong (HTTP {(int)response.StatusCode}).";
+		return FriendlyMessages.ForReply((int)response.StatusCode, error?.Code, error?.Error);
 	}
 
 	// After a create / rename / delete the server has the truth: download the list again so the cache matches it.
