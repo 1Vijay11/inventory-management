@@ -46,6 +46,7 @@ public static class FriendlyMessages
 		"That request couldn't be understood.",
 		"That request wasn't valid.",
 		"Not found.",
+		"Something went wrong on our side. Please try again.",   // the API's own 500 catch-all: ours says "in a moment"
 	};
 
 	// The words that must never reach the screen (whole words, any capitals)
@@ -75,14 +76,14 @@ public static class FriendlyMessages
 		}
 		if (code == "app_update_required") return UpdateApp;
 		if (code == "request_too_big") return TooBig;
-		if (code == "server_error") return OurSide;
 		if (code == "request_id_reused" || code == "invalid_request_id") return DidNotGoThrough;
 		if (code == "invalid") return CheckWhatYouEntered;
 
-		// "bad_request" and "not_found" are special: the API puts them on EVERY 400 / 404 that has no code of its own,
+		// "bad_request", "not_found" and "server_error" are special: the API puts them on EVERY 400 / 404 / 5xx with no code of its own,
 		// including the useful ones like "A category with this name already exists." or "No Google account is connected."
 		// So the API's own sentence still wins (step 2 below), and these codes only give our sentence (step 3, by status)
 		// when the API's was missing or one of its catch-alls like "Not found."
+		// (You, 2026-12-14: "Couldn't send your sign-in code. Please try again." must show, not "went wrong on our side".)
 		// (Ruling 2026-12-14, see decisions-log: the table's own example in section 4 shows that sentence being kept.)
 
 		// 2. The API's own sentence
