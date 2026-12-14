@@ -1587,3 +1587,10 @@ adds, real 404s block until resolved, discarding warns that the product's market
   focus rings; a very long sheet title can push the X off; `-webkit-mask-image` for older WebViews; Select's value may not be
   read out with its label; ToastHost isn't in the sign-in layout yet; Badge padding 2 px is off the scale; Skeleton takes
   outside attributes last; a second shake within 0.4 s is skipped; MultiSelect says "dialog" without a dialog role.
+
+## 2026-12-14 — Table fix (user: "no spacing on the right, feels clipped, stock is missing its +")
+- Outer table columns get 16 px from the rounded sides (were 12 px, which read as cut off next to an 18 px corner).
+- New `StockStepper` component now, not with the Home page: the design always had - and +, and the demo only showed a -.
+  It follows the skill: plain coral icons, 48 x 52 tap areas, amber when low, red at 0, never opens the row.
+- The "scroll for more" fade on sideways tables only shows while there's more to scroll (a scroll-linked CSS animation);
+  a fade that was always on cut off the rounded edge of a table that fits (seen on Windows).

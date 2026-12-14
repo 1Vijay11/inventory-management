@@ -227,3 +227,10 @@ a section on `/design` showing every state. Pages built in Phase 3 use these ins
     every later toast stuck on screen). Checked by the new C# `toastcheck`.
   - A sheet removed while open (e.g. Android back) now cleans up, so phone toasts don't float up on every later page.
   - The focus glow follows the brand (it was always coral); the sheet's shade is a token (`--shade`), darker in dark mode.
+- **Table fix (2026-12-14, your feedback: "no spacing on the right, things feel clipped, the stock is missing its +"):**
+  - The outer columns now keep 16 px from the table's rounded sides.
+  - **`<StockStepper>`** (new): the stock number with a plain coral - and + (48 x 52 tap areas, no circle), amber at or under
+    `LowAt`, red at 0 (the - turns off), the number rolls up / down. Tapping it never opens the row.
+  - A table that scrolls sideways fades at its right edge **only while there's more to scroll to** (a scroll-linked CSS
+    animation), so on Windows, where it fits, it keeps a clean edge.
+  - Checks: `t_overlays_live.mjs` 35/35 (stepper sizes, labels, colours, edge room, fade only when scrollable).

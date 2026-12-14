@@ -8,6 +8,8 @@
 Branch review done (no Critical; 6 Important + 1 re-graded, all fixed with a failing check first: toast fade, double Undo,
 failing Undo, toasts from background threads, stuck pause, sheet cleanup on leaving, brand-coloured focus glow, shade token).
 New checks: `cssrules.mjs`, `toastcheck` (C#), 4 more in `t_overlays_live` (29/29). Merged into main.
+Then (2026-12-14, user feedback) `v2/ds-table-fix`: room at the table's edges, new `StockStepper` (- and +), the sideways fade
+only when there's more to scroll. `t_overlays_live` 35/35.
 **Next:** Feature 5 (Task 12) on a new branch.
 
 ### Before: Phase 2 Task 10 ✅: Dropdown, DropdownItem, Select, MultiSelect (`t_selects_live` 27/27, new `wwwroot/js/ui.js`).

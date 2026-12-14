@@ -235,7 +235,7 @@
     <section class="ds-section" id="ds-table" aria-labelledby="ds-table-heading">
         <h2 class="ds-heading" id="ds-table-heading">Table</h2>
         <p class="ds-hint">Rows opened <span data-test="row-open-count">@_rowOpenCount</span> times
-            (last: "<span data-test="row-opened">@_rowOpened</span>"); minus tapped <span data-test="row-minus-count">@_rowMinusCount</span> times.</p>
+            (last: "<span data-test="row-opened">@_rowOpened</span>"). Stock: amber at 3 or less, red at 0.</p>
 
         <h3 class="ds-subheading">Fits the screen (tap a row, or a name then Enter)</h3>
         <Table Columns="ProductColumns" Label="Products" SortKey="@_sort.Key" SortAscending="@_sort.Ascending" OnSort="SortProducts" data-test="table-fit">
@@ -247,12 +247,9 @@
                     @* No click handler of its own: Enter or a tap on the name reaches the row's OnClick *@
                     <td><button type="button" class="ds-row-name" data-test="row-name-@number">@product.Name</button></td>
                     <td class="is-end">$@product.Price.ToString("0.00")</td>
-                    <td class="is-end">
-                        <button type="button" class="ds-row-minus" aria-label="One less @product.Name" data-test="row-minus-@number"
-                                @onclick="MinusRow" @onclick:stopPropagation="true">
-                            <Icon Name="minus" Size="18" />
-                        </button>
-                        @product.Stock
+                    <td class="is-center">
+                        <StockStepper Value="product.Stock" ValueChanged="(stock) => product.Stock = stock" ItemName="@product.Name"
+                                      LowAt="3" data-test="@($"stepper-{number}")" />
                     </td>
                 </TableRow>
             }
@@ -388,7 +385,7 @@
     {
         new TableColumn { Key = "name", Title = "Name", Sortable = true },
         new TableColumn { Key = "price", Title = "Price", Align = ColumnAlign.End, Sortable = true },
-        new TableColumn { Key = "stock", Title = "Stock", Align = ColumnAlign.End, Width = "96px" }
+        new TableColumn { Key = "stock", Title = "Stock", Align = ColumnAlign.Center }
     };
 
     private readonly List<TableColumn> WideColumns = new()
@@ -406,17 +403,11 @@
     private TableSort _sort = new() { Key = "", Ascending = true };
     private int _rowOpenCount;
     private string _rowOpened = "";
-    private int _rowMinusCount;
 
     private void OpenRow(string name)
     {
         _rowOpenCount++;
         _rowOpened = name;
-    }
-
-    private void MinusRow()
-    {
-        _rowMinusCount++;
     }
 
     private void SortProducts(TableSort sort)

@@ -72,15 +72,70 @@ await page.locator('[data-test="table-fit"]').scrollIntoViewIfNeeded();
 const head = await page.$eval('[data-test="table-fit"] th', (th) => getComputedStyle(th).position);
 check(`the header sticks [${head}]`, head === "sticky");
 const openBefore = Number(await text("row-open-count"));
-const minusBefore = Number(await text("row-minus-count"));
-await page.click('[data-test="table-fit"] tbody tr >> nth=1', { position: { x: 200, y: 20 } });
+await page.click('[data-test="table-fit"] tbody tr >> nth=1', { position: { x: 150, y: 10 } });   // on the row, away from its buttons
 await page.waitForTimeout(300);
 check(`tapping a row opens it [${openBefore} -> ${await text("row-open-count")}, opened "${await text("row-opened")}"]`,
   Number(await text("row-open-count")) === openBefore + 1 && (await text("row-opened")) !== "");
-await page.click('[data-test="row-minus-0"]');
+const stockOf = async (row) => Number((await page.textContent(`[data-test="stepper-${row}"] .ui-stepper__value`)).trim());
+const stockBefore = await stockOf(0);
+await page.click('[data-test="stepper-0"] .ui-stepper__plus');
 await page.waitForTimeout(300);
-check(`a button inside a row does only its own thing [minus ${minusBefore} -> ${await text("row-minus-count")}, opens still ${await text("row-open-count")}]`,
-  Number(await text("row-minus-count")) === minusBefore + 1 && Number(await text("row-open-count")) === openBefore + 1);
+const stockAfterPlus = await stockOf(0);
+await page.click('[data-test="stepper-0"] .ui-stepper__minus');
+await page.waitForTimeout(300);
+check(`the stock + and - change only the stock, never open the row [${stockBefore} -> ${stockAfterPlus} -> ${await stockOf(0)}, opens still ${await text("row-open-count")}]`,
+  stockAfterPlus === stockBefore + 1 && (await stockOf(0)) === stockBefore && Number(await text("row-open-count")) === openBefore + 1);
+
+const stepper = await page.$eval('[data-test="stepper-0"]', (box) => {
+  const minus = box.querySelector(".ui-stepper__minus").getBoundingClientRect();
+  const plus = box.querySelector(".ui-stepper__plus").getBoundingClientRect();
+  const look = getComputedStyle(box.querySelector(".ui-stepper__plus"));
+  return { minus: `${Math.round(minus.width)}x${Math.round(minus.height)}`, plus: `${Math.round(plus.width)}x${Math.round(plus.height)}`,
+    minusLabel: box.querySelector(".ui-stepper__minus").getAttribute("aria-label"), plusLabel: box.querySelector(".ui-stepper__plus").getAttribute("aria-label"),
+    plain: look.backgroundColor === "rgba(0, 0, 0, 0)" && look.borderTopWidth === "0px" };
+});
+check(`the stepper has a plain - and + (no circle), 48 x 52 tap areas, named for the product [${stepper.minus}, ${stepper.plus}, "${stepper.minusLabel}" / "${stepper.plusLabel}", plain ${stepper.plain}]`,
+  stepper.minus === "48x52" && stepper.plus === "48x52" && stepper.minusLabel === "One less Pink bunny" && stepper.plusLabel === "One more Pink bunny" && stepper.plain);
+
+const stockColours = await page.evaluate(() => {
+  const colourOf = (row) => getComputedStyle(document.querySelector(`[data-test="stepper-${row}"] .ui-stepper__value`)).color;
+  const token = (name) => { const probe = document.createElement("span"); probe.style.color = `var(${name})`; document.body.appendChild(probe); const c = getComputedStyle(probe).color; probe.remove(); return c; };
+  return { low: colourOf(1), out: colourOf(3), normal: colourOf(2), warning: token("--color-warning"), danger: token("--color-danger"), text: token("--color-text"),
+    outMinusDisabled: document.querySelector('[data-test="stepper-3"] .ui-stepper__minus').disabled };
+});
+check(`low stock is amber, out of stock red, the rest plain; - is off at 0 [${stockColours.low === stockColours.warning}, ${stockColours.out === stockColours.danger}, ${stockColours.normal === stockColours.text}, ${stockColours.outMinusDisabled}]`,
+  stockColours.low === stockColours.warning && stockColours.out === stockColours.danger && stockColours.normal === stockColours.text && stockColours.outMinusDisabled);
+
+// room at the edges: nothing sits tight against the table's rounded sides
+const edges = await page.$eval('[data-test="table-fit"]', (box) => {
+  const outer = box.getBoundingClientRect();
+  let left = 999;
+  let right = 999;
+  for (const row of box.querySelectorAll("tr")) {
+    const first = row.firstElementChild;
+    const last = row.lastElementChild;
+    // the first cell's words (not a sort pill's hover area, which reaches a little further out on purpose)
+    const walker = document.createTreeWalker(first, NodeFilter.SHOW_TEXT);
+    let words = walker.nextNode();
+    while (words && words.textContent.trim() === "") words = walker.nextNode();
+    const range = document.createRange();
+    range.selectNodeContents(words || first);
+    left = Math.min(left, range.getBoundingClientRect().left - outer.left);
+    // the last cell's visible ink: the stepper's + icon (not its bigger invisible tap area), or the header's words
+    const icon = last.querySelector(".ui-stepper__plus .ui-icon");
+    let inkRight;
+    if (icon) {
+      inkRight = icon.getBoundingClientRect().right;
+    } else {
+      const inner = document.createRange();
+      inner.selectNodeContents(last);
+      inkRight = inner.getBoundingClientRect().right;
+    }
+    right = Math.min(right, outer.right - inkRight);
+  }
+  return { left: Math.round(left), right: Math.round(right) };
+});
+check(`room at the edges: the first and last columns keep at least 16 px from the sides [left ${edges.left}, right ${edges.right}]`, edges.left >= 16 && edges.right >= 16);
 await page.focus('[data-test="row-name-2"]');
 await page.keyboard.press("Enter");
 await page.waitForTimeout(300);
@@ -110,6 +165,16 @@ check(`numbers never break across lines [a price on more than one line: ${priceW
 const fit = await page.$eval('[data-test="table-fit"]', (box) => ({ box: box.clientWidth, inner: box.scrollWidth }));
 const wide = await page.$eval('[data-test="table-wide"]', (box) => ({ box: box.clientWidth, inner: box.scrollWidth, overflow: getComputedStyle(box).overflowX }));
 const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+const hint = await page.$eval('[data-test="table-wide"]', (box) => getComputedStyle(box).maskImage || getComputedStyle(box).webkitMaskImage);
+check(`a table that scrolls sideways fades at its right edge, so it shows there's more [${hint.slice(0, 30)}]`, hint.includes("gradient"));
+const hintAtEnd = await page.$eval('[data-test="table-wide"]', async (box) => {
+  box.scrollLeft = box.scrollWidth;
+  await new Promise((done) => setTimeout(done, 300));
+  const mask = getComputedStyle(box).maskImage || getComputedStyle(box).webkitMaskImage;
+  box.scrollLeft = 0;
+  return mask;
+});
+check(`scrolled to the end, the fade goes (the last column is fully seen) [${hintAtEnd.slice(0, 20)}]`, hintAtEnd === "none");
 check(`at 390 px the fit table fits, the wide one scrolls in its own box, the page doesn't [fit ${fit.inner}/${fit.box}, wide ${wide.inner}/${wide.box} ${wide.overflow}, page ${pageWidth}]`,
   fit.inner <= fit.box + 1 && wide.inner > wide.box + 20 && wide.overflow === "auto" && pageWidth <= 390);
 
@@ -232,6 +297,14 @@ await press("mode-light");
 // ── Modal: Windows = centred dialog ──
 await page.setViewportSize({ width: 1280, height: 800 });
 await page.waitForTimeout(400);
+const wideAtWindows = await page.$eval('[data-test="table-wide"]', (box) => ({
+  fits: box.scrollWidth <= box.clientWidth + 1, mask: getComputedStyle(box).maskImage || getComputedStyle(box).webkitMaskImage }));
+check(`Windows: the wide table fits, so its edge doesn't fade (nothing looks cut off) [fits ${wideAtWindows.fits}, ${wideAtWindows.mask.slice(0, 20)}]`,
+  wideAtWindows.fits && wideAtWindows.mask === "none");
+await page.evaluate(() => {
+  const box = document.querySelector('[data-test="table-wide"]');
+  box.scrollLeft = box.scrollWidth;
+});
 await page.locator('[data-test="modal-open"]').scrollIntoViewIfNeeded();
 await press("modal-open");
 const dialog = await page.$eval(".ui-modal__panel", (p) => {

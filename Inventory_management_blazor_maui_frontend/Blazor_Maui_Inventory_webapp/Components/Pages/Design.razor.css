@@ -309,19 +309,3 @@
     outline-offset: 2px;
     border-radius: var(--radius-sm);
 }
-
-/* the demo stock button: plain minus in coral, a bigger tap area than it looks (the real stepper comes with Home) */
-.ds-row-minus {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    margin-right: var(--space-1);
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--color-accent-text);
-    vertical-align: middle;
-    cursor: pointer;
-}

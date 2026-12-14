@@ -12,6 +12,23 @@
     overflow: auto;
     max-height: 70vh;
     overscroll-behavior: contain;
+    /* The right edge fades ONLY while there's more to scroll to, so a cut-off column reads as "scroll for more" and a table
+       that fits (Windows) keeps its clean rounded edge. How: this animation follows the box's sideways scroll instead of
+       the clock. It shows the fade until the very end of the scroll. When the box can't scroll at all, the browser
+       doesn't run it, so there is no fade. (Older WebViews without scroll-linked animations simply show no fade.) */
+    animation: ui-table-more linear;
+    animation-timeline: scroll(self inline);
+}
+
+@keyframes ui-table-more {
+    0%, 98% {
+        mask-image: linear-gradient(to right, black calc(100% - 24px), transparent);
+        -webkit-mask-image: linear-gradient(to right, black calc(100% - 24px), transparent);
+    }
+    100% {
+        mask-image: none;
+        -webkit-mask-image: none;
+    }
 }
 
 .ui-table {
@@ -101,6 +118,31 @@
 .ui-table--sideways ::deep td {
     overflow-wrap: normal;
     white-space: nowrap;
+}
+
+/* the outer columns keep 16 px from the rounded sides, so nothing looks cut off */
+.ui-table__head:first-child,
+.ui-table ::deep td:first-child {
+    padding-left: var(--space-4);
+}
+
+.ui-table__head:last-child,
+.ui-table ::deep td:last-child {
+    padding-right: var(--space-4);
+}
+
+/* a table that scrolls sideways: its last column can scroll past the fade */
+.ui-table--sideways .ui-table__head:last-child,
+.ui-table--sideways ::deep td:last-child {
+    padding-right: var(--space-6);
+}
+
+/* a cell holding a StockStepper: its buttons bring their own room, so the cell adds little */
+.ui-table ::deep td:has(> .ui-stepper) {
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-right: var(--space-1);
+    padding-left: var(--space-1);
 }
 
 .ui-table ::deep tbody tr:last-child td {

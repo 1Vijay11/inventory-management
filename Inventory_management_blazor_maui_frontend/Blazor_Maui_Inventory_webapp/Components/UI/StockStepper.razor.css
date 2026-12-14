@@ -1,0 +1,77 @@
+/* Phase 2 (table fix). Only tokens.css values. */
+.ui-stepper {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    font-family: var(--font-body);
+    font-style: normal;
+}
+
+/* plain coral icons; the 48 x 52 tap area is invisible */
+.ui-stepper__minus,
+.ui-stepper__plus {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 48px;
+    height: 52px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-accent-text);
+    cursor: pointer;
+    transition: transform var(--dur-press) var(--ease-out), color var(--dur-small) var(--ease-out);
+}
+
+.ui-stepper__minus:active,
+.ui-stepper__plus:active {
+    transform: scale(.88);
+}
+
+.ui-stepper__minus:focus-visible,
+.ui-stepper__plus:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -6px;
+}
+
+.ui-stepper__minus:disabled {
+    color: var(--color-border);
+    cursor: not-allowed;
+}
+
+/* the number: same width for 1 to 3 digits, so the buttons don't jump */
+.ui-stepper__value {
+    display: inline-block;
+    min-width: 3ch;
+    color: var(--color-text);
+    font-weight: var(--weight-strong);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.ui-stepper__value.is-low {
+    color: var(--color-warning);
+}
+
+.ui-stepper__value.is-out {
+    color: var(--color-danger);
+}
+
+/* the new number rolls in from below (grew) or above (shrank) */
+.ui-stepper__value.rolls-up {
+    animation: ui-stepper-up var(--dur-small) var(--ease-out) backwards;
+}
+
+.ui-stepper__value.rolls-down {
+    animation: ui-stepper-down var(--dur-small) var(--ease-out) backwards;
+}
+
+@keyframes ui-stepper-up {
+    from { opacity: 0; transform: translateY(8px); }
+}
+
+@keyframes ui-stepper-down {
+    from { opacity: 0; transform: translateY(-8px); }
+}
