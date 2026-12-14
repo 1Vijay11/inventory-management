@@ -82,10 +82,10 @@ Check("reduce_motion \"yes\" (wrong type) -> keeps off", !LayoutSettings.FromJso
 var reduceJson = LayoutSettings.FromJson("{\"theme\":{\"reduce_motion\":true}}").ToJson();
 Check("ToJson writes it as \"reduce_motion\"", reduceJson.Contains("\"reduce_motion\":true"));
 // No brand picker existed before Phase 2, but every Home save stored the whole theme, so profiles hold the old placeholder
-// lavender #B9A5E8 without anyone choosing it. It reads as "never chosen" = today's coral. (Lavender the swatch is #B8A4E8.)
+// lavender #B9A5E8 without anyone choosing it. It reads as "never chosen" = today's coral. Only that exact value: one step away is a real pick.
 Check("a saved #B9A5E8 (old placeholder) reads as coral #E8927C",
 	LayoutSettings.FromJson("{\"theme\":{\"brand\":\"#B9A5E8\"}}").Theme.Brand == "#E8927C");
 Check("... in lower case too", LayoutSettings.FromJson("{\"theme\":{\"brand\":\"#b9a5e8\"}}").Theme.Brand == "#E8927C");
-Check("a real pick is kept (#B8A4E8, the lavender swatch)", LayoutSettings.FromJson("{\"theme\":{\"brand\":\"#B8A4E8\"}}").Theme.Brand == "#B8A4E8");
+Check("a colour one step away is kept (#B8A4E8)", LayoutSettings.FromJson("{\"theme\":{\"brand\":\"#B8A4E8\"}}").Theme.Brand == "#B8A4E8");
 
 Console.WriteLine($"{results.Count(r => r)}/{results.Count} passed");

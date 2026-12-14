@@ -73,8 +73,10 @@ tools, and that's what this uses.
     and its hover colour read at 4.5:1. That's why even pure yellow or near-white still gives a usable theme.
   - **Status colours never change** (green / amber / red mean the same whatever the brand), and a broken saved colour
     ("blue", "") quietly gives coral.
-  - **8 one-tap brand colours** (OK'd by you): coral, rose `#E88FAF`, lavender `#B8A4E8`, sky
-    `#7FB2E5`, teal `#5DB8AE`, sage `#8DBF8F`, butter `#E8C25F`, clay `#C27A5A`.
+  - **8 one-tap brand colours** (soft pastels, changed 2026-12-13 after you found the first set too vibrant): coral, blush
+    `#EFA9B3`, peach `#F0B497`, honey `#E9C48E`, sage `#B5C9A5`, mint `#9FCAC0`, powder blue `#A9C2E2`, lilac `#C4B3E3`.
+    A starting point to tune together; `themecheck` keeps them soft (as light as coral, no stronger fill) and readable.
+    (Later the Settings page adds a colour wheel and "from my logo" for any other colour, wishlist DS-1.)
 - **`themecheck`** (`minitests/p2/themecheck`, `dotnet run`): 75 checks. The contrast formula (black on white = 21), reading hex
   (`#ABC`, capitals, "blue" refused), coral = the mockup table, and 23 brand colours (the swatches, pure yellow / blue / red /
   green, near-white, near-black, grey, broken values) × light and dark: 31 keys, every text pair ≥ 4.5:1, status colours
@@ -97,7 +99,7 @@ tools, and that's what this uses.
     "reduce motion" setting on, makes every `--dur-*` `0ms`, so everything built with the timing tokens simply jumps.
   - **Old profiles:** before Phase 2 there was no brand picker, but every Home save stored the whole theme, so profiles hold
     the old placeholder lavender `#B9A5E8` without anyone picking it. The app reads that one colour as "never chosen" = coral.
-    The lavender swatch you CAN pick is `#B8A4E8` (one step away, looks the same), so a real pick is never mistaken for it.
+    No swatch is that colour (`themecheck` checks), and only that exact value counts, so a real pick is never mistaken for it.
   - **Fonts:** Nunito (600, 700) and Nunito Sans (400-700) are stored in the app (`wwwroot/fonts/`, from the fontsource 5.3.1
     packages, OFL licence files included), like Poppins: no downloads, same look offline. Poppins stays until every page moves.
   - **`/design`** (not in any menu, and the app has no address bar: Claude opens it in the running Debug app through the debug port): the 31 colours with their light / dark values, the text sizes, and

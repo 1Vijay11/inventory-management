@@ -57,7 +57,8 @@ public class LayoutSettings
 				settings.Theme.Brand = ReadText(theme, "brand", settings.Theme.Brand);
 				// No brand picker existed before Phase 2, yet every Home save stored the whole theme, so profiles hold the old
 				// placeholder lavender without anyone choosing it. Read it as "never chosen" = the default coral.
-				// (The lavender swatch the user CAN pick is #B8A4E8, one step away, so a real pick is never mistaken for this.)
+				// (No swatch is this colour, themecheck makes sure; the lilac swatch is #C4B3E3. Only this exact value counts:
+				// #B8A4E8, one step away, is kept as a real pick.)
 				if (string.Equals(settings.Theme.Brand, ThemeLayout.OldPlaceholderBrand, StringComparison.OrdinalIgnoreCase))
 				{
 					settings.Theme.Brand = ThemeLayout.DefaultBrand;

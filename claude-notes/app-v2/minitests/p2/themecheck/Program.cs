@@ -173,6 +173,21 @@ Check($"8 swatches [got {swatches.Count}]", swatches.Count == 8);
 Check("the first swatch is the default", swatches.Count > 0 && swatches[0] == ThemePalette.DefaultBrand);
 // a saved #B9A5E8 means "never chosen" (Task 6), so no swatch may be exactly that colour
 Check("no swatch is the old placeholder #B9A5E8", !swatches.Contains(Blazor_Maui_Inventory_webapp.Models.Settings.ThemeLayout.OldPlaceholderBrand));
+// The user (2026-12-13): the swatches must feel like the coral look: soft pastels like the old app's light pinks, nothing
+// "too vibrant". As numbers: light (HSL lightness 0.69 or more, coral's own) and no stronger than coral (its fill against white is 2.38:1;
+// every swatch between 1.6 and 2.4, so a button still shows against white).
+var loudSwatches = new List<string>();
+foreach (var swatch in swatches)
+{
+	ColorMath.TryParseHex(swatch, out var swatchRgb);
+	var swatchLightness = ColorMath.ToHsl(swatchRgb).L;
+	var fillOnWhite = ColorMath.ContrastRatio(swatch, "#FFFFFF");
+	if (swatchLightness < 0.69 || fillOnWhite < 1.6 || fillOnWhite > 2.4)
+	{
+		loudSwatches.Add($"{swatch} (lightness {swatchLightness:0.00}, fill {fillOnWhite:0.00}:1)");
+	}
+}
+Check($"every swatch is a soft pastel like coral [{(loudSwatches.Count == 0 ? "all soft" : string.Join(", ", loudSwatches))}]", loudSwatches.Count == 0);
 var swatchesValid = true;
 foreach (var swatch in swatches)
 {
@@ -275,7 +290,7 @@ foreach (var broken in new string?[] { "blue", "", null, "#GGGGGG" })
 }
 
 // a different brand really changes the accent (the brand is used, not ignored)
-var blue = ThemePalette.Build("#7FB2E5", false);
+var blue = ThemePalette.Build("#7FB2E5", false);   // a clear sky blue (any blue would do)
 Check($"a blue brand gives a blue-ish accent, not coral [got {blue["color-accent"]}]", blue["color-accent"] != defaultLight["color-accent"] && IsBlueish(blue["color-accent"]));
 
 // changing the returned dictionary must not change the next answer (each call gets its own copy)

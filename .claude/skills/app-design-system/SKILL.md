@@ -83,4 +83,5 @@ and don't add a stronger outline.
   pulse the bell for major problems like sync.
 - **Logo:** today's PNG redrawn as a clean SVG, plus a proper app icon. Until then, today's PNG.
 - **The brand colour can change later** (Q31): nothing may hard-code coral; it comes from the theme.
-- **The 8 one-tap brand colours** (OK'd 2026-12-13): coral, rose, lavender, sky, teal, sage, butter, clay (`ThemePalette.Swatches`).
+- **The 8 one-tap brand colours** (soft pastels, 2026-12-13; still being tuned with the user): coral, blush, peach, honey, sage,
+  mint, powder blue, lilac (`ThemePalette.Swatches`). Keep any new one soft: as light as coral and no stronger (themecheck).

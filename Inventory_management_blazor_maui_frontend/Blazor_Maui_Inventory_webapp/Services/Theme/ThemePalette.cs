@@ -17,7 +17,9 @@ public static class ThemePalette
 	public const string DefaultBrand = "#E8927C";
 
 	/// <summary>
-	/// The 8 one-tap brand colours for the Settings page, default first. Suggested by Claude, OK'd by the user (2026-12-13).
+	/// The 8 one-tap brand colours for the Settings page, default first. Soft pastels in the coral look's family: the user found
+	/// the first set (rose #E88FAF, teal, clay...) too vibrant and wants them closer to the old app's light pinks (2026-12-13).
+	/// A starting point: the user and Claude tune these together later (themecheck checks they stay soft and readable).
 	/// A new list each time, so a page can't change it for everyone else.
 	/// </summary>
 	public static List<string> Swatches
@@ -27,13 +29,13 @@ public static class ThemePalette
 			return new List<string>
 			{
 				DefaultBrand,   // coral (today's)
-				"#E88FAF",      // rose
-				"#B8A4E8",      // lavender: one step from the old placeholder #B9A5E8, which now means "never chosen"
-				"#7FB2E5",      // sky
-				"#5DB8AE",      // teal
-				"#8DBF8F",      // sage
-				"#E8C25F",      // butter
-				"#C27A5A"       // clay
+				"#EFA9B3",      // blush: a light, warm pink
+				"#F0B497",      // peach
+				"#E9C48E",      // honey
+				"#B5C9A5",      // sage
+				"#9FCAC0",      // mint
+				"#A9C2E2",      // powder blue
+				"#C4B3E3"       // lilac (well away from the old placeholder #B9A5E8, which means "never chosen")
 			};
 		}
 	}

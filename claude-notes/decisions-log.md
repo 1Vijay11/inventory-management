@@ -1528,3 +1528,11 @@ adds, real 404s block until resolved, discarding warns that the product's market
 - **`/design` has less padding on phones:** inside today's layout it was ~70 px narrower than a real phone's Home, too
   tight to judge the stat cards fairly (a real Home row is ~358 px; three labels fit there with room to spare).
 - **Live checks now report a Blazor crash as its own failure**, after a duplicate `@key` silently froze `/design`.
+
+## 2026-12-13 — User: the brand swatches should be softer
+- The user found the first 8 swatches "not coral enough", the pink "a bit too vibrant", and wants them closer to the old app's
+  light pinks. They ARE the future one-tap choices (with a colour wheel / "from my logo" later, wishlist DS-1), so they were
+  changed now: coral, blush `#EFA9B3`, peach `#F0B497`, honey `#E9C48E`, sage `#B5C9A5`, mint `#9FCAC0`, powder blue
+  `#A9C2E2`, lilac `#C4B3E3`. A starting point to tune together.
+- `themecheck` now holds them to "soft": as light as coral (HSL lightness ≥ 0.69) and a button fill no stronger than coral's
+  (between 1.6:1 and 2.4:1 against white, so a button still shows). Every text pair still reads at 4.5:1 for each of them.
