@@ -2,271 +2,37 @@
 @implements IDisposable
 @inject NavigationManager Nav
 @inject IAppStateService AppState
-@inject IAuthService AuthService
 @inject LogService LogService
 @using System.Linq
 @using NLog
 @inject ISyncEngine SyncEngine
-@inject IOutboxService Outbox
 @inject IMarketService MarketService
-@inject IAccountSettingsService AccountSettings
 @inject IJSRuntime JS
-@inject SessionEvents SessionEvents
 @inject ILayoutProfileService LayoutProfiles
 @inject IThemeService AppTheme
-<header class="card mb-3">
-    <nav class="navbar inventory-navbar">
-        <div class="container-fluid px-4 nav-container nav-inner">
+@* Phase 2 (Task 13): the new top bar + phone menu (Components/UI/NavBar.razor). No footer any more. *@
+<NavBar />
 
-            <div style="display:flex; align-items:center; gap:0.75rem;">
-                <a class="navbar-brand d-flex align-items-center gap-2 m-0" href="/home">
-                    <img src="images/logo.png" alt="Vividly Hooked" class="nav-logo-img">
-                    <span class="nav-logo-text">Vividly Hooked</span>
-                </a>
-
-                <div class="nav-links">
-                    <NavLink class="nav-link-item" ActiveClass="is-active" href="/home" Match="NavLinkMatch.All">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                            <rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2" />
-                            <rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2" />
-                            <rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2" />
-                            <rect x="14" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2" />
-                        </svg>
-                        Inventory
-                    </NavLink>
-
-                    <NavLink class="nav-link-item" ActiveClass="is-active" href="/add-product">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
-                            <path d="M12 8V16M8 12H16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                        </svg>
-                        Add Products
-                    </NavLink>
-
-                    <a href="/market" class="nav-link-item @(_marketActive ? "is-active" : "")">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                            <path d="M3 9l1-4h16l1 4M4 9h16v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9zM9 13h6"
-                                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                        </svg>
-                        Market
-                    </a>
-
-                    @if (AppState.HasActiveMarket)
-                    {
-                        <div class="dropdown nav-live">
-                            <button class="nav-live__pill" data-bs-toggle="dropdown" aria-expanded="false">
-                                <span class="md-live-dot"></span>
-                                <span class="nav-live__name">@AppState.ActiveMarketName</span>
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                                    <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                                </svg>
-                            </button>
-                            <ul class="dropdown-menu dropdown-menu-end nav-user-menu">
-                                <li class="nav-user-menu__header">
-                                    <span class="nav-user-menu__name">@AppState.ActiveMarketName</span>
-                                    <span class="nav-user-menu__email">Active market session</span>
-                                </li>
-                                <li><hr class="dropdown-divider nav-user-divider"></li>
-                                <li>
-                                    <a href="/market/@AppState.ActiveMarketId" class="nav-live__item">
-                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 9l1-4h16l1 4M4 9h16v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>
-                                        Go to Market
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="/sale/new" class="nav-live__item nav-live__item--accent">
-                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" /><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-                                        Add Sale
-                                    </a>
-                                </li>
-                            </ul>
-                        </div>
-                    }
-                    @if (_attentionCount > 0)
-                    {
-                        <a href="/sync-issues" class="text-danger">⚠ @_attentionCount change(s) need attention</a>
-                    }
-                </div>
-            </div>
-
-            @if (AppState.IsAuthenticated)
-            {
-                <div class="nav-user-section d-none d-lg-flex align-items-center nav-right">
-                    <div class="dropdown">
-                        <button class="nav-user-btn" data-bs-toggle="dropdown" aria-expanded="false">
-                            <span class="nav-user-avatar">@_userInitial</span>
-                            <span class="nav-user-name">@_shownName</span>
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                                <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                            </svg>
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end nav-user-menu">
-                            <li class="nav-user-menu__header">
-                                <span class="nav-user-menu__name">@_shownName</span>
-                                <span class="nav-user-menu__email">@_userEmail</span>
-                            </li>
-                            <li><hr class="dropdown-divider nav-user-divider"></li>
-                            <li>
-                                <a href="/account" class="dropdown-item">Account &amp; security</a>
-                            </li>
-                            <li>
-                                <button type="button" class="nav-user-menu__logout" @onclick="HandleLogout">
-                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-                                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                                        <path d="M16 17l5-5-5-5M21 12H9" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                                    </svg>
-                                    Sign out
-                                </button>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            }
-
-            <button class="nav-toggle" type="button"
-                    data-bs-toggle="offcanvas" data-bs-target="#navDrawer" aria-controls="navDrawer"
-                    aria-label="Open menu">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                    <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                </svg>
-            </button>
-        </div>
-    </nav>
-
-    <div class="offcanvas offcanvas-end nav-drawer" tabindex="-1" id="navDrawer" aria-labelledby="navDrawerLabel">
-        <div class="offcanvas-header">
-            <span class="nav-drawer__brand" id="navDrawerLabel">
-                <img src="images/logo.png" alt="">
-                Vividly Hooked
-            </span>
-            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-        </div>
-        <div class="offcanvas-body nav-drawer__body">
-
-            <span class="nav-drawer__section-label">Menu</span>
-
-            <NavLink class="nav-drawer__link" ActiveClass="is-active" href="/home" Match="NavLinkMatch.All">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                    <rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2" />
-                    <rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2" />
-                    <rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2" />
-                    <rect x="14" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2" />
-                </svg>
-                Inventory
-            </NavLink>
-
-            <NavLink class="nav-drawer__link" ActiveClass="is-active" href="/add-product">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                    <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
-                    <path d="M12 8V16M8 12H16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                </svg>
-                Add Products
-            </NavLink>
-
-            <a href="/market" class="nav-drawer__link @(_marketActive ? "is-active" : "")">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                    <path d="M3 9l1-4h16l1 4M4 9h16v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9zM9 13h6"
-                          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-                Market
-            </a>
-
-            @if (AppState.HasActiveMarket)
-            {
-                <a href="/market/@AppState.ActiveMarketId" class="nav-drawer__link nav-drawer__link--live">
-                    <span class="md-live-dot"></span>
-                    Current Market
-                </a>
-                <a href="/sale/new" class="nav-drawer__link nav-drawer__link--live">
-                    <span class="md-live-dot"></span>
-                    Add Sale — @AppState.ActiveMarketName
-                </a>
-            }
-
-            @if (AppState.IsAuthenticated)
-            {
-                <hr class="nav-drawer__divider">
-                <div class="nav-drawer__user">
-                    <span class="nav-user-avatar">@_userInitial</span>
-                    <span class="nav-drawer__user-meta">
-                        <span class="nav-drawer__user-name">@_shownName</span>
-                        <span class="nav-drawer__user-email">@_userEmail</span>
-                    </span>
-                </div>
-                <NavLink class="nav-drawer__link" ActiveClass="is-active" href="/account">
-                    Account &amp; security
-                </NavLink>
-                <button type="button" class="nav-drawer__link" style="width:100%;border:none;background:none;color:var(--danger);cursor:pointer;" @onclick="HandleLogout">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                        <path d="M16 17l5-5-5-5M21 12H9" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                    </svg>
-                    Sign out
-                </button>
-            }
-        </div>
+@* Old pages keep their Bootstrap container until Phase 3. The inner box is keyed by the page's address, so each new page is
+   a fresh box that fades in (P2-D9; instant with reduce motion). On Windows it also stretches a little at the top and bottom
+   (wwwroot/js/ui.js, appUi.startElasticScroll). *@
+<main class="container py-4 app-main">
+    <div class="app-page" @key="PagePath">
+        @Body
     </div>
-</header>
-
-<main class="container py-4">
-    @Body
 </main>
 
 @* Phase 2 (Task 11): the toasts any page shows through IToastService *@
 <ToastHost />
 
-<footer class="site-footer">
-    <div class="site-footer__inner">
-        <span class="site-footer__divider">·</span>
-        <span class="site-footer__copy">&copy; 2026 JaydenBolton — Inventory Management System</span>
-    </div>
-</footer>
 @code {
     private Logger? _log;
-    private bool _marketActive;
-    private string _username = "";
-    private string _userEmail = "";
-    private string _userInitial => string.IsNullOrEmpty(_shownName) ? "?" : _shownName[0].ToString().ToUpper();
 
-    // DATA-4 (D9): the business profile's display name, or the username until the profile has been downloaded once
-    private string _displayName = "";
-    private string _shownName => string.IsNullOrWhiteSpace(_displayName) ? _username : _displayName;
+    // The page's address without "?..." (e.g. "market/12"): the key of the box around the page, so a new page fades in.
+    // Read while drawing, so it always matches the page the router is drawing (Nav.Uri is already the new address).
+    private string PagePath => Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].Trim('/').ToLowerInvariant();
 
-    private async Task LoadDisplayNameAsync()
-    {
-        try
-        {
-            // Nobody signed in, or in the middle of a switch (AppState was just cleared): don't open any cache file now.
-            // The name comes when the next person's details arrive.
-            if (!AppState.IsAuthenticated || string.IsNullOrEmpty(AppState.Username))
-            {
-                _displayName = "";
-                return;
-            }
-            var profile = await AccountSettings.GetProfileAsync();   // this user's cache (refreshed in the background)
-            _displayName = profile.DisplayName;
-        }
-        catch (Exception ex)
-        {
-            _log?.Debug(ex, "Couldn't read the display name; showing the username.");
-            _displayName = "";
-        }
-    }
-
-    // A save on the settings screen, or a background refresh, brought a new profile
-    private async void OnAccountSettingsChanged()
-    {
-        try
-        {
-            await LoadDisplayNameAsync();
-            await InvokeAsync(StateHasChanged);
-        }
-        catch (Exception ex)
-        {
-            _log?.Debug(ex, "Couldn't redraw the display name.");
-        }
-    }
-    private int _attentionCount;    // number of failed changes
+    private string _username = "";   // who the theme is for: a different name means a different person
 
     // Phase 2 (Task 6): put this device's layout profile theme (brand colour, light / dark, reduce motion) on the page.
     // Called when the app opens, when the profiles change (a save, or a refresh brought one from another device) and when
@@ -295,33 +61,21 @@
         _ = InvokeAsync(ApplyProfileThemeAsync);
     }
 
-    private static readonly string[] MarketRoutePrefixes = { "market", "sale" };
-
     protected override async Task OnInitializedAsync()
     {
         SyncEngine.Start();   // begins the background sync loop (ignored if already started)
         _log = LogService.GetLogger(nameof(MainLayout));
 
-        Nav.LocationChanged += OnLocationChanged;
-        AppState.ProfileChanged += OnProfileChanged;   // moved in here: listen for the name arriving from the server
+        AppState.ProfileChanged += OnProfileChanged;   // a new person: their theme; new terms: /accept-terms
         // (Session expired / account deleted / terms required are handled by SessionWatcher, which is on every page.)
-        UpdateMarketActive(Nav.Uri);
         await AppState.RefreshAuthAsync();   // now fast: it only checks the token
-
         _username = AppState.Username;       // last-known name (saved from the previous run)
-        _userEmail = AppState.Email;
-        AccountSettings.Changed += OnAccountSettingsChanged;   // DATA-4: the display name
-        await LoadDisplayNameAsync();
 
         LayoutProfiles.ProfilesChanged += OnLayoutProfilesChanged;   // Phase 2: the theme
         _ = ApplyProfileThemeAsync();                                // not awaited: see ApplyProfileThemeAsync
 
-        Outbox.Changed += OnOutboxChanged;
-        await RefreshAttentionCountAsync();
-
         // Load the markets once at startup. MarketService works out which market is running and tells AppState,
         // so the "live market" pill shows on every page (and the market cache gets filled early).
-        AppState.ActiveMarketChanged += OnActiveMarketChanged;
         try
         {
             await MarketService.GetMarketsAsync();
@@ -332,9 +86,19 @@
         }
     }
 
-    private void OnActiveMarketChanged()
+    // Phase 2 (Task 13): Windows has no stretch at the ends of a page (iPhones and Android phones have their own)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        InvokeAsync(StateHasChanged);   // can fire on a background thread, so hop onto the UI thread first
+        if (!firstRender) return;
+        if (DeviceInfo.Current.Platform != DevicePlatform.WinUI) return;
+        try
+        {
+            await JS.InvokeVoidAsync("appUi.startElasticScroll");
+        }
+        catch (Exception ex)
+        {
+            _log?.Debug(ex, "No elastic scrolling (the page still scrolls normally).");
+        }
     }
 
     // "async void" is only OK for event handlers like this one, so everything inside is wrapped in try/catch.
@@ -342,14 +106,11 @@
     {
         try
         {
-            // DATA-4: a different name = a different person (sign-in / sign-out): read the display name from THEIR cache.
-            // Only then: this event fires after every page change (me/ refresh), and the name rarely changes.
+            // A different name = a different person (sign-in / sign-out): their theme, not the last person's.
+            // (The top bar's name and logo: NavBar listens for this too.)
             var personChanged = AppState.Username != _username;
             _username = AppState.Username;
-            _userEmail = AppState.Email;
-            if (personChanged) await LoadDisplayNameAsync();
-            if (personChanged) _ = InvokeAsync(ApplyProfileThemeAsync);   // Phase 2: their theme, not the last person's
-            await InvokeAsync(StateHasChanged);   // redraw the avatar/name when the real one arrives
+            if (personChanged) _ = InvokeAsync(ApplyProfileThemeAsync);
 
             // A9f: the profile arrives in the background AFTER the route guard already ran, so check the terms here too.
             if (AppState.NeedsTerms)
@@ -367,64 +128,12 @@
         }
         catch (Exception ex)
         {
-            _log?.Warn(ex, "Couldn't update the top bar after the account details changed.");
+            _log?.Warn(ex, "Couldn't react to the account details changing (theme / terms).");
         }
     }
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
-    {
-        UpdateMarketActive(e.Location);
-        InvokeAsync(StateHasChanged);
-    }
-
-    private void UpdateMarketActive(string uri)
-    {
-        var relative = Nav.ToBaseRelativePath(uri).ToLowerInvariant();
-        _marketActive = MarketRoutePrefixes.Any(p => relative.StartsWith(p));
-    }
-
-    private async Task HandleLogout()
-    {
-        _log?.Info("Sign out clicked.");
-        try
-        {
-            // Changes still waiting for the server survive sign-out (they stay on this phone), so tell the user before they leave.
-            var unsent = await Outbox.CountPendingAsync();
-            if (unsent > 0)
-            {
-                var message = $"{unsent} change(s) haven't reached the server yet. They stay saved on this device and send the next time you sign in as {_username}.\n\nSign out anyway?";
-                var confirmed = await JS.InvokeAsync<bool>("confirm", message);   // browser-style OK / Cancel box
-                if (!confirmed) return;                                            // user changed their mind: stay signed in
-            }
-
-            await AuthService.LogoutAsync();
-            Nav.NavigateTo("/login");
-        }
-        catch (Exception ex)
-        {
-            _log?.Error(ex, "Sign out failed.");
-        }
-    }
-
     public void Dispose()
     {
-        Nav.LocationChanged -= OnLocationChanged;
         AppState.ProfileChanged -= OnProfileChanged;   // the service is a singleton, so always unsubscribe
-        Outbox.Changed -= OnOutboxChanged;
-        AppState.ActiveMarketChanged -= OnActiveMarketChanged;
-        AccountSettings.Changed -= OnAccountSettingsChanged;
         LayoutProfiles.ProfilesChanged -= OnLayoutProfilesChanged;
-    }
-
-    
-    private void OnOutboxChanged()
-    {
-        // The event can fire on a background thread, so hop onto the UI thread first
-        _ = InvokeAsync(RefreshAttentionCountAsync);
-    }
-
-    private async Task RefreshAttentionCountAsync()
-    {
-        _attentionCount = await Outbox.CountFailedAsync();
-        StateHasChanged();
     }
 }

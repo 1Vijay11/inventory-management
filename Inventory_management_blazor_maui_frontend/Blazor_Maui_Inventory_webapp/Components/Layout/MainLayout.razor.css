@@ -1,0 +1,15 @@
+/* Phase 2 (Task 13): the box around each page. Only tokens.css values. */
+
+/* A new page fades in and rises a few pixels (P2-D9). Short, because pages change often; with reduce motion the
+   --dur-* tokens are 0, so it simply appears. "backwards" only: a held last frame would keep a transform on the page,
+   which would trap sheets and menus inside it (never-again; cssrules.mjs checks). */
+.app-page {
+    animation: app-page-in var(--dur-small) var(--ease-out) backwards;
+}
+
+@keyframes app-page-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}

@@ -1,0 +1,466 @@
+@implements IAsyncDisposable
+@inject NavigationManager Nav
+@inject IAppStateService AppState
+@inject IAuthService AuthService
+@inject LogService LogService
+@inject IOutboxService Outbox
+@inject IAccountSettingsService AccountSettings
+@inject IImageCacheService ImageCache
+@inject IHapticService Haptics
+@inject IJSRuntime JS
+@using NLog
+
+@* Phase 2 (Task 13): the top bar and the phone menu. MainLayout shows it above every signed-in page.
+   Rules: the design skill, components.md "Top bar and menu". In short:
+   - Sticky at the top, clear of the iPhone camera (safe area). Left: logo + business name (no business name = the app's name
+     and icon). Right: the bell and, on phones, the menu button.
+   - Phone (under 900 px): the menu slides in from the right over a shade. Pages (current one coral), a line, Settings and
+     Sync problems, then your name (opens Account & security) and Sign out. It closes on Escape, on the shade, and after
+     any pick (never-again 8). While it's open the focus stays inside it.
+   - Windows (900 px and up): the page links sit in the bar; the name button opens a small menu (your name, Settings, Sign out).
+   - The bell: a red dot when changes couldn't be sent, and a small panel that says so (real notifications come in Phase 3.8).
+   - The "live market" pill (Windows) / menu rows (phone) show while a market is running, like today. *@
+
+<header class="app-bar" data-test="app-bar">
+    <a class="app-brand" href="/home" data-test="brand">
+        <img class="app-brand__logo" src="@_logoSrc" alt="" width="36" height="36" data-test="brand-logo" />
+        <span class="app-brand__name" data-test="brand-name">@_brandName</span>
+    </a>
+
+    @* Windows: the page links *@
+    <nav class="app-links" aria-label="Main">
+        <a href="/home" class="app-link" aria-current="@CurrentMark(Section.Inventory)" data-test="bar-link-home">
+            <Icon Name="layout-grid" Size="18" />Inventory
+        </a>
+        <a href="/add-product" class="app-link" aria-current="@CurrentMark(Section.AddProduct)" data-test="bar-link-add-product">
+            <Icon Name="circle-plus" Size="18" />Add products
+        </a>
+        <a href="/market" class="app-link" aria-current="@CurrentMark(Section.Market)" data-test="bar-link-market">
+            <Icon Name="store" Size="18" />Market
+        </a>
+        @if (AppState.HasActiveMarket)
+        {
+            <div class="app-live">
+                <Dropdown Label="@($"Market running: {AppState.ActiveMarketName}")" data-test="live-market">
+                    <Trigger>
+                        <span class="app-live__dot" aria-hidden="true"></span>
+                        <span class="app-live__name">@AppState.ActiveMarketName</span>
+                        <Icon Name="chevron-down" Size="16" />
+                    </Trigger>
+                    <ChildContent>
+                        <DropdownItem Icon="store" OnClick="@(() => Go($"/market/{AppState.ActiveMarketId}"))">Go to market</DropdownItem>
+                        <DropdownItem Icon="circle-plus" OnClick="@(() => Go("/sale/new"))">Add sale</DropdownItem>
+                    </ChildContent>
+                </Dropdown>
+            </div>
+        }
+    </nav>
+
+    <div class="app-bar__end">
+        <div class="app-bell">
+            <Dropdown Label="@BellLabel" AlignEnd="true" data-test="bell">
+                <Trigger>
+                    <Icon Name="bell" Size="22" />
+                    @if (_attentionCount > 0)
+                    {
+                        <span class="app-bell__dot" aria-hidden="true"></span>
+                    }
+                </Trigger>
+                <ChildContent>
+                    @if (_attentionCount > 0)
+                    {
+                        <DropdownItem Icon="refresh-cw" Danger="true" OnClick="@(() => Go("/sync-issues"))" data-test="bell-sync">
+                            @AttentionText
+                        </DropdownItem>
+                    }
+                    else
+                    {
+                        <p class="app-bell__empty">Nothing needs you right now.</p>
+                    }
+                </ChildContent>
+            </Dropdown>
+        </div>
+
+        @* Windows: the name button and its small menu *@
+        <div class="app-user">
+            <Dropdown Label="@($"{ShownName}: account menu")" AlignEnd="true" data-test="user-menu">
+                <Trigger>
+                    <span class="app-avatar app-avatar--small" aria-hidden="true">@Initial</span>
+                    <span class="app-user__name">@ShownName</span>
+                    <Icon Name="chevron-down" Size="16" />
+                </Trigger>
+                <ChildContent>
+                    <DropdownItem OnClick="@(() => Go("/account"))" data-test="user-account">
+                        <span class="app-who">
+                            <span class="app-avatar" aria-hidden="true">@Initial</span>
+                            <span class="app-who__text"><strong>@ShownName</strong><small>Account &amp; security</small></span>
+                        </span>
+                    </DropdownItem>
+                    <DropdownItem Icon="settings" OnClick="@(() => Go("/settings"))" data-test="user-settings">Settings</DropdownItem>
+                    <DropdownItem Icon="log-out" Danger="true" OnClick="SignOutAsync" data-test="user-sign-out">Sign out</DropdownItem>
+                </ChildContent>
+            </Dropdown>
+        </div>
+
+        @* Phone: the menu button *@
+        <button type="button" class="app-menu-button" aria-label="Open menu" title="Open menu"
+                aria-haspopup="dialog" aria-expanded="@(_menuOpen ? "true" : "false")" aria-controls="app-side-menu"
+                data-test="menu-open" @onclick="OpenMenu">
+            <Icon Name="menu" Size="24" />
+        </button>
+    </div>
+</header>
+
+@* Phone: the menu. Always on the page (so it can slide out as well as in); "inert" while closed, so nothing in it can be
+   tapped or tabbed to. *@
+<div class="app-shade @(_menuOpen ? "is-open" : "")" data-test="menu-shade" @onclick="CloseMenuAsync"></div>
+<aside @ref="_menu" id="app-side-menu" class="app-side @(_menuOpen ? "is-open" : "")" role="dialog" aria-modal="true"
+       aria-label="Menu" inert="@(!_menuOpen)" data-test="side-menu" @onkeydown="MenuKeyAsync">
+    <div class="app-side__top">
+        <span class="app-brand">
+            <img class="app-brand__logo" src="@_logoSrc" alt="" width="36" height="36" />
+            <span class="app-brand__name">@_brandName</span>
+        </span>
+        <IconButton Icon="x" Label="Close menu" OnClick="CloseMenuAsync" data-test="menu-close" />
+    </div>
+
+    <nav class="app-side__list" aria-label="Pages">
+        <a href="/home" class="app-side__link" aria-current="@CurrentMark(Section.Inventory)" data-test="side-link-home" @onclick="PickedAsync">
+            <Icon Name="layout-grid" />Inventory
+        </a>
+        <a href="/add-product" class="app-side__link" aria-current="@CurrentMark(Section.AddProduct)" data-test="side-link-add-product" @onclick="PickedAsync">
+            <Icon Name="circle-plus" />Add products
+        </a>
+        <a href="/market" class="app-side__link" aria-current="@CurrentMark(Section.Market)" data-test="side-link-market" @onclick="PickedAsync">
+            <Icon Name="store" />Market
+        </a>
+        @if (AppState.HasActiveMarket)
+        {
+            <a href="/market/@AppState.ActiveMarketId" class="app-side__link" data-test="side-link-live" @onclick="PickedAsync">
+                <span class="app-live__dot" aria-hidden="true"></span>Current market: @AppState.ActiveMarketName
+            </a>
+            <a href="/sale/new" class="app-side__link" data-test="side-link-sale" @onclick="PickedAsync">
+                <span class="app-live__dot" aria-hidden="true"></span>Add sale
+            </a>
+        }
+    </nav>
+
+    <hr class="app-side__line" />
+
+    <nav class="app-side__list" aria-label="Settings">
+        <a href="/settings" class="app-side__link" aria-current="@CurrentMark(Section.Settings)" data-test="side-link-settings" @onclick="PickedAsync">
+            <Icon Name="settings" />Settings
+        </a>
+        <a href="/sync-issues" class="app-side__link" aria-current="@CurrentMark(Section.SyncProblems)" data-test="side-link-sync" @onclick="PickedAsync">
+            <Icon Name="refresh-cw" />Sync problems
+            @if (_attentionCount > 0)
+            {
+                <span class="app-side__count">@_attentionCount</span>
+            }
+        </a>
+    </nav>
+
+    <div class="app-side__account">
+        <a href="/account" class="app-who app-who--button" aria-current="@CurrentMark(Section.Account)" data-test="side-account" @onclick="PickedAsync">
+            <span class="app-avatar" aria-hidden="true">@Initial</span>
+            <span class="app-who__text"><strong>@ShownName</strong><small>Account &amp; security</small></span>
+            <Icon Name="chevron-right" Size="18" />
+        </a>
+        <button type="button" class="app-side__link app-side__sign-out" data-test="side-sign-out" @onclick="SignOutAsync">
+            <Icon Name="log-out" />Sign out
+        </button>
+    </div>
+</aside>
+
+@code {
+    // With no business name set, the bar shows the app's own name and icon (what today's bar shows). One place to rename it.
+    private const string AppName = "Vividly Hooked";
+    private const string AppIcon = "images/logo.png";
+
+    // The parts of the app the links point at, so each link knows when it's "the page you're on"
+    private enum Section { Other, Inventory, AddProduct, Market, Settings, SyncProblems, Account }
+
+    private Logger? _log;
+    private ElementReference _menu;
+    private bool _menuOpen;
+    private bool _moveFocusIn;   // the menu just opened: put the focus inside once it's drawn
+
+    private string _brandName = AppName;
+    private string _logoSrc = AppIcon;
+    private string _displayName = "";   // the business profile's display name ("" until it has been downloaded once)
+    private string _username = "";
+    private int _attentionCount;        // changes that couldn't be sent
+
+    private string ShownName
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(_displayName)) return _displayName;
+            if (!string.IsNullOrWhiteSpace(_username)) return _username;
+            return "Your account";
+        }
+    }
+
+    private string Initial => ShownName.Substring(0, 1).ToUpperInvariant();
+
+    private string BellLabel
+    {
+        get
+        {
+            if (_attentionCount > 0) return $"Notifications, {_attentionCount} need attention";
+            return "Notifications";
+        }
+    }
+
+    private string AttentionText
+    {
+        get
+        {
+            if (_attentionCount == 1) return "1 change couldn't be sent";
+            return $"{_attentionCount} changes couldn't be sent";
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _log = LogService.GetLogger(nameof(NavBar));
+        _username = AppState.Username;
+
+        Nav.LocationChanged += OnLocationChanged;
+        AppState.ProfileChanged += OnProfileChanged;
+        AppState.ActiveMarketChanged += OnActiveMarketChanged;
+        AccountSettings.Changed += OnAccountSettingsChanged;
+        Outbox.Changed += OnOutboxChanged;
+
+        await LoadBrandAsync();
+        await RefreshAttentionCountAsync();
+    }
+
+    // ── which page we're on ──
+
+    private Section CurrentSection()
+    {
+        // "/market/12?x=1" → "market/12"
+        var path = Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].Trim('/').ToLowerInvariant();
+        if (path == "" || path == "home") return Section.Inventory;
+        if (path == "add-product") return Section.AddProduct;
+        if (path.StartsWith("market") || path.StartsWith("sale")) return Section.Market;
+        if (path == "settings") return Section.Settings;
+        if (path == "sync-issues") return Section.SyncProblems;
+        if (path == "account") return Section.Account;
+        return Section.Other;
+    }
+
+    // aria-current="page" on the link for this page (screen readers say "current page"; the CSS colours it); none elsewhere
+    private string? CurrentMark(Section section)
+    {
+        if (CurrentSection() == section) return "page";
+        return null;
+    }
+
+    // ── the business name and logo ──
+
+    private async Task LoadBrandAsync()
+    {
+        try
+        {
+            // Nobody signed in, or in the middle of a switch: show the app's own name until the next person's details arrive
+            if (!AppState.IsAuthenticated || string.IsNullOrEmpty(AppState.Username))
+            {
+                ShowAppBrand();
+                _displayName = "";
+                return;
+            }
+
+            var profile = await AccountSettings.GetProfileAsync();   // this person's cache (refreshed in the background)
+            _displayName = profile.DisplayName;
+
+            if (string.IsNullOrWhiteSpace(profile.BusinessName))
+            {
+                ShowAppBrand();
+                return;
+            }
+
+            _brandName = profile.BusinessName;
+            // The logo through the image cache, like /settings. No logo, or offline and never downloaded: the app's icon.
+            var logo = await ImageCache.GetImageDataUriAsync(profile.LogoUrl);
+            _logoSrc = logo ?? AppIcon;
+        }
+        catch (Exception ex)
+        {
+            _log?.Debug(ex, "Couldn't read the business name / logo; showing the app's name.");
+            ShowAppBrand();
+        }
+    }
+
+    private void ShowAppBrand()
+    {
+        _brandName = AppName;
+        _logoSrc = AppIcon;
+    }
+
+    // ── the phone menu ──
+
+    private void OpenMenu()
+    {
+        Haptics.Click();
+        _menuOpen = true;
+        _moveFocusIn = true;   // after the page draws the open menu (OnAfterRenderAsync), like Modal
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_moveFocusIn) return;
+        _moveFocusIn = false;
+        try
+        {
+            await JS.InvokeVoidAsync("appUi.keepFocusInside", _menu);
+        }
+        catch (JSDisconnectedException)
+        {
+            // the app is closing
+        }
+    }
+
+    private async Task CloseMenuAsync()
+    {
+        if (!_menuOpen) return;
+        _menuOpen = false;
+        try
+        {
+            await JS.InvokeVoidAsync("appUi.letFocusGo", _menu);   // the focus goes back to the menu button
+        }
+        catch (JSDisconnectedException)
+        {
+            // the app is closing
+        }
+    }
+
+    private async Task MenuKeyAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") await CloseMenuAsync();
+    }
+
+    // A link in the menu was tapped: a small buzz on phones; the menu closes when the new page opens (OnLocationChanged).
+    // Tapping the page you're already on doesn't change the address, so close it here too.
+    private async Task PickedAsync()
+    {
+        Haptics.Click();
+        await CloseMenuAsync();
+    }
+
+    private void Go(string address)
+    {
+        Nav.NavigateTo(address);
+    }
+
+    private async Task SignOutAsync()
+    {
+        _log?.Info("Sign out clicked.");
+        try
+        {
+            await CloseMenuAsync();
+            // Changes still waiting for the server survive sign-out (they stay on this device), so tell the user before they leave
+            var unsent = await Outbox.CountPendingAsync();
+            if (unsent > 0)
+            {
+                var message = $"{unsent} change(s) haven't reached the server yet. They stay saved on this device and send the next time you sign in as {_username}.\n\nSign out anyway?";
+                var confirmed = await JS.InvokeAsync<bool>("confirm", message);   // browser-style OK / Cancel box
+                if (!confirmed) return;
+            }
+
+            await AuthService.LogoutAsync();
+            Nav.NavigateTo("/login");
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Sign out failed.");
+        }
+    }
+
+    // ── events from the services (they can fire on a background thread: hop onto the UI thread first) ──
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            await CloseMenuAsync();   // FIX-5: the menu never stays open over the new page
+            StateHasChanged();        // the current-page marks move
+        });
+    }
+
+    // "async void" is only OK for event handlers like this one, so everything inside is wrapped in try/catch
+    private async void OnProfileChanged()
+    {
+        try
+        {
+            // A different name = a different person (sign-in / sign-out): read THEIR business name and logo.
+            // Only then: this event fires after every account refresh, and the name rarely changes.
+            var personChanged = AppState.Username != _username;
+            _username = AppState.Username;
+            if (personChanged) await LoadBrandAsync();
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            _log?.Warn(ex, "Couldn't update the top bar after the account details changed.");
+        }
+    }
+
+    // A save on the settings screen, or a background refresh, brought a new business profile
+    private async void OnAccountSettingsChanged()
+    {
+        try
+        {
+            await LoadBrandAsync();
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            _log?.Debug(ex, "Couldn't redraw the business name.");
+        }
+    }
+
+    private void OnActiveMarketChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void OnOutboxChanged()
+    {
+        _ = InvokeAsync(RefreshAttentionCountAsync);
+    }
+
+    private async Task RefreshAttentionCountAsync()
+    {
+        try
+        {
+            _attentionCount = await Outbox.CountFailedAsync();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            _log?.Debug(ex, "Couldn't count the changes that need attention.");
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+        AppState.ProfileChanged -= OnProfileChanged;   // the services live longer than this bar: always unsubscribe
+        AppState.ActiveMarketChanged -= OnActiveMarketChanged;
+        AccountSettings.Changed -= OnAccountSettingsChanged;
+        Outbox.Changed -= OnOutboxChanged;
+        if (_menuOpen)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("appUi.letFocusGo", _menu);   // toasts go back down
+            }
+            catch (JSDisconnectedException)
+            {
+                // the app is closing
+            }
+        }
+    }
+}

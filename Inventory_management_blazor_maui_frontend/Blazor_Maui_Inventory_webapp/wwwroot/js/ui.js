@@ -67,3 +67,60 @@ window.appUi.letFocusGo = function (panel) {
         back.focus();
     }
 };
+
+// Phase 2 (Task 13): elastic scrolling for Windows (DS-12). iPhones bounce and Android phones stretch by themselves; Windows
+// stops dead. Here: scrolling on past the top (or the bottom) pulls the page a little (at most 24 px, harder the further it
+// goes), and when the wheel stops it springs back. Not with reduce motion, not while a sheet or the phone menu is open, and
+// not when the wheel is over something that scrolls by itself (a table, a list in a menu).
+// Called once by MainLayout on Windows.
+window.appUi.startElasticScroll = function () {
+    var pull = 0;            // how far the page is pulled now (px; + = down, at the top)
+    var springTimer = null;
+
+    function pageBox() {
+        return document.querySelector(".app-page");
+    }
+
+    function springBack() {
+        var page = pageBox();
+        pull = 0;
+        if (!page) return;
+        page.style.transition = "transform var(--dur-page) var(--ease-spring)";
+        page.style.transform = "";
+    }
+
+    function scrollsByItself(element) {
+        while (element && element !== document.body) {
+            var look = getComputedStyle(element);
+            var canScroll = (look.overflowY === "auto" || look.overflowY === "scroll") && element.scrollHeight > element.clientHeight;
+            if (canScroll) return true;
+            element = element.parentElement;
+        }
+        return false;
+    }
+
+    window.addEventListener("wheel", function (e) {
+        var html = document.documentElement;
+        if (html.getAttribute("data-reduce-motion") === "true") return;
+        if (html.classList.contains("ui-has-sheet")) return;
+        if (scrollsByItself(e.target)) return;
+
+        var atTop = window.scrollY <= 0;
+        var atBottom = window.innerHeight + window.scrollY >= html.scrollHeight - 1;
+        var goingUp = e.deltaY < 0;
+        if (!(atTop && goingUp) && !(atBottom && !goingUp)) return;
+
+        var page = pageBox();
+        if (!page) return;
+        // each step pulls less the further it already is (like a rubber band), never past 24 px
+        var room = 24 - Math.abs(pull);
+        var step = Math.min(Math.abs(e.deltaY) * 0.12, room * 0.5);
+        if (goingUp) pull = pull + step;
+        else pull = pull - step;
+        page.style.transition = "none";
+        page.style.transform = "translateY(" + pull + "px)";
+
+        clearTimeout(springTimer);
+        springTimer = setTimeout(springBack, 120);   // the wheel stopped: let go
+    }, { passive: true });
+};

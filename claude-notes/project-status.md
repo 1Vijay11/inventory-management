@@ -12,7 +12,14 @@ Then (2026-12-14, user feedback) `v2/ds-table-fix`: room at the table's edges, n
 only when there's more to scroll. Review fixed (shadow under the fade, roll only on own tap, live region); 38/38; merged.
 Task 12 ✅ (`v2/ds-close`): empty `Componenets` folder gone; `uicheck` gained `--dark` / `--reduce-motion`; `/design` passes
 at 390 + 1280 in light, dark, reduce motion and dark + reduce motion (8/8 runs). **Feature 4 is closed.**
-**Next:** Feature 5 · DS-shell (Task 13, new MainLayout) on `v2/ds-shell`.
+Review of Task 12 fixed (uicheck puts the saved theme back; `t_uicheck_restore` 0/3 → 3/3); merged.
+
+## ▶ Now (2026-12-14): Phase 2 Task 13 built on `v2/ds-shell` (new top bar + menu), **waiting for your app test**
+New `NavBar` (bar + phone menu), MainLayout down to its own jobs (sync, theme, terms, markets), no footer, a new page fades
+in, Windows pages stretch a little at the ends. `t_shell_live` 24/24 twice; uicheck on /home /market /settings /design at
+390 + 1280 all pass; every earlier live check green; Windows + Android 0 errors.
+**Next:** one reviewer, then **your app test** on Windows + phone (every page opens, the menu works and closes, business name
++ logo show, dark mode, Alt+← goes back on Windows), then merge.
 
 ### Before: Phase 2 Task 10 ✅: Dropdown, DropdownItem, Select, MultiSelect (`t_selects_live` 27/27, new `wwwroot/js/ui.js`).
 

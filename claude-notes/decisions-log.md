@@ -1605,3 +1605,20 @@ adds, real 404s block until resolved, discarding warns that the product's market
   wrong thing. Your look at `/design` was the table note, now fixed; Feature 4 merged.
 - Review: uicheck now finishes with the page's own "Back to my theme" (inside try/finally), instead of pressing Light: a
   profile that follows the computer was left on Light. New check `t_uicheck_restore.mjs` (0/3 on the old uicheck, 3/3 now).
+
+## 2026-12-14 — Task 13: the new top bar (DS-shell)
+- `NavBar.razor` holds the top bar and the phone menu, with its own data (name, logo, bell, live market, sign-out).
+  MainLayout keeps only its own jobs (sync start, theme, terms redirect, market load): 430 lines down to ~110.
+- Links in the bar from 900 px up (Windows), the slide-in menu below. The live market pill / menu rows stay (original plan).
+- The bell: a red dot and "N changes couldn't be sent" (→ Sync problems) when the outbox has failed changes, otherwise
+  "Nothing needs you right now". Real notifications are Phase 3.8. No online / syncing icon yet: the sync engine has no state
+  to show (NOTIF).
+- No business name set: "Vividly Hooked" + its logo, what today's bar shows, since the app has no name of its own yet
+  (one constant in NavBar to rename it).
+- Page change: the new page fades in (P2-D9's own fallback; Blazor swaps pages itself, so the View Transitions API doesn't
+  wrap it simply). Windows back: WebView2 already does the mouse back button (checked live); Alt+← is left to your app test,
+  because a script of ours could go back twice.
+- Elastic scrolling on Windows only (iPhone and Android have their own): at most 24 px, springs back, off with reduce motion,
+  off inside sheets / menus / anything that scrolls by itself.
+- Found while testing: a screenshot strip above the bar came from a theme fade (View Transitions) frozen while the app window
+  was covered (WebView stops painting). Not a bug in the app; restart the app before screenshots after theme switching.

@@ -239,3 +239,18 @@ a section on `/design` showing every state. Pages built in Phase 3 use these ins
   now check `/design` in dark mode and with reduce motion (`--dark`, `--reduce-motion`; it presses the page's own switches and
   puts them back). All 8 runs (390 / 1280 × light / dark / still / dark + still) pass. Feature 4 is done: every building
   block the pages need now exists and is on `/design`.
+
+## 5. DS-shell: the top bar and menu (branch `v2/ds-shell`)
+
+- **What you see:** a pink top bar that stays at the top (clear of the iPhone camera) with your business name and logo, or
+  "Vividly Hooked" when no business name is set. On the right: the bell and, on phones, the menu button. On Windows the
+  page links sit in the bar and your name opens a small menu (your name / Account & security, Settings, Sign out).
+- **The phone menu** slides in from the right: pages (the one you're on in coral), the market rows while a market runs,
+  Settings and Sync problems (red count), then your name and Sign out at the bottom. Escape, the shade or any pick closes it.
+- **The bell** shows a red dot when changes couldn't be sent and takes you to Sync problems. Real notifications: Phase 3.8.
+- **Moving between pages:** the new page fades in quickly (at once with reduce motion). On Windows, scrolling past the top
+  or bottom stretches the page a little and it springs back, like phones do. No footer.
+- **In code:** `Components/UI/NavBar.razor` (+ `.css`) is the bar and menu; `MainLayout.razor` now only starts sync, puts
+  your theme on, checks the terms and loads the markets, then shows NavBar + the page + the toasts.
+- **Checks:** `t_shell_live.mjs` (24: sticky bar, name + logo, bell, menu open / close / focus, current page marks, links
+  on Windows, the name menu, the fade, the mouse back button, the stretch and reduce motion).

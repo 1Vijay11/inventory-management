@@ -14,6 +14,11 @@ The mockup page shows each one working: `claude-notes/app-v2/design/direction-mo
 - Windows: the page links sit in the bar (current one coral, with dark text); the name button opens a small menu with the same
   name box, Settings and Sign out.
 - The menu closes after you pick something (never-again 8).
+- In code (Task 13): `Components/UI/NavBar.razor`, shown by MainLayout on every signed-in page. Links in the bar from 900 px up;
+  the menu button below. The bell is a small `<Dropdown>` (red dot + "N changes couldn't be sent" when the outbox has failed
+  changes) until Phase 3.8. No business name = the app's name and icon (`AppName` / `AppIcon` at the top of NavBar's code).
+  Each page sits in `<div class="app-page" @key=...>`, so a new page fades in (`--dur-small`; instant with reduce motion), and
+  on Windows the page stretches a little past its ends (`appUi.startElasticScroll`). No footer.
 
 ## Bell and notifications (Phase 3.8)
 
@@ -169,6 +174,6 @@ Nothing loops on its own (except a loading shimmer), nothing blocks a second tap
 ## Layers (which one sits on top)
 
 Menus 900 (the invisible tap-outside layer) / 901 (the panel) / 902 (an open menu's own button) → sheets and dialogs 950 →
-toasts 1000 (on top of everything, so "Undo" can always be tapped). Today's Bootstrap side menu (1040/1045) still sits above
-toasts until Task 13 replaces it. Entrance animations use `animation-fill-mode: backwards`, never `both` / `forwards`
+toasts 1000 (on top of everything, so "Undo" can always be tapped). The top bar is 800 (under its own menus, over the page);
+the phone side menu is 950 (shade) / 951 (menu), like a sheet. Entrance animations use `animation-fill-mode: backwards`, never `both` / `forwards`
 (a held last frame blocks later fades and presses, and traps menus and sheets inside the element); `cssrules.mjs` checks it.
