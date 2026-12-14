@@ -370,7 +370,7 @@ public class SyncEngine : ISyncEngine
 				if (entry.ServerErrorCount >= MaxServerErrorsPerEntry)
 				{
 					entry.Status = OutboxStatus.Failed;
-					entry.LastError = $"The server couldn't save this change (error {statusCode}).";
+					entry.LastError = FriendlyMessages.CouldNotSaveChange(statusCode, null, null);   // FIX-1: the number stays in the log line below
 					await _outbox.SaveAsync(entry);
 					_log.Warn("Outbox entry {0} failed: {1} server errors in a row (last {2}).", entry.Id, entry.ServerErrorCount, statusCode);
 					return true;     // carry on with the rows that don't depend on it
@@ -381,7 +381,7 @@ public class SyncEngine : ISyncEngine
 				var wait = WaitAfterServerError(entry.ServerErrorCount);
 				entry.Status = OutboxStatus.Pending;
 				entry.NextAttemptAt = DateTime.UtcNow + wait;
-				entry.LastError = $"Server error {statusCode}. Will retry.";
+				entry.LastError = FriendlyMessages.OurSideWillRetry;
 				await _outbox.SaveAsync(entry);
 				_log.Warn("Outbox entry {0} hit server error {1} ({2} in a row). Will retry in {3} s.", entry.Id, statusCode, entry.ServerErrorCount, wait.TotalSeconds);
 				return true;     // carry on with the other rows
@@ -389,16 +389,16 @@ public class SyncEngine : ISyncEngine
 			// Any other error: park it as Failed (step 4 will handle these properly)
 			var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
 			entry.Status = OutboxStatus.Failed;
-			entry.LastError = error?.Error ?? $"HTTP {(int)response.StatusCode}";
+			entry.LastError = FriendlyMessages.CouldNotSaveChange((int)response.StatusCode, error?.Code, error?.Error);
 			await _outbox.SaveAsync(entry);
-			_log.Warn("Outbox entry {0} failed: {1}", entry.Id, entry.LastError);
+			_log.Warn("Outbox entry {0} failed with status {1}: {2}", entry.Id, (int)response.StatusCode, error?.Error);
 			return true;     // a failed entry must not block the ones behind it
 		}
 		catch (Exception ex)
 		{
 			// Most likely no connection, so put it back and wait for the next tick
 			entry.Status = OutboxStatus.Pending;
-			entry.LastError = "Couldn't reach the server.";
+			entry.LastError = FriendlyMessages.NoConnectionWillRetry;
 			await _outbox.SaveAsync(entry);
 			_log.Info("Outbox entry {0} not sent ({1}). Will retry.", entry.Id, ex.GetType().Name);
 			return false;
@@ -417,14 +417,14 @@ public class SyncEngine : ISyncEngine
 		if (entry.UnreadableReplyCount >= MaxServerErrorsPerEntry)
 		{
 			entry.Status = OutboxStatus.Failed;
-			entry.LastError = "The server saved this change, but this app couldn't read its answer. Updating the app should fix it.";
+			entry.LastError = FriendlyMessages.SavedButReplyUnreadable;
 			log.Warn("Outbox entry {0} ({1}): reply unreadable {2} times, now Failed.", entry.Id, entry.Operation, entry.UnreadableReplyCount);
 		}
 		else
 		{
 			entry.Status = OutboxStatus.Pending;
 			entry.NextAttemptAt = DateTime.UtcNow + WaitAfterServerError(entry.UnreadableReplyCount);
-			entry.LastError = "The server's answer couldn't be read. Will retry.";
+			entry.LastError = FriendlyMessages.ReplyUnreadableWillRetry;
 			log.Warn("Outbox entry {0} ({1}): server said yes but the reply couldn't be read ({2} time(s)). Will retry.",
 				entry.Id, entry.Operation, entry.UnreadableReplyCount);
 		}
@@ -446,12 +446,12 @@ public class SyncEngine : ISyncEngine
 	{
 		return OutboxOperationInfo.KindOf(operation) switch
 		{
-			OutboxEntityKind.Product => "This product no longer exists on the server (it was deleted somewhere else).",
-			OutboxEntityKind.Category => "This category no longer exists on the server.",
-			OutboxEntityKind.SubCategory => "This subcategory no longer exists on the server.",
-			OutboxEntityKind.Market => "This market no longer exists on the server.",
-			OutboxEntityKind.Sale => "This sale (or its market) no longer exists on the server.",
-			_ => "This no longer exists on the server.",
+			OutboxEntityKind.Product => FriendlyMessages.ProductDeleted,
+			OutboxEntityKind.Category => FriendlyMessages.CategoryDeleted,
+			OutboxEntityKind.SubCategory => FriendlyMessages.SubCategoryDeleted,
+			OutboxEntityKind.Market => FriendlyMessages.MarketDeleted,
+			OutboxEntityKind.Sale => FriendlyMessages.SaleDeleted,
+			_ => FriendlyMessages.SomethingDeleted,
 		};
 	}
 

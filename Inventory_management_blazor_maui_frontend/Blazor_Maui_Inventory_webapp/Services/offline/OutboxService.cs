@@ -155,7 +155,7 @@ public class OutboxService : IOutboxService
 		if (entry.ServerErrorCount > 0) entry.ServerErrorCount--;
 		entry.Status = OutboxStatus.Pending;
 		entry.NextAttemptAt = null;
-		entry.LastError = "The server is having problems. Will retry.";
+		entry.LastError = FriendlyMessages.WillRetry;
 		await connection.UpdateAsync(entry);
 		Changed?.Invoke();                              // it may have just left the Failed list (the badge)
 	}

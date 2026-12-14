@@ -56,7 +56,7 @@ public class SaleService : ISaleService
 			var response = await _http.GetAsync("sales/");
 			if (!response.IsSuccessStatusCode)
 			{
-				_log.Warn("Background sale refresh got HTTP {0}.", (int)response.StatusCode);
+				_log.Warn("Background sale refresh got status {0}.", (int)response.StatusCode);
 				return;
 			}
 
@@ -170,7 +170,7 @@ public class SaleService : ISaleService
 			var response = await _http.GetAsync("sale-items/");
 			if (!response.IsSuccessStatusCode)
 			{
-				_log.Warn("Background sale item refresh got HTTP {0}.", (int)response.StatusCode);
+				_log.Warn("Background sale item refresh got status {0}.", (int)response.StatusCode);
 				return;
 			}
 
@@ -595,7 +595,7 @@ public class SaleService : ISaleService
 			// Review fix: being sent right now? Then wait, or the server saves it anyway and it comes back (see IsBeingSentAsync).
 			if (await _outbox.IsBeingSentAsync(OutboxEntityKind.Sale, saleId))
 			{
-				return (false, "This sale is being sent to the server right now. Try again in a moment.");
+				return (false, "This sale is still being sent. Try again in a moment.");
 			}
 
 			var items = await LoadCachedItemsForSaleAsync(saleId);

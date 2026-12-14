@@ -8,7 +8,7 @@ namespace Blazor_Maui_Inventory_webapp.Services.Products;
 public class FieldService : IFieldService
 {
 	// AD-2, the same sentence as AccountSettingsService
-	public const string OfflineMessage = "Connect to the internet to change this. It changes it on all your devices.";
+	public const string OfflineMessage = FriendlyMessages.ChangesOnAllDevicesOffline;   // FIX-1: the sentence lives in FriendlyMessages
 
 	private readonly HttpClient _http;
 	private readonly Logger _log;
@@ -68,7 +68,7 @@ public class FieldService : IFieldService
 		var response = await _http.GetAsync("fields/");
 		if (!response.IsSuccessStatusCode)
 		{
-			_log.Warn("Field list refresh got HTTP {0}.", (int)response.StatusCode);
+			_log.Warn("Field list refresh got status {0}.", (int)response.StatusCode);
 			return;
 		}
 		var fresh = await response.Content.ReadJsonAsync<List<FieldDefinitionModel>>();
@@ -291,7 +291,7 @@ public class FieldService : IFieldService
 	private static async Task<string> ReadErrorAsync(HttpResponseMessage response)
 	{
 		var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
-		return error?.Error ?? $"Something went wrong (HTTP {(int)response.StatusCode}).";
+		return FriendlyMessages.ForReply((int)response.StatusCode, error?.Code, error?.Error);
 	}
 
 	// If this fails the change still happened on the server; the next refresh catches up.

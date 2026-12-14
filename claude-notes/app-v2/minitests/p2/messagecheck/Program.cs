@@ -102,15 +102,18 @@ foreach (var folder in new[] { "Services", "Components" })
 		{
 			var line = lines[i].Trim();
 			if (line.StartsWith("//") || line.StartsWith("@*") || line.StartsWith("*") || line.StartsWith("<!--")) continue;
-			if (line.Contains("_log")) continue;
+			// "HTTP {" is checked on log lines too: the log says "status 500" now (table section 5)
 			if (line.Contains("HTTP {")) leftovers.Add($"{Path.GetFileName(file)}:{i + 1} HTTP {{");
+			if (line.Contains("_log")) continue;
 
 			// Walk the line and pull out each "..." text
 			var parts = line.Split('"');
 			for (int p = 1; p < parts.Length; p += 2)
 			{
-				var text = parts[p];
+				var text = parts[p].Replace("\\n", " ").Trim();   // "...can't be sold.\n\n" counts as a sentence too
 				bool looksLikeSentence = text.Contains(' ') && (text.EndsWith(".") || text.EndsWith("?") || text.EndsWith("!"));
+				if (text.Contains("{0}")) looksLikeSentence = false;     // a log line carried onto a second line
+				if (text.Contains("://")) looksLikeSentence = false;     // "Link must start with http:// or https://." is about links
 				if (looksLikeSentence && FriendlyMessages.HasBannedWord(text))
 					leftovers.Add($"{Path.GetFileName(file)}:{i + 1} \"{text}\"");
 			}

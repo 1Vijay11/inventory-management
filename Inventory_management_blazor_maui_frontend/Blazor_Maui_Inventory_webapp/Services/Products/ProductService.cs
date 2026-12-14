@@ -148,7 +148,7 @@ public class ProductService : IProductService
 			var response = await _http.GetAsync("products/");
 			if (!response.IsSuccessStatusCode)
 			{
-				_log.Warn("Fetching the product list got HTTP {0}.", (int)response.StatusCode);
+				_log.Warn("Fetching the product list got status {0}.", (int)response.StatusCode);
 				return null;
 			}
 
@@ -378,13 +378,13 @@ public class ProductService : IProductService
 			}
 
 			var error = await response.Content.ReadJsonAsync<ApiErrorResponse>();
-			_log.Warn("ChangeStockAsync for product {0} got HTTP {1}: {2}", productId, (int)response.StatusCode, error?.Error);
+			_log.Warn("ChangeStockAsync for product {0} got status {1}: {2}", productId, (int)response.StatusCode, error?.Error);
 			return (false, null, error?.Error ?? "Something went wrong.");
 		}
 		catch (Exception ex)
 		{
 			_log.Error(ex, "ChangeStockAsync failed for product {0}.", productId);
-			return (false, null, "Couldn't reach the server. Check your connection and try again.");
+			return (false, null, FriendlyMessages.CouldNotConnect);
 		}
 	}
 	public async Task ReconcileStockAsync(int productId, int serverStock)
@@ -1071,7 +1071,7 @@ public class ProductService : IProductService
 			var response = await _http.GetAsync($"products/{productId}/");
 			if (!response.IsSuccessStatusCode)
 			{
-				_log.Warn("GetProductFromServerAsync for product {0} got HTTP {1}.", productId, (int)response.StatusCode);
+				_log.Warn("GetProductFromServerAsync for product {0} got status {1}.", productId, (int)response.StatusCode);
 				return null;
 			}
 
@@ -1144,7 +1144,7 @@ public class ProductService : IProductService
 			// Review fix: being sent right now? Then wait, or the server saves it anyway and it comes back (see IsBeingSentAsync).
 			if (await _outbox.IsBeingSentAsync(OutboxEntityKind.Product, productId))
 			{
-				return (false, "This product is being sent to the server right now. Try again in a moment.");
+				return (false, "This product is still being sent. Try again in a moment.");
 			}
 
 			// A sale that sells this product is still waiting to be sent. Deleting the product now would make that sale
@@ -1152,7 +1152,7 @@ public class ProductService : IProductService
 			var unsentSales = await _outbox.FindUnsentSaleIdsUsingProductAsync(productId);
 			if (unsentSales.Count > 0)
 			{
-				return (false, $"This product is in {unsentSales.Count} sale(s) that haven't been sent to the server yet. Try again once they're sent.");
+				return (false, $"This product is in {unsentSales.Count} sale(s) that haven't been sent yet. Try again once they're sent.");
 			}
 
 			await DeleteQueuedPatternFilesAsync(productId);   // forget the unsent pattern files first, while the outbox rows that name them still exist
