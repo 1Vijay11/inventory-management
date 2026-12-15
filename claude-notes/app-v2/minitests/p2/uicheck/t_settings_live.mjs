@@ -4,8 +4,9 @@
 //   node t_settings_live.mjs account  Step 3: the Business + Inventory groups on the real /settings, saved on the LOCAL dev
 //                                     server (test data only): each change is still there after the page reloads, the
 //                                     refusals show under their box, the logo goes up and comes off. Puts every value back.
-//   node t_settings_live.mjs offline  Step 3: the same page with the dev server STOPPED: a switch flips back, a typed name goes
-//                                     back, and a toast says "Connect to the internet...". Changes nothing.
+//   node t_settings_live.mjs offline  Steps 3-4: the same page with the dev server STOPPED: a switch flips back, a typed name goes
+//                                     back, a toast says "Connect to the internet..."; Look still changes (works offline), rename
+//                                     says it needs the internet. Puts reduce motion back.
 //   node t_settings_live.mjs device   Step 4: Look + This device's layout on /settings, against the LOCAL dev server: the
 //                                     theme shows at once and is still there after the app reloads, Home's items, rename,
 //                                     a change made on the server (like a matched device), new layout, pick, delete.
@@ -98,6 +99,17 @@ const typeTypeText = async () => (await page.textContent(sel("business-type"))).
 // Step 4 (part "device")
 const PAGE_SIZE_PROBLEM = "Page size must be a whole number from 10 to 500.";
 const DJANGO_DIR = fileURLToPath(new URL("../../../../../Inventory_management_django_backend/", import.meta.url));
+// What the page shows right now for each Look / layout item
+const chosenSwatch = () => page.$eval(`${sel("look-brand")} [aria-checked="true"]`, (b) => b.getAttribute("data-swatch") || "own");
+const chosenMode = () => page.$eval(`${sel("look-mode")} [aria-checked="true"]`, (b) => b.getAttribute("data-value"));
+const sortText = async () => (await page.textContent(sel("layout-sort"))).trim();
+const matchesName = async () => (await page.textContent(`${sel("layout-matches")} .ui-srow__value`)).trim();
+// What theme.js put on the page (the theme actually in use, not just what the page says)
+const pageTheme = () => page.evaluate(() => ({
+  mode: document.documentElement.getAttribute("data-mode"),
+  reduceMotion: document.documentElement.getAttribute("data-reduce-motion"),
+  accent: document.documentElement.style.getPropertyValue("--color-accent").trim(),
+}));
 
 
 await page.setViewportSize({ width: 390, height: 844 });
@@ -489,20 +501,29 @@ async function checkOffline() {
   check(`a bad low stock level is still refused under the box (checked on the phone) [${await errorUnder("low-stock")}]`,
     (await errorUnder("low-stock")) === LOW_STOCK_PROBLEM);
   await openSettings();   // leaves "abc" behind (never saved)
+
+  // Step 4: Look + layout work offline (saved on the device, sent later). Reduce motion is flipped and flipped back.
+  const reduce = await isOn("look-reduce-motion");
+  await page.click(`${switchLabel("look-reduce-motion")} .ui-switch__text`);
+  await page.waitForTimeout(1500);
+  check(`Step 4: reduce motion changes offline and stays [${await isOn("look-reduce-motion")}], no "internet" toast [${(await toastTexts()).join(" / ")}]`,
+    (await isOn("look-reduce-motion")) === !reduce && !(await toastTexts()).some((t) => t.includes("internet")));
+  await openSettings();
+  check(`   still changed after the app reloads, offline [${await isOn("look-reduce-motion")}]`, (await isOn("look-reduce-motion")) === !reduce);
+  await page.click(sel("layout-rename"));
+  await page.waitForTimeout(500);
+  await page.fill(sel("layout-rename-box"), "Offline name");
+  await page.click(sel("layout-rename-save"));
+  await page.waitForTimeout(4000);
+  check(`   rename needs the internet: the toast says so [${(await toastTexts()).join(" / ")}], the sheet stays open`,
+    (await toastTexts()).some((t) => t.includes("Connect to the internet")) && (await page.$(sel("layout-rename-box"))) !== null);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(500);
+  await page.click(`${switchLabel("look-reduce-motion")} .ui-switch__text`);   // back as it was (sent when the server is back)
+  await page.waitForTimeout(1500);
 }
 
 // ── Part "device" (Step 4): Look + This device's layout on the real /settings, against the local dev server ──
-// What the page shows right now for each Look / layout item
-const chosenSwatch = () => page.$eval(`${sel("look-brand")} [aria-checked="true"]`, (b) => b.getAttribute("data-swatch") || "own");
-const chosenMode = () => page.$eval(`${sel("look-mode")} [aria-checked="true"]`, (b) => b.getAttribute("data-value"));
-const sortText = async () => (await page.textContent(sel("layout-sort"))).trim();
-const matchesName = async () => (await page.textContent(`${sel("layout-matches")} .ui-srow__value`)).trim();
-// What theme.js put on the page (the theme actually in use, not just what the page says)
-const pageTheme = () => page.evaluate(() => ({
-  mode: document.documentElement.getAttribute("data-mode"),
-  reduceMotion: document.documentElement.getAttribute("data-reduce-motion"),
-  accent: document.documentElement.style.getPropertyValue("--color-accent").trim(),
-}));
 async function pickSort(label) {
   await page.click(sel("layout-sort"));
   await page.waitForTimeout(400);

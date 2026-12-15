@@ -230,3 +230,79 @@ box you're typing in keeps its text: only a box still showing the old saved valu
   switch them on `/design`; setting `data-mode` by hand doesn't apply the dark palette, which theme.js writes).
 - `cssrules`, `iconcheck` (60 uses) pass; no raw colour in `Settings.razor.css` (searched by hand: cssrules only reads
   `Components/UI`). Windows + Android 0 errors.
+
+## Step 4 (2026-12-15): Look + This device's layout (+ B-29)
+
+Two more groups on `/settings`, between Business and Inventory. Both belong to **this device's layout profile** (DATA-4),
+so unlike Business / Inventory they **work offline**: a change is saved on the phone at once and sent later by the outbox.
+
+### What's on the page
+
+- **Look** · *This device · works offline*: the 8 swatches + "Your own colour" (`SwatchPicker`), Appearance Automatic /
+  Light / Dark (`Segmented`; `system` / `light` / `dark` in the profile), Reduce motion (`Switch`).
+- **This device's layout** · *This device, and any device that matches it*:
+  - "Matches  Windows ▸": opens a sheet listing your layouts, a tick on this device's one. Tapping another = "link this
+    device" (`UseProfileAsync`): the page redraws with that layout's look and Home items.
+  - "Rename this layout ▸" and "Make a new layout from this one ▸": each opens a sheet with a name box and one coral button.
+  - Home sort (`Select`), Show out of stock, Show discontinued (`Switch`es), Page size (a box that saves on leave / Enter,
+    with the "Saved" tick, like low stock; 10 to 500, `SettingsText.ReadPageSize`).
+  - A red "Delete this layout" (off when it's the only one) opens a sheet asking first (Q-S7).
+- The "More settings" row at the end now only says "Product fields" (Step 5 moves them).
+
+### How a Look change shows at once
+
+1. You tap a swatch. The page shows the tick straight away (`_brand = brand`).
+2. `SetBrandAsync` waits its turn (`RunOneAtATimeAsync`, the same one-at-a-time line as Step 3).
+3. It copies what's saved (`_savedLayout.Copy()`), changes only the brand, and calls `SaveThemeAsync`:
+   - `AppTheme.ApplyAsync(wanted.Theme)` puts it on the page first (theme.js cross-fades, unless reduce motion is on);
+   - then `SaveLayoutAsync` saves the whole settings to this device's profile (`LayoutProfiles.SaveSettingsAsync`: outbox
+     row first, then the cache, then `ProfilesChanged`);
+   - if that fails (very rare: it's only the phone's own database), the old theme goes back on the page and a toast says why.
+4. MainLayout hears `ProfilesChanged` and re-applies the theme from the cache. That's also what happens when the app starts,
+   and when a matched device's change comes in with a refresh. So there's no new code for "survives a restart" or "follows
+   another device".
+
+Appearance, Reduce motion and the Home items work the same way (Home items skip the theme step).
+
+### No layout profile yet (id 0)
+
+A brand-new device that was offline at its very first start has no profile yet (LayoutProfileService, step 5). Then:
+the Look and Home items still change the page, `SaveLayoutAsync` keeps the change in the page only (nothing to queue it
+for), and both groups show the note "Not kept yet: connect to the internet once so this device gets its own layout."
+Matches / Rename / New / Delete are off.
+
+### The sheets (online only)
+
+| Sheet | Calls | Works | Offline | Refused |
+|---|---|---|---|---|
+| Matches | `UseProfileAsync`, then re-read | closes, toast "This device now matches ..." | works (it's only this device's choice) | - |
+| Rename | `RenameAsync` | closes, toast | sheet stays open + toast "Connect to the internet..." | stays, reason under the box (empty, too long, name used) |
+| New | `CreateAsync` (a copy of this layout), then `UseProfileAsync` | closes, toast; this device matches the new one | same as Rename | same, plus "at most 10" |
+| Delete | `DeleteAsync` | closes, toast "Deleted X. This device now matches Y." (GetCurrentAsync moved it to the first one left) | toast | toast ("You need at least one layout profile.") |
+
+### B-29: why a save now writes only the settings
+
+Before: `SaveSettingsAsync` read the cached row (`FindAsync`), changed its `SettingsJson`, and wrote the WHOLE row back
+(`UpdateAsync`). A background refresh can land between that read and that write (e.g. the profile was renamed on another
+device). The write then put the OLD name and time over the new ones. Saving on every switch made that more likely.
+
+Now: `LayoutCacheWrites.SaveSettingsJson(db, id, json)` runs one SQL statement,
+`UPDATE LayoutProfileCache SET SettingsJson = ? WHERE Id = ?`. It never holds an old copy of the row, so there is nothing
+stale to write back. It lives in its own tiny class (no MAUI) so `layoutcheck` can run it on a real SQLite file. The service
+still does `FindAsync` first, only to say "That layout profile no longer exists." before queueing anything.
+
+### Checks
+
+- `minitests/p3-2/settingstextcheck`: `ReadPageSize` (10 rows) and `PageSizeText` (2 rows). **Failed first** both times
+  (no such method), now **52/52**.
+- `minitests/data-4/layoutcheck`: 5 new rows on a real SQLite file. **Failed first** (no `LayoutCacheWrites`), now
+  **38/38**. One row replays the old whole-row write and shows it really did put the old name back.
+- `t_settings_live.mjs device` (dev server, app signed in): **24/24, twice in a row**. Each Look change shows on the page at
+  once (the page's coral / `data-mode` / `data-reduce-motion` change) and is still there after the app's page reloads; C12-C15
+  saved and kept, 4 bad page sizes refused under the box; rename (empty refused); a theme change made in the dev database
+  (like a matched device) shows here after a refresh, without undoing this device's name or sort; new layout (a used name
+  refused), pick, delete (asks first); 44 px + no sideways scroll at 390 and 1280; everything put back.
+- `t_settings_live.mjs account` again: **27/27** (Step 3 still fine). uicheck `settings` 4/4 at 390 + 1280 (light).
+- `t_settings_live.mjs offline` gained 3 rows for Step 4 (reduce motion changes offline and stays; rename says it needs the
+  internet). Run with the dev server stopped: see project-status.
+- Bug B-42 (a dimmed page once after a sheet closed; not reproduced) is in the bug log.

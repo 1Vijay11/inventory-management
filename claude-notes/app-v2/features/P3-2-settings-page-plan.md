@@ -110,7 +110,7 @@ link / rename / new / delete profile with today's rules (C10–C21). Fix **B-29*
 saving on every change makes that window more likely. Test: part "device": every C item, theme survives a restart, a second
 window on the same profile follows; `layoutcheck` still green + a new row for B-29 (fails first).
 
-### Step 4 in detail (written 2026-12-15, before any Step 4 code; waiting for your OK)
+### Step 4 in detail (written 2026-12-15, before any Step 4 code; OK'd by you the same day)
 
 **The two new groups** (between Business and Inventory, like section 3):
 

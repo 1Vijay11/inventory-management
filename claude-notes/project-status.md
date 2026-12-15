@@ -1,6 +1,18 @@
 # Project Status
 
-*Last updated: 2026-12-15 (3.2 Settings page: Steps 1–3 done on `v2/p3-2-settings`, Step 4 next)*
+*Last updated: 2026-12-15 (3.2 Settings page: Steps 1–4 done on `v2/p3-2-settings`, Step 5 next)*
+
+## ▶ Now (2026-12-15): 3.2 Settings page, Step 4 ✅ on `v2/p3-2-settings`
+`/settings` gained **Look** (8 swatches + your own colour, Automatic / Light / Dark, Reduce motion) and **This device's
+layout** (Matches ▸ sheet = link this device, Rename / New sheets, Home sort, show out of stock / discontinued, page size,
+Delete with a sheet that asks first). Works offline (saved in this device's layout profile, sent later); make / rename /
+delete need the internet. No profile yet (id 0): changes show but aren't kept, with a note. The theme goes on the page
+first, then saves. **B-29 fixed**: a save writes only the settings column (`LayoutCacheWrites`).
+Checks: `layoutcheck` 38/38 + `settingstextcheck` 52/52 (both failed first), `t_settings_live device` 24/24 twice,
+`account` 27/27, uicheck `settings` 4/4 at 390 + 1280; Windows + Android 0 errors. New bug B-42 (dimmed page once after a
+sheet closed, not reproduced). Flow doc Step 4 section.
+**Waiting on you:** `t_settings_live offline` (now with 3 Step 4 rows) needs the dev server stopped; tell me when it is.
+**Next (Claude):** Step 5, Product fields group + field sheet.
 
 ## ▶ Now (2026-12-15): 3.2 Settings page, Step 3 ✅ on `v2/p3-2-settings`
 New `Components/Pages/Settings.razor` (+ `.razor.css`) at `/settings`: **Business** (logo, business name, your name, business

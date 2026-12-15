@@ -1732,3 +1732,24 @@ adds, real 404s block until resolved, discarding warns that the product's market
 - **Logo row is stacked** (picture + buttons under the "Logo" label): beside the label they were pushed to the right edge on a phone.
 - **Remove logo doesn't ask first** (a logo can be picked again; the plan's Q-S7 Modal is only for profiles and fields).
 - **Hint "Shown top-left with your logo."** under Business name: checked against `NavBar` (business name + logo, else the app's name).
+
+## 2026-12-15: P3-2 Step 4 (Look + This device's layout, B-29)
+- **Step 4 details written first and OK'd by you** (plan section "Step 4 in detail"): sheets for pick / rename / new / delete,
+  and the "no layout yet" (id 0) rule: changes still show, with a "Not kept yet..." note, nothing is queued.
+- **B-29: one UPDATE of one column** (`LayoutCacheWrites.SaveSettingsJson`) instead of a transaction around read + write.
+  *Why:* with no old copy of the row in hand, there's nothing stale to write back; and a tiny static class lets
+  `layoutcheck` run it on a real SQLite file (it gained the `sqlite-net-pcl` package, same version as the app).
+- **The page puts the theme on first, then saves** (`SaveThemeAsync`); a failed save puts the old theme back. MainLayout also
+  re-applies it after the save (`ProfilesChanged`); doing it in the page first is what makes it instant (and it's the only
+  way it shows on a device with no profile yet).
+- **Each Look / layout change copies what's saved, changes one thing and saves the whole settings** (the same idea as Step 3's
+  "send the others as saved"). One small method per item rather than one shared method taking a lambda: easier to read.
+- **`SettingsText.SortChoices`** moved out of the old page so both pages use one list until Step 6 deletes the old one.
+  New `ReadPageSize` / `PageSizeText` / `PageSizeProblem` (same words as `layout_settings.py`), `FieldLimits.PageSizeMin/Max`.
+- **Make / rename offline: the sheet stays open** with the toast, so what you typed isn't lost. A refused name stays in the
+  box with the reason under it (like Step 3's boxes).
+- **The old page's read-only column list is not on the new page**: the plan gives table columns to Home (3.3).
+- **"Theme survives a restart" is checked by reloading the app's page** (MainLayout reads it from the cache again), not by
+  closing the app: the live check can't restart the app. A real restart is part of your app test.
+- **"A matched device changes it" is checked by changing the profile straight in the dev database** (`manage.py shell`,
+  test data only), then opening Settings: the refresh brings it in.
