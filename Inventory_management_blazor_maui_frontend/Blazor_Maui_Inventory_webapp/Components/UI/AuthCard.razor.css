@@ -33,14 +33,6 @@
     to { opacity: 1; transform: none; }
 }
 
-.ui-auth__logo {
-    display: block;
-    width: 56px;
-    height: 56px;
-    margin: 0 auto var(--space-3);
-    border-radius: var(--radius-md);
-}
-
 .ui-auth__title {
     margin: 0;
     text-align: center;

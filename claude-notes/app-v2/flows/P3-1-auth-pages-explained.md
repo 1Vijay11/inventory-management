@@ -17,7 +17,7 @@ use it until they're rebuilt.
 
 ### `Components/UI/AuthCard.razor` (+ `.css`)
 The centred card every sign-in page sits in. From top to bottom:
-1. the app's logo (`images/logo.png`; the SVG comes later) — no business name, nobody is signed in yet (Q-A5);
+1. ~~the app's logo~~ **no logo** (you, 2026-12-15: today's PNG isn't the app's real logo and didn't look good there), no business name;
 2. the big title (`Title`), and the line under it: `Subtitle` (plain text) or `SubtitleContent` (when it has a bold email in it);
 3. **the error line**: `Error="@_error"`. A red line with an icon that slides in. Its box (`role="alert"`) is always in the page,
    even when empty, so a screen reader notices and reads the sentence the moment it appears;
@@ -48,6 +48,9 @@ character. Copied from the server (`inventory/password_rules.py` + the minimum l
   (and also checks what the app can't, like "too like your username"), and its sentence is what the card shows.
 - One detail: "is it a number?" uses `CharUnicodeInfo.GetDigitValue`, because the server (Python's `isdigit`) also counts digits
   like "²" as numbers and C#'s `char.IsDigit` doesn't. With this the app and the server agree (checked).
+
+**One eye, not two.** Windows' web view (Edge) adds its own "show password" eye inside every password box, so for a moment
+there were two. `TextField.razor.css` hides Edge's (`::-ms-reveal`, plus its "x" `::-ms-clear`); ours works on every platform.
 
 ## 3. The three small changes around the boxes (plan §2)
 

@@ -127,12 +127,12 @@ async function checkDesign() {
   // AuthCard: title, logo, error line that appears / goes and is read out, full-width button, 44 px link
   const card = await page.$eval(".ds-auth-demo .ui-auth__card", (element) => {
     const title = element.querySelector("h1");
-    const logo = element.querySelector("img.ui-auth__logo");
+    const logo = element.querySelector("img");   // no logo on the card (user, 2026-12-15)
     const button = element.querySelector(".ui-button");
     const link = element.querySelector(".ui-auth__footer a");
     return {
       title: title ? title.textContent.trim() : null,
-      logo: logo !== null && logo.naturalWidth > 0,
+      noLogo: logo === null,
       cardWidth: Math.round(element.getBoundingClientRect().width),
       buttonWidth: Math.round(button.getBoundingClientRect().width),
       linkHeight: Math.round(link.getBoundingClientRect().height),
@@ -140,7 +140,7 @@ async function checkDesign() {
       font: getComputedStyle(title).fontStyle
     };
   });
-  check(`card: title "${card.title}", upright, the logo loaded`, card.title === "Welcome back" && card.font === "normal" && card.logo);
+  check(`card: title "${card.title}", upright, no logo`, card.title === "Welcome back" && card.font === "normal" && card.noLogo);
   check(`card: no wider than 400 px [${card.cardWidth}]`, card.cardWidth <= 400);
   check(`card: the button fills the card's width [${card.buttonWidth} of ${card.cardWidth}]`, card.cardWidth - card.buttonWidth <= 2 * 16 + 2);
   check(`card: the footer link is 44 px tall [${card.linkHeight}]`, card.linkHeight >= 44);

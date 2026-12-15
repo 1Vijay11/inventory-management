@@ -5,6 +5,10 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-15 — P3-1 polish (user)
+- **No logo on the sign-in card** (Q-A5 changed): today's PNG isn't the app's real logo and didn't look good there.
+- Two eyes in password boxes: Edge's own reveal button hidden (`::-ms-reveal`), ours stays.
+
 ## 2026-12-15 — P3-1 auth pages: plan approved + built (user: "good with your choices")
 - Picks taken: Q-A1 the code is sent on the 6th digit (Verify only); Q-A2 the app's own checks show under their box with a
   shake, the server's answers in the card's error line; Q-A3 "a code", not "a 6-digit code"; Q-A4 no "© … Vividly Hooked" line;
