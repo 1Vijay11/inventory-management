@@ -110,6 +110,50 @@ link / rename / new / delete profile with today's rules (C10–C21). Fix **B-29*
 saving on every change makes that window more likely. Test: part "device": every C item, theme survives a restart, a second
 window on the same profile follows; `layoutcheck` still green + a new row for B-29 (fails first).
 
+### Step 4 in detail (written 2026-12-15, before any Step 4 code; waiting for your OK)
+
+**The two new groups** (between Business and Inventory, like section 3):
+
+- **Look** · *This device · works offline*: `SwatchPicker` (brand colour), `Segmented` Appearance (Automatic / Light /
+  Dark = `system` / `light` / `dark`), `Switch` Reduce motion. A change goes on the page at once (`ThemeService.ApplyAsync`),
+  then saves to this device's layout profile (`SaveSettingsAsync`: phone first, outbox, sent later). MainLayout already
+  re-applies the theme on `ProfilesChanged`, so a restart and a matched device both get it with no new code.
+- **This device's layout** · *This device and any device that matches it*:
+  1. "Matches" row showing the profile's name + ▸. Tap → a `Modal` listing the profiles (a tick on the current one);
+     tapping another links this device to it (`UseProfileAsync`) and the whole page redraws with its look and layout.
+  2. "Rename" row → `Modal` with a name box + Save (the sheet's one coral button). A refused name stays in the box with the
+     reason under it.
+  3. "Make a new layout from this one" row → `Modal` with a name box + "Make it". This device moves to the new one (today's rule).
+  4. Home sort (`Select`), Show out of stock + Show discontinued (`Switch`), Page size (box that saves on leave / Enter,
+     like low stock).
+  5. "Delete this layout" (red row, off when it's the only one) → `Modal` with a red Delete (Q-S7). The device moves to
+     the first one left (today's rule).
+  Make / rename / delete need the internet: offline the sheet stays open and its toast says the service's sentence.
+
+**No layout profile yet (id 0, a brand-new device that was offline at its first start).** Today the old page refuses
+"Save layout". **My pick:** the Look and Home items still change the page (so the app feels alive), but a note under the
+group says "Not kept yet: connect to the internet once so this device gets its own layout." Rename / new / delete rows are
+off. Nothing is queued (there's no id to send it to).
+
+**Page size check.** New `SettingsText.ReadPageSize(text)` + rows in `settingstextcheck` (fails first): empty, letters,
+9, 10, 500, 501, " 50 " → refused / taken with a plain sentence ("Page size must be from 10 to 500.").
+
+**B-29 fix.** Today `SaveSettingsAsync` reads the cached row, changes `SettingsJson`, and writes the WHOLE row back. A
+background refresh landing between the read and the write has its new name / time overwritten by the old ones. Saving on
+every switch makes that more likely. Fix: write only the settings column, in one statement
+(`UPDATE LayoutProfileCache SET SettingsJson = ? WHERE Id = ?`), so there's no stale copy to write back. It goes in a tiny new
+class `Services/Settings/LayoutCacheWrites.cs` (no MAUI in it) so `layoutcheck` can run it on a real SQLite file.
+New `layoutcheck` rows (written first, they fail because the class doesn't exist yet): the settings are saved; a name +
+time changed by a "refresh" after the row was read are still there after the save; an id that's gone returns false. Plus
+one row that replays today's whole-row write and shows it loses the name (so you can see the bug was real).
+`layoutcheck` gains the `sqlite-net-pcl` package (the same version as the app).
+
+**Checks for Step 4:** `t_settings_live.mjs` part "device" (dev server): every C item (C10-C21) through the new rows; a
+swatch / appearance / reduce motion change shows at once and is still there after the app restarts; a change made on the
+server to the same profile (like a matched device would) shows after a refresh; uicheck `settings` at 390 + 1280;
+`layoutcheck` + `settingstextcheck` green; Windows + Android 0 errors. Plus part "offline" gains: a theme change works with
+the server stopped and is sent once it's back.
+
 **Step 5 · Product fields group + field sheet.** Every D item through the sheet. Test: part "fields": on/off, rename, options,
 move, add each kind, delete with the count, refused name (duplicate / too long) shows under the box; `t_fields_live` still green.
 
