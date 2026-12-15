@@ -1,0 +1,138 @@
+# P3-2 · Settings page: plan (waiting for your OK)
+
+*Written 2026-12-15. Branch `v2/p3-2-settings` (made once you OK this). How it turns out will go in `flows/P3-2-settings-explained.md`.*
+
+Master plan step 3.2: the real **Settings** page replaces the temporary `/settings` (`Components/Pages/SettingsTemp.razor`,
+DATA-4 Task 7 + DATA-2 Task 6). It covers **fields, categories on/off, low stock default, business profile + logo, theme picker,
+layout profiles + "link this device"** (DATA-2/3/4 UI, DS-1/3, ACC-1/2), in the Phase 2 look.
+
+## 1. What the temporary `/settings` page does today (every item must still work after)
+
+**A. Account settings** (same on every device, online only, AD-2):
+1. "Use categories" tick. 2. "Use subcategories" tick. 3. "Low stock level" number (empty = no low-stock warnings,
+   `FieldLimits.LowStockMin`–`LowStockMax`). 4. One "Save account settings" button.
+
+**B. Business profile** (online only):
+5. Display name (max `DisplayNameMax`; empty on the server = the username is shown). 6. Business name (max `BusinessNameMax`).
+7. Business type (7 choices from `BusinessProfileModel.BusinessTypes`, "Not picked" first). 8. "Save profile" button.
+9. Logo: shows the current one (through the image cache), "Remove logo", or a file picker. A picked image is checked for
+   15 MB, shrunk on the device (`PhotoShrinker`), checked like a product photo (`UploadRules.CheckPhoto` + storage quota), then uploaded.
+
+**C. Layout profile** (this device; settings work offline, make / rename / delete need the internet):
+10. "This device uses" picker (switching = "link this device" to another device's profile). 11. The offline note when the device
+    has no profile yet (id 0). 12. Home sort (8 choices). 13. Show out of stock. 14. Show discontinued. 15. Page size 10–500.
+16. Theme mode: same as the device / light / dark. 17. The column list (shown only, read-only). 18. "Save layout"
+    (refused with a sentence when the profile id is 0). 19. Rename this profile. 20. New profile = a copy of this one, and this
+    device moves to it. 21. Delete this profile (off when it's the only one; the device moves to the first one left).
+
+**D. Product fields** (online only):
+22. Each field: on/off tick, name box + "Save name", ↑ / ↓ (off at the ends), its kind and "built-in" / "your own field".
+23. Pick-list fields: options box (one per line, blank lines skipped) + "Save options". 24. Your own fields: Delete → inline
+    "Delete X? This removes it from N products." (N counted on the phone) → Yes / Cancel. 25. Add your own field: name, kind
+    (8 kinds), options when it's a pick list.
+
+**E. Page behaviour**: 26. One message line (green done / red problem) for the last action. 27. One action at a time
+(double-tap guard). 28. A background refresh (account settings, profiles, fields) reloads the page, except while saving.
+29. Event handlers removed when you leave. 30. The "TEMP LINK TO DESIGN" at the top.
+
+## 2. What you asked for (wishlist, answers, master plan)
+
+| Id | What you wrote | Where it lands |
+|---|---|---|
+| DS-1 + Q8 | Themes: pick ONE brand colour (8 one-tap swatches, a colour wheel, or from the logo); the app builds light + dark from it, readable whatever you pick | "Look" group: 8 swatches + "Your own colour" (Q-S3) |
+| DS-19 | Dark mode for each theme | "Look" group: Automatic / Light / Dark |
+| DS-20 / P2-D7 | The app's own Reduce motion switch (its box was promised for this page) | "Look" group |
+| DS-9 | Theme change blends instead of flashing | Already in `ThemeService` (cross-fade); checked, not rebuilt |
+| DS-3 | Everyone picks a theme in setup | Setup is 3.7; this page builds the same pickers so 3.7 can reuse them |
+| DATA-3 | Turn categories and/or subcategories on or off | "Inventory" group, 2 switches |
+| DATA-2a + Q25 | Low stock: one account default, each product can override | "Inventory" group |
+| DATA-2 (all) | Fields: built-in + suggested + your own; on/off, rename, order, pick lists, delete | "Product fields" group |
+| DATA-1 | SKU can be turned off (hidden, kept) | It's a field row like the others |
+| DATA-4 + Q5 + Q27 | Account settings on the server; device settings in layout profiles; "link this device" = stay matched | Groups are split and labelled "All your devices" vs "This device" |
+| ACC-1 + Q7 | Display name; top-left shows business name + logo, else the app's name + icon | "Business" group (the bar already follows it) |
+| ACC-2 + Q23 | Business name, logo, business type (only used later to pre-tick fields in setup) | "Business" group |
+| AD-2 | Account settings need the internet, with the plain sentence | Every "All your devices" change |
+| FIX-1 | Plain words | Every sentence still from the services / `FriendlyMessages` |
+
+Not on this page: table columns and stat cards (HOME-3, page 3.3), the setup wizard and device setup (3.7), pulling the colour from
+the logo (Q-S3), the Account & security page (3.5).
+
+## 3. The new page, top to bottom (one scrolling page, Apple-style grouped lists)
+
+Large title "Settings". Groups, each with a small heading and a grey line saying where it's saved:
+
+1. **Business** · *All your devices*: logo (tap to change, "Remove"), business name, your name (display name), business type.
+2. **Look** · *This device*: brand colour (8 round swatches + "Your own colour"), Appearance (Automatic / Light / Dark),
+   Reduce motion switch. A change shows at once.
+3. **This device's layout**: "Matches: Desktop ▸" (pick another profile = link this device to it), Rename, "Make a new layout
+   from this one", Delete. Plus today's Home items: sort, show out of stock, show discontinued, page size (3.3 may move these to Home).
+4. **Inventory** · *All your devices*: Use categories, Use subcategories (switches), Low stock level.
+5. **Product fields** · *All your devices*: one row per field (switch + name + kind). Tap a row → a sheet (`Modal`) with rename,
+   options (pick lists), Move up / Move down, Delete (your own fields; asks first with the product count). "Add a field" at the end
+   opens the same sheet empty.
+
+Phone: full width, 16 px sides. Windows: one centred column, 720 px max. One coral button per screen: on the page itself there
+is none (things save as you change them, Q-S1); in a sheet it's its Save / Add.
+
+## 4. Phase 2 pieces it uses, and what's new
+
+Uses: `Card`, `TextField`, `Select`, `Button`, `IconButton`, `Icon`, `Modal` (field sheet + delete questions), `ToastHost`
+(done / problem messages, with the failed switch flipping back), `Skeleton` (first load, no "Loading..."), `Badge` ("Built-in").
+
+New (shown on `/design` first, like every Phase 2 piece):
+- **`Switch`** (`Components/UI/Switch.razor`): the on/off switch from the mockups (`.switch`), whole row 44 px, `role="switch"`.
+  Nothing in Phase 2 has one yet; Home's filters (3.3) will reuse it.
+- **`SettingsGroup` + `SettingsRow`**: the grouped list (heading, where-it's-saved line, rows with a label on the left and the
+  control or a ▸ on the right). Why: 5 groups × several rows would otherwise copy the same markup ~25 times.
+- **`SwatchPicker`**: the 8 round swatches + "Your own colour", one row, ticks the chosen one. Reused by setup (3.7).
+- **`Segmented`** (Automatic / Light / Dark): 3 buttons in one pill, like iPhone settings. Small; could be `Tabs` instead, but
+  tabs mean "switch page" to a screen reader, so a separate piece is clearer.
+
+Also: the small text helpers now inside the page (`OptionsFromText`, `KindName`, the "1 product / N products" sentence) move to a
+plain class `Services/offline/SettingsText.cs` so a C# check can test them.
+
+## 5. Steps (one commit each, each with its mini test; failing check first where there's logic)
+
+**Step 1 · `Switch`, `SettingsGroup` / `SettingsRow`, `Segmented`, `SwatchPicker`** on `/design`.
+Test: new `t_settings_live.mjs` part "design": switch flips by tapping anywhere on the row + Space, `aria-checked` follows,
+segmented arrow keys, swatch tick moves, 44 px targets, light + dark; uicheck `/design` at 390 + 1280.
+
+**Step 2 · `SettingsText`** (moved helpers). Test: new C# `settingstextcheck`: fails first (no class), then options splitting,
+kind names, product-count sentence.
+
+**Step 3 · New `Settings.razor` (same `/settings` address) with Business + Inventory** (the two "all your devices" groups).
+Save rules from Q-S1; offline → switch flips back + the AD-2 sentence; logo pick / remove with today's checks.
+Test: `t_settings_live.mjs` part "account" on the dev server: each item A1–A3, B5–B9 saved and still there after a reload;
+too-long name / bad low stock message; offline sentence (server stopped).
+
+**Step 4 · Look + This device's layout.** Theme changes save to the profile (offline OK, synced later) and show at once;
+link / rename / new / delete profile with today's rules (C10–C21). Fix **B-29** here (a save only writes `SettingsJson`), because
+saving on every change makes that window more likely. Test: part "device": every C item, theme survives a restart, a second
+window on the same profile follows; `layoutcheck` still green + a new row for B-29 (fails first).
+
+**Step 5 · Product fields group + field sheet.** Every D item through the sheet. Test: part "fields": on/off, rename, options,
+move, add each kind, delete with the count, refused name (duplicate / too long) shows under the box; `t_fields_live` still green.
+
+**Step 6 · Clean-up + notes.** Delete `SettingsTemp.razor` and the design link (Q-S6); remove any now-unused `app.css` rules (searched
+first). uicheck `/settings` at 390 + 1280, light / dark / reduce motion; Windows + Android 0 errors. Flow doc, `project-status.md`,
+`decisions-log.md`, bug log. No new data is collected, so no Privacy Policy change.
+
+**Step 7 · Your app test**, then one reviewer on the branch diff, fixes, merge.
+
+## 6. Questions (my pick first; say "all picks" if fine)
+
+- **Q-S1 · Save as you go, or Save buttons?** **Pick:** like iPhone settings: switches, swatches and picks save at once; a text box
+  saves when you leave it or press Enter (a small tick shows it saved). No page-level Save buttons. If an "all devices" change fails
+  (offline), it goes back to how it was and a toast says why.
+- **Q-S2 · One long page or tabs?** **Pick:** one page with the 5 groups (Windows too); it's ~1.5 phone screens without the
+  fields list. Tabs hide things.
+- **Q-S3 · "Your own colour".** **Pick:** the device's own colour picker (one tap opens it), and the palette engine makes any
+  colour readable, like the swatches. "From your logo" waits for the setup wizard (3.7), where the logo is uploaded first.
+- **Q-S4 · Reordering fields.** **Pick:** Move up / Move down inside the field's sheet (dragging is fiddly on a phone and hard
+  with a screen reader). Built-in fields can be renamed, switched and moved but never deleted, like today.
+- **Q-S5 · Home's sort / show out of stock / discontinued / page size.** **Pick:** keep them here under "This device's layout"
+  for now; 3.3 (Home) decides whether they move to Home's own filter sheet.
+- **Q-S6 · The `/design` page link.** **Pick:** removed from Settings; Claude opens `/design` by its address (only debug builds
+  ever needed it).
+- **Q-S7 · Deleting a layout profile or a field.** **Pick:** a `Modal` with a red "Delete" (instead of today's inline Yes / Cancel),
+  same sentence with the product count.
