@@ -181,7 +181,7 @@
             <TextField Label="SKU" Value="BUN-01" Error="That SKU is already used. Try another one." data-test="field-error" />
 
             <h3 class="ds-subheading">Password, with live rules</h3>
-            <TextField Label="Password" Type="TextFieldType.Password" @bind-Value="_password" LiveRules="PasswordRules"
+            <TextField Label="Password" Type="TextFieldType.Password" @bind-Value="_password" LiveRules="PasswordRules.LiveRules"
                        autocomplete="new-password" data-test="field-password" />
 
             <h3 class="ds-subheading">Money, and switched off</h3>
@@ -575,30 +575,6 @@
     private string _password = "";
     private string _price = "";
     private string _code = "";
-
-    // DS-14: each rule turns green as it's met (the real rules come with the sign-up page)
-    private readonly List<(string Text, Func<string, bool> Met)> PasswordRules = new()
-    {
-        ("At least 8 characters", HasEightCharacters),
-        ("Has a number", HasANumber)
-    };
-
-    private static bool HasEightCharacters(string text)
-    {
-        return text.Length >= 8;
-    }
-
-    private static bool HasANumber(string text)
-    {
-        foreach (var character in text)
-        {
-            if (char.IsAsciiDigit(character))
-            {
-                return true;
-            }
-        }
-        return false;
-    }
 
     // What a page does when Save finds this box wrong
     private async Task ShakeNameAsync()
