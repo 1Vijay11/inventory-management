@@ -1691,3 +1691,17 @@ adds, real 404s block until resolved, discarding warns that the product's market
   colour picker (taking the colour from the logo waits for 3.7), Q-S4 Move up / down in the field sheet, Q-S5 Home's sort / filters / page size stay
   on Settings until 3.3, Q-S6 no /design link, Q-S7 delete asks in a Modal.
 - You said you may change things once you see how it looks: fine, the plan gets updated when you do.
+
+## 2026-12-15: P3-2 Step 1 (Switch, SettingsGroup / SettingsRow, Segmented, SwatchPicker)
+- **Switch knob in dark mode = `--color-text`** (near-white). `--color-surface-raised` (white in light) is dark brown in dark
+  mode and the knob vanished on the off track. Both are tokens; no new token needed (the palette stays at 31 colours).
+- **Segmented in dark mode sits on `--color-bg`.** `--color-bar` and `--color-surface-raised` are the same brown in dark, so
+  the chosen pill was invisible. (`Tabs` has the same look; left alone, not part of this step.)
+- **Segmented is a radio group, not tabs** (as the plan said): role=radiogroup / radio, arrows pick at once.
+- **Swatch names live in `ThemePalette.SwatchName`**, next to the swatch list, so tuning the colours later keeps the names
+  in one place.
+- **"Your own colour" only reports when the picker closes** (`onchange`, not `oninput`): one save per pick in Step 4, not
+  dozens while dragging.
+- **SettingsRow lets a wide control go under its label** instead of shrinking the label (B-38); the label keeps 120 px.
+- Found by looking at screenshots, fixed, each with a new check: B-38, B-39.
+

@@ -1,0 +1,290 @@
+// Phase 3.2 (Settings page) in the RUNNING app (Debug, Windows, port 9222). One part per run:
+//   node t_settings_live.mjs design   Step 1: Switch, SettingsGroup / SettingsRow, Segmented, SwatchPicker on /design's
+//                                     "Settings pieces" (the app must be SIGNED IN). Changes only the demo, never the theme.
+// Later steps add the parts "account", "device" and "fields" (plan app-v2/features/P3-2-settings-page-plan.md).
+// The app window must not be minimised (a minimised window draws no frames, and every click waits for one).
+// Exit code: 0 all passed, 1 a check failed, 2 it couldn't check.
+
+import { chromium } from "playwright-core";
+import { findSmallTargets, findSidewaysScroll } from "./checks.mjs";
+
+const APP_ORIGIN = "https://0.0.0.1";
+const part = process.argv[2] || "";
+
+async function stop(reason, browser) {
+  console.log(`CANNOT CHECK: ${reason}`);
+  if (browser) await browser.close();
+  process.exit(2);
+}
+
+const parts = { design: checkDesign };
+if (!parts[part]) await stop(`say which part to run: ${Object.keys(parts).join(", ")}`);
+
+let browser;
+try {
+  browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
+} catch {
+  await stop("nothing answered on port 9222. Is the Debug app running?");
+}
+const contexts = browser.contexts();
+if (contexts.length === 0 || contexts[0].pages().length === 0) await stop("connected, but there's no page open yet.", browser);
+const page = contexts[0].pages()[0];
+if (new URL(page.url()).origin !== APP_ORIGIN) await stop(`port 9222 is not the app (it shows ${page.url()}).`, browser);
+
+// a Blazor crash stops every control on the page: report it by name (see t_cards_live.mjs)
+const blazorErrors = [];
+page.on("console", (message) => {
+  const text = message.text();
+  if (message.type() === "error" && (text.includes("Microsoft.AspNetCore.Components") || text.includes("Unhandled exception"))) {
+    blazorErrors.push(text.split("\n")[0].slice(0, 200));
+  }
+});
+
+let passed = 0;
+let total = 0;
+function check(name, ok) {
+  total++;
+  if (ok) passed++;
+  console.log(`${ok ? "PASS" : "FAIL"} ${name}`);
+}
+const sel = (testName) => `[data-test="${testName}"]`;
+async function press(testName) {
+  await page.click(sel(testName));
+  await page.waitForTimeout(400);
+}
+async function openPage(path) {
+  await page.goto(`${APP_ORIGIN}${path}`);
+  await page.waitForTimeout(1500);
+  return new URL(page.url()).pathname;
+}
+// what a token's colour computes to (so it can be compared with getComputedStyle results)
+const tokenColour = (token) => page.evaluate((t) => {
+  const probe = document.createElement("span");
+  probe.style.color = `var(${t})`;
+  document.body.appendChild(probe);
+  const value = getComputedStyle(probe).color;
+  probe.remove();
+  return value;
+}, token);
+
+await page.setViewportSize({ width: 390, height: 844 });
+await parts[part]();
+
+check(`no Blazor error on the page [${blazorErrors.length ? blazorErrors[0] : "none"}]`, blazorErrors.length === 0);
+console.log(`${passed}/${total} passed`);
+await browser.close();
+process.exitCode = passed === total ? 0 : 1;
+
+// ── Part "design" (Step 1) ──
+async function checkDesign() {
+  const path = await openPage("/design");
+  if (path !== "/design") await stop(`the app showed ${path}, not /design. Is it signed in?`, browser);
+  await press("mode-light");
+  check("/design has a Settings pieces section (#ds-settings)", (await page.$("#ds-settings")) !== null);
+  await page.$eval("#ds-settings", (section) => section.scrollIntoView());
+
+  // the echo line: "categories,subcategories,appearance,brand"
+  const echo = async () => (await page.textContent(sel("settings-echo"))).trim();
+  const start = await echo();
+  check(`starts as categories on, subcategories off, Automatic, coral [${start}]`, start === "True,False,system,#E8927C");
+
+  // ── Switch ──
+  const cats = sel("switch-categories");
+  const row = await page.$eval(cats, (input) => {
+    const label = input.closest("label");
+    const box = label.getBoundingClientRect();
+    const track = label.querySelector(".ui-switch__track").getBoundingClientRect();
+    return {
+      role: input.getAttribute("role"), type: input.type, inLabel: label !== null,
+      height: Math.round(box.height), trackAtRight: Math.round(box.right - track.right) <= 1
+    };
+  });
+  check(`switch: a real checkbox with role=switch inside its label, row ${row.height} px tall (>= 44), the switch at the right`,
+    row.role === "switch" && row.type === "checkbox" && row.inLabel && row.height >= 44 && row.trackAtRight);
+  const aria = () => page.$eval(cats, (input) => input.getAttribute("aria-checked"));
+  check(`switch: aria-checked starts "true" [${await aria()}]`, (await aria()) === "true");
+  const onColour = await page.$eval(`${cats} + .ui-switch__track`, (track) => getComputedStyle(track).backgroundColor);
+  check(`switch on = a coral track [${onColour}]`, onColour === (await tokenColour("--color-accent")));
+
+  await page.click(`label:has(${cats}) .ui-switch__text`);
+  await page.waitForTimeout(400);
+  check(`a tap on the words flips it off [${await echo()}], aria-checked "false" [${await aria()}]`,
+    (await echo()).startsWith("False,False") && (await aria()) === "false");
+  const offColour = await page.$eval(`${cats} + .ui-switch__track`, (track) => getComputedStyle(track).backgroundColor);
+  check(`switch off = the soft outline colour [${offColour}]`, offColour === (await tokenColour("--color-border")));
+
+  // a tap on the empty middle of the row (between the words and the switch) flips it too: the whole row is the target
+  const middle = await page.$eval(`label:has(${cats})`, (label) => {
+    const box = label.getBoundingClientRect();
+    return { x: box.left + box.width * 0.75, y: box.top + box.height / 2 };
+  });
+  await page.mouse.click(middle.x, middle.y);
+  await page.waitForTimeout(400);
+  check(`a tap on the empty middle of the row flips it back on [${await echo()}]`, (await echo()).startsWith("True,False"));
+
+  await page.focus(sel("switch-subcategories"));
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(400);
+  check(`Space flips the focused switch [${await echo()}]`, (await echo()).startsWith("True,True"));
+  const ring = await page.$eval(`${sel("switch-subcategories")} + .ui-switch__track`, (track) => getComputedStyle(track).boxShadow);
+  check(`keyboard focus shows a ring round the track [${ring.slice(0, 30)}…]`, ring !== "none");
+  const hint = await page.$eval(`label:has(${sel("switch-subcategories")}) .ui-switch__hint`, (h) => h.textContent.trim());
+  check(`switch: the hint line shows under the words ["${hint}"]`, hint === "Groups products inside a category.");
+
+  await page.click(`label:has(${sel("switch-disabled")}) .ui-switch__text`, { force: true });
+  await page.waitForTimeout(300);
+  const disabled = await page.$eval(sel("switch-disabled"), (input) => ({ off: input.disabled, on: input.checked }));
+  check("a switched-off switch can't be changed", disabled.off && disabled.on);
+
+  // ── SettingsGroup / SettingsRow ──
+  const group = await page.$eval(sel("sgroup"), (section) => ({
+    title: section.querySelector("h2").textContent.trim(),
+    labelled: section.getAttribute("aria-labelledby") === section.querySelector("h2").id,
+    where: section.querySelector(".ui-settings-group__where").textContent.trim(),
+    note: section.querySelector(".ui-settings-group__note").textContent.trim(),
+    firstLine: getComputedStyle(section.querySelectorAll(".ui-row-line")[0]).borderTopWidth,
+    secondLine: getComputedStyle(section.querySelectorAll(".ui-row-line")[1]).borderTopWidth
+  }));
+  check(`group: heading "${group.title}" names the section, "${group.where}", note under the card`,
+    group.title === "Inventory" && group.labelled && group.where === "All your devices" && group.note.startsWith("Empty"));
+  // a 1 px line on a 150 % screen computes as 0.67 px, so "there" means more than 0 and at most 1
+  const secondLine = parseFloat(group.secondLine);
+  check(`group: a thin line between rows, none above the first [${group.firstLine} / ${group.secondLine}]`,
+    group.firstLine === "0px" && secondLine > 0 && secondLine <= 1);
+
+  const countText = async () => (await page.textContent(sel("srow-count"))).trim();
+  const nav = await page.$eval(sel("srow-nav"), (button) => {
+    const card = button.closest(".ui-settings-group__card").getBoundingClientRect();
+    const box = button.getBoundingClientRect();
+    return {
+      tag: button.tagName, height: Math.round(box.height), value: button.querySelector(".ui-srow__value").textContent.trim(),
+      chevron: button.querySelector(".ui-srow__chevron .ui-icon") !== null,
+      fullWidth: Math.abs(card.width - box.width) <= 1
+    };
+  });
+  check(`row with OnClick: one button the card's full width, "${nav.value}" + chevron, ${nav.height} px tall`,
+    nav.tag === "BUTTON" && nav.fullWidth && nav.value === "Desktop" && nav.chevron && nav.height >= 44);
+  await press("srow-nav");
+  check(`a tap on the row runs it [${await countText()}]`, (await countText()) === "1");
+  await page.focus(sel("srow-nav"));
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(400);
+  check(`Enter on the row runs it [${await countText()}]`, (await countText()) === "2");
+  const longRow = await page.$eval(sel("srow-long"), (button) => {
+    const value = button.querySelector(".ui-srow__value");
+    return { cut: value.scrollWidth > value.clientWidth, label: button.querySelector(".ui-srow__label").getBoundingClientRect().height };
+  });
+  check(`a long label wraps (${Math.round(longRow.label)} px tall) and a long value ends in ... [${longRow.cut}]`, longRow.label > 30 && longRow.cut);
+
+  // ── Segmented ──
+  const seg = sel("segmented");
+  const radios = await page.$eval(seg, (group) => ({
+    role: group.getAttribute("role"),
+    count: group.querySelectorAll("[role=radio]").length,
+    tabbable: group.querySelectorAll("[role=radio][tabindex='0']").length
+  }));
+  check(`segmented: a radiogroup of ${radios.count} radios, only the chosen one in the Tab order [${radios.tabbable}]`,
+    radios.role === "radiogroup" && radios.count === 3 && radios.tabbable === 1);
+  await page.click(`${seg} [data-value="light"]`);
+  await page.waitForTimeout(400);
+  const lightChosen = await page.$eval(`${seg} [data-value="light"]`, (b) => b.getAttribute("aria-checked"));
+  check(`a tap on Light picks it [${await echo()}], aria-checked [${lightChosen}]`, (await echo()).includes(",light,") && lightChosen === "true");
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(400);
+  const focusedDark = await page.evaluate(() => document.activeElement && document.activeElement.dataset.value);
+  check(`ArrowRight picks Dark and moves the focus there [${await echo()}, focus ${focusedDark}]`,
+    (await echo()).includes(",dark,") && focusedDark === "dark");
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(400);
+  check(`ArrowRight past the last goes round to Automatic [${await echo()}]`, (await echo()).includes(",system,"));
+  const segHeight = await page.$eval(`${seg} [data-value="light"]`, (b) => Math.round(b.getBoundingClientRect().height));
+  check(`segmented: each choice is 44 px tall [${segHeight}]`, segHeight >= 44);
+  // found by looking (2026-12-15): at 390 px the pill squeezed its label to "Appea / rance"
+  const segLabel = await page.$eval(seg, (group) => {
+    const label = group.closest(".ui-srow").querySelector(".ui-srow__label");
+    return Math.round(label.getBoundingClientRect().height);
+  });
+  check(`segmented: its row's label "Appearance" stays on one line at 390 px [${segLabel} px tall]`, segLabel <= 30);
+
+  // ── SwatchPicker ──
+  const sw = sel("swatches");
+  const swatches = await page.$eval(sw, (picker) => {
+    const group = picker.querySelector("[role=radiogroup]");
+    const all = [...group.querySelectorAll("[role=radio]")];
+    return {
+      count: all.length,
+      names: all.map((b) => b.getAttribute("aria-label")).join(","),
+      chosen: all.filter((b) => b.getAttribute("aria-checked") === "true").map((b) => b.getAttribute("aria-label")).join(",")
+    };
+  });
+  check(`swatches: 8 radios with names, Coral chosen [${swatches.names}]`,
+    swatches.count === 8 && swatches.names.startsWith("Coral,Blush") && swatches.chosen === "Coral");
+  // found by looking (2026-12-15): "Your own colour" dropped onto a line of its own instead of following Lilac
+  const ownLine = await page.$eval(sw, (picker) => {
+    const lilac = picker.querySelector('[data-swatch="#C4B3E3"]').getBoundingClientRect();
+    const own = picker.querySelector(".ui-swatch--own").getBoundingClientRect();
+    return { same: Math.abs(lilac.top - own.top) <= 1 };
+  });
+  check(`swatches: "Your own colour" follows Lilac on the same line at 390 px`, ownLine.same);
+  await page.click(`${sw} [data-swatch="#EFA9B3"]`);
+  await page.waitForTimeout(400);
+  const afterBlush = await page.$$eval(`${sw} [role=radio][aria-checked=true]`, (all) => all.map((b) => b.getAttribute("aria-label")).join(","));
+  check(`a tap on Blush picks it [${await echo()}], the tick moves [${afterBlush}]`, (await echo()).endsWith("#EFA9B3") && afterBlush === "Blush");
+  const tickShown = await page.$eval(`${sw} [data-swatch="#EFA9B3"] .ui-icon`, (icon) => getComputedStyle(icon).transform);
+  check(`the chosen swatch shows its tick [${tickShown}]`, tickShown === "none" || tickShown === "matrix(1, 0, 0, 1, 0, 0)");
+  await page.keyboard.press("ArrowLeft");
+  await page.waitForTimeout(400);
+  check(`ArrowLeft goes back to Coral [${await echo()}]`, (await echo()).endsWith("#E8927C"));
+
+  // "Your own colour": the device's picker can't be driven, so set its value the way the picker does, then "change"
+  const own = sel("swatch-own");
+  await page.$eval(own, (input) => {
+    input.value = "#3366cc";
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await page.waitForTimeout(400);
+  const ownState = await page.evaluate((selector) => {
+    const input = document.querySelector(selector);
+    const circle = input.closest(".ui-swatch--own");
+    const checked = document.querySelectorAll(`[data-test="swatches"] [role=radio][aria-checked=true]`).length;
+    return { chosen: circle.classList.contains("is-chosen"), tick: circle.querySelector(".ui-icon").className, swatchesChecked: checked };
+  }, own);
+  check(`your own colour: the page gets "#3366CC" [${await echo()}], its circle gets the tick, no swatch is ticked`,
+    (await echo()).endsWith("#3366CC") && ownState.chosen && ownState.swatchesChecked === 0);
+  const ownSize = await page.$eval(own, (input) => {
+    const box = input.getBoundingClientRect();
+    return `${Math.round(box.width)}x${Math.round(box.height)}`;
+  });
+  check(`your own colour: the picker covers the whole 44 px circle [${ownSize}]`, ownSize === "44x44");
+  await page.click(`${sw} [data-swatch="#E8927C"]`);
+  await page.waitForTimeout(400);
+  check(`back to Coral [${await echo()}]`, (await echo()).endsWith("#E8927C"));
+
+  // ── sizes and sideways scroll, phone and Windows ──
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.waitForTimeout(400);
+    const small = await page.evaluate(findSmallTargets, "#ds-settings");
+    const sideways = await page.evaluate(findSidewaysScroll);
+    check(`${width} px: every target >= 44 px [${small.join("; ") || "ok"}], no sideways scroll [${sideways.join("; ") || "ok"}]`,
+      small.length === 0 && sideways.length === 0);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  // ── dark ──
+  await press("mode-dark");
+  const darkKnob = await page.$eval(`${cats} + .ui-switch__track .ui-switch__knob`, (knob) => getComputedStyle(knob).backgroundColor);
+  check(`dark: the knob is the near-white text colour [${darkKnob}]`, darkKnob === (await tokenColour("--color-text")));
+  const darkCard = await page.$eval(`${sel("sgroup")} .ui-settings-group__card`, (card) => getComputedStyle(card).backgroundColor);
+  check(`dark: the group's card is the dark surface [${darkCard}]`, darkCard === (await tokenColour("--color-surface")));
+  const darkChosen = await page.$eval(`${seg} .is-chosen`, (b) => getComputedStyle(b).color);
+  check(`dark: the chosen segment uses the coral text colour [${darkChosen}]`, darkChosen === (await tokenColour("--color-accent-text")));
+  await press("mode-light");
+
+  // put everything back the way it started, so a second run gives the same answers
+  await page.focus(sel("switch-subcategories"));
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(300);
+  const end = await echo();
+  check(`put back as it started [${end}]`, end === start);
+}

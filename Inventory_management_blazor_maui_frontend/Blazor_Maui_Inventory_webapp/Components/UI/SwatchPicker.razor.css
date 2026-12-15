@@ -1,0 +1,116 @@
+/* Phase 3.2. Only tokens.css values (each swatch's own colour is written on the element, it's the user's data). */
+.ui-swatches {
+    display: flex;
+    flex-wrap: wrap;   /* 9 circles don't fit one phone line: they go on to the next */
+    gap: var(--space-1);
+}
+
+/* the radio group adds no box of its own, so its 8 circles and "Your own colour" wrap as one row of 9 */
+.ui-swatches__group {
+    display: contents;
+}
+
+/* each circle sits in a 44 x 44 target (the tap rule); the dot drawn inside is 36 px */
+.ui-swatch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-full);
+    background: transparent;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.ui-swatch__dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-full);
+    box-shadow: inset 0 0 0 1px var(--color-border);   /* so a pale swatch still has an edge on a white card */
+    color: var(--color-on-accent);                      /* the tick: dark, readable on every soft swatch */
+    transition: box-shadow var(--dur-small) var(--ease-out), transform var(--dur-press) var(--ease-out);
+}
+
+/* the tick only shows on the chosen one, and pops in */
+.ui-swatch__dot ::deep .ui-icon {
+    transform: scale(0);
+    transition: transform var(--dur-small) var(--ease-spring);
+}
+
+.ui-swatch.is-chosen .ui-swatch__dot ::deep .ui-icon {
+    transform: scale(1);
+}
+
+/* chosen: a ring round the dot, with a gap of card colour between them */
+.ui-swatch.is-chosen .ui-swatch__dot {
+    box-shadow: inset 0 0 0 1px var(--color-border), 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-text-muted);
+}
+
+.ui-swatch:active .ui-swatch__dot {
+    transform: scale(.9);
+}
+
+.ui-swatch:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -1px;
+}
+
+/* "Your own colour", nothing picked yet: an empty dashed circle with a + */
+.ui-swatch__dot--empty {
+    border: 1.5px dashed var(--color-border);
+    box-shadow: none;
+    background: var(--color-surface);
+    color: var(--color-accent-text);
+    box-sizing: border-box;
+}
+
+.ui-swatch__dot--empty ::deep .ui-icon {
+    transform: scale(1);   /* the + always shows */
+}
+
+/* the device's colour picker: invisible, lies over the whole circle so one tap opens it */
+.ui-swatch__input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: none;
+    opacity: 0;
+    cursor: pointer;
+}
+
+/* keyboard focus on the hidden colour picker: the ring goes round its circle (a mouse tap shows no ring) */
+.ui-swatch--own:has(.ui-swatch__input:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -1px;
+}
+
+/* ── reduce motion: the tick is simply there, no pop, no press ── */
+@media (prefers-reduced-motion: reduce) {
+    .ui-swatch__dot,
+    .ui-swatch__dot ::deep .ui-icon {
+        transition: none;
+    }
+
+    .ui-swatch:active .ui-swatch__dot {
+        transform: none;
+    }
+}
+
+:root[data-reduce-motion="true"] .ui-swatch__dot,
+:root[data-reduce-motion="true"] .ui-swatch__dot ::deep .ui-icon {
+    transition: none;
+}
+
+:root[data-reduce-motion="true"] .ui-swatch:active .ui-swatch__dot {
+    transform: none;
+}

@@ -1,0 +1,32 @@
+@* Phase 3.2: one group of the Settings page, like iPhone settings: a small heading, a grey line saying where these settings
+   are saved ("All your devices" / "This device"), then a card holding the rows (SettingsRow, Switch, or anything else).
+   A thin line is drawn between two rows that both carry the class ui-row-line (SettingsRow and Switch do), so the page
+   never draws its own dividers.
+   Note (optional): a small muted line under the card ("Empty = no low-stock warnings").
+   Anything else written on <SettingsGroup ...> (data-test) goes onto the <section>. *@
+
+<section @attributes="AdditionalAttributes" class="ui-settings-group" aria-labelledby="@_headingId">
+    <h2 class="ui-settings-group__title" id="@_headingId">@Title</h2>
+    @if (!string.IsNullOrEmpty(Where))
+    {
+        <p class="ui-settings-group__where">@Where</p>
+    }
+    <div class="ui-settings-group__card">
+        @ChildContent
+    </div>
+    @if (!string.IsNullOrEmpty(Note))
+    {
+        <p class="ui-settings-group__note">@Note</p>
+    }
+</section>
+
+@code {
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string? Where { get; set; }
+    [Parameter] public string? Note { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    // Each group needs its own id so its heading names the section for screen readers (5 groups on one page)
+    private readonly string _headingId = "sg-" + Guid.NewGuid().ToString("N");
+}

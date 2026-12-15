@@ -1,6 +1,16 @@
 # Project Status
 
-*Last updated: 2026-12-15 (Phase 3.1 merged into main; 3.2 Settings plan approved, Step 1 next)*
+*Last updated: 2026-12-15 (3.2 Settings page: Step 1 done on `v2/p3-2-settings`, Step 2 next)*
+
+## ▶ Now (2026-12-15): 3.2 Settings page, Step 1 ✅ on `v2/p3-2-settings` (plan `app-v2/features/P3-2-settings-page-plan.md`)
+New in `Components/UI/`: `Switch` (whole row flips it, role=switch), `SettingsGroup` + `SettingsRow` (grouped list, lines
+between rows, 3 row shapes), `Segmented` (Automatic / Light / Dark as a radio group), `SwatchPicker` (8 swatches + "Your own
+colour" = the device's colour picker). `ThemePalette.SwatchName` gives the swatches names for screen readers. All shown on
+`/design` (#ds-settings); the real `/settings` page is unchanged so far. Checks: `t_settings_live design` 39/39 twice, uicheck
+`/design` 4/4 at 390 + 1280 light / dark / reduce motion, cssrules, iconcheck, themecheck 85/85, t_theme_live 13/13; Windows +
+Android 0 errors. Two bugs seen in screenshots and fixed with a check each (B-38 "Appea / rance", B-39 + on its own line).
+Flow doc `app-v2/flows/P3-2-settings-explained.md`.
+**Next (Claude):** Step 2, `SettingsText` + C# `settingstextcheck` (fails first).
 
 ## ▶ Now (2026-12-15): 3.1 merged ✅ · 3.2 Settings page: plan APPROVED (all picks), Step 1 next on `v2/p3-2-settings`
 You looked at 3.1 and said it's fine. One reviewer read the branch diff and found no Critical or Important problems. Two small fixes, each with a failing check first:

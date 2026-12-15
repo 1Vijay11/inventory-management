@@ -1,0 +1,118 @@
+/* Phase 3.2. Only tokens.css values. */
+.ui-srow {
+    display: flex;
+    flex-wrap: wrap;   /* a wide control (Segmented) that doesn't fit beside its label goes under it instead of squeezing it */
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    min-height: 44px;
+    padding: var(--space-2) 0;
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-style: normal;
+    font-size: var(--text-base);
+    font-weight: var(--weight-text);
+}
+
+/* the label keeps at least 120 px, so a word like "Appearance" is never cut in two */
+.ui-srow__words {
+    display: flex;
+    flex: 1 1 120px;
+    flex-direction: column;
+    min-width: 120px;
+}
+
+.ui-srow__label {
+    line-height: 1.4;
+    overflow-wrap: break-word;   /* only a word longer than the whole row is broken */
+}
+
+.ui-srow__hint {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    line-height: 1.4;
+}
+
+.ui-srow__control {
+    flex: none;
+    max-width: 100%;
+    margin-left: auto;   /* stays at the right, also when it has gone under the label */
+}
+
+/* shape 2, stacked: the label on top, the control under it, full width */
+.ui-srow--stacked {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+}
+
+.ui-srow--stacked .ui-srow__words {
+    flex: none;
+    min-width: 0;
+}
+
+.ui-srow--stacked .ui-srow__control {
+    margin-left: 0;
+}
+
+/* shape 3: no label, the content fills the row (a TextField brings its own label and spacing) */
+.ui-srow--whole .ui-srow__control {
+    flex: 1;
+    margin-left: 0;
+}
+
+/* shape 1: the whole row is a button. It reaches the card's edges (the card has 16 px sides) so the press tint fills the row. */
+.ui-srow--button {
+    flex-wrap: nowrap;   /* label, value and chevron always share one line (the value ends in ... instead) */
+    width: calc(100% + 2 * var(--space-4));
+    margin: 0 calc(-1 * var(--space-4));
+    padding: var(--space-2) var(--space-4);
+    border: none;
+    background: transparent;
+    text-align: left;
+    font: inherit;
+    font-size: var(--text-base);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--dur-small) var(--ease-out);
+}
+
+.ui-srow--button:hover,
+.ui-srow--button:active {
+    background: var(--color-accent-soft);
+}
+
+.ui-srow--button:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+    border-radius: var(--radius-md);
+}
+
+.ui-srow--button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.ui-srow__value {
+    flex: 0 1 auto;
+    max-width: 40%;
+    color: var(--color-text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ui-srow__chevron {
+    display: inline-flex;
+    flex: none;
+    color: var(--color-accent-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ui-srow--button {
+        transition: none;
+    }
+}
+
+:root[data-reduce-motion="true"] .ui-srow--button {
+    transition: none;
+}

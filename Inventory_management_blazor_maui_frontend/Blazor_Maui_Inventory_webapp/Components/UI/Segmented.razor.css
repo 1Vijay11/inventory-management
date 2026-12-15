@@ -1,0 +1,77 @@
+/* Phase 3.2. Only tokens.css values. The look is copied from Tabs.razor.css, but it hugs its words instead of filling the card. */
+.ui-seg {
+    display: inline-flex;
+    max-width: 100%;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    background: var(--color-bar);
+    border-radius: var(--radius-md);
+    font-family: var(--font-body);
+    font-style: normal;
+}
+
+/* dark mode: the bar and the raised pill are the same brown, so the track takes the page's darker colour to show the pill */
+:root[data-mode="dark"] .ui-seg {
+    background: var(--color-bg);
+}
+
+.ui-seg__option {
+    flex: 1 1 auto;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 var(--space-3);
+    border: none;
+    border-radius: calc(var(--radius-md) - 4px);
+    background: transparent;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out),
+                box-shadow var(--dur-small) var(--ease-out), transform var(--dur-press) var(--ease-out);
+}
+
+.ui-seg__option:hover {
+    color: var(--color-text);
+}
+
+.ui-seg__option:active {
+    transform: scale(.96);
+}
+
+.ui-seg__option.is-chosen {
+    background: var(--color-surface-raised);
+    color: var(--color-accent-text);
+    box-shadow: var(--shadow-1);
+}
+
+.ui-seg__option:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 1px;
+}
+
+.ui-seg__option:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ui-seg__option {
+        transition: none;
+    }
+
+    .ui-seg__option:active {
+        transform: none;
+    }
+}
+
+:root[data-reduce-motion="true"] .ui-seg__option {
+    transition: none;
+}
+
+:root[data-reduce-motion="true"] .ui-seg__option:active {
+    transform: none;
+}

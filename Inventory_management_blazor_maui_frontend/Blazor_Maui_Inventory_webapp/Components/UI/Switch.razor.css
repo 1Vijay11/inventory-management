@@ -1,0 +1,130 @@
+/* Phase 3.2. Only tokens.css values. The track and knob are copied from the mockups' .switch (44 x 26 track, 20 px knob). */
+.ui-switch {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: 44px;
+    padding: var(--space-1) 0;
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-style: normal;
+    font-size: var(--text-base);
+    font-weight: var(--weight-text);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.ui-switch__words {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.ui-switch__text {
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.ui-switch__hint {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    line-height: 1.4;
+}
+
+/* the real switch: invisible, but still there for Tab, Space and screen readers (sits over the drawn track) */
+.ui-switch__input {
+    position: absolute;
+    right: 0;
+    width: 44px;
+    height: 26px;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+/* the track: soft outline colour when off, coral when on (soft on purpose: the words say what it is) */
+.ui-switch__track {
+    position: relative;
+    flex: none;
+    width: 44px;
+    height: 26px;
+    border-radius: var(--radius-full);
+    background: var(--color-border);
+    transition: background-color var(--dur-small) var(--ease-out);
+}
+
+.ui-switch__track.is-on {
+    background: var(--color-accent);
+}
+
+/* the knob: white in light mode, slides across when on, and stretches a little while pressed (like the iPhone's) */
+.ui-switch__knob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: var(--radius-full);
+    background: var(--color-surface-raised);
+    box-shadow: var(--shadow-1);
+    transition: transform var(--dur-small) var(--ease-spring), width var(--dur-press) var(--ease-out);
+}
+
+/* dark mode: the raised surface is dark brown, so the knob takes the near-white text colour instead */
+:root[data-mode="dark"] .ui-switch__knob {
+    background: var(--color-text);
+}
+
+.ui-switch__track.is-on .ui-switch__knob {
+    transform: translateX(18px);
+}
+
+.ui-switch:active .ui-switch__knob {
+    width: 24px;
+}
+
+/* pressed while on: the knob stretches to the LEFT, so it stays against the right end */
+.ui-switch:active .ui-switch__track.is-on .ui-switch__knob {
+    transform: translateX(14px);
+}
+
+/* keyboard focus: the same soft coral ring as a text box, round the track */
+.ui-switch__input:focus-visible + .ui-switch__track {
+    box-shadow: 0 0 0 2px var(--color-focus), 0 0 0 6px var(--glow-accent);
+}
+
+.is-disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+/* ── reduce motion: the switch simply is on or off, no slide, no stretch ── */
+@media (prefers-reduced-motion: reduce) {
+    .ui-switch__track,
+    .ui-switch__knob {
+        transition: none;
+    }
+
+    .ui-switch:active .ui-switch__knob {
+        width: 20px;
+    }
+
+    .ui-switch:active .ui-switch__track.is-on .ui-switch__knob {
+        transform: translateX(18px);
+    }
+}
+
+:root[data-reduce-motion="true"] .ui-switch__track,
+:root[data-reduce-motion="true"] .ui-switch__knob {
+    transition: none;
+}
+
+:root[data-reduce-motion="true"] .ui-switch:active .ui-switch__knob {
+    width: 20px;
+}
+
+:root[data-reduce-motion="true"] .ui-switch:active .ui-switch__track.is-on .ui-switch__knob {
+    transform: translateX(18px);
+}
