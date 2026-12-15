@@ -223,7 +223,9 @@ box you're typing in keeps its text: only a box still showing the old saved valu
   item A1-A3, B5-B7, B9: changed, still there after the page reloads; the 4 bad low stock values refused under the box and
   not saved; empty name refused; the tick shows and leaves; the top bar shows the new business name; no Save button; 44 px
   + no sideways scroll at 390 and 1280; then every value put back (it skips the logo if the account already has one).
-- `t_settings_live.mjs offline`: written; **needs the dev server stopped**, see project-status for whether it ran.
+- `t_settings_live.mjs offline` (dev server stopped): **4/4, twice**. The switch flips back by itself with the "Connect to
+  the internet..." toast, a typed business name goes back with nothing under the box, and a bad low stock level is still
+  refused under the box (that check runs on the phone, no server needed).
 - `uicheck settings`: 4/4 at 390 and 1280 (light). Dark / reduce motion on `/settings` wait for Step 6 (uicheck can only
   switch them on `/design`; setting `data-mode` by hand doesn't apply the dark palette, which theme.js writes).
 - `cssrules`, `iconcheck` (60 uses) pass; no raw colour in `Settings.razor.css` (searched by hand: cssrules only reads
