@@ -1,6 +1,9 @@
-# P3-1 · Auth pages: plan (waiting for your OK)
+# P3-1 · Auth pages: plan (approved 2026-12-15, all picks; Steps 1–6 built)
 
-*Written 2026-12-14. No code changed yet. Branch to make once you agree: `v2/p3-1-auth-pages`.*
+*Written 2026-12-14, approved 2026-12-15. Branch `v2/p3-1-auth-pages`. How it turned out: `flows/P3-1-auth-pages-explained.md`.*
+
+**Change while building:** the Terms / Privacy links got their own row instead of sitting inside the tick's words (every link must be
+44 px tall), so `Checkbox` holds plain text and never has links inside it.
 
 Master plan step 3.1: Login, Signup, Verify, Forgot, Link Google, Accept Terms get the Phase 2 look, plus
 **DS-14** (live password rules), **DS-15** (eye button) and **FIX-2** (6 code boxes).

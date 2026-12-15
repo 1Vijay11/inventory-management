@@ -5,6 +5,17 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-15 — P3-1 auth pages: plan approved + built (user: "good with your choices")
+- Picks taken: Q-A1 the code is sent on the 6th digit (Verify only); Q-A2 the app's own checks show under their box with a
+  shake, the server's answers in the card's error line; Q-A3 "a code", not "a 6-digit code"; Q-A4 no "© … Vividly Hooked" line;
+  Q-A5 today's PNG logo on the card, no business name.
+- Claude's calls while building: the Terms / Privacy links moved out of the tick's sentence into their own row (every link must
+  be 44 px tall, and a tap on a link can never tick the box), so `Checkbox` holds plain text only; Enter now signs in on Login too;
+  the tick messages ("Please accept…", "18 or older") stay in the card's error line (a tick isn't a box); `PasswordRules` counts
+  digits like "²" as numbers to match the server's Python `isdigit`; the page titles keep Blazor's focus (screen readers) but lose
+  the outline (B-32); the auth CSS helpers live in `AuthCard.razor.css`; `form-*` stays in `app.css` until the other pages are rebuilt.
+- Not changed on purpose: the server's "Invalid credentials" sentence (B-33): the plan said no sign-in logic changes. Your call.
+
 ## 2026-12-13 — DATA-2 merged (user)
 - User tested the app: "it seemed to work". **Low stock / cost / colour / size stay "last save wins"** across devices, like name /
   price / description (user: "leave it as is"). Merged `v2/data-2-fields` into main (fast-forward), not pushed.
