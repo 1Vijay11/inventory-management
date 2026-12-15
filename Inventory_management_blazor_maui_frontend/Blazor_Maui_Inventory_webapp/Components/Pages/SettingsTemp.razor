@@ -91,7 +91,7 @@ else
         {
             <label class="mt-2">Home sort</label>
             <select class="form-select" @bind="_layout.Home.Sort">
-                @foreach (var (value, label) in SortChoices)
+                @foreach (var (value, label) in SettingsText.SortChoices)
                 {
                     <option value="@value">@label</option>
                 }
@@ -224,15 +224,6 @@ else
     private string _newFieldLabel = "";
     private string _newFieldKind = FieldValueRules.KindText;
     private string _newFieldOptions = "";
-
-    // The same sort keys Home's column menus use
-    private static readonly (string Value, string Label)[] SortChoices =
-    {
-        ("name", "Name (A-Z)"), ("-name", "Name (Z-A)"),
-        ("sku", "SKU (low-high)"), ("-sku", "SKU (high-low)"),
-        ("price", "Price (low-high)"), ("-price", "Price (high-low)"),
-        ("stock_quantity", "Stock (low-high)"), ("-stock_quantity", "Stock (high-low)"),
-    };
 
     protected override async Task OnInitializedAsync()
     {

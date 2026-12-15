@@ -132,5 +132,10 @@ foreach (var item in pageSizeCases)
         ok == item.Ok && size == item.Size && error == expectedError);
 }
 
+// And back: the text the box shows for a saved page size (what ReadPageSize reads back)
+Check($"page size 100 -> \"{SettingsText.PageSizeText(100)}\"", SettingsText.PageSizeText(100) == "100");
+var (backOk, backSize, _) = SettingsText.ReadPageSize(SettingsText.PageSizeText(250));
+Check("250 -> text -> read back = 250", backOk && backSize == 250);
+
 Console.WriteLine($"{passed}/{total} passed");
 return passed == total ? 0 : 1;

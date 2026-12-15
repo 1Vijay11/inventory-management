@@ -1,6 +1,8 @@
 @page "/settings"
 @implements IDisposable
 @inject IAccountSettingsService AccountSettings
+@inject ILayoutProfileService LayoutProfiles
+@inject IThemeService AppTheme
 @inject IImageCacheService ImageCache
 @inject IAppStateService AppState
 @inject IToastService Toasts
@@ -9,14 +11,17 @@
 @using NLog
 
 @* Phase 3.2: the real Settings page (plan app-v2/features/P3-2-settings-page-plan.md, flow doc flows/P3-2-settings-explained.md).
-   Step 3 = the two "All your devices" groups: Business and Inventory. Look, This device's layout and Product fields come in
-   Steps 4-5; until then they stay on the old page (/settings-temp), reached from the last row here.
+   Step 3 = the two "All your devices" groups: Business and Inventory.
+   Step 4 = the two "This device" groups: Look and This device's layout (saved in this device's layout profile).
+   Product fields come in Step 5; until then they stay on the old page (/settings-temp), reached from the last row here.
 
    How saving works (Q-S1, like iPhone settings, no Save buttons):
    - a switch or a pick saves the moment it changes;
    - a text box saves when you leave it or press Enter, then a small "Saved" tick shows for 2 seconds;
    - these settings change every device, so they need the internet (AD-2). Offline, the change goes back to how it was
-     and a toast says why. A value the server won't take (too long, bad number) stays in its box with the reason under it. *@
+     and a toast says why. A value the server won't take (too long, bad number) stays in its box with the reason under it.
+   - Look + layout settings belong to this device's layout profile: they save on the phone at once and are sent later
+     (works offline). Making, renaming and deleting a layout need the internet (they happen in a sheet). *@
 
 <div class="settings-page">
     <h1 class="settings-title" tabindex="-1">Settings</h1>
@@ -100,6 +105,50 @@
             </SettingsRow>
         </SettingsGroup>
 
+        @* ── Look (DS-1, DS-19, DS-20): saved in this device's layout profile, works offline ── *@
+        <SettingsGroup Title="Look" Where="This device · works offline" Note="@NotKeptNote" data-test="group-look">
+            <SettingsRow Label="Brand colour" Stacked="true">
+                <SwatchPicker Value="@_brand" ValueChanged="SetBrandAsync" data-test="look-brand" />
+            </SettingsRow>
+            <SettingsRow Label="Appearance">
+                <Segmented Items="AppearanceItems" Value="@_mode" ValueChanged="SetModeAsync" Label="Appearance" data-test="look-mode" />
+            </SettingsRow>
+            <Switch Checked="@_reduceMotion" CheckedChanged="SetReduceMotionAsync" Hint="Fewer moving parts. Your device's own setting counts too."
+                    data-test="look-reduce-motion">Reduce motion</Switch>
+        </SettingsGroup>
+
+        @* ── This device's layout (DATA-4, Q27: devices that match one layout stay matched) ── *@
+        <SettingsGroup Title="This device's layout" Where="This device, and any device that matches it" Note="@NotKeptNote"
+                       data-test="group-layout">
+            <SettingsRow Label="Matches" Value="@(_current?.Name ?? "")" OnClick="OpenPickSheet" Disabled="@NoProfileYet"
+                         data-test="layout-matches" />
+            <SettingsRow Label="Rename this layout" OnClick="OpenRenameSheet" Disabled="@NoProfileYet" data-test="layout-rename" />
+            <SettingsRow Label="Make a new layout from this one" OnClick="OpenNewSheet" Disabled="@NoProfileYet" data-test="layout-new" />
+            <SettingsRow>
+                <Select Label="Home sort" Options="SortOptions" Value="@_sort" ValueChanged="SetSortAsync" data-test="layout-sort" />
+            </SettingsRow>
+            <Switch Checked="@_showOutOfStock" CheckedChanged="SetShowOutOfStockAsync" data-test="layout-out-of-stock">Show out of stock</Switch>
+            <Switch Checked="@_showDiscontinued" CheckedChanged="SetShowDiscontinuedAsync" data-test="layout-discontinued">Show discontinued</Switch>
+            <SettingsRow>
+                <div class="settings-box">
+                    <TextField Label="Page size" Type="TextFieldType.Number" @bind-Value="_pageSizeText" Error="@_pageSizeError"
+                               Hint="How many products Home shows at a time (10 to 500)."
+                               OnBlur="SavePageSizeAsync" @onkeydown="OnPageSizeKeyAsync" data-test="layout-page-size" />
+                    <span class="settings-saved" role="status" data-test="saved-page-size">
+                        @if (_savedTick == "page-size")
+                        {
+                            <Icon Name="check" Size="16" /><span>Saved</span>
+                        }
+                    </span>
+                </div>
+            </SettingsRow>
+            <SettingsRow>
+                @* Q-S7: asks first in a sheet. Off when it's the only layout (you always need one). *@
+                <Button Variant="ButtonVariant.Danger" Size="ButtonSize.Small" Disabled="@(NoProfileYet || _profiles.Count <= 1)"
+                        OnClick="OpenDeleteSheet" data-test="layout-delete">Delete this layout</Button>
+            </SettingsRow>
+        </SettingsGroup>
+
         @* ── Inventory (DATA-3, DATA-2a) ── *@
         <SettingsGroup Title="Inventory" Where="All your devices · needs the internet to change"
                        Note="Leave it empty for no low-stock warnings. Each product can also have its own level."
@@ -121,12 +170,73 @@
             </SettingsRow>
         </SettingsGroup>
 
-        @* TEMPORARY (Steps 3-5): the parts not moved here yet. Step 6 removes this group and the old page. *@
-        <SettingsGroup Title="More settings" Where="On the old page until they move here" data-test="group-old">
-            <SettingsRow Label="Look, layout and product fields" OnClick="OpenOldPage" data-test="open-old-settings" />
+        @* TEMPORARY (Steps 3-5): the part not moved here yet. Step 6 removes this group and the old page. *@
+        <SettingsGroup Title="More settings" Where="On the old page until it moves here" data-test="group-old">
+            <SettingsRow Label="Product fields" OnClick="OpenOldPage" data-test="open-old-settings" />
         </SettingsGroup>
     }
 </div>
+
+@* ── The layout sheets (Modal). Each has at most one coral button: its Save / Make it. ── *@
+
+@* Pick which layout this device matches. A tick on the one it matches now. *@
+<Modal @bind-Open="_pickSheetOpen" Title="This device matches">
+    <ChildContent>
+        <p class="settings-sheet-text">Devices that match the same layout look the same and stay matched.</p>
+        <div class="settings-choices" data-test="layout-choices">
+            @foreach (var profile in _profiles)
+            {
+                var isCurrent = _current is not null && profile.Id == _current.Id;
+                <button type="button" class="settings-choice" aria-current="@(isCurrent ? "true" : null)" disabled="@_sheetBusy"
+                        @onclick="() => PickProfileAsync(profile)" data-test="layout-choice">
+                    <span class="settings-choice__name">@profile.Name</span>
+                    @if (isCurrent)
+                    {
+                        <span class="settings-choice__tick"><Icon Name="check" Size="20" /></span>
+                    }
+                </button>
+            }
+        </div>
+    </ChildContent>
+    <Footer>
+        <Button Variant="ButtonVariant.Secondary" OnClick="ClosePickSheet">Close</Button>
+    </Footer>
+</Modal>
+
+<Modal @bind-Open="_renameSheetOpen" Title="Rename this layout">
+    <ChildContent>
+        <TextField Label="Layout name" @bind-Value="_renameTo" MaxLength="@FieldLimits.LayoutNameMax" Error="@_renameError"
+                   data-test="layout-rename-box" />
+    </ChildContent>
+    <Footer>
+        <Button Variant="ButtonVariant.Secondary" Disabled="@_sheetBusy" OnClick="CloseRenameSheet">Cancel</Button>
+        <Button Variant="ButtonVariant.Primary" Loading="@_sheetBusy" OnClick="RenameAsync" data-test="layout-rename-save">Save</Button>
+    </Footer>
+</Modal>
+
+<Modal @bind-Open="_newSheetOpen" Title="New layout">
+    <ChildContent>
+        <p class="settings-sheet-text">A copy of "@_current?.Name". This device will match the new one.</p>
+        <TextField Label="Layout name" @bind-Value="_newName" MaxLength="@FieldLimits.LayoutNameMax" Error="@_newError"
+                   Placeholder="e.g. Market stall" data-test="layout-new-box" />
+    </ChildContent>
+    <Footer>
+        <Button Variant="ButtonVariant.Secondary" Disabled="@_sheetBusy" OnClick="CloseNewSheet">Cancel</Button>
+        <Button Variant="ButtonVariant.Primary" Loading="@_sheetBusy" OnClick="CreateAsync" data-test="layout-new-save">Make it</Button>
+    </Footer>
+</Modal>
+
+<Modal @bind-Open="_deleteSheetOpen" Title="Delete this layout?">
+    <ChildContent>
+        <p class="settings-sheet-text" data-test="layout-delete-text">
+            Delete "@_current?.Name"? This device, and any other device that matches it, will use another layout.
+        </p>
+    </ChildContent>
+    <Footer>
+        <Button Variant="ButtonVariant.Secondary" Disabled="@_sheetBusy" OnClick="CloseDeleteSheet">Cancel</Button>
+        <Button Variant="ButtonVariant.Danger" Loading="@_sheetBusy" OnClick="DeleteAsync" data-test="layout-delete-yes">Delete</Button>
+    </Footer>
+</Modal>
 
 @code {
     private Logger? _log;
@@ -161,6 +271,63 @@
     private readonly SemaphoreSlim _oneSaveAtATime = new SemaphoreSlim(1, 1);
     private int _savesRunning;   // > 0: a background refresh doesn't redraw the page (it would show the old value for a moment)
 
+    // Step 4: this device's layout profile. _savedLayout is what the cache has now (a copy); a failed change goes back to it.
+    private LayoutProfileModel? _current;
+    private List<LayoutProfileModel> _profiles = new();
+    private LayoutSettings _savedLayout = new();
+
+    // What the Look and layout groups show
+    private string _brand = ThemeLayout.DefaultBrand;
+    private string _mode = "system";
+    private bool _reduceMotion;
+    private string _sort = "name";
+    private bool _showOutOfStock = true;
+    private bool _showDiscontinued;
+    private string _pageSizeText = "";
+    private string? _pageSizeError;
+
+    // The layout sheets. _sheetBusy: a make / rename / delete / pick is talking to the server (one at a time)
+    private bool _pickSheetOpen;
+    private bool _renameSheetOpen;
+    private bool _newSheetOpen;
+    private bool _deleteSheetOpen;
+    private bool _sheetBusy;
+    private string _renameTo = "";
+    private string? _renameError;
+    private string _newName = "";
+    private string? _newError;
+
+    // Id 0 = a brand-new device that was offline at its first start: no layout profile to save into yet (LayoutProfileService
+    // step 5). Changes still show on the page, but aren't kept (the note under the two groups says so).
+    private bool NoProfileYet => _current is null || _current.Id == 0;
+
+    private string? NotKeptNote
+    {
+        get
+        {
+            if (!NoProfileYet) return null;
+            return "Not kept yet: connect to the internet once so this device gets its own layout.";
+        }
+    }
+
+    private static readonly List<(string Value, string Label)> AppearanceItems = new()
+    {
+        ("system", "Automatic"), ("light", "Light"), ("dark", "Dark"),
+    };
+
+    private List<(string Value, string Label)> SortOptions
+    {
+        get
+        {
+            var options = new List<(string Value, string Label)>();
+            foreach (var choice in SettingsText.SortChoices)
+            {
+                options.Add(choice);
+            }
+            return options;
+        }
+    }
+
     private List<(string Value, string Label)> BusinessTypeOptions
     {
         get
@@ -177,7 +344,8 @@
     protected override async Task OnInitializedAsync()
     {
         _log = LogService.GetLogger("Settings");
-        AccountSettings.Changed += OnAccountChanged;
+        AccountSettings.Changed += OnSomethingChanged;
+        LayoutProfiles.ProfilesChanged += OnSomethingChanged;   // a refresh, a matched device's change, a pick
         await LoadAsync();
         _loading = false;
     }
@@ -210,6 +378,8 @@
             _useSubcategories = settings.UseSubcategories;
             _businessType = profile.BusinessType;
             _logoDataUri = await ImageCache.GetImageDataUriAsync(profile.LogoUrl);   // null when there's no logo
+
+            await LoadLayoutAsync();
         }
         catch (Exception ex)
         {
@@ -218,9 +388,32 @@
         }
     }
 
+    // Step 4: this device's layout profile, from the cache. Same rule for the page size box as the boxes above.
+    private async Task LoadLayoutAsync()
+    {
+        var current = await LayoutProfiles.GetCurrentAsync();   // the first time on a device this links or makes one
+        var profiles = await LayoutProfiles.GetProfilesAsync();
+        var settings = current.Settings.Copy();
+
+        if (_pageSizeText == SettingsText.PageSizeText(_savedLayout.Home.PageSize) || _loading)
+        {
+            _pageSizeText = SettingsText.PageSizeText(settings.Home.PageSize);
+        }
+
+        _current = current;
+        _profiles = profiles;
+        _savedLayout = settings;
+        _brand = settings.Theme.Brand;
+        _mode = settings.Theme.Mode;
+        _reduceMotion = settings.Theme.ReduceMotion;
+        _sort = settings.Home.Sort;
+        _showOutOfStock = settings.Home.ShowOutOfStock;
+        _showDiscontinued = settings.Home.ShowDiscontinued;
+    }
+
     // A background refresh (or another page's save) brought something new. "async void" is only OK for event handlers,
     // so everything is inside try/catch. The service may call this from a background thread: InvokeAsync moves it to the page's.
-    private async void OnAccountChanged()
+    private async void OnSomethingChanged()
     {
         try
         {
@@ -533,6 +726,296 @@
     }
 
     // ═══════════════════════════════════════════════════════════════
+    //  Look (Step 4): the theme. It goes on the page FIRST, so the change shows at once, then it's saved.
+    // ═══════════════════════════════════════════════════════════════
+
+    private async Task SetBrandAsync(string brand)
+    {
+        _brand = brand;
+        await RunOneAtATimeAsync(async () =>
+        {
+            var wanted = _savedLayout.Copy();
+            wanted.Theme.Brand = brand;
+            if (!await SaveThemeAsync(wanted)) _brand = _savedLayout.Theme.Brand;
+        });
+    }
+
+    private async Task SetModeAsync(string mode)
+    {
+        _mode = mode;
+        await RunOneAtATimeAsync(async () =>
+        {
+            var wanted = _savedLayout.Copy();
+            wanted.Theme.Mode = mode;
+            if (!await SaveThemeAsync(wanted)) _mode = _savedLayout.Theme.Mode;
+        });
+    }
+
+    private async Task SetReduceMotionAsync(bool on)
+    {
+        _reduceMotion = on;
+        await RunOneAtATimeAsync(async () =>
+        {
+            var wanted = _savedLayout.Copy();
+            wanted.Theme.ReduceMotion = on;
+            if (!await SaveThemeAsync(wanted)) _reduceMotion = _savedLayout.Theme.ReduceMotion;
+        });
+    }
+
+    // Puts the new theme on the page, then saves it. If the save fails, the old theme goes back on the page.
+    // (MainLayout also puts the theme on after a save, through ProfilesChanged; doing it here first is what makes it instant.)
+    private async Task<bool> SaveThemeAsync(LayoutSettings wanted)
+    {
+        await AppTheme.ApplyAsync(wanted.Theme);
+        var saved = await SaveLayoutAsync(wanted);
+        if (!saved) await AppTheme.ApplyAsync(_savedLayout.Theme);
+        return saved;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  This device's layout (Step 4): Home's items. Each change copies what's saved, changes one thing, saves the whole.
+    // ═══════════════════════════════════════════════════════════════
+
+    private async Task SetSortAsync(string sort)
+    {
+        _sort = sort;
+        await RunOneAtATimeAsync(async () =>
+        {
+            var wanted = _savedLayout.Copy();
+            wanted.Home.Sort = sort;
+            if (!await SaveLayoutAsync(wanted)) _sort = _savedLayout.Home.Sort;
+        });
+    }
+
+    private async Task SetShowOutOfStockAsync(bool on)
+    {
+        _showOutOfStock = on;
+        await RunOneAtATimeAsync(async () =>
+        {
+            var wanted = _savedLayout.Copy();
+            wanted.Home.ShowOutOfStock = on;
+            if (!await SaveLayoutAsync(wanted)) _showOutOfStock = _savedLayout.Home.ShowOutOfStock;
+        });
+    }
+
+    private async Task SetShowDiscontinuedAsync(bool on)
+    {
+        _showDiscontinued = on;
+        await RunOneAtATimeAsync(async () =>
+        {
+            var wanted = _savedLayout.Copy();
+            wanted.Home.ShowDiscontinued = on;
+            if (!await SaveLayoutAsync(wanted)) _showDiscontinued = _savedLayout.Home.ShowDiscontinued;
+        });
+    }
+
+    private async Task SavePageSizeAsync()
+    {
+        await RunOneAtATimeAsync(async () =>
+        {
+            var (readOk, size, readError) = SettingsText.ReadPageSize(_pageSizeText);
+            if (!readOk)
+            {
+                _pageSizeError = readError;   // stays in the box with the reason under it
+                return;
+            }
+            _pageSizeError = null;
+            _pageSizeText = SettingsText.PageSizeText(size);   // " 50 " -> "50"
+            if (size == _savedLayout.Home.PageSize) return;    // nothing changed
+
+            var wanted = _savedLayout.Copy();
+            wanted.Home.PageSize = size;
+            if (await SaveLayoutAsync(wanted))
+            {
+                _ = ShowSavedTickAsync("page-size");
+            }
+            else
+            {
+                _pageSizeText = SettingsText.PageSizeText(_savedLayout.Home.PageSize);   // back to how it was
+            }
+        });
+    }
+
+    // Saves the whole layout settings to this device's profile: on the phone at once, sent to the server later (works
+    // offline). Returns false (with a toast) when it couldn't be saved; the caller then puts the old value back.
+    private async Task<bool> SaveLayoutAsync(LayoutSettings wanted)
+    {
+        if (_current is null) return false;
+
+        // No profile yet (id 0): nothing to save into. The page keeps showing the change for now; NotKeptNote says why.
+        if (_current.Id == 0)
+        {
+            _savedLayout = wanted;
+            return true;
+        }
+
+        var (success, error) = await LayoutProfiles.SaveSettingsAsync(_current.Id, wanted);
+        if (success)
+        {
+            _savedLayout = wanted;
+            return true;
+        }
+        Toasts.Show(error ?? "Couldn't save that.", ToastTone.Problem);
+        return false;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  The layout sheets (Step 4): pick, rename, make new, delete. The last three need the internet.
+    // ═══════════════════════════════════════════════════════════════
+
+    private void OpenPickSheet()
+    {
+        _pickSheetOpen = true;
+    }
+
+    private void ClosePickSheet()
+    {
+        _pickSheetOpen = false;
+    }
+
+    // "Link this device" to another layout: from now on it looks like (and stays matched with) the devices using it
+    private async Task PickProfileAsync(LayoutProfileModel profile)
+    {
+        if (_sheetBusy) return;
+        if (_current is not null && profile.Id == _current.Id)
+        {
+            _pickSheetOpen = false;   // already the one
+            return;
+        }
+
+        _sheetBusy = true;
+        await RunOneAtATimeAsync(async () =>
+        {
+            await LayoutProfiles.UseProfileAsync(profile.Id);   // MainLayout puts its theme on (ProfilesChanged)
+            await LoadLayoutAsync();
+            _pageSizeText = SettingsText.PageSizeText(_savedLayout.Home.PageSize);   // a different layout: its own number
+            _pageSizeError = null;
+        });
+        _sheetBusy = false;
+        _pickSheetOpen = false;
+        Toasts.Show($"This device now matches \"{profile.Name}\".", ToastTone.Success);
+    }
+
+    private void OpenRenameSheet()
+    {
+        _renameTo = _current?.Name ?? "";
+        _renameError = null;
+        _renameSheetOpen = true;
+    }
+
+    private void CloseRenameSheet()
+    {
+        _renameSheetOpen = false;
+    }
+
+    private async Task RenameAsync()
+    {
+        if (_sheetBusy || _current is null) return;
+        var id = _current.Id;
+        _sheetBusy = true;
+        await RunOneAtATimeAsync(async () =>
+        {
+            var (success, error) = await LayoutProfiles.RenameAsync(id, _renameTo);
+            if (success)
+            {
+                await LoadLayoutAsync();
+                _renameSheetOpen = false;
+                Toasts.Show("Layout renamed.", ToastTone.Success);
+            }
+            else if (IsLayoutOffline(error))
+            {
+                Toasts.Show(error!, ToastTone.Problem);   // the sheet stays open, so the name isn't lost
+            }
+            else
+            {
+                _renameError = error;   // e.g. "A layout profile called Phone already exists."
+            }
+        });
+        _sheetBusy = false;
+    }
+
+    private void OpenNewSheet()
+    {
+        _newName = "";
+        _newError = null;
+        _newSheetOpen = true;
+    }
+
+    private void CloseNewSheet()
+    {
+        _newSheetOpen = false;
+    }
+
+    // A copy of this layout under a new name; this device moves to it (the old page's rule)
+    private async Task CreateAsync()
+    {
+        if (_sheetBusy) return;
+        _sheetBusy = true;
+        await RunOneAtATimeAsync(async () =>
+        {
+            var (success, profile, error) = await LayoutProfiles.CreateAsync(_newName, _savedLayout.Copy());
+            if (success && profile is not null)
+            {
+                await LayoutProfiles.UseProfileAsync(profile.Id);
+                await LoadLayoutAsync();
+                _newSheetOpen = false;
+                Toasts.Show($"Made \"{profile.Name}\". This device matches it now.", ToastTone.Success);
+            }
+            else if (IsLayoutOffline(error))
+            {
+                Toasts.Show(error!, ToastTone.Problem);
+            }
+            else
+            {
+                _newError = error;   // empty, too long, already used, or already 10 layouts
+            }
+        });
+        _sheetBusy = false;
+    }
+
+    private void OpenDeleteSheet()
+    {
+        _deleteSheetOpen = true;
+    }
+
+    private void CloseDeleteSheet()
+    {
+        _deleteSheetOpen = false;
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_sheetBusy || _current is null) return;
+        var deletedName = _current.Name;
+        var id = _current.Id;
+        _sheetBusy = true;
+        await RunOneAtATimeAsync(async () =>
+        {
+            var (success, error) = await LayoutProfiles.DeleteAsync(id);
+            if (success)
+            {
+                // A deleted layout can't be this device's any more: GetCurrentAsync (in LoadLayoutAsync) moves it to the
+                // first one left (D5)
+                await LoadLayoutAsync();
+                _pageSizeText = SettingsText.PageSizeText(_savedLayout.Home.PageSize);
+                _deleteSheetOpen = false;
+                Toasts.Show($"Deleted \"{deletedName}\". This device now matches \"{_current?.Name}\".", ToastTone.Success);
+            }
+            else
+            {
+                Toasts.Show(error ?? "Couldn't delete it.", ToastTone.Problem);   // offline, or the last one
+            }
+        });
+        _sheetBusy = false;
+    }
+
+    // The layout service's sentence when it couldn't reach the server
+    private static bool IsLayoutOffline(string? error)
+    {
+        return error == LayoutProfileService.OfflineMessage;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
     //  Small helpers
     // ═══════════════════════════════════════════════════════════════
 
@@ -550,6 +1033,11 @@
     private async Task OnDisplayNameKeyAsync(KeyboardEventArgs e)
     {
         if (e.Key == "Enter") await SaveDisplayNameAsync();
+    }
+
+    private async Task OnPageSizeKeyAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await SavePageSizeAsync();
     }
 
     // Waits for any save still running, then runs this one (see _oneSaveAtATime)
@@ -587,6 +1075,7 @@
     public void Dispose()
     {
         _disposed = true;
-        AccountSettings.Changed -= OnAccountChanged;
+        AccountSettings.Changed -= OnSomethingChanged;
+        LayoutProfiles.ProfilesChanged -= OnSomethingChanged;
     }
 }

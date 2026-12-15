@@ -25,6 +25,16 @@ public static class SettingsText
 		(FieldValueRules.KindChoice, "Pick list"),
 	};
 
+	// Step 4: Home's sort choices for "This device's layout" (moved from the old settings page; the same keys Home's
+	// column menus use)
+	public static readonly (string Value, string Label)[] SortChoices =
+	{
+		("name", "Name (A-Z)"), ("-name", "Name (Z-A)"),
+		("sku", "SKU (low-high)"), ("-sku", "SKU (high-low)"),
+		("price", "Price (low-high)"), ("-price", "Price (high-low)"),
+		("stock_quantity", "Stock (low-high)"), ("-stock_quantity", "Stock (high-low)"),
+	};
+
 	// The options box has one option per line. Empty lines are skipped (a blank line at the end is normal typing).
 	// Trim also removes the "\r" a Windows line end leaves behind.
 	// Repeated options are kept here: the save (FieldValueRules) is what refuses them, with its own sentence.
@@ -110,6 +120,12 @@ public static class SettingsText
 			return (false, 0, PageSizeProblem);
 		}
 		return (true, size, null);
+	}
+
+	// Step 4: the other way: a saved page size -> the text the box shows (plain digits, so ReadPageSize reads it back)
+	public static string PageSizeText(int size)
+	{
+		return size.ToString(CultureInfo.InvariantCulture);
 	}
 
 	// Step 3: the other way: a saved level -> the text the box shows ("" = no warnings). No thousands comma, so the

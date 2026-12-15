@@ -138,3 +138,67 @@
         transform: translateY(2px);
     }
 }
+
+/* ── Step 4: the layout sheets (inside a Modal; the markup is this page's, so these rules still reach it) ── */
+.settings-sheet-text {
+    margin: 0 0 var(--space-4);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+}
+
+/* "This device matches": one full-width row per layout, a tick on the current one. A line between rows, like the groups. */
+.settings-choices {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    overflow: hidden;
+}
+
+.settings-choice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: 48px;
+    padding: var(--space-2) var(--space-4);
+    border: 0;
+    border-bottom: 1px solid var(--color-border-soft);
+    background: transparent;
+    color: var(--color-text);
+    font: inherit;
+    font-weight: var(--weight-mid);
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--dur-small) var(--ease-out);
+}
+
+.settings-choice:last-child {
+    border-bottom: 0;
+}
+
+.settings-choice:hover {
+    background: var(--color-accent-soft);
+}
+
+.settings-choice:active {
+    background: var(--color-accent-soft);
+    transition-duration: var(--dur-press);
+}
+
+.settings-choice:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;   /* inside, so the rounded box's edge doesn't cut it off */
+}
+
+.settings-choice:disabled {
+    cursor: default;
+    opacity: .6;
+}
+
+.settings-choice__tick {
+    display: inline-flex;
+    color: var(--color-accent-text);
+}
