@@ -1678,3 +1678,10 @@ adds, real 404s block until resolved, discarding warns that the product's market
   try again." shows. The API's own 500 catch-all ("Something went wrong on our side. Please try again.") still becomes the
   table's sentence. messagecheck 70/70.
 - Left as is: Sync problems rows saved before this change keep their old text until they're retried (dev data only).
+
+## 2026-12-15: P3-1 branch review + merge
+- One reviewer on the `v2/p3-1-auth-pages` diff: no Critical or Important findings. Sign-in logic is the same as main; there is no double send from the 6th digit / Enter / button;
+  none of the removed `login-*` CSS was still used.
+- Fixed (failing check first): B-35 emoji length tick (`passwordrulecheck` 48/50 → 50/50), B-36 the subtitle's bold email styling.
+- Left as known: B-37 odd Unicode letters (ticks only; the server decides).
+- You checked the pages ("it's fine"). Windows + Android 0 errors, then merged into main.

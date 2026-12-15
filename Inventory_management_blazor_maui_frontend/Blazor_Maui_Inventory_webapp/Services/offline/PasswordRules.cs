@@ -28,8 +28,15 @@ public static class PasswordRules
 
 	public static bool HasEnoughCharacters(string text)
 	{
-		// Counted as typed: passwords are never trimmed (a space is part of the password)
-		return text.Length >= MinLength;
+		// Counted as typed: passwords are never trimmed (a space is part of the password).
+		// Count real characters, not text.Length: an emoji is ONE character for the server (Python's len) but TWO in a C#
+		// string, so text.Length would give a green tick the server then refuses. EnumerateRunes walks one real character at a time.
+		var count = 0;
+		foreach (var character in text.EnumerateRunes())
+		{
+			count++;
+		}
+		return count >= MinLength;
 	}
 
 	public static bool HasCapital(string text)

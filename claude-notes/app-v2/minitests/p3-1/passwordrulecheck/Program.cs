@@ -36,6 +36,10 @@ var samples = new List<(string Password, bool Server)>
     ("AAAAAAAAAAA1", false),
     ("!!!!!!!!!!!!", false),
     ("Pässwörd1234#", true),
+    // Review fix: an emoji is ONE character for the server (Python len) but two for C# string.Length
+    ("Abcdef1!\U0001F600\U0001F600", false),    // 10 characters for the server: too short
+    ("Abcdefgh1!\U0001F600", false),            // 11: still too short
+    ("Abcdefghi1!\U0001F600", true),            // 12: enough
 };
 
 foreach (var sample in samples)

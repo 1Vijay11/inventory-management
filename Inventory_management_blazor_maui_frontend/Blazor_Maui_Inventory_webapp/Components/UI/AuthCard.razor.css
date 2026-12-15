@@ -56,7 +56,8 @@
     color: var(--color-text-muted);
 }
 
-.ui-auth__sub strong {
+/* ::deep because the <strong> (an email) comes from the page's SubtitleContent, not from this file (review fix) */
+.ui-auth__sub ::deep strong {
     font-weight: var(--weight-strong);
     color: var(--color-text);
     overflow-wrap: anywhere;   /* a long email never pushes the card wider than the phone */

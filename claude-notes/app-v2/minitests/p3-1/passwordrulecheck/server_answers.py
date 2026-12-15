@@ -20,6 +20,7 @@ SAMPLES = [
     "", "a", "Abcdefgh1!", "Abcdefghij1!", "abcdefghij1!", "ABCDEFGHIJ1!", "Abcdefghijk!", "Abcdefghijk1",
     "Abcdefghij1 ", "Ébcdéfghij1!", "ÉBCDÉFGHIJ1!", "Abcdefghij٣!", "Abcdefghijk²", "Abcdefghij1²",
     "Short1!A", "Correct-Horse-Battery-9", "aaaaaaaaaaaa", "AAAAAAAAAAA1", "!!!!!!!!!!!!", "Pässwörd1234#",
+    "Abcdef1!\U0001F600\U0001F600", "Abcdefgh1!\U0001F600", "Abcdefghi1!\U0001F600",
 ]
 
 for sample in SAMPLES:
