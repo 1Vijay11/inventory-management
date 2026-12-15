@@ -1,0 +1,97 @@
+/* Phase 3.1. Only tokens.css values. The tick is copied from MultiSelect.razor.css (.ui-multi__tick). */
+.ui-check {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 44px;
+    margin-bottom: var(--space-1);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-style: normal;
+    font-size: var(--text-base);
+    font-weight: var(--weight-text);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* the real tick box: invisible, but still there for Tab, Space and screen readers (sits over the drawn tick) */
+.ui-check__input {
+    position: absolute;
+    left: 0;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+/* the round tick: an empty ring; ticked, it fills coral and the tick pops in. Presses in a little. */
+.ui-check__tick {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border: 1.5px solid var(--color-border);
+    border-radius: 50%;
+    background: var(--color-surface);
+    color: var(--color-on-accent);
+    box-sizing: border-box;
+    transition: background-color var(--dur-small) var(--ease-out), border-color var(--dur-small) var(--ease-out),
+                transform var(--dur-press) var(--ease-out);
+}
+
+.ui-check__tick ::deep .ui-icon {
+    transform: scale(0);
+    transition: transform var(--dur-small) var(--ease-spring);
+}
+
+.ui-check__tick.is-ticked {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+}
+
+.ui-check__tick.is-ticked ::deep .ui-icon {
+    transform: scale(1);
+}
+
+.ui-check:active .ui-check__tick {
+    transform: scale(.9);
+}
+
+/* keyboard focus: the same soft coral ring as a text box */
+.ui-check__input:focus-visible + .ui-check__tick {
+    box-shadow: 0 0 0 2px var(--color-focus), 0 0 0 6px var(--glow-accent);
+}
+
+.ui-check__text {
+    line-height: 1.4;
+}
+
+.is-disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+/* ── reduce motion: the tick is simply there, no pop, no press ── */
+@media (prefers-reduced-motion: reduce) {
+    .ui-check__tick,
+    .ui-check__tick ::deep .ui-icon {
+        transition: none;
+    }
+
+    .ui-check:active .ui-check__tick {
+        transform: none;
+    }
+}
+
+:root[data-reduce-motion="true"] .ui-check__tick,
+:root[data-reduce-motion="true"] .ui-check__tick ::deep .ui-icon {
+    transition: none;
+}
+
+:root[data-reduce-motion="true"] .ui-check:active .ui-check__tick {
+    transform: none;
+}
