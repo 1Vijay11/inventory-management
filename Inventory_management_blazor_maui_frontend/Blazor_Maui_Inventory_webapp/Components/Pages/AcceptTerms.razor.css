@@ -1,0 +1,15 @@
+/* P3-1. Only tokens.css values. The "What's changed" card: a small heading and the server's sentence. */
+.terms-changes__title {
+    margin: 0 0 var(--space-1);
+    font-family: var(--font-head);
+    font-size: var(--text-base);
+    font-weight: var(--weight-head);
+    font-style: normal;
+    color: var(--color-text);
+}
+
+.terms-changes__text {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-text);
+}

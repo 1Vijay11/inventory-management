@@ -11,88 +11,56 @@
    G-g: ALSO shown to a brand-new Google account, which hasn't agreed to anything yet (only the wording at the top changes).
    Agree -> carry on. Don't agree -> sign out, or go to Account to download your data / delete your account. *@
 
-<div class="login-page">
-    <div class="login-wrapper">
-        <div class="login-card">
-            @if (AppState.TermsNeverAccepted)
-            {
-                <h1 class="login-card__title">One last step</h1>
-                <p class="login-card__sub">
-                    Before you start, choose your username and accept the Terms of Service and Privacy Policy.
-                </p>
-            }
-            else
-            {
-                <h1 class="login-card__title">We've updated our terms</h1>
-                <p class="login-card__sub">
-                    Please review and accept the updated Terms of Service and Privacy Policy to keep using the app.
-                </p>
-
-                @* What's new in this version, written on the server next to TERMS_VERSION (settings.TERMS_CHANGES) *@
-                @if (!string.IsNullOrWhiteSpace(AppState.TermsChanges))
-                {
-                    <div class="card p-3 mb-3 small">
-                        <strong>What's changed</strong>
-                        <div class="mt-1">@AppState.TermsChanges</div>
-                    </div>
-                }
-            }
-
-            <p class="small mb-3">
-                Read them here:
-                <a href="" @onclick='() => _legalPage = "terms"' @onclick:preventDefault>Terms of Service</a> ·
-                <a href="" @onclick='() => _legalPage = "privacy"' @onclick:preventDefault>Privacy Policy</a>
-            </p>
-
-            @if (!string.IsNullOrEmpty(_error))
-            {
-                <div class="login-error">@_error</div>
-            }
-
-            <div class="login-form">
-                @* F8f: a brand-new Google account picks its own username here (prefilled with the one made from the email).
-                   Only on "One last step": the re-accept page never shows it, and the server refuses it after the first time. *@
-                @if (AppState.TermsNeverAccepted)
-                {
-                    <div class="form-group">
-                        <label class="form-label" for="id_username">Username</label>
-                        <input class="form-input" type="text" id="id_username"
-                               maxlength="@FieldLimits.UsernameMax" value="@_username" @oninput="OnUsernameChanged"
-                               autocapitalize="none" autocorrect="off" spellcheck="false" />
-                        <p class="form-hint">We suggested one from your email. Keep it or choose your own: 3–30 characters, letters,
-                            numbers, dots, underscores and dashes, starting with a letter or number.</p>
-                    </div>
-                }
-
-                <div class="form-group">
-                    <label>
-                        <input type="checkbox" @bind="_acceptTerms" />
-                        I agree to the
-                        <a href="" @onclick='() => _legalPage = "terms"' @onclick:preventDefault>Terms of Service</a>
-                        and
-                        <a href="" @onclick='() => _legalPage = "privacy"' @onclick:preventDefault>Privacy Policy</a>
-                    </label>
+@* P3-1: the new look (AuthCard, Card, TextField, round ticks, Button). The accept logic below is unchanged. *@
+<AuthCard Title="@(AppState.TermsNeverAccepted ? "One last step" : "We've updated our terms")" Error="@_error">
+    <SubtitleContent>
+        @if (AppState.TermsNeverAccepted)
+        {
+            <span>Before you start, choose your username and accept the Terms of Service and Privacy Policy.</span>
+        }
+        else
+        {
+            <span>Please review and accept the updated Terms of Service and Privacy Policy to keep using the app.</span>
+        }
+    </SubtitleContent>
+    <ChildContent>
+        @* What's new in this version, written on the server next to TERMS_VERSION (settings.TERMS_CHANGES) *@
+        @if (!AppState.TermsNeverAccepted && !string.IsNullOrWhiteSpace(AppState.TermsChanges))
+        {
+            <Card data-test="terms-changes">
+                <div class="terms-changes">
+                    <h2 class="terms-changes__title">What's changed</h2>
+                    <p class="terms-changes__text">@AppState.TermsChanges</p>
                 </div>
+            </Card>
+        }
 
-                <div class="form-group">
-                    <label>
-                        <input type="checkbox" @bind="_confirm18Plus" />
-                        I'm 18 or older
-                    </label>
-                </div>
-
-                <button type="button" class="form-submit login-submit" @onclick="Accept" disabled="@_busy">
-                    Accept and continue
-                </button>
-            </div>
-
-            <p class="login-card__switch">
-                Don't agree? <a href="/account">Download your data or delete your account</a>, or
-                <a href="" @onclick="SignOut" @onclick:preventDefault>sign out</a>.
-            </p>
+        <p class="auth-note">Read them here:</p>
+        <div class="auth-links">
+            <a href="" @onclick='() => _legalPage = "terms"' @onclick:preventDefault data-test="terms-terms">Terms of Service</a>
+            <a href="" @onclick='() => _legalPage = "privacy"' @onclick:preventDefault data-test="terms-privacy">Privacy Policy</a>
         </div>
-    </div>
-</div>
+
+        @* F8f: a brand-new Google account picks its own username here (prefilled with the one made from the email).
+           Only on "One last step": the re-accept page never shows it, and the server refuses it after the first time. *@
+        @if (AppState.TermsNeverAccepted)
+        {
+            <TextField @ref="_usernameField" Label="Username" @bind-Value="_username" @bind-Value:after="ClearUsernameError"
+                       Error="@_usernameError" MaxLength="@FieldLimits.UsernameMax" autocomplete="username"
+                       autocapitalize="none" autocorrect="off" spellcheck="false" data-test="terms-username"
+                       Hint="We suggested one from your email. Keep it or choose your own: 3–30 characters, letters, numbers, dots, underscores and dashes, starting with a letter or number." />
+        }
+
+        <Checkbox @bind-Checked="_acceptTerms" data-test="terms-agree">I agree to the Terms of Service and Privacy Policy</Checkbox>
+        <Checkbox @bind-Checked="_confirm18Plus" data-test="terms-adult">I'm 18 or older</Checkbox>
+
+        <Button Variant="ButtonVariant.Primary" Loading="@_busy" OnClick="Accept" data-test="terms-accept">Accept and continue</Button>
+    </ChildContent>
+    <Footer>
+        Don't agree? <a href="/account" data-test="terms-account">Download your data or delete your account</a>, or
+        <a href="" @onclick="SignOut" @onclick:preventDefault data-test="terms-signout">sign out</a>.
+    </Footer>
+</AuthCard>
 
 @* The Terms / Privacy Policy open in this panel, inside the app, over this page (so nothing typed here is lost) *@
 <LegalDocumentPanel Page="@_legalPage" OnClose="() => _legalPage = null" />
@@ -115,18 +83,27 @@
         _username = AppState.Username;
     }
 
-    private void OnUsernameChanged(ChangeEventArgs e) => _username = e.Value?.ToString() ?? "";
+    // P3-1 (Q-A2): the username's own check shows under its box; the server's answers stay in the card's error line
+    private TextField? _usernameField;
+    private string? _usernameError;
+
+    private void ClearUsernameError() => _usernameError = null;   // typing takes the old message away
 
     private async Task Accept()
     {
         _error = null;
+        _usernameError = null;
 
         // F8f: the username rules first (the same ones and the same sentences as the server)
         string? chosenUsername = null;   // null = not sent (every re-accept)
         if (AppState.TermsNeverAccepted)
         {
-            _error = FieldLimits.CheckUsername(_username);
-            if (_error is not null) return;
+            _usernameError = FieldLimits.CheckUsername(_username);
+            if (_usernameError is not null)
+            {
+                if (_usernameField != null) await _usernameField.FocusAndShakeAsync();
+                return;
+            }
             chosenUsername = _username.Trim();
         }
 
