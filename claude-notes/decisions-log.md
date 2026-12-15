@@ -1715,3 +1715,20 @@ adds, real 404s block until resolved, discarding warns that the product's market
 - Build note: the app's project is `Blazor_Maui_Inventory_webapp.csproj`; the `-1.csproj` next to it is an old copy that fails
   with "WinUIEx not found". When the app is open, the Windows build compiles but can't replace the `.exe`, so build into
   another folder (`-p:OutDir=...`) to check it.
+
+## 2026-12-15: P3-2 Step 3 (Settings.razor: Business + Inventory)
+- **The old page moved to `/settings-temp`** (not deleted yet): Look, layout and product fields still live there until
+  Steps 4-5. A temporary "More settings" row on the new page opens it; Step 6 removes both. *Why:* plan section 1 says every
+  item of the old page must keep working, and two pages can't share `/settings`.
+- **A second change waits for the first instead of being ignored** (`RunOneAtATimeAsync`, a one-place `SemaphoreSlim`). The
+  old page ignored taps while saving; with switches that save at once, an ignored tap would show "on" but never be saved.
+- **Each save sends the other values as SAVED, not as shown**, so a half-typed box never goes out with another box's save.
+- **Offline vs refused:** offline (the AD-2 sentence) puts the value back + a toast; a refusal keeps the typed text and shows
+  the reason under the box (switches / the type pick have no box, so they go back + toast either way).
+- **`SettingsText.ReadLowStock` / `LowStockText` / `LowStockProblem`** (new, checked): the low stock sentence now lives once;
+  `AccountSettingsService` uses it too. Only digits are accepted ("1,000" and "2.5" are refused with the same sentence).
+- **"Saved" tick** sits on the label's line (absolute), so nothing moves; the status line is always there for screen readers.
+  It's written in the page, not a new component (the plan lists no such piece; it can become one if Steps 4-5 need it).
+- **Logo row is stacked** (picture + buttons under the "Logo" label): beside the label they were pushed to the right edge on a phone.
+- **Remove logo doesn't ask first** (a logo can be picked again; the plan's Q-S7 Modal is only for profiles and fields).
+- **Hint "Shown top-left with your logo."** under Business name: checked against `NavBar` (business name + logo, else the app's name).

@@ -77,5 +77,36 @@ Check($"1 -> \"{SettingsText.ProductCount(1)}\"", SettingsText.ProductCount(1) =
 Check($"2 -> \"{SettingsText.ProductCount(2)}\"", SettingsText.ProductCount(2) == "2 products");
 Check($"250 -> \"{SettingsText.ProductCount(250)}\"", SettingsText.ProductCount(250) == "250 products");
 
+// --- Step 3: ReadLowStock: the "Low stock level" box -> a number, "no warnings" (empty), or the sentence saying why not ---
+var tooHigh = "Low stock level must be a whole number from 0 to 100,000.";
+var lowStockCases = new List<(string? Typed, bool Ok, int? Level)>
+{
+    ("", true, null),            // empty = no low-stock warnings
+    ("   ", true, null),         // only spaces counts as empty
+    (null, true, null),
+    ("5", true, 5),
+    (" 12 ", true, 12),          // spaces around the number are fine
+    ("0", true, 0),              // the lowest allowed
+    ("100000", true, 100000),    // the highest allowed
+    ("100001", false, null),
+    ("-1", false, null),
+    ("abc", false, null),
+    ("2.5", false, null),        // whole numbers only
+    ("1,000", false, null),      // no thousands commas (the box is a plain number)
+    ("99999999999", false, null) // too big to even be an int: still the same sentence, no crash
+};
+foreach (var item in lowStockCases)
+{
+    var (ok, level, error) = SettingsText.ReadLowStock(item.Typed);
+    var expectedError = item.Ok ? null : tooHigh;
+    Check($"low stock \"{item.Typed}\" -> ok {ok}, level {level?.ToString() ?? "none"}, error \"{error}\"",
+        ok == item.Ok && level == item.Level && error == expectedError);
+}
+
+// And back: the number the box shows for a saved level
+Check($"no level -> \"{SettingsText.LowStockText(null)}\"", SettingsText.LowStockText(null) == "");
+Check($"level 7 -> \"{SettingsText.LowStockText(7)}\"", SettingsText.LowStockText(7) == "7");
+Check($"level 100000 -> \"{SettingsText.LowStockText(100000)}\" (no comma)", SettingsText.LowStockText(100000) == "100000");
+
 Console.WriteLine($"{passed}/{total} passed");
 return passed == total ? 0 : 1;

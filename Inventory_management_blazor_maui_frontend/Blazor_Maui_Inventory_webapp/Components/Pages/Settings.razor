@@ -1,0 +1,592 @@
+@page "/settings"
+@implements IDisposable
+@inject IAccountSettingsService AccountSettings
+@inject IImageCacheService ImageCache
+@inject IAppStateService AppState
+@inject IToastService Toasts
+@inject NavigationManager Nav
+@inject LogService LogService
+@using NLog
+
+@* Phase 3.2: the real Settings page (plan app-v2/features/P3-2-settings-page-plan.md, flow doc flows/P3-2-settings-explained.md).
+   Step 3 = the two "All your devices" groups: Business and Inventory. Look, This device's layout and Product fields come in
+   Steps 4-5; until then they stay on the old page (/settings-temp), reached from the last row here.
+
+   How saving works (Q-S1, like iPhone settings, no Save buttons):
+   - a switch or a pick saves the moment it changes;
+   - a text box saves when you leave it or press Enter, then a small "Saved" tick shows for 2 seconds;
+   - these settings change every device, so they need the internet (AD-2). Offline, the change goes back to how it was
+     and a toast says why. A value the server won't take (too long, bad number) stays in its box with the reason under it. *@
+
+<div class="settings-page">
+    <h1 class="settings-title" tabindex="-1">Settings</h1>
+
+    @if (_loading)
+    {
+        @* First load: shapes of what's coming (never a spinner, never "Loading...") *@
+        <div class="settings-loading" aria-busy="true" aria-label="Loading settings" data-test="settings-loading">
+            <Skeleton Width="40%" Height="20px" />
+            <Skeleton Shape="SkeletonShape.Box" Height="160px" />
+            <Skeleton Width="40%" Height="20px" />
+            <Skeleton Shape="SkeletonShape.Box" Height="120px" />
+        </div>
+    }
+    else
+    {
+        @* ── Business (ACC-1, ACC-2) ── *@
+        <SettingsGroup Title="Business" Where="All your devices · needs the internet to change" data-test="group-business">
+            @* Stacked: on a phone the picture + 2 buttons don't fit beside the label, and squeezed to the right they look lost *@
+            <SettingsRow Label="Logo" Stacked="true">
+                <div class="settings-logo">
+                    @if (_logoBusy)
+                    {
+                        <Skeleton Shape="SkeletonShape.Circle" Width="56px" />
+                    }
+                    else if (_logoDataUri is not null)
+                    {
+                        <img class="settings-logo__image" src="@_logoDataUri" alt="Your logo" data-test="logo-image" />
+                    }
+                    else
+                    {
+                        <span class="settings-logo__empty" data-test="logo-empty"><Icon Name="store" Size="24" /></span>
+                    }
+
+                    @* The file picker: an invisible <input type="file"> inside a label that looks like a button, so a tap on
+                       the words opens the device's picker (the same idea as Switch and SwatchPicker's "Your own colour") *@
+                    <label class="settings-logo__pick @(_logoBusy ? "is-disabled" : "")">
+                        <span>@(_logoDataUri is null ? "Add a logo" : "Change")</span>
+                        <InputFile class="settings-logo__file" accept="image/*" OnChange="OnLogoPickedAsync" disabled="@_logoBusy"
+                                   data-test="logo-file" />
+                    </label>
+                    @if (_logoDataUri is not null)
+                    {
+                        <Button Variant="ButtonVariant.Danger" Size="ButtonSize.Small" Disabled="@_logoBusy" OnClick="RemoveLogoAsync"
+                                data-test="logo-remove">Remove</Button>
+                    }
+                </div>
+            </SettingsRow>
+
+            <SettingsRow>
+                <div class="settings-box">
+                    <TextField Label="Business name" @bind-Value="_businessName" MaxLength="@FieldLimits.BusinessNameMax"
+                               Hint="Shown top-left with your logo." Error="@_businessNameError"
+                               OnBlur="SaveBusinessNameAsync" @onkeydown="OnBusinessNameKeyAsync" data-test="business-name" />
+                    <span class="settings-saved" role="status" data-test="saved-business-name">
+                        @if (_savedTick == "business-name")
+                        {
+                            <Icon Name="check" Size="16" /><span>Saved</span>
+                        }
+                    </span>
+                </div>
+            </SettingsRow>
+
+            <SettingsRow>
+                <div class="settings-box">
+                    <TextField Label="Your name" @bind-Value="_displayName" MaxLength="@FieldLimits.DisplayNameMax"
+                               Error="@_displayNameError"
+                               OnBlur="SaveDisplayNameAsync" @onkeydown="OnDisplayNameKeyAsync" data-test="display-name" />
+                    <span class="settings-saved" role="status" data-test="saved-display-name">
+                        @if (_savedTick == "display-name")
+                        {
+                            <Icon Name="check" Size="16" /><span>Saved</span>
+                        }
+                    </span>
+                </div>
+            </SettingsRow>
+
+            <SettingsRow>
+                <Select Label="Business type" Options="BusinessTypeOptions" Value="@_businessType" ValueChanged="SetBusinessTypeAsync"
+                        data-test="business-type" />
+            </SettingsRow>
+        </SettingsGroup>
+
+        @* ── Inventory (DATA-3, DATA-2a) ── *@
+        <SettingsGroup Title="Inventory" Where="All your devices · needs the internet to change"
+                       Note="Leave it empty for no low-stock warnings. Each product can also have its own level."
+                       data-test="group-inventory">
+            <Switch Checked="@_useCategories" CheckedChanged="SetUseCategoriesAsync" data-test="use-categories">Use categories</Switch>
+            <Switch Checked="@_useSubcategories" CheckedChanged="SetUseSubcategoriesAsync" Hint="Groups products inside a category."
+                    data-test="use-subcategories">Use subcategories</Switch>
+            <SettingsRow>
+                <div class="settings-box">
+                    <TextField Label="Low stock level" Type="TextFieldType.Number" @bind-Value="_lowStockText" Error="@_lowStockError"
+                               OnBlur="SaveLowStockAsync" @onkeydown="OnLowStockKeyAsync" data-test="low-stock" />
+                    <span class="settings-saved" role="status" data-test="saved-low-stock">
+                        @if (_savedTick == "low-stock")
+                        {
+                            <Icon Name="check" Size="16" /><span>Saved</span>
+                        }
+                    </span>
+                </div>
+            </SettingsRow>
+        </SettingsGroup>
+
+        @* TEMPORARY (Steps 3-5): the parts not moved here yet. Step 6 removes this group and the old page. *@
+        <SettingsGroup Title="More settings" Where="On the old page until they move here" data-test="group-old">
+            <SettingsRow Label="Look, layout and product fields" OnClick="OpenOldPage" data-test="open-old-settings" />
+        </SettingsGroup>
+    }
+</div>
+
+@code {
+    private Logger? _log;
+    private bool _loading = true;
+    private bool _disposed;
+
+    // What the cache / server has now. A failed change goes back to these; a text box compares against them to know
+    // whether anything changed at all.
+    private AccountSettingsModel _savedSettings = new();
+    private BusinessProfileModel _savedProfile = new();
+
+    // What the page shows (a switch shows its change at once, before the save finishes)
+    private bool _useCategories;
+    private bool _useSubcategories;
+    private string _lowStockText = "";
+    private string _businessName = "";
+    private string _displayName = "";
+    private string _businessType = "";
+    private string? _logoDataUri;      // the logo as a data: address for <img>, null = no logo
+    private bool _logoBusy;            // a logo is being shrunk / uploaded / removed
+
+    // The reason under a box when the server (or the same check on the phone) won't take what was typed
+    private string? _lowStockError;
+    private string? _businessNameError;
+    private string? _displayNameError;
+
+    // Which box shows the small "Saved" tick right now ("low-stock", "business-name", "display-name"), null = none
+    private string? _savedTick;
+
+    // One save at a time. A second change waits for the first to finish instead of being dropped (dropping it would leave a
+    // switch showing a change that was never saved). Each save then starts from what the one before it saved.
+    private readonly SemaphoreSlim _oneSaveAtATime = new SemaphoreSlim(1, 1);
+    private int _savesRunning;   // > 0: a background refresh doesn't redraw the page (it would show the old value for a moment)
+
+    private List<(string Value, string Label)> BusinessTypeOptions
+    {
+        get
+        {
+            var options = new List<(string Value, string Label)>();
+            foreach (var type in BusinessProfileModel.BusinessTypes)
+            {
+                options.Add(type);
+            }
+            return options;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _log = LogService.GetLogger("Settings");
+        AccountSettings.Changed += OnAccountChanged;
+        await LoadAsync();
+        _loading = false;
+    }
+
+    // Reads everything from the cache (the services refresh it from the server in the background).
+    // A box someone is typing in keeps its text: only a box still showing the OLD saved value takes the new one.
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var settings = await AccountSettings.GetSettingsAsync();
+            var profile = await AccountSettings.GetProfileAsync();
+
+            if (_lowStockText == SettingsText.LowStockText(_savedSettings.LowStockDefault) || _loading)
+            {
+                _lowStockText = SettingsText.LowStockText(settings.LowStockDefault);
+            }
+            if (_businessName == _savedProfile.BusinessName || _loading)
+            {
+                _businessName = profile.BusinessName;
+            }
+            if (_displayName == ShownDisplayName(_savedProfile) || _loading)
+            {
+                _displayName = ShownDisplayName(profile);
+            }
+
+            _savedSettings = settings;
+            _savedProfile = profile;
+            _useCategories = settings.UseCategories;
+            _useSubcategories = settings.UseSubcategories;
+            _businessType = profile.BusinessType;
+            _logoDataUri = await ImageCache.GetImageDataUriAsync(profile.LogoUrl);   // null when there's no logo
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Loading the settings page failed.");
+            Toasts.Show("Couldn't load your settings.", ToastTone.Problem);
+        }
+    }
+
+    // A background refresh (or another page's save) brought something new. "async void" is only OK for event handlers,
+    // so everything is inside try/catch. The service may call this from a background thread: InvokeAsync moves it to the page's.
+    private async void OnAccountChanged()
+    {
+        try
+        {
+            await InvokeAsync(async () =>
+            {
+                if (_disposed || _savesRunning > 0) return;
+                await LoadAsync();
+                StateHasChanged();
+            });
+        }
+        catch (Exception ex)
+        {
+            _log?.Debug(ex, "Couldn't redraw the settings page.");
+        }
+    }
+
+    // The display name is "" on the server until it's set: the box then shows the username (like the old page did)
+    private string ShownDisplayName(BusinessProfileModel profile)
+    {
+        if (profile.DisplayName == "") return AppState.Username;
+        return profile.DisplayName;
+    }
+
+    // The service's sentence when it couldn't reach the server (AD-2). Any other "no" came from a check.
+    private static bool IsOffline(string? error)
+    {
+        return error == AccountSettingsService.OfflineMessage;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  Inventory: account settings (all three are always sent together)
+    // ═══════════════════════════════════════════════════════════════
+
+    private async Task SetUseCategoriesAsync(bool on)
+    {
+        _useCategories = on;   // shows at once
+        await RunOneAtATimeAsync(async () =>
+        {
+            var wanted = CopyOfSavedSettings();
+            wanted.UseCategories = on;
+            var (success, error) = await AccountSettings.SaveSettingsAsync(wanted);
+            if (success)
+            {
+                _savedSettings = wanted;
+            }
+            else
+            {
+                _useCategories = _savedSettings.UseCategories;   // flips back
+                Toasts.Show(error ?? "Couldn't save that.", ToastTone.Problem);
+            }
+        });
+    }
+
+    private async Task SetUseSubcategoriesAsync(bool on)
+    {
+        _useSubcategories = on;
+        await RunOneAtATimeAsync(async () =>
+        {
+            var wanted = CopyOfSavedSettings();
+            wanted.UseSubcategories = on;
+            var (success, error) = await AccountSettings.SaveSettingsAsync(wanted);
+            if (success)
+            {
+                _savedSettings = wanted;
+            }
+            else
+            {
+                _useSubcategories = _savedSettings.UseSubcategories;
+                Toasts.Show(error ?? "Couldn't save that.", ToastTone.Problem);
+            }
+        });
+    }
+
+    private async Task SaveLowStockAsync()
+    {
+        await RunOneAtATimeAsync(async () =>
+        {
+            var (readOk, level, readError) = SettingsText.ReadLowStock(_lowStockText);
+            if (!readOk)
+            {
+                _lowStockError = readError;   // stays in the box with the reason under it
+                return;
+            }
+            _lowStockError = null;
+            if (level == _savedSettings.LowStockDefault)
+            {
+                _lowStockText = SettingsText.LowStockText(level);   // " 5 " -> "5"; nothing changed, nothing to save
+                return;
+            }
+
+            var wanted = CopyOfSavedSettings();
+            wanted.LowStockDefault = level;
+            var (success, error) = await AccountSettings.SaveSettingsAsync(wanted);
+            if (success)
+            {
+                _savedSettings = wanted;
+                _lowStockText = SettingsText.LowStockText(level);
+                _ = ShowSavedTickAsync("low-stock");
+            }
+            else if (IsOffline(error))
+            {
+                _lowStockText = SettingsText.LowStockText(_savedSettings.LowStockDefault);   // back to how it was
+                Toasts.Show(error!, ToastTone.Problem);
+            }
+            else
+            {
+                _lowStockError = error;
+            }
+        });
+    }
+
+    private AccountSettingsModel CopyOfSavedSettings()
+    {
+        return new AccountSettingsModel
+        {
+            UseCategories = _savedSettings.UseCategories,
+            UseSubcategories = _savedSettings.UseSubcategories,
+            LowStockDefault = _savedSettings.LowStockDefault,
+            UpdatedAt = _savedSettings.UpdatedAt,
+        };
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  Business: the profile (name, your name, type are always sent together) + the logo
+    // ═══════════════════════════════════════════════════════════════
+
+    private async Task SaveBusinessNameAsync()
+    {
+        await RunOneAtATimeAsync(async () =>
+        {
+            var clean = _businessName.Trim();
+            if (clean == _savedProfile.BusinessName)
+            {
+                _businessName = clean;   // nothing changed
+                _businessNameError = null;
+                return;
+            }
+
+            // The other two go as they are saved now, so a half-typed "Your name" is never sent with it
+            var (success, error) = await AccountSettings.SaveProfileAsync(ShownDisplayName(_savedProfile), clean, _savedProfile.BusinessType);
+            if (success)
+            {
+                _savedProfile = CopyOfSavedProfile(ShownDisplayName(_savedProfile), clean, _savedProfile.BusinessType);
+                _businessName = clean;
+                _businessNameError = null;
+                _ = ShowSavedTickAsync("business-name");
+            }
+            else if (IsOffline(error))
+            {
+                _businessName = _savedProfile.BusinessName;
+                _businessNameError = null;
+                Toasts.Show(error!, ToastTone.Problem);
+            }
+            else
+            {
+                _businessNameError = error;
+            }
+        });
+    }
+
+    private async Task SaveDisplayNameAsync()
+    {
+        await RunOneAtATimeAsync(async () =>
+        {
+            var clean = _displayName.Trim();
+            if (clean == ShownDisplayName(_savedProfile))
+            {
+                _displayName = clean;
+                _displayNameError = null;
+                return;
+            }
+
+            var (success, error) = await AccountSettings.SaveProfileAsync(clean, _savedProfile.BusinessName, _savedProfile.BusinessType);
+            if (success)
+            {
+                _savedProfile = CopyOfSavedProfile(clean, _savedProfile.BusinessName, _savedProfile.BusinessType);
+                _displayName = clean;
+                _displayNameError = null;
+                _ = ShowSavedTickAsync("display-name");
+            }
+            else if (IsOffline(error))
+            {
+                _displayName = ShownDisplayName(_savedProfile);
+                _displayNameError = null;
+                Toasts.Show(error!, ToastTone.Problem);
+            }
+            else
+            {
+                _displayNameError = error;   // e.g. "Display name can't be empty."
+            }
+        });
+    }
+
+    private async Task SetBusinessTypeAsync(string type)
+    {
+        _businessType = type;
+        await RunOneAtATimeAsync(async () =>
+        {
+            var (success, error) = await AccountSettings.SaveProfileAsync(ShownDisplayName(_savedProfile), _savedProfile.BusinessName, type);
+            if (success)
+            {
+                _savedProfile = CopyOfSavedProfile(ShownDisplayName(_savedProfile), _savedProfile.BusinessName, type);
+            }
+            else
+            {
+                _businessType = _savedProfile.BusinessType;   // back to how it was
+                Toasts.Show(error ?? "Couldn't save that.", ToastTone.Problem);
+            }
+        });
+    }
+
+    // The saved profile with the three things just saved; the logo stays as it was (it has its own upload)
+    private BusinessProfileModel CopyOfSavedProfile(string displayName, string businessName, string businessType)
+    {
+        return new BusinessProfileModel
+        {
+            DisplayName = displayName,
+            BusinessName = businessName,
+            BusinessType = businessType,
+            LogoUrl = _savedProfile.LogoUrl,
+            UpdatedAt = _savedProfile.UpdatedAt,
+        };
+    }
+
+    // A picked image: the same checks and shrinking as the old page (and as a product photo), then the upload
+    private async Task OnLogoPickedAsync(InputFileChangeEventArgs e)
+    {
+        await RunOneAtATimeAsync(async () =>
+        {
+            _logoBusy = true;
+            StateHasChanged();   // the skeleton shows while it's read, shrunk and sent
+            try
+            {
+                var file = e.File;
+                if (file.Size > UploadRules.MaxImageBytes)
+                {
+                    Toasts.Show("Image must be under 15 MB.", ToastTone.Problem);
+                    return;
+                }
+                using var stream = file.OpenReadStream(UploadRules.MaxImageBytes);
+                using var memory = new MemoryStream();
+                await stream.CopyToAsync(memory);
+
+                // K3: shrink on the device first, like a product photo (the server then makes it 512 px)
+                var photo = await PhotoShrinker.ShrinkForUploadAsync(memory.ToArray(), file.Name, file.ContentType);
+
+                // Same checks as the server first, so a refused picture says why here (like AddProduct)
+                var problem = UploadRules.CheckPhoto(photo.Bytes)
+                              ?? UploadRules.CheckStorage(photo.Bytes.Length, AppState.StorageUsedBytes, AppState.StorageLimitBytes);
+                if (problem is not null)
+                {
+                    Toasts.Show(problem, ToastTone.Problem);
+                    return;
+                }
+
+                var (success, error) = await AccountSettings.UploadLogoAsync(photo.Bytes, photo.FileName, photo.ContentType);
+                if (success)
+                {
+                    await ReloadLogoAsync();
+                    Toasts.Show("Logo saved.", ToastTone.Success);
+                }
+                else
+                {
+                    Toasts.Show(error ?? "Couldn't save the logo.", ToastTone.Problem);
+                }
+            }
+            catch (Exception ex)
+            {
+                _log?.Error(ex, "Picking the logo failed.");
+                Toasts.Show("Couldn't read that image. Try a different file.", ToastTone.Problem);
+            }
+            finally
+            {
+                _logoBusy = false;
+            }
+        });
+    }
+
+    private async Task RemoveLogoAsync()
+    {
+        await RunOneAtATimeAsync(async () =>
+        {
+            _logoBusy = true;
+            try
+            {
+                var (success, error) = await AccountSettings.RemoveLogoAsync();
+                if (success)
+                {
+                    await ReloadLogoAsync();
+                    Toasts.Show("Logo removed.", ToastTone.Success);
+                }
+                else
+                {
+                    Toasts.Show(error ?? "Couldn't remove the logo.", ToastTone.Problem);
+                }
+            }
+            finally
+            {
+                _logoBusy = false;
+            }
+        });
+    }
+
+    // After a logo change the service has put the server's reply (with the new logo address) in the cache: read it back
+    private async Task ReloadLogoAsync()
+    {
+        var profile = await AccountSettings.GetProfileAsync();
+        _savedProfile.LogoUrl = profile.LogoUrl;
+        _logoDataUri = await ImageCache.GetImageDataUriAsync(profile.LogoUrl);
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  Small helpers
+    // ═══════════════════════════════════════════════════════════════
+
+    // Enter in a box saves it, the same as leaving it (one method per box: simpler to read than one shared with a switch)
+    private async Task OnLowStockKeyAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await SaveLowStockAsync();
+    }
+
+    private async Task OnBusinessNameKeyAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await SaveBusinessNameAsync();
+    }
+
+    private async Task OnDisplayNameKeyAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await SaveDisplayNameAsync();
+    }
+
+    // Waits for any save still running, then runs this one (see _oneSaveAtATime)
+    private async Task RunOneAtATimeAsync(Func<Task> save)
+    {
+        _savesRunning++;
+        await _oneSaveAtATime.WaitAsync();
+        try
+        {
+            await save();
+        }
+        finally
+        {
+            _oneSaveAtATime.Release();
+            _savesRunning--;
+        }
+    }
+
+    // The small "Saved" tick next to a box's label, for 2 seconds
+    private async Task ShowSavedTickAsync(string box)
+    {
+        _savedTick = box;
+        StateHasChanged();
+        await Task.Delay(2000);
+        if (_disposed || _savedTick != box) return;   // left the page, or another box saved since
+        _savedTick = null;
+        StateHasChanged();
+    }
+
+    private void OpenOldPage()
+    {
+        Nav.NavigateTo("/settings-temp");
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        AccountSettings.Changed -= OnAccountChanged;
+    }
+}

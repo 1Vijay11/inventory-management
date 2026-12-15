@@ -1,11 +1,17 @@
 // Phase 3.2 (Settings page) in the RUNNING app (Debug, Windows, port 9222). One part per run:
 //   node t_settings_live.mjs design   Step 1: Switch, SettingsGroup / SettingsRow, Segmented, SwatchPicker on /design's
 //                                     "Settings pieces" (the app must be SIGNED IN). Changes only the demo, never the theme.
-// Later steps add the parts "account", "device" and "fields" (plan app-v2/features/P3-2-settings-page-plan.md).
+//   node t_settings_live.mjs account  Step 3: the Business + Inventory groups on the real /settings, saved on the LOCAL dev
+//                                     server (test data only): each change is still there after the page reloads, the
+//                                     refusals show under their box, the logo goes up and comes off. Puts every value back.
+//   node t_settings_live.mjs offline  Step 3: the same page with the dev server STOPPED: a switch flips back, a typed name goes
+//                                     back, and a toast says "Connect to the internet...". Changes nothing.
+// Later steps add the parts "device" and "fields" (plan app-v2/features/P3-2-settings-page-plan.md).
 // The app window must not be minimised (a minimised window draws no frames, and every click waits for one).
 // Exit code: 0 all passed, 1 a check failed, 2 it couldn't check.
 
 import { chromium } from "playwright-core";
+import { fileURLToPath } from "node:url";
 import { findSmallTargets, findSidewaysScroll } from "./checks.mjs";
 
 const APP_ORIGIN = "https://0.0.0.1";
@@ -17,7 +23,7 @@ async function stop(reason, browser) {
   process.exit(2);
 }
 
-const parts = { design: checkDesign };
+const parts = { design: checkDesign, account: checkAccount, offline: checkOffline };
 if (!parts[part]) await stop(`say which part to run: ${Object.keys(parts).join(", ")}`);
 
 let browser;
@@ -66,6 +72,24 @@ const tokenColour = (token) => page.evaluate((t) => {
   probe.remove();
   return value;
 }, token);
+
+// Step 3 (parts "account" + "offline"): consts must exist before the part runs, so they sit up here
+const OFFLINE_SENTENCE = "Connect to the internet to change this. It changes it on all your devices.";
+const LOW_STOCK_PROBLEM = "Low stock level must be a whole number from 0 to 100,000.";
+// the app's own logo picture: a real PNG, small, so the upload is quick
+const LOGO_FILE = fileURLToPath(new URL(
+  "../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/wwwroot/Images/logo.png", import.meta.url));
+
+const switchLabel = (name) => `label:has(${sel(name)})`;
+const isOn = async (name) => (await page.getAttribute(sel(name), "aria-checked")) === "true";
+const boxValue = (name) => page.inputValue(sel(name));
+const errorUnder = (name) => page.$eval(sel(name), (input) => {
+  const error = input.closest(".ui-field").querySelector(".ui-field__error");
+  return error ? error.textContent.trim() : "";
+});
+const toastTexts = () => page.$$eval(".ui-toast__text", (texts) => texts.map((t) => t.textContent.trim()));
+const typeTypeText = async () => (await page.textContent(sel("business-type"))).trim();
+
 
 await page.setViewportSize({ width: 390, height: 844 });
 await parts[part]();
@@ -287,4 +311,173 @@ async function checkDesign() {
   await page.waitForTimeout(300);
   const end = await echo();
   check(`put back as it started [${end}]`, end === start);
+}
+
+// ── Part "account" (Step 3): Business + Inventory on the real /settings, against the local dev server ──
+// The settings page, freshly read from the cache (a new visit, like coming back to it later)
+async function openSettings() {
+  const path = await openPage("/settings");
+  if (path !== "/settings") await stop(`the app showed ${path}, not /settings. Is it signed in?`, browser);
+  await page.waitForSelector(sel("group-business"), { timeout: 10000 });
+}
+async function flip(name) {
+  await page.click(`${switchLabel(name)} .ui-switch__text`);
+  await page.waitForTimeout(1500);   // the save goes to the server
+}
+async function typeThen(name, text, key) {
+  await page.fill(sel(name), text);
+  await page.press(sel(name), key);   // "Tab" = leave the box, "Enter" = press Enter
+  await page.waitForTimeout(1500);
+}
+async function pickType(label) {
+  await page.click(sel("business-type"));
+  await page.waitForTimeout(400);
+  await page.click(`.ui-dropdown:has(${sel("business-type")}) [role="option"]:has-text("${label}")`);
+  await page.waitForTimeout(1500);
+}
+
+async function checkAccount() {
+  await openSettings();
+  check("the page has the Business, Inventory and More settings groups",
+    (await page.$(sel("group-business"))) !== null && (await page.$(sel("group-inventory"))) !== null && (await page.$(sel("group-old"))) !== null);
+  check("no Save button anywhere on the page (Q-S1: saves as you go)",
+    (await page.$$eval(".settings-page button", (b) => b.filter((x) => /save/i.test(x.textContent)).length)) === 0);
+
+  const start = {
+    categories: await isOn("use-categories"),
+    subcategories: await isOn("use-subcategories"),
+    lowStock: await boxValue("low-stock"),
+    businessName: await boxValue("business-name"),
+    displayName: await boxValue("display-name"),
+    type: await typeTypeText(),
+    hadLogo: (await page.$(sel("logo-image"))) !== null,
+  };
+  console.log(`     starting values: ${JSON.stringify(start)}`);
+
+  // ── A1 + A2: the two switches save at once ──
+  await flip("use-categories");
+  await openSettings();
+  check(`A1 Use categories flipped and still flipped after a reload [${await isOn("use-categories")}]`,
+    (await isOn("use-categories")) === !start.categories);
+  await flip("use-subcategories");
+  await openSettings();
+  check(`A2 Use subcategories flipped and still flipped after a reload [${await isOn("use-subcategories")}]`,
+    (await isOn("use-subcategories")) === !start.subcategories);
+
+  // ── A3: low stock saves on Enter, with the tick; a bad number stays in the box with the reason ──
+  const newLevel = start.lowStock === "7" ? "8" : "7";
+  await typeThen("low-stock", newLevel, "Enter");
+  const tick = (await page.textContent(sel("saved-low-stock"))).trim();
+  check(`A3 Enter saves the low stock level and the "Saved" tick shows [${tick}]`, tick === "Saved");
+  await page.waitForTimeout(2300);
+  check("   the tick goes away after 2 seconds", (await page.textContent(sel("saved-low-stock"))).trim() === "");
+  await openSettings();
+  check(`   still ${newLevel} after a reload [${await boxValue("low-stock")}]`, (await boxValue("low-stock")) === newLevel);
+  for (const bad of ["abc", "100001", "-1", "2.5"]) {
+    await typeThen("low-stock", bad, "Tab");
+    const error = await errorUnder("low-stock");
+    check(`   "${bad}" is refused under the box, the text stays [${error}]`,
+      error === LOW_STOCK_PROBLEM && (await boxValue("low-stock")) === bad);
+  }
+  await openSettings();
+  check(`   none of them was saved [${await boxValue("low-stock")}]`, (await boxValue("low-stock")) === newLevel);
+  await typeThen("low-stock", "", "Tab");
+  await openSettings();
+  check(`   empty = no warnings, saved as empty [${await boxValue("low-stock")}]`, (await boxValue("low-stock")) === "");
+
+  // ── B6: business name saves when you leave the box, and the top bar follows ──
+  const shopName = `P32 Shop ${Date.now() % 10000}`;
+  await typeThen("business-name", `  ${shopName}  `, "Tab");
+  const nameTick = (await page.textContent(sel("saved-business-name"))).trim();
+  const brand = (await page.textContent(sel("brand-name"))).trim();
+  check(`B6 leaving the box saves the business name (tick "${nameTick}"), the top bar shows it [${brand}]`,
+    nameTick === "Saved" && brand === shopName);
+  await openSettings();
+  check(`   still there after a reload, spaces trimmed ["${await boxValue("business-name")}"]`, (await boxValue("business-name")) === shopName);
+
+  // ── B5: your name; empty is refused under the box ──
+  await typeThen("display-name", "", "Tab");
+  check(`B5 an empty name is refused under the box [${await errorUnder("display-name")}]`,
+    (await errorUnder("display-name")) === "Display name can't be empty.");
+  await typeThen("display-name", "P32 Tester", "Enter");
+  check(`   a good one clears the reason [${await errorUnder("display-name")}]`, (await errorUnder("display-name")) === "");
+  await openSettings();
+  check(`   still there after a reload [${await boxValue("display-name")}]`, (await boxValue("display-name")) === "P32 Tester");
+  const maxLength = await page.getAttribute(sel("display-name"), "maxlength");
+  check(`   the box takes at most 50 letters (maxlength ${maxLength}), so too long can't be typed`, maxLength === "50");
+
+  // ── B7: business type saves the moment it's picked ──
+  const newType = start.type === "Food" ? "Art" : "Food";
+  await pickType(newType);
+  await openSettings();
+  check(`B7 business type "${newType}" saved and still there after a reload [${await typeTypeText()}]`, (await typeTypeText()) === newType);
+
+  // ── B9: the logo goes up, shows, and comes off ──
+  if (start.hadLogo) {
+    console.log("     SKIP B9: this account already has a logo; the check won't replace it.");
+  } else {
+    await page.setInputFiles(sel("logo-file"), LOGO_FILE);
+    await page.waitForSelector(sel("logo-image"), { timeout: 20000 }).catch(() => {});
+    check(`B9 a picked logo is shrunk, uploaded and shown [${(await toastTexts()).join(" / ")}]`, (await page.$(sel("logo-image"))) !== null);
+    await openSettings();
+    check("   still there after a reload", (await page.$(sel("logo-image"))) !== null);
+    await page.click(sel("logo-remove"));
+    await page.waitForSelector(sel("logo-empty"), { timeout: 10000 }).catch(() => {});
+    await openSettings();
+    check("   Remove takes it off (still off after a reload)", (await page.$(sel("logo-empty"))) !== null);
+  }
+
+  // ── 44 px and no sideways scroll, phone and Windows ──
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.waitForTimeout(400);
+    const small = await page.evaluate(findSmallTargets, ".settings-page");
+    const sideways = await page.evaluate(findSidewaysScroll);
+    check(`at ${width} px: every target >= 44 px [${small.join("; ")}] and no sideways scroll [${sideways.join("; ")}]`,
+      small.length === 0 && sideways.length === 0);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  // ── put everything back ──
+  if ((await isOn("use-categories")) !== start.categories) await flip("use-categories");
+  if ((await isOn("use-subcategories")) !== start.subcategories) await flip("use-subcategories");
+  await typeThen("low-stock", start.lowStock, "Tab");
+  await typeThen("business-name", start.businessName, "Tab");
+  await typeThen("display-name", start.displayName, "Tab");
+  if ((await typeTypeText()) !== start.type) await pickType(start.type);
+  await openSettings();
+  const end = {
+    categories: await isOn("use-categories"),
+    subcategories: await isOn("use-subcategories"),
+    lowStock: await boxValue("low-stock"),
+    businessName: await boxValue("business-name"),
+    displayName: await boxValue("display-name"),
+    type: await typeTypeText(),
+    hadLogo: (await page.$(sel("logo-image"))) !== null,
+  };
+  check(`put back as it started [${JSON.stringify(end)}]`, JSON.stringify(end) === JSON.stringify(start));
+}
+
+// ── Part "offline" (Step 3): the dev server is stopped ──
+async function checkOffline() {
+  await openSettings();
+  const categories = await isOn("use-categories");
+  const businessName = await boxValue("business-name");
+
+  await page.click(`${switchLabel("use-categories")} .ui-switch__text`);
+  await page.waitForTimeout(4000);   // the save has to fail first
+  const toasts = await toastTexts();
+  check(`the switch flips back by itself [${await isOn("use-categories")}] and a toast says why [${toasts.join(" / ")}]`,
+    (await isOn("use-categories")) === categories && toasts.includes(OFFLINE_SENTENCE));
+
+  await page.fill(sel("business-name"), "Typed while offline");
+  await page.press(sel("business-name"), "Enter");
+  await page.waitForTimeout(4000);
+  check(`a typed business name goes back ["${await boxValue("business-name")}"], nothing under the box ["${await errorUnder("business-name")}"]`,
+    (await boxValue("business-name")) === businessName && (await errorUnder("business-name")) === "");
+
+  await typeThen("low-stock", "abc", "Tab");
+  check(`a bad low stock level is still refused under the box (checked on the phone) [${await errorUnder("low-stock")}]`,
+    (await errorUnder("low-stock")) === LOW_STOCK_PROBLEM);
+  await openSettings();   // leaves "abc" behind (never saved)
 }

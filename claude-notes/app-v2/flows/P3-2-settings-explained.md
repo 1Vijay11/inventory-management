@@ -120,3 +120,111 @@ so the page needed no new `@using`.
   `\r\n`, spaces inside an option, empty, only blanks, null, repeats kept), every kind name + an unknown kind, the 8 kinds in
   the add list (photo / patterns not in it), and 0 / 1 / 2 / 250 products.
 - Windows + Android 0 errors.
+
+## Step 3 (2026-12-15): the new `Settings.razor` with Business + Inventory
+
+The real page now lives at `/settings` (`Components/Pages/Settings.razor` + `.razor.css`). It has the two groups whose
+settings change **all your devices**: Business and Inventory. The old page moved to **`/settings-temp`** (same code, only
+its address changed) because Look, layout and product fields still live there until Steps 4-5. A temporary last group,
+"More settings", opens it. Step 6 deletes both.
+
+### What's on the page
+
+```
+Settings                                   (h1, 28 px)
+Business · All your devices · needs the internet to change
+  Logo          [picture] [Add a logo / Change] [Remove]
+  Business name [............]  "Shown top-left with your logo."
+  Your name     [............]
+  Business type [Not picked  v]
+Inventory · All your devices · needs the internet to change
+  Use categories            (switch)
+  Use subcategories         (switch)
+  Low stock level [....]    note: empty = no low-stock warnings
+More settings (temporary) -> /settings-temp
+```
+
+Phone: full width with 16 px sides. Windows: one column, 720 px at most, centred. While the cache is read the first time,
+grey skeleton shapes show instead of "Loading...".
+
+### How a change is saved (Q-S1: no Save buttons)
+
+Every item maps to one call on `IAccountSettingsService` (the same service the old page used, unchanged except one line):
+
+| You do | The page calls | Sent with it |
+|---|---|---|
+| flip Use categories / subcategories | `SaveSettingsAsync` | the other two settings **as saved now** |
+| leave the Low stock box, or press Enter | `SaveSettingsAsync` | the two switches as saved now |
+| leave Business name / Your name, or press Enter | `SaveProfileAsync` | the other two profile values **as saved now** |
+| pick a Business type | `SaveProfileAsync` | the two names as saved now |
+| pick a logo / tap Remove | `UploadLogoAsync` / `RemoveLogoAsync` | (its own call) |
+
+**"As saved now"** matters. Say you type a new business name but haven't left the box yet, then pick a business type: the
+type's save sends the OLD business name. A half-typed box is never sent by another box's save.
+
+The page keeps two copies of everything:
+- `_savedSettings` / `_savedProfile`: what the cache (and so the server) has;
+- the shown values (`_useCategories`, `_lowStockText`, `_businessName`...): what you see, which can be ahead of the saved
+  copy for a moment (a switch moves at once) or wrong (a typed "abc").
+
+A text box only saves if its text is different from the saved copy, so leaving a box you didn't change sends nothing,
+and Enter followed by leaving the box sends only once.
+
+### What happens when it fails
+
+| Why | Switch / Business type | Text box |
+|---|---|---|
+| **No internet** (the service returns the AD-2 sentence) | goes back to how it was + toast "Connect to the internet to change this. It changes it on all your devices." | the text goes back to the saved value + the same toast |
+| **Refused** (phone check or server: empty name, "abc", 100001) | goes back + toast with the reason | the text **stays**, the reason shows under the box, nothing is saved |
+| Logo problem (too big, not a picture, no storage left) | - | toast with the reason |
+
+The page tells "no internet" apart by comparing the error with `AccountSettingsService.OfflineMessage`.
+
+**The low stock box** reads its text with the new `SettingsText.ReadLowStock` (Step 2's class): empty = "no warnings"
+(null), digits 0-100,000 = that number, anything else ("abc", "-1", "2.5", "1,000") = the sentence "Low stock level must
+be a whole number from 0 to 100,000.". That sentence now lives once, in `SettingsText.LowStockProblem`, and
+`AccountSettingsService` uses it too (it had its own copy). `SettingsText.LowStockText` does the opposite (null -> "").
+
+**The "Saved" tick:** after a text box saves, a small green tick + "Saved" shows on its label's line, at the right, for 2
+seconds. It sits there with `position: absolute` so nothing on the page moves when it comes and goes. Its `<span
+role="status">` is always on the page (empty most of the time), so a screen reader hears "Saved" when the words appear.
+
+### One save at a time (`RunOneAtATimeAsync`)
+
+Two quick changes (flip a switch, then the other one, before the first save finished) must not cross. Each save:
+1. waits its turn (`SemaphoreSlim` with 1 place: a queue of one);
+2. builds what it sends from the saved copy **at that moment** (so it includes what the save before it saved);
+3. updates the saved copy when it succeeds.
+
+The old page did "one save at a time" by **ignoring** a second tap. Here that would be wrong: the second switch would show
+"on" but never be saved. Waiting instead keeps every tap.
+
+While any save is running (`_savesRunning > 0`), a background refresh (`AccountSettings.Changed`) doesn't redraw the page:
+it could briefly show the value from before the save. When no save is running it reloads everything from the cache, but a
+box you're typing in keeps its text: only a box still showing the old saved value takes the new one.
+
+### The logo row
+
+- No logo: a soft coral square with the shop icon, and "Add a logo". With one: the picture (56 px, shown whole, never
+  cropped), "Change" and a red "Remove". While it's shrinking / uploading, a skeleton circle takes the picture's place.
+- The picker is the same trick as Switch and "Your own colour": an invisible `<input type="file">` (Blazor's `InputFile`)
+  lies over a label that looks like a small secondary button. A tap anywhere on it opens the device's picker; Tab reaches it,
+  and the focus ring goes round the label (`:focus-within`). Bug B-40: lying "inside" the label made it 41 px tall (the
+  border isn't inside); it now covers the border too (`inset: -1.5px`).
+- The checks before uploading are the old page's, in the same order: under 15 MB, shrink on the device (`PhotoShrinker`),
+  `UploadRules.CheckPhoto`, then the storage quota. Removing doesn't ask first (a logo can be picked again).
+- The top bar follows by itself: `NavBar` listens to `AccountSettings.Changed`.
+
+### Checks
+
+- `minitests/p3-2/settingstextcheck`: 16 new rows for `ReadLowStock` + `LowStockText`. **Failed first** (no such method),
+  then **40/40**.
+- `t_settings_live.mjs account` (dev server, app signed in): **27/27, twice in a row** on a freshly started app. Every
+  item A1-A3, B5-B7, B9: changed, still there after the page reloads; the 4 bad low stock values refused under the box and
+  not saved; empty name refused; the tick shows and leaves; the top bar shows the new business name; no Save button; 44 px
+  + no sideways scroll at 390 and 1280; then every value put back (it skips the logo if the account already has one).
+- `t_settings_live.mjs offline`: written; **needs the dev server stopped**, see project-status for whether it ran.
+- `uicheck settings`: 4/4 at 390 and 1280 (light). Dark / reduce motion on `/settings` wait for Step 6 (uicheck can only
+  switch them on `/design`; setting `data-mode` by hand doesn't apply the dark palette, which theme.js writes).
+- `cssrules`, `iconcheck` (60 uses) pass; no raw colour in `Settings.razor.css` (searched by hand: cssrules only reads
+  `Components/UI`). Windows + Android 0 errors.

@@ -1,3 +1,4 @@
+using System.Globalization;   // CultureInfo, NumberStyles (the low stock box)
 using Blazor_Maui_Inventory_webapp.Services.Products;
 
 namespace Blazor_Maui_Inventory_webapp.Services.Offline;
@@ -57,5 +58,43 @@ public static class SettingsText
 	{
 		if (count == 1) return "1 product";
 		return $"{count} products";
+	}
+
+	// Step 3: the one sentence for a low stock level the server won't take. AccountSettingsService uses it too, so the page
+	// and the save always say the same thing. InvariantCulture so 100000 is always written "100,000", whatever the device's language.
+	public static readonly string LowStockProblem = string.Format(CultureInfo.InvariantCulture,
+		"Low stock level must be a whole number from {0} to {1:N0}.", FieldLimits.LowStockMin, FieldLimits.LowStockMax);
+
+	// Step 3: what was typed in the "Low stock level" box, read as a level.
+	//   empty (or only spaces)        -> Success, Level null  = "no low-stock warnings"
+	//   a whole number in the range   -> Success, Level = that number
+	//   anything else                 -> not Success, Error = LowStockProblem (shown under the box)
+	// NumberStyles.None: only the digits 0-9, so "-1", "2.5" and "1,000" are all refused (the trim below allows spaces around).
+	public static (bool Success, int? Level, string? Error) ReadLowStock(string? typed)
+	{
+		var clean = (typed ?? "").Trim();
+		if (clean == "")
+		{
+			return (true, null, null);
+		}
+
+		// TryParse also says no to a number too big for an int ("99999999999"), so that can't crash
+		if (!int.TryParse(clean, NumberStyles.None, CultureInfo.InvariantCulture, out var level))
+		{
+			return (false, null, LowStockProblem);
+		}
+		if (level < FieldLimits.LowStockMin || level > FieldLimits.LowStockMax)
+		{
+			return (false, null, LowStockProblem);
+		}
+		return (true, level, null);
+	}
+
+	// Step 3: the other way: a saved level -> the text the box shows ("" = no warnings). No thousands comma, so the
+	// box shows exactly what ReadLowStock reads back.
+	public static string LowStockText(int? level)
+	{
+		if (level == null) return "";
+		return level.Value.ToString(CultureInfo.InvariantCulture);
 	}
 }

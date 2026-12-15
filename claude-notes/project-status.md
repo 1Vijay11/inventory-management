@@ -1,6 +1,18 @@
 # Project Status
 
-*Last updated: 2026-12-15 (3.2 Settings page: Steps 1–2 done on `v2/p3-2-settings`, Step 3 next)*
+*Last updated: 2026-12-15 (3.2 Settings page: Steps 1–3 done on `v2/p3-2-settings`, Step 4 next)*
+
+## ▶ Now (2026-12-15): 3.2 Settings page, Step 3 ✅ on `v2/p3-2-settings`
+New `Components/Pages/Settings.razor` (+ `.razor.css`) at `/settings`: **Business** (logo, business name, your name, business
+type) and **Inventory** (use categories, use subcategories, low stock level). Saves as you go (no Save buttons); offline =
+the change goes back + the AD-2 toast; a refused value stays in its box with the reason under it; one save at a time (a
+second change waits, never dropped). The old page moved to `/settings-temp` (opened by a temporary "More settings" row)
+until Steps 4-5. New `SettingsText.ReadLowStock` / `LowStockText` (`settingstextcheck` failed first, now 40/40).
+Checks: `t_settings_live account` 27/27 twice (dev server), uicheck `settings` 4/4 at 390 + 1280 (light), cssrules,
+iconcheck; Windows + Android 0 errors. Bugs B-40 (fixed), B-41 (seen once, not reproduced). Flow doc Step 3 section.
+**Owed:** `t_settings_live offline` needs the dev server stopped for a minute (asked the user). Dark / reduce motion on
+`/settings` are checked in Step 6.
+**Next (Claude):** Step 4, Look + This device's layout (+ B-29).
 
 ## ▶ Now (2026-12-15): 3.2 Settings page, Step 2 ✅ on `v2/p3-2-settings`
 The small text helpers moved out of the old Settings page into `Services/offline/SettingsText.cs` (`KindChoices`, `KindName`,

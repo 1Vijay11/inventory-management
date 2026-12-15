@@ -1,4 +1,4 @@
-@page "/settings"
+@page "/settings-temp"
 @implements IDisposable
 @inject IAccountSettingsService AccountSettings
 @inject ILayoutProfileService LayoutProfiles
@@ -9,7 +9,9 @@
 @using NLog
 
 @* DATA-4 Task 7: a TEMPORARY, plain settings screen. Just enough to test the account settings, the business profile + logo
-   and the layout profiles. The real Settings page (3.2) replaces it, so no styling work here on purpose. *@
+   and the layout profiles. The real Settings page (3.2) replaces it, so no styling work here on purpose.
+   P3-2 Step 3: moved to /settings-temp (the new Settings.razor took /settings). Its layout + fields parts are still needed
+   until Steps 4-5 move them; Step 6 deletes this page. *@
    <a href="/design">TEMP LINK TO DEISGN</a>
 <h3>Settings (temporary)</h3>
 <p class="text-muted small">A plain test screen. The real Settings page comes later.</p>
