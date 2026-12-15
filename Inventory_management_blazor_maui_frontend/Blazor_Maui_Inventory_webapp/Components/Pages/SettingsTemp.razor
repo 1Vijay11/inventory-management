@@ -146,7 +146,7 @@ else
                     <button type="button" class="btn btn-sm btn-outline-secondary" disabled="@(_busy || isFirst)" @onclick="() => MoveField(field.Id, true)">↑</button>
                     <button type="button" class="btn btn-sm btn-outline-secondary" disabled="@(_busy || isLast)" @onclick="() => MoveField(field.Id, false)">↓</button>
                 </div>
-                <div class="text-muted small">@KindName(field.Kind)@(field.IsBuiltin ? " · built-in" : " · your own field")</div>
+                <div class="text-muted small">@SettingsText.KindName(field.Kind)@(field.IsBuiltin ? " · built-in" : " · your own field")</div>
 
                 @if (field.Kind == FieldValueRules.KindChoice)
                 {
@@ -176,7 +176,7 @@ else
         <label class="mt-2">Add your own field</label>
         <input class="form-control" placeholder="Field name, e.g. Yarn weight" maxlength="@FieldLimits.FieldLabelMax" @bind="_newFieldLabel" />
         <select class="form-select mt-1" @bind="_newFieldKind">
-            @foreach (var (value, label) in KindChoices)
+            @foreach (var (value, label) in SettingsText.KindChoices)
             {
                 <option value="@value">@label</option>
             }
@@ -222,19 +222,6 @@ else
     private string _newFieldLabel = "";
     private string _newFieldKind = FieldValueRules.KindText;
     private string _newFieldOptions = "";
-
-    // The kinds a person can pick for their own field (the server's limits.FIELD_KINDS), with plain names
-    private static readonly (string Value, string Label)[] KindChoices =
-    {
-        (FieldValueRules.KindText, "Short text"),
-        (FieldValueRules.KindLongText, "Long text"),
-        (FieldValueRules.KindWholeNumber, "Whole number"),
-        (FieldValueRules.KindDecimal, "Number with decimals"),
-        (FieldValueRules.KindMoney, "Money"),
-        (FieldValueRules.KindYesNo, "Yes / no"),
-        (FieldValueRules.KindDate, "Date"),
-        (FieldValueRules.KindChoice, "Pick list"),
-    };
 
     // The same sort keys Home's column menus use
     private static readonly (string Value, string Label)[] SortChoices =
@@ -433,7 +420,7 @@ else
 
     private Task SaveFieldOptions(int fieldId)
     {
-        var options = OptionsFromText(_optionDrafts[fieldId]);
+        var options = SettingsText.OptionsFromText(_optionDrafts[fieldId]);
         return RunAsync(() => Fields.UpdateAsync(fieldId, new UpdateFieldRequest { Choices = options }), "Options saved.");
     }
 
@@ -446,8 +433,7 @@ else
     private async Task AskDeleteField(FieldDefinitionModel field)
     {
         var count = await Fields.CountValuesAsync(field.Id);
-        var products = count == 1 ? "1 product" : $"{count} products";
-        _confirmDeleteText = $"Delete {field.Label}? This removes it from {products}.";
+        _confirmDeleteText = $"Delete {field.Label}? This removes it from {SettingsText.ProductCount(count)}.";
         _confirmDeleteId = field.Id;
     }
 
@@ -466,7 +452,7 @@ else
     {
         // Options only mean something for a pick list
         List<string>? options = null;
-        if (_newFieldKind == FieldValueRules.KindChoice) options = OptionsFromText(_newFieldOptions);
+        if (_newFieldKind == FieldValueRules.KindChoice) options = SettingsText.OptionsFromText(_newFieldOptions);
 
         var label = _newFieldLabel;
         var kind = _newFieldKind;
@@ -476,30 +462,6 @@ else
             _newFieldLabel = "";
             _newFieldOptions = "";
         }
-    }
-
-    // The options box has one option per line. Empty lines are skipped (a blank line at the end is normal typing).
-    private static List<string> OptionsFromText(string text)
-    {
-        var options = new List<string>();
-        foreach (var line in (text ?? "").Split('\n'))
-        {
-            var clean = line.Trim();
-            if (clean != "") options.Add(clean);
-        }
-        return options;
-    }
-
-    // The plain name of a kind, for the small grey line under each field
-    private static string KindName(string kind)
-    {
-        foreach (var (value, label) in KindChoices)
-        {
-            if (value == kind) return label;
-        }
-        if (kind == "photo") return "Photo";
-        if (kind == "patterns") return "Pattern files";
-        return kind;
     }
 
     // One save at a time; shows the service's message, then reloads everything from the cache

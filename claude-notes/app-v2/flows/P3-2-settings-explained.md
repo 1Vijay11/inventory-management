@@ -90,3 +90,33 @@ Nothing on the real `/settings` page changed yet.
 - `uicheck design --within .ds-page`: 4/4 at 390 + 1280, light, dark, dark + reduce motion. `cssrules` (30 files) and
   `iconcheck` (56 uses) pass. `themecheck` 85/85 (ThemePalette changed). `t_theme_live` 13/13. Windows + Android 0 errors.
 - One check had to be loosened: on a 150 % screen a 1 px line measures 0.67 px, so "a line is there" means "more than 0".
+
+## Step 2 (2026-12-15): `SettingsText`, the small text helpers
+
+The old Settings page (`SettingsTemp.razor`) had four small helpers written inside the page. Code inside a `.razor` page can
+only be tried by opening the app, so they moved to a plain class, `Services/offline/SettingsText.cs`, that a small C# check
+can run on its own. **Nothing changed in what they do**: the same lines, now in one place both the old page and the new
+page (Step 3) use.
+
+| Helper | What it does | Used for |
+|---|---|---|
+| `KindChoices` | the 8 kinds a NEW field can have, each with its plain name ("Short text", "Pick list"...) | the "add a field" list |
+| `KindName(kind)` | `"yes_no"` → `"Yes / no"`; also `"photo"` → `"Photo"`, `"patterns"` → `"Pattern files"` (built-in only); a kind it doesn't know is shown as it is | the grey line under each field |
+| `OptionsFromText(text)` | the options box (one per line) → a list: each line trimmed, blank lines skipped, `null` → empty list | saving a pick list's options |
+| `ProductCount(n)` | `1` → `"1 product"`, anything else → `"N products"` | "Delete Colour? This removes it from 3 products." |
+
+Two things worth knowing:
+- `OptionsFromText` **doesn't** refuse repeats ("Red" twice). That's the save's job: `FieldValueRules.CleanOptions` refuses it
+  with "The option "Red" is in the list twice." One job per method.
+- Windows line ends (`\r\n`) work because `Trim()` also removes the leftover `\r`.
+
+The page now calls them as `SettingsText.KindName(field.Kind)` and so on. `Services.Offline` is already in `GlobalUsings.cs`,
+so the page needed no new `@using`.
+
+### Checks
+
+- New `minitests/p3-2/settingstextcheck` (C#, links the app's `SettingsText.cs`, no copy; run `dotnet run`). It **failed
+  first** (the class didn't exist, so it couldn't build), then **24/24**: options splitting (8 cases: spaces, blank lines,
+  `\r\n`, spaces inside an option, empty, only blanks, null, repeats kept), every kind name + an unknown kind, the 8 kinds in
+  the add list (photo / patterns not in it), and 0 / 1 / 2 / 250 products.
+- Windows + Android 0 errors.

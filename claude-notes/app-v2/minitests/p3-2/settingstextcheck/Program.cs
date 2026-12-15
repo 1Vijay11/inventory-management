@@ -1,0 +1,81 @@
+// Phase 3.2 Step 2: the small text helpers moved out of the Settings page into SettingsText, so they can be checked here.
+// They must give exactly the same answers as the page gave before the move.
+// Run: dotnet run      Exit code: 0 all passed, 1 a check failed.
+using Blazor_Maui_Inventory_webapp.Services.Offline;
+using Blazor_Maui_Inventory_webapp.Services.Products;
+
+var passed = 0;
+var total = 0;
+
+void Check(string name, bool ok)
+{
+    total++;
+    if (ok) passed++;
+    Console.WriteLine($"{(ok ? "PASS" : "FAIL")} {name}");
+}
+
+// Shows a list like [Red | Blue] so a failing line says what came out
+string Show(List<string> list)
+{
+    return "[" + string.Join(" | ", list) + "]";
+}
+
+// --- OptionsFromText: the options box has one option per line ---
+var simple = SettingsText.OptionsFromText("Red\nBlue");
+Check($"two lines -> {Show(simple)}", Show(simple) == "[Red | Blue]");
+
+var messy = SettingsText.OptionsFromText("  Red  \n\n Blue \n");
+Check($"spaces trimmed, blank lines skipped -> {Show(messy)}", Show(messy) == "[Red | Blue]");
+
+var windows = SettingsText.OptionsFromText("Red\r\nBlue\r\n");
+Check($"Windows line ends (\\r\\n) -> {Show(windows)}", Show(windows) == "[Red | Blue]");
+
+var inside = SettingsText.OptionsFromText("Dark red\nLight blue");
+Check($"spaces inside an option are kept -> {Show(inside)}", Show(inside) == "[Dark red | Light blue]");
+
+Check("empty box -> no options", SettingsText.OptionsFromText("").Count == 0);
+Check("only blank lines -> no options", SettingsText.OptionsFromText("\n  \n\n").Count == 0);
+Check("null -> no options (no crash)", SettingsText.OptionsFromText(null).Count == 0);
+
+var repeated = SettingsText.OptionsFromText("Red\nRed");
+Check($"repeats are kept (the save refuses them, not this) -> {Show(repeated)}", Show(repeated) == "[Red | Red]");
+
+// --- KindName: the plain name under each field ---
+var kinds = new List<(string Kind, string Name)>
+{
+    (FieldValueRules.KindText, "Short text"),
+    (FieldValueRules.KindLongText, "Long text"),
+    (FieldValueRules.KindWholeNumber, "Whole number"),
+    (FieldValueRules.KindDecimal, "Number with decimals"),
+    (FieldValueRules.KindMoney, "Money"),
+    (FieldValueRules.KindYesNo, "Yes / no"),
+    (FieldValueRules.KindDate, "Date"),
+    (FieldValueRules.KindChoice, "Pick list"),
+    ("photo", "Photo"),
+    ("patterns", "Pattern files"),
+    ("something_new", "something_new"),   // a kind the app doesn't know yet: show it as it is
+};
+foreach (var item in kinds)
+{
+    var name = SettingsText.KindName(item.Kind);
+    Check($"kind \"{item.Kind}\" -> \"{name}\"", name == item.Name);
+}
+
+// The "add a field" list: the 8 kinds a new field can have, in this order (photo / patterns are built-in only)
+var choiceValues = new List<string>();
+foreach (var choice in SettingsText.KindChoices)
+{
+    choiceValues.Add(choice.Value);
+}
+Check($"8 kinds to pick from: {string.Join(", ", choiceValues)}", choiceValues.Count == 8
+    && choiceValues[0] == FieldValueRules.KindText && choiceValues[7] == FieldValueRules.KindChoice
+    && !choiceValues.Contains("photo") && !choiceValues.Contains("patterns"));
+
+// --- ProductCount: "1 product" / "N products" in the delete question ---
+Check($"0 -> \"{SettingsText.ProductCount(0)}\"", SettingsText.ProductCount(0) == "0 products");
+Check($"1 -> \"{SettingsText.ProductCount(1)}\"", SettingsText.ProductCount(1) == "1 product");
+Check($"2 -> \"{SettingsText.ProductCount(2)}\"", SettingsText.ProductCount(2) == "2 products");
+Check($"250 -> \"{SettingsText.ProductCount(250)}\"", SettingsText.ProductCount(250) == "250 products");
+
+Console.WriteLine($"{passed}/{total} passed");
+return passed == total ? 0 : 1;

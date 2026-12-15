@@ -1705,3 +1705,13 @@ adds, real 404s block until resolved, discarding warns that the product's market
 - **SettingsRow lets a wide control go under its label** instead of shrinking the label (B-38); the label keeps 120 px.
 - Found by looking at screenshots, fixed, each with a new check: B-38, B-39.
 
+
+## 2026-12-15: P3-2 Step 2 (SettingsText)
+- **`KindChoices` moved too**, not just the three helpers the plan named: `KindName` reads it, and the add-field list needs
+  the same names, so the list and the names stay together in one place.
+- **Moved without changing what they do.** `OptionsFromText` still keeps repeated options: refusing them stays with
+  `FieldValueRules.CleanOptions` (one job per method). It now accepts `null` on purpose (was already handled by `?? ""`).
+- **The class lives in `Services/offline/`** like `PasswordRules` (the plan's place), so the check can link it without the app.
+- Build note: the app's project is `Blazor_Maui_Inventory_webapp.csproj`; the `-1.csproj` next to it is an old copy that fails
+  with "WinUIEx not found". When the app is open, the Windows build compiles but can't replace the `.exe`, so build into
+  another folder (`-p:OutDir=...`) to check it.

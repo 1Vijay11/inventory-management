@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Phase 3.2 Step 2: links the app's SettingsText (no copy) and checks the small text helpers the Settings page uses:
+       options box -> list, kind -> plain name, "1 product / N products". FieldValueRules + FieldLimits come along because
+       SettingsText uses the kind names from FieldValueRules.
+       Run: dotnet run -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/offline/SettingsText.cs" Link="SettingsText.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Products/FieldValueRules.cs" Link="FieldValueRules.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/offline/FieldLimits.cs" Link="FieldLimits.cs" />
+  </ItemGroup>
+</Project>

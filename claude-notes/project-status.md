@@ -1,6 +1,13 @@
 # Project Status
 
-*Last updated: 2026-12-15 (3.2 Settings page: Step 1 done on `v2/p3-2-settings`, Step 2 next)*
+*Last updated: 2026-12-15 (3.2 Settings page: Steps 1–2 done on `v2/p3-2-settings`, Step 3 next)*
+
+## ▶ Now (2026-12-15): 3.2 Settings page, Step 2 ✅ on `v2/p3-2-settings`
+The small text helpers moved out of the old Settings page into `Services/offline/SettingsText.cs` (`KindChoices`, `KindName`,
+`OptionsFromText`, `ProductCount`), with no change in what they do; `SettingsTemp.razor` now calls them. New C# check
+`minitests/p3-2/settingstextcheck`: failed first (no class), now 24/24. Windows + Android 0 errors.
+**Next (Claude):** Step 3, the new `Settings.razor` (same `/settings` address) with Business + Inventory, and `t_settings_live`
+part "account" on the dev server.
 
 ## ▶ Now (2026-12-15): 3.2 Settings page, Step 1 ✅ on `v2/p3-2-settings` (plan `app-v2/features/P3-2-settings-page-plan.md`)
 New in `Components/UI/`: `Switch` (whole row flips it, role=switch), `SettingsGroup` + `SettingsRow` (grouped list, lines
