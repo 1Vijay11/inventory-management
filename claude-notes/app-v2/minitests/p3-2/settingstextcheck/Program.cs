@@ -108,5 +108,29 @@ Check($"no level -> \"{SettingsText.LowStockText(null)}\"", SettingsText.LowStoc
 Check($"level 7 -> \"{SettingsText.LowStockText(7)}\"", SettingsText.LowStockText(7) == "7");
 Check($"level 100000 -> \"{SettingsText.LowStockText(100000)}\" (no comma)", SettingsText.LowStockText(100000) == "100000");
 
+// --- Step 4: ReadPageSize: the "Page size" box -> a number from 10 to 500 (the server's layout_settings.py limits) ---
+// Unlike low stock, empty is NOT allowed: Home always needs a page size.
+var pageSizeProblem = "Page size must be a whole number from 10 to 500.";
+var pageSizeCases = new List<(string? Typed, bool Ok, int Size)>
+{
+    ("", false, 0),
+    (null, false, 0),
+    ("abc", false, 0),
+    ("9", false, 0),           // one under the lowest
+    ("10", true, 10),          // the lowest allowed
+    (" 50 ", true, 50),        // spaces around are fine
+    ("500", true, 500),        // the highest allowed
+    ("501", false, 0),
+    ("-20", false, 0),
+    ("25.5", false, 0),
+};
+foreach (var item in pageSizeCases)
+{
+    var (ok, size, error) = SettingsText.ReadPageSize(item.Typed);
+    var expectedError = item.Ok ? null : pageSizeProblem;
+    Check($"page size \"{item.Typed}\" -> ok {ok}, size {size}, error \"{error}\"",
+        ok == item.Ok && size == item.Size && error == expectedError);
+}
+
 Console.WriteLine($"{passed}/{total} passed");
 return passed == total ? 0 : 1;

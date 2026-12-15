@@ -90,6 +90,28 @@ public static class SettingsText
 		return (true, level, null);
 	}
 
+	// Step 4: the sentence for a page size the server won't take (the same words as layout_settings.py)
+	public static readonly string PageSizeProblem = string.Format(CultureInfo.InvariantCulture,
+		"Page size must be a whole number from {0} to {1}.", FieldLimits.PageSizeMin, FieldLimits.PageSizeMax);
+
+	// Step 4: what was typed in the "Page size" box (This device's layout), read as a number.
+	//   a whole number from 10 to 500 -> Success, Size = that number
+	//   anything else, EMPTY TOO       -> not Success, Error = PageSizeProblem (Home always needs a page size)
+	// Same reading rules as ReadLowStock: only the digits 0-9, spaces around are fine.
+	public static (bool Success, int Size, string? Error) ReadPageSize(string? typed)
+	{
+		var clean = (typed ?? "").Trim();
+		if (!int.TryParse(clean, NumberStyles.None, CultureInfo.InvariantCulture, out var size))
+		{
+			return (false, 0, PageSizeProblem);   // also empty: TryParse says no to ""
+		}
+		if (size < FieldLimits.PageSizeMin || size > FieldLimits.PageSizeMax)
+		{
+			return (false, 0, PageSizeProblem);
+		}
+		return (true, size, null);
+	}
+
 	// Step 3: the other way: a saved level -> the text the box shows ("" = no warnings). No thousands comma, so the
 	// box shows exactly what ReadLowStock reads back.
 	public static string LowStockText(int? level)
