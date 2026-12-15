@@ -1,6 +1,6 @@
-# P3-2 · Settings page: plan (waiting for your OK)
+# P3-2 · Settings page: plan (approved 2026-12-15, all picks)
 
-*Written 2026-12-15. Branch `v2/p3-2-settings` (made once you OK this). How it turns out will go in `flows/P3-2-settings-explained.md`.*
+*Written and approved 2026-12-15 (all picks Q-S1…Q-S7; you may change things once you see it). Branch `v2/p3-2-settings`. How it turns out will go in `flows/P3-2-settings-explained.md`.*
 
 Master plan step 3.2: the real **Settings** page replaces the temporary `/settings` (`Components/Pages/SettingsTemp.razor`,
 DATA-4 Task 7 + DATA-2 Task 6). It covers **fields, categories on/off, low stock default, business profile + logo, theme picker,

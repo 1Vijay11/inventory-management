@@ -1685,3 +1685,9 @@ adds, real 404s block until resolved, discarding warns that the product's market
 - Fixed (failing check first): B-35 emoji length tick (`passwordrulecheck` 48/50 → 50/50), B-36 the subtitle's bold email styling.
 - Left as known: B-37 odd Unicode letters (ticks only; the server decides).
 - You checked the pages ("it's fine"). Windows + Android 0 errors, then merged into main.
+
+## 2026-12-15: P3-2 Settings page plan approved
+- You took every pick: Q-S1 save as you go (no Save buttons), Q-S2 one page with 5 groups, Q-S3 swatches + the device's
+  colour picker (taking the colour from the logo waits for 3.7), Q-S4 Move up / down in the field sheet, Q-S5 Home's sort / filters / page size stay
+  on Settings until 3.3, Q-S6 no /design link, Q-S7 delete asks in a Modal.
+- You said you may change things once you see how it looks: fine, the plan gets updated when you do.

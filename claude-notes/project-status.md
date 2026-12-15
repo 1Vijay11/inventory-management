@@ -1,13 +1,13 @@
 # Project Status
 
-*Last updated: 2026-12-15 (Phase 3.1 merged into main; 3.2 Settings plan waiting for your OK)*
+*Last updated: 2026-12-15 (Phase 3.1 merged into main; 3.2 Settings plan approved, Step 1 next)*
 
-## ▶ Now (2026-12-15): 3.1 merged ✅ · 3.2 Settings page: plan written, waiting for your OK
+## ▶ Now (2026-12-15): 3.1 merged ✅ · 3.2 Settings page: plan APPROVED (all picks), Step 1 next on `v2/p3-2-settings`
 You looked at 3.1 and said it's fine. One reviewer read the branch diff and found no Critical or Important problems. Two small fixes, each with a failing check first:
 B-35 (an emoji counted as 2 in the length tick; `passwordrulecheck` 48/50 → 50/50) and B-36 (the bold email under the card title
 wasn't styled). B-37 is known and not fixed. Windows + Android 0 errors; merged into main (not pushed).
-**Next (you):** read `app-v2/features/P3-2-settings-page-plan.md` (everything today's `/settings` does, the wishlist items,
-components, 7 steps, questions Q-S1…Q-S7). Code starts on `v2/p3-2-settings` after your OK.
+**Next (Claude):** Step 1 of `app-v2/features/P3-2-settings-page-plan.md` (Switch, SettingsGroup / SettingsRow, Segmented,
+SwatchPicker on `/design` + `t_settings_live.mjs` part "design"). You OK'd all picks; you may change things once you see the page.
 
 ## ▶ Now (2026-12-15): Phase 3.1 auth pages built on `v2/p3-1-auth-pages` (plan `app-v2/features/P3-1-auth-pages-plan.md`)
 Steps 1–6 ✅. Login, Signup, Verify, Forgot, Link Google, Accept Terms in the new look: new `AuthCard` + round `Checkbox`,
