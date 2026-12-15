@@ -1,0 +1,201 @@
+/* Phase 3.1. Only tokens.css values. */
+
+/* the whole screen behind the card: the page background, the card centred. The top is padded for the iPhone camera. */
+.ui-auth {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: calc(var(--space-6) + env(safe-area-inset-top)) var(--space-4) var(--space-6);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-style: normal;
+    font-weight: var(--weight-text);
+    box-sizing: border-box;
+}
+
+/* phone: the full width less 16 px each side. Windows: 400 px, centred. */
+.ui-auth__card {
+    width: 100%;
+    max-width: 400px;
+    padding: var(--space-5) var(--space-4);
+    background: var(--color-surface);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-1);
+    box-sizing: border-box;
+    animation: ui-auth-in var(--dur-page) var(--ease-out) backwards;   /* backwards, never both: a held last frame would block later presses */
+}
+
+@keyframes ui-auth-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+}
+
+.ui-auth__title {
+    margin: 0;
+    text-align: center;
+    font-family: var(--font-head);
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-head);
+    font-style: normal;
+    color: var(--color-text);
+}
+
+/* After each page change Blazor puts the focus on the page's h1 (Routes.razor, FocusOnNavigate), so a screen reader reads
+   the new page's title. Nobody can act on a title, so it gets no focus outline (it showed as a black box). */
+.ui-auth__title:focus {
+    outline: none;
+}
+
+.ui-auth__sub {
+    margin: var(--space-2) 0 0;
+    text-align: center;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+/* ::deep because the <strong> (an email) comes from the page's SubtitleContent, not from this file (review fix) */
+.ui-auth__sub ::deep strong {
+    font-weight: var(--weight-strong);
+    color: var(--color-text);
+    overflow-wrap: anywhere;   /* a long email never pushes the card wider than the phone */
+}
+
+/* the error line: red, an icon, slides in */
+.ui-auth__alert {
+    margin-top: var(--space-4);
+}
+
+.ui-auth__error {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-mid);
+    animation: ui-auth-error-in var(--dur-small) var(--ease-out) backwards;
+}
+
+.ui-auth__error ::deep .ui-icon {
+    flex: none;
+    margin-top: 2px;
+}
+
+@keyframes ui-auth-error-in {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: none; }
+}
+
+.ui-auth__body {
+    display: flex;
+    flex-direction: column;
+    margin-top: var(--space-2);
+}
+
+/* sign-in buttons fill the card's width (easy to hit with a thumb), with a little room between two of them */
+.ui-auth__body ::deep .ui-button {
+    width: 100%;
+    margin-top: var(--space-2);
+}
+
+/* ── helpers the 6 sign-in pages use inside the card (in one place so the pages share them) ── */
+
+/* "Forgot password?" under the password box, at the right */
+.ui-auth__body ::deep .auth-end {
+    display: flex;
+    justify-content: flex-end;
+    margin: calc(var(--space-3) * -1) 0 var(--space-1);   /* tucks up under the box above */
+    font-size: var(--text-sm);
+}
+
+/* a row of links (Terms of Service · Privacy Policy), centred, wrapping on a narrow phone */
+.ui-auth__body ::deep .auth-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: var(--space-4);
+    font-size: var(--text-sm);
+}
+
+/* a small grey sentence (help, "the code expires after 10 minutes") */
+.ui-auth__body ::deep .auth-note {
+    margin: var(--space-3) 0 0;
+    text-align: center;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+/* a good-news line ("A new code is on its way") */
+.ui-auth__body ::deep .auth-ok {
+    margin: 0 0 var(--space-3);
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--color-success-soft);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+}
+
+/* "or" between Sign in and Continue with Google: a thin line each side */
+.ui-auth__body ::deep .auth-or {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: var(--space-4) 0 var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+}
+
+.ui-auth__body ::deep .auth-or::before,
+.ui-auth__body ::deep .auth-or::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--color-border-soft);
+}
+
+/* the small links line at the bottom */
+.ui-auth__footer {
+    margin-top: var(--space-4);
+    text-align: center;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+/* links anywhere in the card: coral text you can read (accent-text, not the coral fill), 44 px tall to tap */
+.ui-auth__card ::deep a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--color-accent-text);
+    font-weight: var(--weight-strong);
+    text-decoration: none;
+}
+
+.ui-auth__card ::deep a:hover {
+    text-decoration: underline;
+}
+
+.ui-auth__card ::deep a:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+}
+
+/* ── reduce motion: the card and the error are simply there ── */
+@media (prefers-reduced-motion: reduce) {
+    .ui-auth__card,
+    .ui-auth__error {
+        animation: none;
+    }
+}
+
+:root[data-reduce-motion="true"] .ui-auth__card,
+:root[data-reduce-motion="true"] .ui-auth__error {
+    animation: none;
+}

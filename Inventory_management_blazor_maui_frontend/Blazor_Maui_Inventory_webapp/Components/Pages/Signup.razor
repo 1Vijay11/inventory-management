@@ -5,83 +5,40 @@
 @inject LogService LogService
 @using NLog
 
-<div class="login-page">
-    <div class="login-wrapper">
-        <div class="login-card">
-            <h1 class="login-card__title">Create account</h1>
-            <p class="login-card__sub">Start managing your inventory</p>
+@* P3-1: the new look (AuthCard, TextField with the eye and live rules, round ticks, Button). The sign-up logic below is
+   unchanged. *@
+<AuthCard Title="Create account" Subtitle="Start managing your inventory" Error="@_error">
+    <ChildContent>
+        <TextField @ref="_usernameField" Label="Username" @bind-Value="_username" @bind-Value:after="ClearUsernameError"
+                   Error="@_usernameError" Placeholder="Choose a username" MaxLength="@FieldLimits.UsernameMax"
+                   Hint="3–30 characters: letters, numbers, dots, underscores and dashes. Start with a letter or number."
+                   autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" data-test="signup-username" />
+        <TextField @ref="_emailField" Label="Email" Type="TextFieldType.Email" @bind-Value="_email" @bind-Value:after="ClearEmailError"
+                   Error="@_emailError" Placeholder="your@email.com" MaxLength="@FieldLimits.EmailMax"
+                   autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" data-test="signup-email" />
+        @* DS-14: each rule turns green as it's met (PasswordRules, the same rules as the server) *@
+        <TextField @ref="_passwordField" Label="Password" Type="TextFieldType.Password" @bind-Value="_password"
+                   @bind-Value:after="ClearPasswordError" Error="@_passwordError" Placeholder="Create a password"
+                   MaxLength="@FieldLimits.PasswordMax" LiveRules="PasswordRules.LiveRules" autocomplete="new-password"
+                   autocapitalize="none" autocorrect="off" spellcheck="false" data-test="signup-password" />
+        <TextField @ref="_confirmField" Label="Confirm password" Type="TextFieldType.Password" @bind-Value="_passwordConfirm"
+                   @bind-Value:after="ClearConfirmError" Error="@_confirmError" Placeholder="Repeat your password"
+                   MaxLength="@FieldLimits.PasswordMax" LiveRules="_confirmRules" autocomplete="new-password"
+                   autocapitalize="none" autocorrect="off" spellcheck="false" data-test="signup-confirm" />
 
-            @if (!string.IsNullOrEmpty(_error))
-            {
-                <div class="login-error">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                        <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
-                        <path d="M12 8v4M12 16h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                    </svg>
-                    @_error
-                </div>
-            }
-
-            <div class="login-form">
-                <div class="form-group">
-                    <label class="form-label">Username</label>
-                    <input class="form-input" type="text" placeholder="Choose a username"
-                           maxlength="@FieldLimits.UsernameMax" value="@_username" @oninput="OnUsernameChanged"
-                           autocapitalize="none" autocorrect="off" spellcheck="false" />
-                    <p class="form-hint">3–30 characters: letters, numbers, dots, underscores and dashes. Start with a letter or number.</p>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Email</label>
-                    <input class="form-input" type="email" placeholder="your@email.com"
-                           maxlength="@FieldLimits.EmailMax" value="@_email" @oninput="OnEmailChanged"
-                           autocapitalize="none" autocorrect="off" spellcheck="false" />
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Password</label>
-                    <input class="form-input" type="password" placeholder="Create a password"
-                           maxlength="@FieldLimits.PasswordMax" value="@_password" @oninput="OnPasswordChanged"
-                           autocapitalize="none" autocorrect="off" spellcheck="false" />
-                    <p class="form-hint">At least 12 characters, with a capital, a lowercase letter, a number and a special character.</p>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Confirm Password</label>
-                    <input class="form-input" type="password" placeholder="Repeat your password"
-                           maxlength="@FieldLimits.PasswordMax" value="@_passwordConfirm" @oninput="OnPasswordConfirmChanged"
-                           autocapitalize="none" autocorrect="off" spellcheck="false" />
-                </div>
-                <div class="form-group">
-                    <label>
-                        <input type="checkbox" @bind="_acceptTerms" />
-                        @* The links open the documents. preventDefault stops a click on a link from also ticking the box. *@
-                        I agree to the
-                        <a href="" @onclick='() => _legalPage = "terms"' @onclick:preventDefault>Terms of Service</a>
-                        and
-                        <a href="" @onclick='() => _legalPage = "privacy"' @onclick:preventDefault>Privacy Policy</a>
-                    </label>
-                </div>
-
-                <div class="form-group">
-                    <label>
-                        <input type="checkbox" @bind="_confirm18Plus" />
-                        I'm 18 or older
-                    </label>
-                </div>
-                <button type="button" class="form-submit login-submit" @onclick="HandleSignup" disabled="@_busy">
-                    Create Account
-                </button>
-            </div>
-
-            <p class="login-card__switch">
-                Already have an account? <a href="/login">Sign in</a>
-            </p>
+        @* The documents open in the panel over this page. Their own row (not inside the tick's words), so a tap on a link
+           can't tick the box and each link is big enough to tap. *@
+        <div class="auth-links">
+            <a href="" @onclick='() => _legalPage = "terms"' @onclick:preventDefault data-test="signup-terms">Terms of Service</a>
+            <a href="" @onclick='() => _legalPage = "privacy"' @onclick:preventDefault data-test="signup-privacy">Privacy Policy</a>
         </div>
+        <Checkbox @bind-Checked="_acceptTerms" data-test="signup-agree">I agree to the Terms of Service and Privacy Policy</Checkbox>
+        <Checkbox @bind-Checked="_confirm18Plus" data-test="signup-adult">I'm 18 or older</Checkbox>
 
-        <p class="login-footer">&copy; 2026 JaydenBolton · Vividly Hooked</p>
-    </div>
-</div>
+        <Button Variant="ButtonVariant.Primary" Loading="@_busy" OnClick="HandleSignup" data-test="signup-submit">Create account</Button>
+    </ChildContent>
+    <Footer>Already have an account? <a href="/login" data-test="signup-login">Sign in</a></Footer>
+</AuthCard>
 
 @* The Terms / Privacy Policy open in this panel, inside the app, over this page (so nothing typed here is lost) *@
 <LegalDocumentPanel Page="@_legalPage" OnClose="() => _legalPage = null" />
@@ -99,33 +56,76 @@
     private string? _error;
     private bool _busy;
 
+    // P3-1 (Q-A2): the app's own small checks show under their box; the server's answers stay in the card's error line
+    private TextField? _usernameField;
+    private TextField? _emailField;
+    private TextField? _passwordField;
+    private TextField? _confirmField;
+    private string? _usernameError;
+    private string? _emailError;
+    private string? _passwordError;
+    private string? _confirmError;
+
+    // The confirm box's one tick: green once it's the same as the password box
+    private List<(string Text, Func<string, bool> Met)> _confirmRules = new();
+
     protected override void OnInitialized()
     {
         _log = LogService.GetLogger(nameof(Signup));
+        _confirmRules.Add(("Both passwords match", BothPasswordsMatch));
     }
 
-    private void OnUsernameChanged(ChangeEventArgs e) => _username = e.Value?.ToString() ?? "";
-    private void OnEmailChanged(ChangeEventArgs e) => _email = e.Value?.ToString() ?? "";
-    private void OnPasswordChanged(ChangeEventArgs e) => _password = e.Value?.ToString() ?? "";
-    private void OnPasswordConfirmChanged(ChangeEventArgs e) => _passwordConfirm = e.Value?.ToString() ?? "";
+    private bool BothPasswordsMatch(string confirm)
+    {
+        return confirm.Length > 0 && confirm == _password;
+    }
+
+    // Typing in a box takes its old message away
+    private void ClearUsernameError() => _usernameError = null;
+    private void ClearEmailError() => _emailError = null;
+    private void ClearPasswordError() => _passwordError = null;
+    private void ClearConfirmError() => _confirmError = null;
+
+    // "Create account while something is wrong": the box gets one small shake and the focus
+    private async Task ShakeAsync(TextField? field)
+    {
+        if (field != null) await field.FocusAndShakeAsync();
+    }
 
     private async Task HandleSignup()
     {
         _error = null;
+        _usernameError = null;
+        _emailError = null;
+        _passwordError = null;
+        _confirmError = null;
 
         // F8a: the username rules (the same ones and the same sentences as the server), so a bad name is caught here
-        _error = FieldLimits.CheckUsername(_username);
-        if (_error is not null) return;
+        _usernameError = FieldLimits.CheckUsername(_username);
+        if (_usernameError is not null)
+        {
+            await ShakeAsync(_usernameField);
+            return;
+        }
         // F5e: the size limits (the boxes' maxlength already stop typing past them)
-        _error = FieldLimits.CheckText(_email, "Email", 0, FieldLimits.EmailMax);
-        if (_error is not null) return;
-        _error = FieldLimits.CheckPasswordLength(_password, "Password");
-        if (_error is not null) return;
+        _emailError = FieldLimits.CheckText(_email, "Email", 0, FieldLimits.EmailMax);
+        if (_emailError is not null)
+        {
+            await ShakeAsync(_emailField);
+            return;
+        }
+        _passwordError = FieldLimits.CheckPasswordLength(_password, "Password");
+        if (_passwordError is not null)
+        {
+            await ShakeAsync(_passwordField);
+            return;
+        }
 
         if (_password != _passwordConfirm)
         {
             _log?.Info("Signup page: password/confirm mismatch for user \"{0}\".", _username);
-            _error = "Passwords don't match.";
+            _confirmError = "Passwords don't match.";
+            await ShakeAsync(_confirmField);
             return;
         }
         // Same rules the server checks. Checking here too gives a quicker, friendlier message.

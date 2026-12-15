@@ -1,0 +1,51 @@
+@* Phase 3.1: the card every sign-in page sits in (Login, Signup, Verify, Forgot, Link Google, Accept Terms).
+   Before, each of the 6 pages copied the same wrapper + error box; now they all use this one, so they look and move the same.
+   - Top: the big title and a line under it (Subtitle, or SubtitleContent when the line needs bold words like the email hint).
+     No logo (user, 2026-12-15: today's PNG isn't the app's real logo and didn't look good there).
+   - Error: the server's answer (wrong password, wrong code...) in one red line with an icon. It slides in, and screen readers
+     read it out when it appears (role="alert"). The app's own small checks show under their box instead (plan Q-A2).
+   - ChildContent: the page's boxes and buttons. Footer: the small line of links at the bottom ("Back to sign in").
+   No business name here: nobody is signed in yet (plan Q-A5). No footer line under the card (the design: no footer, Q-A4). *@
+
+<div class="ui-auth">
+    <div class="ui-auth__card">
+        <h1 class="ui-auth__title">@Title</h1>
+        @if (SubtitleContent != null)
+        {
+            <p class="ui-auth__sub">@SubtitleContent</p>
+        }
+        else if (!string.IsNullOrEmpty(Subtitle))
+        {
+            <p class="ui-auth__sub">@Subtitle</p>
+        }
+
+        @* Always in the page (empty when there's no error), so screen readers notice when a sentence appears in it *@
+        <div class="ui-auth__alert" role="alert">
+            @if (!string.IsNullOrEmpty(Error))
+            {
+                <p class="ui-auth__error" data-test="auth-error">
+                    <Icon Name="circle-alert" Size="16" />
+                    <span>@Error</span>
+                </p>
+            }
+        </div>
+
+        <div class="ui-auth__body">
+            @ChildContent
+        </div>
+
+        @if (Footer != null)
+        {
+            <div class="ui-auth__footer">@Footer</div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public RenderFragment? SubtitleContent { get; set; }   // use instead of Subtitle when the line has <strong> in it
+    [Parameter] public string? Error { get; set; }                     // empty = no error
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? Footer { get; set; }
+}

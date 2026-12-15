@@ -5,6 +5,21 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-15 — P3-1 polish (user)
+- **No logo on the sign-in card** (Q-A5 changed): today's PNG isn't the app's real logo and didn't look good there.
+- Two eyes in password boxes: Edge's own reveal button hidden (`::-ms-reveal`), ours stays.
+
+## 2026-12-15 — P3-1 auth pages: plan approved + built (user: "good with your choices")
+- Picks taken: Q-A1 the code is sent on the 6th digit (Verify only); Q-A2 the app's own checks show under their box with a
+  shake, the server's answers in the card's error line; Q-A3 "a code", not "a 6-digit code"; Q-A4 no "© … Vividly Hooked" line;
+  Q-A5 today's PNG logo on the card, no business name.
+- Claude's calls while building: the Terms / Privacy links moved out of the tick's sentence into their own row (every link must
+  be 44 px tall, and a tap on a link can never tick the box), so `Checkbox` holds plain text only; Enter now signs in on Login too;
+  the tick messages ("Please accept…", "18 or older") stay in the card's error line (a tick isn't a box); `PasswordRules` counts
+  digits like "²" as numbers to match the server's Python `isdigit`; the page titles keep Blazor's focus (screen readers) but lose
+  the outline (B-32); the auth CSS helpers live in `AuthCard.razor.css`; `form-*` stays in `app.css` until the other pages are rebuilt.
+- Not changed on purpose: the server's "Invalid credentials" sentence (B-33): the plan said no sign-in logic changes. Your call.
+
 ## 2026-12-13 — DATA-2 merged (user)
 - User tested the app: "it seemed to work". **Low stock / cost / colour / size stay "last save wins"** across devices, like name /
   price / description (user: "leave it as is"). Merged `v2/data-2-fields` into main (fast-forward), not pushed.
@@ -1663,3 +1678,10 @@ adds, real 404s block until resolved, discarding warns that the product's market
   try again." shows. The API's own 500 catch-all ("Something went wrong on our side. Please try again.") still becomes the
   table's sentence. messagecheck 70/70.
 - Left as is: Sync problems rows saved before this change keep their old text until they're retried (dev data only).
+
+## 2026-12-15: P3-1 branch review + merge
+- One reviewer on the `v2/p3-1-auth-pages` diff: no Critical or Important findings. Sign-in logic is the same as main; there is no double send from the 6th digit / Enter / button;
+  none of the removed `login-*` CSS was still used.
+- Fixed (failing check first): B-35 emoji length tick (`passwordrulecheck` 48/50 → 50/50), B-36 the subtitle's bold email styling.
+- Left as known: B-37 odd Unicode letters (ticks only; the server decides).
+- You checked the pages ("it's fine"). Windows + Android 0 errors, then merged into main.

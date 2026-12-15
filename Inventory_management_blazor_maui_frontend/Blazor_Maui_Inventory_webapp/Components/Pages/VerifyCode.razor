@@ -6,76 +6,50 @@
 @inject LogService LogService
 @using NLog
 
-<div class="login-page">
-    <div class="login-wrapper">
-        <div class="login-card">
-            <!-- F9c: the same page finishes a signup ("verify your email") and a normal sign-in; only the words differ -->
+@* P3-1: the new look (AuthCard, the 6 code boxes, Button). The sign-in logic below is unchanged; the one addition is that a
+   whole code (the 6th digit typed, or a paste / the phone's auto-fill) is sent straight away (plan Q-A1). *@
+<!-- F9c: the same page finishes a signup ("verify your email") and a normal sign-in; only the words differ -->
+@if (!AuthService.IsWaitingForCode)
+{
+    <!-- Expired, too many tries, or the app was restarted: the sign-in has to start again -->
+    <AuthCard Title="@PageTitle" Subtitle="This sign-in has expired. Please sign in again." Error="@_error">
+        <Button Variant="ButtonVariant.Primary" OnClick='() => Nav.NavigateTo("/login")' data-test="verify-back">Back to sign in</Button>
+    </AuthCard>
+}
+else
+{
+    <AuthCard Title="@PageTitle" Error="@_error">
+        <SubtitleContent>
+            @* FIX-2 (Q-A3): "a code", not "a 6-digit code" (the boxes show how long it is anyway) *@
             @if (AuthService.IsVerifyingEmail)
             {
-                <h1 class="login-card__title">Verify your email</h1>
+                <span>We emailed a code to <strong>@AuthService.PendingCodeEmailHint</strong>. Enter it to finish creating your account.</span>
             }
             else
             {
-                <h1 class="login-card__title">Enter your code</h1>
+                <span>We emailed a code to <strong>@AuthService.PendingCodeEmailHint</strong>.</span>
             }
-
-            @if (!AuthService.IsWaitingForCode)
+        </SubtitleContent>
+        <ChildContent>
+            @if (!string.IsNullOrEmpty(_message))
             {
-                <!-- Expired, too many tries, or the app was restarted: the sign-in has to start again -->
-                <p class="login-card__sub">This sign-in has expired. Please sign in again.</p>
-                @if (!string.IsNullOrEmpty(_error))
-                {
-                    <div class="login-error">@_error</div>
-                }
-                <div class="login-form">
-                    <button type="button" class="form-submit login-submit" @onclick='() => Nav.NavigateTo("/login")'>
-                        Back to sign in
-                    </button>
-                </div>
+                <p class="auth-ok" role="status" data-test="verify-message">@_message</p>
             }
-            else
-            {
-                @if (AuthService.IsVerifyingEmail)
-                {
-                    <p class="login-card__sub">We emailed a 6-digit code to <strong>@AuthService.PendingCodeEmailHint</strong>. Enter it to finish creating your account.</p>
-                }
-                else
-                {
-                    <p class="login-card__sub">We emailed a 6-digit code to <strong>@AuthService.PendingCodeEmailHint</strong>.</p>
-                }
 
-                @if (!string.IsNullOrEmpty(_error))
-                {
-                    <div class="login-error">@_error</div>
-                }
-                @if (!string.IsNullOrEmpty(_message))
-                {
-                    <p class="form-hint">@_message</p>
-                }
+            @* FIX-2: six boxes. Number pad on phones, and the keyboard can offer the code from the email (one-time-code). *@
+            <CodeInput Label="Code" @bind-Value="_code" @bind-Value:after="OnCodeTyped" Error="@_codeError"
+                       autofocus @onkeydown="OnCodeKeyDown" data-test="verify-code" />
 
-                <div class="login-form">
-                    <div class="form-group">
-                        <label class="form-label" for="id_code">Code</label>
-                        <!-- inputmode=numeric: phones show the number pad. autocomplete=one-time-code: the keyboard can offer the code from the email. -->
-                        <input class="form-input" id="id_code" type="text" inputmode="numeric" autocomplete="one-time-code"
-                               maxlength="@FieldLimits.CodeLength" placeholder="123456"
-                               value="@_code" @oninput="OnCodeChanged" @onkeydown="OnCodeKeyDown" autofocus />
-                    </div>
+            <Button Variant="ButtonVariant.Primary" Loading="@_busy" OnClick="HandleVerify" data-test="verify-submit">Verify</Button>
+            <Button Variant="ButtonVariant.Secondary" Disabled="@(_secondsUntilResend > 0 || _busy)" OnClick="HandleResend" data-test="verify-resend">
+                @(_secondsUntilResend > 0 ? $"Resend code ({_secondsUntilResend}s)" : "Resend code")
+            </Button>
 
-                    <button type="button" class="form-submit login-submit" @onclick="HandleVerify" disabled="@_busy">
-                        Verify
-                    </button>
-
-                    <button type="button" class="form-submit" @onclick="HandleResend" disabled="@(_secondsUntilResend > 0 || _busy)">
-                        @(_secondsUntilResend > 0 ? $"Resend code ({_secondsUntilResend}s)" : "Resend code")
-                    </button>
-                </div>
-
-                <p class="login-card__switch">The code expires after 10 minutes. <a href="/login">Use a different account</a></p>
-            }
-        </div>
-    </div>
-</div>
+            <p class="auth-note">The code expires after 10 minutes.</p>
+        </ChildContent>
+        <Footer><a href="/login" data-test="verify-other">Use a different account</a></Footer>
+    </AuthCard>
+}
 
 @code {
     private Logger? _log;
@@ -95,22 +69,36 @@
             _ = RunResendCountdownAsync(AuthService.PendingCodeResendIn);
     }
 
-    private void OnCodeChanged(ChangeEventArgs e) => _code = e.Value?.ToString() ?? "";
+    // P3-1 (Q-A2): the app's own check of the code shows under the boxes; the server's answers stay in the card's error line
+    private string? _codeError;
+
+    private string PageTitle => AuthService.IsVerifyingEmail ? "Verify your email" : "Enter your code";
+
+    // Q-A1: every time the boxes change. A whole code is sent at once, so there's nothing else to press.
+    private async Task OnCodeTyped()
+    {
+        _codeError = null;   // typing takes the old message away
+        if (_code.Length == FieldLimits.CodeLength && !_busy)
+        {
+            await HandleVerify();
+        }
+    }
 
     private async Task OnCodeKeyDown(KeyboardEventArgs e)
     {
-        if (e.Key == "Enter") await HandleVerify();   // Enter submits, like the other forms
+        if (e.Key == "Enter" && !_busy) await HandleVerify();   // Enter submits, like the other forms
     }
 
     private async Task HandleVerify()
     {
         _error = null;
+        _codeError = null;
         _message = "";
 
         var code = _code.Trim();
         // F5e: exactly 6 digits (0-9), same sentence as before
-        _error = FieldLimits.CheckCode(code);
-        if (_error is not null) return;
+        _codeError = FieldLimits.CheckCode(code);
+        if (_codeError is not null) return;
 
         _busy = true;
         try

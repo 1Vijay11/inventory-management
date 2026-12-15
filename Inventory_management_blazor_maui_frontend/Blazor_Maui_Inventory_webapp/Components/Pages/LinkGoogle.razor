@@ -8,57 +8,34 @@
 @* A8: Google sign-in found an existing account with the same email.
    Entering that account's password connects Google to it and signs this device in. *@
 
-<div class="login-page">
-    <div class="login-wrapper">
-        <div class="login-card">
-            <h1 class="login-card__title">Connect Google</h1>
+@* P3-1: the new look (AuthCard, TextField with the eye, Button). The linking logic below is unchanged. *@
+@if (!AuthService.IsWaitingForGoogleLink)
+{
+    <!-- The ticket expired, ran out of tries, or the app was restarted -->
+    <AuthCard Title="Connect Google" Subtitle="This request has expired. Please sign in with Google again." Error="@_error">
+        <Button Variant="ButtonVariant.Primary" OnClick='() => Nav.NavigateTo("/login")' data-test="link-back">Back to sign in</Button>
+    </AuthCard>
+}
+else
+{
+    <AuthCard Title="Connect Google" Error="@_error">
+        <SubtitleContent>
+            An account with <strong>@AuthService.PendingGoogleLinkEmailHint</strong> already exists.
+            Enter its password to connect your Google account to it.
+        </SubtitleContent>
+        <ChildContent>
+            <TextField @ref="_passwordField" Label="Password" Type="TextFieldType.Password" @bind-Value="_password"
+                       @bind-Value:after="ClearPasswordError" Error="@_passwordError" Placeholder="Your account's password"
+                       MaxLength="@FieldLimits.PasswordMax" autocomplete="current-password" autocapitalize="none" autocorrect="off"
+                       spellcheck="false" autofocus @onkeydown="OnPasswordKeyDown" data-test="link-password" />
 
-            @if (!AuthService.IsWaitingForGoogleLink)
-            {
-                <!-- The ticket expired, ran out of tries, or the app was restarted -->
-                <p class="login-card__sub">This request has expired. Please sign in with Google again.</p>
-                @if (!string.IsNullOrEmpty(_error))
-                {
-                    <div class="login-error">@_error</div>
-                }
-                <div class="login-form">
-                    <button type="button" class="form-submit login-submit" @onclick='() => Nav.NavigateTo("/login")'>
-                        Back to sign in
-                    </button>
-                </div>
-            }
-            else
-            {
-                <p class="login-card__sub">
-                    An account with <strong>@AuthService.PendingGoogleLinkEmailHint</strong> already exists.
-                    Enter its password to connect your Google account to it.
-                </p>
-
-                @if (!string.IsNullOrEmpty(_error))
-                {
-                    <div class="login-error">@_error</div>
-                }
-
-                <div class="login-form">
-                    <div class="form-group">
-                        <label class="form-label" for="id_link_password">Password</label>
-                        <input class="form-input" type="password" id="id_link_password" placeholder="Your account's password"
-                               maxlength="@FieldLimits.PasswordMax" value="@_password" @oninput="OnPasswordChanged" @onkeydown="OnPasswordKeyDown"
-                               autocapitalize="none" autocorrect="off" spellcheck="false" autofocus />
-                    </div>
-
-                    <button type="button" class="form-submit login-submit" @onclick="HandleConnect" disabled="@_busy">
-                        Connect and sign in
-                    </button>
-                </div>
-
-                <p class="login-card__switch">
-                    Not your account? <a href="/login">Back to sign in</a>
-                </p>
-            }
-        </div>
-    </div>
-</div>
+            <Button Variant="ButtonVariant.Primary" Loading="@_busy" OnClick="HandleConnect" data-test="link-submit">
+                Connect and sign in
+            </Button>
+        </ChildContent>
+        <Footer>Not your account? <a href="/login" data-test="link-login">Back to sign in</a></Footer>
+    </AuthCard>
+}
 
 @code {
     private Logger? _log;
@@ -71,24 +48,35 @@
         _log = LogService.GetLogger(nameof(LinkGoogle));
     }
 
-    private void OnPasswordChanged(ChangeEventArgs e) => _password = e.Value?.ToString() ?? "";
+    // P3-1 (Q-A2): the app's own small checks show under the box; the server's answers stay in the card's error line
+    private TextField? _passwordField;
+    private string? _passwordError;
+
+    private void ClearPasswordError() => _passwordError = null;   // typing takes the old message away
 
     private async Task OnPasswordKeyDown(KeyboardEventArgs e)
     {
-        if (e.Key == "Enter") await HandleConnect();   // Enter submits, like the other forms
+        if (e.Key == "Enter" && !_busy) await HandleConnect();   // Enter submits, like the other forms
     }
 
     private async Task HandleConnect()
     {
         _error = null;
+        _passwordError = null;
         if (string.IsNullOrEmpty(_password))
         {
-            _error = "Enter your password.";
+            _passwordError = "Enter your password.";
+        }
+        else
+        {
+            // F5e: the size limit (the box's maxlength already stops typing past it)
+            _passwordError = FieldLimits.CheckPasswordLength(_password, "Password");
+        }
+        if (_passwordError is not null)
+        {
+            if (_passwordField != null) await _passwordField.FocusAndShakeAsync();
             return;
         }
-        // F5e: the size limit (the box's maxlength already stops typing past it)
-        _error = FieldLimits.CheckPasswordLength(_password, "Password");
-        if (_error is not null) return;
 
         _busy = true;
         try

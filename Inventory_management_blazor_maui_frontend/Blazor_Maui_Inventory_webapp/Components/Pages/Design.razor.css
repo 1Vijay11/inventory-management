@@ -284,6 +284,18 @@
     max-width: 420px;
 }
 
+/* Sign-in pieces: the real card fills the whole screen; here it sits in a box with the page colour behind it */
+.ds-auth-demo {
+    margin-top: var(--space-3);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+}
+
+.ds-auth-demo ::deep .ui-auth {
+    min-height: 0;
+    padding: var(--space-4);
+}
+
 /* Choosing: one menu on the left, one at the right edge */
 .ds-row--spread {
     justify-content: space-between;

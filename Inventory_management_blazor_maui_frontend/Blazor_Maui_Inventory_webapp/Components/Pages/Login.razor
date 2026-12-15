@@ -6,67 +6,42 @@
 @inject SessionEvents SessionEvents
 @using NLog
 
-<div class="login-page">
-    <div class="login-wrapper">
-        <div class="login-card">
-            <h1 class="login-card__title">Welcome back</h1>
-            <p class="login-card__sub">Sign in to your inventory dashboard</p>
+@* P3-1: the new look (AuthCard, TextField with the eye, Button). The sign-in logic below is unchanged. *@
+<AuthCard Title="Welcome back" Subtitle="Sign in to your inventory dashboard" Error="@_error">
+    <ChildContent>
+        @* F8c: the server accepts the username OR the email here, so the box allows an email's length *@
+        <TextField @ref="_usernameField" Label="Username or email" @bind-Value="_username" @bind-Value:after="ClearUsernameError"
+                   Error="@_usernameError" Placeholder="Enter your username or email" MaxLength="@FieldLimits.EmailMax"
+                   autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" autofocus
+                   @onkeydown="OnKeyDown" data-test="login-username" />
+        <TextField @ref="_passwordField" Label="Password" Type="TextFieldType.Password" @bind-Value="_password"
+                   @bind-Value:after="ClearPasswordError" Error="@_passwordError" Placeholder="Enter your password"
+                   MaxLength="@FieldLimits.PasswordMax" autocomplete="current-password" autocapitalize="none" autocorrect="off"
+                   spellcheck="false" @onkeydown="OnKeyDown" data-test="login-password" />
+        <div class="auth-end"><a href="/forgot-password" data-test="login-forgot">Forgot password?</a></div>
 
-            @if (!string.IsNullOrEmpty(_error))
-            {
-                <div class="login-error">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                        <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
-                        <path d="M12 8v4M12 16h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                    </svg>
-                    @_error
-                </div>
-            }
+        <Button Variant="ButtonVariant.Primary" Loading="@_busy" OnClick="HandleLogin" data-test="login-submit">Sign in</Button>
 
-            <div class="login-form">
-                <div class="form-group">
-                    @* F8c: the server accepts the username OR the email here, so the box allows an email's length *@
-                    <label class="form-label" for="id_username">Username or email</label>
-                    <input class="form-input" type="text" id="id_username" placeholder="Enter your username or email"
-                           maxlength="@FieldLimits.EmailMax" value="@_username" @oninput="OnUsernameChanged"
-                           autocapitalize="none" autocorrect="off" spellcheck="false" autofocus />
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="id_password">Password</label>
-                    <input class="form-input" type="password" id="id_password" placeholder="Enter your password"
-                           maxlength="@FieldLimits.PasswordMax" value="@_password" @oninput="OnPasswordChanged"
-                           autocapitalize="none" autocorrect="off" spellcheck="false" />
-                    <p class="form-hint" style="text-align:right;margin-top:4px;"><a href="/forgot-password">Forgot password?</a></p>
-                </div>
-                <button type="button" class="form-submit login-submit" @onclick="HandleLogin" disabled="@_busy">
-                    Sign in
-                </button>
-                @if (_showGoogle)
-                {
-                    <p class="form-hint" style="text-align:center;margin:12px 0 4px;">or</p>
+        @if (_showGoogle)
+        {
+            <p class="auth-or">or</p>
+            <Button Variant="ButtonVariant.Secondary" Disabled="@_busy" OnClick="HandleGoogle" data-test="login-google">
+                Continue with Google
+            </Button>
 
-                    <button type="button" class="form-submit" @onclick="HandleGoogle" disabled="@_busy">
-                        Continue with Google
-                    </button>
-
-                    <!-- G-g: a new Google account agrees on the Accept Terms page right after (two boxes, like signup), not here -->
-                    <p class="form-hint" style="text-align:center;">
-                        New here? You'll be asked to accept the
-                        <a href="" @onclick='() => _legalPage = "terms"' @onclick:preventDefault>Terms of Service</a> and
-                        <a href="" @onclick='() => _legalPage = "privacy"' @onclick:preventDefault>Privacy Policy</a>
-                        and confirm you're 18 or older before you start.
-                    </p>
-                }
-            </div>
-
-            <p class="login-card__switch">
-                Don't have an account? <a href="/signup">Create one</a>
+            <!-- G-g: a new Google account agrees on the Accept Terms page right after (two boxes, like signup), not here -->
+            <p class="auth-note">
+                New here? You'll be asked to accept the Terms of Service and Privacy Policy and confirm you're 18 or older before
+                you start.
             </p>
-        </div>
-
-        <p class="login-footer">&copy; 2026 JaydenBolton · Vividly Hooked</p>
-    </div>
-</div>
+            <div class="auth-links">
+                <a href="" @onclick='() => _legalPage = "terms"' @onclick:preventDefault data-test="login-terms">Terms of Service</a>
+                <a href="" @onclick='() => _legalPage = "privacy"' @onclick:preventDefault data-test="login-privacy">Privacy Policy</a>
+            </div>
+        }
+    </ChildContent>
+    <Footer>Don't have an account? <a href="/signup" data-test="login-signup">Create one</a></Footer>
+</AuthCard>
 
 @* The Terms / Privacy Policy open in this panel, inside the app, over this page (so nothing typed here is lost) *@
 <LegalDocumentPanel Page="@_legalPage" OnClose="() => _legalPage = null" />
@@ -99,19 +74,42 @@
         }
     }
 
-    private void OnUsernameChanged(ChangeEventArgs e) => _username = e.Value?.ToString() ?? "";
-    private void OnPasswordChanged(ChangeEventArgs e) => _password = e.Value?.ToString() ?? "";
+    // P3-1 (Q-A2): the app's own small checks show under their box; the server's answers stay in the card's error line
+    private TextField? _usernameField;
+    private TextField? _passwordField;
+    private string? _usernameError;
+    private string? _passwordError;
+
+    // Typing in a box takes its old message away
+    private void ClearUsernameError() => _usernameError = null;
+    private void ClearPasswordError() => _passwordError = null;
+
+    // Enter in either box signs in, like the other forms
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !_busy) await HandleLogin();
+    }
 
     private async Task HandleLogin()
     {
         _error = null;
+        _usernameError = null;
+        _passwordError = null;
 
         // F5e: the size limits (the boxes' maxlength already stop typing past them). Before _busy, so the button stays usable.
         // F8c: username OR email, so the limit is the email's (254); usernames are 30 at most anyway
-        _error = FieldLimits.CheckText(_username, "Username or email", 0, FieldLimits.EmailMax);
-        if (_error is not null) return;
-        _error = FieldLimits.CheckPasswordLength(_password, "Password");
-        if (_error is not null) return;
+        _usernameError = FieldLimits.CheckText(_username, "Username or email", 0, FieldLimits.EmailMax);
+        if (_usernameError is not null)
+        {
+            if (_usernameField != null) await _usernameField.FocusAndShakeAsync();
+            return;
+        }
+        _passwordError = FieldLimits.CheckPasswordLength(_password, "Password");
+        if (_passwordError is not null)
+        {
+            if (_passwordField != null) await _passwordField.FocusAndShakeAsync();
+            return;
+        }
 
         _busy = true;
 

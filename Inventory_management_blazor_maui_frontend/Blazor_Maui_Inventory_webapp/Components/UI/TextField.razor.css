@@ -53,6 +53,13 @@
     font-size: var(--text-base);       /* 16 px or more: iPhones don't zoom in */
 }
 
+/* Windows' web view (Edge) adds its own "show password" eye inside password boxes, so there were two eyes for a moment.
+   Ours is the only one (it works the same on every platform). ::-ms-clear is Edge's matching "x" in text boxes. */
+.ui-field__input::-ms-reveal,
+.ui-field__input::-ms-clear {
+    display: none;
+}
+
 .ui-field__input::placeholder {
     color: var(--color-text-muted);
 }

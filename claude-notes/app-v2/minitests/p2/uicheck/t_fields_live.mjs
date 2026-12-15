@@ -141,7 +141,7 @@ check(`password eye: ${typeBefore} -> ${typeShown} -> ${await page.getAttribute(
 
 const rulesBefore = await page.$$eval(`.ui-field:has(${password}) .ui-field__rule.is-met`, (r) => r.length);
 await page.fill(password, "");
-await page.type(password, "abcdefgh1");
+await page.type(password, "Abcdefghij1!");   // P3-1: the real rules (PasswordRules) need all five
 await page.waitForTimeout(200);
 const rulesAfter = await page.$$eval(`.ui-field:has(${password}) .ui-field__rule`, (rules) => rules.map((r) => ({ met: r.classList.contains("is-met"), colour: getComputedStyle(r).color })));
 const success = await tokenColour("--color-success");

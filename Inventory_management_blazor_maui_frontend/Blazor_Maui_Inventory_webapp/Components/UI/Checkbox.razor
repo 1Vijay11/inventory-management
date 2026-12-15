@@ -1,0 +1,41 @@
+@* Phase 3.1: one tick with its words ("I'm 18 or older"). Rules: the design skill, components.md: ROUND ticks, never square.
+   - A real <input type="checkbox"> sits inside the <label>, so a tap anywhere on the row ticks it, Space ticks it, and screen
+     readers say "checkbox, ticked". The input itself is invisible; the round tick drawn next to it shows its state.
+   - The whole row is at least 44 px tall (the tap target).
+   - The words are plain text: links (Terms, Privacy) go in their own row on the page, so a tap on a link can never tick the box.
+   The tick's look is copied from MultiSelect's round tick.
+   Anything else written on <Checkbox ...> (data-test) goes onto the <input>. *@
+
+<label class="@CssClass">
+    <input @attributes="AdditionalAttributes" type="checkbox" class="ui-check__input" disabled="@Disabled"
+           @bind:get="Checked" @bind:set="HandleChangeAsync" />
+    <span class="ui-check__tick @(Checked ? "is-ticked" : "")" aria-hidden="true">
+        <Icon Name="check" Size="16" />
+    </span>
+    <span class="ui-check__text">@ChildContent</span>
+</label>
+
+@code {
+    [Parameter] public bool Checked { get; set; }
+    [Parameter] public EventCallback<bool> CheckedChanged { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string CssClass
+    {
+        get
+        {
+            var text = "ui-check";
+            if (Disabled) text += " is-disabled";
+            return text;
+        }
+    }
+
+    // Called when the box is ticked or unticked (a tap on the row, or Space)
+    private async Task HandleChangeAsync(bool isTicked)
+    {
+        Checked = isTicked;   // so the tick redraws even if the page doesn't hand the value back
+        await CheckedChanged.InvokeAsync(isTicked);
+    }
+}

@@ -181,7 +181,7 @@
             <TextField Label="SKU" Value="BUN-01" Error="That SKU is already used. Try another one." data-test="field-error" />
 
             <h3 class="ds-subheading">Password, with live rules</h3>
-            <TextField Label="Password" Type="TextFieldType.Password" @bind-Value="_password" LiveRules="PasswordRules"
+            <TextField Label="Password" Type="TextFieldType.Password" @bind-Value="_password" LiveRules="PasswordRules.LiveRules"
                        autocomplete="new-password" data-test="field-password" />
 
             <h3 class="ds-subheading">Money, and switched off</h3>
@@ -192,6 +192,29 @@
             <CodeInput Label="Code from your email" @bind-Value="_code" data-test="code" />
             <p class="ds-hint">Digits so far: "<span data-test="code-echo">@_code</span>"</p>
             <CodeInput Label="Code (wrong)" Value="481" Error="That code didn't work. Check the email and try again." data-test="code-error" />
+        </div>
+    </section>
+
+    <section class="ds-section" id="ds-auth" aria-labelledby="ds-auth-heading">
+        <h2 class="ds-heading" id="ds-auth-heading">Sign-in pieces</h2>
+        <div class="ds-fields">
+            <h3 class="ds-subheading">Ticks</h3>
+            <Checkbox @bind-Checked="_agreed" data-test="check-agree">I agree to the Terms of Service and Privacy Policy</Checkbox>
+            <Checkbox @bind-Checked="_adult" data-test="check-adult">I'm 18 or older</Checkbox>
+            <Checkbox Checked="true" Disabled="true" data-test="check-disabled">Switched off</Checkbox>
+            <p class="ds-hint">Ticked: "<span data-test="check-echo">@_agreed,@_adult</span>"</p>
+        </div>
+
+        <h3 class="ds-subheading">The sign-in card</h3>
+        <Button Variant="ButtonVariant.Ghost" OnClick="ToggleAuthError" data-test="auth-toggle-error">Show / hide the error</Button>
+        <div class="ds-auth-demo">
+            <AuthCard Title="Welcome back" Subtitle="Sign in to your inventory." Error="@_authError">
+                <ChildContent>
+                    <TextField Label="Username or email" @bind-Value="_authName" data-test="auth-name" />
+                    <Button Variant="ButtonVariant.Primary" data-test="auth-primary">Sign in</Button>
+                </ChildContent>
+                <Footer>Don't have an account? <a href="/design" @onclick:preventDefault data-test="auth-link">Create one</a></Footer>
+            </AuthCard>
         </div>
     </section>
 
@@ -553,36 +576,30 @@
     private string _price = "";
     private string _code = "";
 
-    // DS-14: each rule turns green as it's met (the real rules come with the sign-up page)
-    private readonly List<(string Text, Func<string, bool> Met)> PasswordRules = new()
-    {
-        ("At least 8 characters", HasEightCharacters),
-        ("Has a number", HasANumber)
-    };
-
-    private static bool HasEightCharacters(string text)
-    {
-        return text.Length >= 8;
-    }
-
-    private static bool HasANumber(string text)
-    {
-        foreach (var character in text)
-        {
-            if (char.IsAsciiDigit(character))
-            {
-                return true;
-            }
-        }
-        return false;
-    }
-
     // What a page does when Save finds this box wrong
     private async Task ShakeNameAsync()
     {
         if (_nameField != null)
         {
             await _nameField.FocusAndShakeAsync();
+        }
+    }
+
+    // ── the Sign-in pieces section ──
+    private bool _agreed;
+    private bool _adult;
+    private string _authName = "";
+    private string? _authError;
+
+    private void ToggleAuthError()
+    {
+        if (_authError == null)
+        {
+            _authError = "That username or password isn't right. Check them and try again.";
+        }
+        else
+        {
+            _authError = null;
         }
     }
 
