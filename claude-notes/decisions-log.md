@@ -5,6 +5,11 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-16 — P3-4 mockups round 3 polish (user)
+- The mockup IS the design the pages copy, so polish is done now, not later. Category pills: soft brown text off, coral when
+  ticked (no plain black). Tab strip + File / Link / Notes: the old pink strip, coral text, the old icons back (plus, grid, list,
+  file, link, notes; upload on Choose file). Saved pattern rows get their coloured icon.
+
 ## 2026-12-16 — P3-4 mockups round 2 (user)
 - Categories / Subcategories tabs: perfect as they are.
 - Add / Edit go back to the old page's look (tinted card, coral capital headings, capital labels, max 2 boxes a row; SKU next
