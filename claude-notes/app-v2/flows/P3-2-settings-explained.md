@@ -126,7 +126,7 @@ so the page needed no new `@using`.
 The real page now lives at `/settings` (`Components/Pages/Settings.razor` + `.razor.css`). It has the two groups whose
 settings change **all your devices**: Business and Inventory. The old page moved to **`/settings-temp`** (same code, only
 its address changed) because Look, layout and product fields still live there until Steps 4-5. A temporary last group,
-"More settings", opens it. Step 6 deletes both.
+"More settings", opens it. Step 6 deletes both. *(Done: Step 5 removed the row, Step 6 deleted the page.)*
 
 ### What's on the page
 
@@ -397,3 +397,57 @@ fields" → toast, the sheet stays open.
   65 uses; Windows + Android 0 errors.
 - New in the bug log: **B-43** (on a phone, a toast sits over the lowest box of an open sheet for a few seconds, open) and
   **B-44** (not an app bug: ~4 live runs in an hour hit the dev server's 1,000 requests / hour; how to reset it locally).
+
+## Step 6 (2026-12-15): clean-up, and dark / reduce motion checked
+
+### What went
+
+- **`SettingsTemp.razor`** (the old page at `/settings-temp`) is deleted. Nothing opened it any more (Step 5 removed the
+  "More settings" row), and every service method and `SettingsText` helper it called is still used by `Settings.razor` or
+  `ProductFieldsGroup.razor`, so no C# was left unused. `/settings-temp` now shows the app's normal "Sorry, there's nothing
+  at this address."
+- Its "TEMP LINK TO DEISGN" went with it. `/design` has **no link anywhere** now (Q-S6); Claude opens it by its address.
+- **No `app.css` rules** went: the old page only used Bootstrap classes, and this branch never touched `app.css`. The ~95
+  old unused classes there (old top bar, footer ...) wait for the Bootstrap removal later in Phase 3 (Q-C1).
+
+### The screen behind the page (B-45, found by the dark checks)
+
+The dark screenshots showed `/settings` dark only **inside its cards**: the page's light headings sat on white. Why: the
+theme puts its colours on `<html>` (`--color-bg` and the rest), and each new-look page paints its own box with them, but
+`<body>` is painted by **Bootstrap**, which is always white. `/design` had the same problem (its rounded box sits on white).
+
+The fix is one rule in `wwwroot/css/ui.css`:
+
+```css
+body:has(.ui-screen) {
+    background-color: var(--color-bg);
+    ...
+}
+```
+
+Read it as: "while the page shows something with the class `ui-screen`, paint the body with the theme's page colour".
+`Settings.razor` and `Design.razor` put `ui-screen` on their outer box. Why not just paint `body` always: today's old pages
+(Home, Market ...) still use Bootstrap's dark text, which would become unreadable on a dark screen. So each page rebuilt in
+Phase 3 adds `ui-screen`; once all of them have it, the rule can become a plain `body` rule.
+
+In light mode this changes `/settings` too: the page behind the cards is now the theme's soft cream (`--color-bg`)
+instead of pure white, the same as the sign-in pages (`AuthCard`).
+
+### uicheck on `/settings` in dark and reduce motion
+
+`uicheck`'s `--dark` / `--reduce-motion` used to work on `/design` only (they press its preview switches). On `/settings` they
+now press the **real** Look controls: Appearance = Dark and the Reduce motion switch. Those **save** (this device's layout),
+so uicheck first writes down what Appearance and Reduce motion were, and in its `finally` (it runs even if a check crashes)
+puts both back. `/design` works as before. With `--dark` it also runs a 5th check, **"the screen behind the page is the
+theme's page colour"** (`findWrongPageBackground` in `checks.mjs`): it paints a throwaway box with `--color-bg` and compares
+that colour with `<body>`'s. Only with `--dark`, because old pages in light mode would fail it.
+
+### Checks
+
+- uicheck `settings` at 390 + 1280 in light, dark, reduce motion, dark + reduce motion: 4/4 light, **5/5** dark (8 runs);
+  the new check failed first (white `rgb(255, 255, 255)` vs `rgb(26, 19, 17)`). Afterwards Appearance = Automatic and
+  Reduce motion = off, as before. Every screenshot looked at.
+- uicheck `design --within .ds-page` light 4/4 and dark + reduce motion 5/5 at 390 + 1280.
+- `t_settings_live account` 27/27 (one run before that: 26/27, B9 = B-41's logo seen a 2nd time), `fields` 33/33.
+  The dev server's request counts were reset first (B-44).
+- `cssrules`, `iconcheck` (65 uses); Windows + Android 0 errors.

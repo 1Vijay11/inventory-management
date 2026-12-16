@@ -1,6 +1,19 @@
 # Project Status
 
-*Last updated: 2026-12-15 (3.2 Settings page: Steps 1–5 done on `v2/p3-2-settings`, Step 6 next)*
+*Last updated: 2026-12-15 (3.2 Settings page: Steps 1–6 done on `v2/p3-2-settings`, Step 7 = your app test next)*
+
+## ▶ Now (2026-12-15): 3.2 Settings page, Step 6 ✅ on `v2/p3-2-settings`
+Clean-up: `SettingsTemp.razor` deleted (`/settings-temp` = "nothing at this address"); `/design` has no link now. No
+`app.css` rule was freed (the old page only used Bootstrap); the ~95 old unused classes wait for the Bootstrap removal (Q-C1).
+`uicheck --dark / --reduce-motion` now work on `/settings` (real Look controls, put back afterwards).
+**B-45 fixed:** in dark mode the screen behind `/settings` and `/design` stayed white (Bootstrap's `<body>`). New rule in
+`ui.css`: `body:has(.ui-screen)` takes the theme's page colour; pages in the new look put `ui-screen` on their outer box.
+(Light mode: `/settings` now sits on soft cream instead of white.) New dark-only uicheck check failed first, now passes.
+Checks: uicheck `settings` 390 + 1280 × light / dark / reduce motion / dark + reduce motion all pass (4/4 light, 5/5 dark),
+`design` light + dark, `t_settings_live account` 27/27 (one earlier run 26/27: **B-41 logo seen a 2nd time**), `fields` 33/33,
+cssrules, iconcheck; Windows + Android 0 errors. Flow doc Step 6 section.
+**Next (you): Step 7, your app test** of `/settings` (B-41, B-42, B-43 to look at). Then one reviewer on the branch diff,
+fixes, merge.
 
 ## ▶ Now (2026-12-15): 3.2 Settings page, Step 5 ✅ on `v2/p3-2-settings`
 `/settings` gained **Product fields** (new `Components/Settings/ProductFieldsGroup.razor`): one row per field (name + kind +

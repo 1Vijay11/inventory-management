@@ -1769,3 +1769,20 @@ adds, real 404s block until resolved, discarding warns that the product's market
   `ToastHost` places toasts over sheets (so Undo stays tappable); moving it is a choice for you, outside Step 5.
 - **Rate limit during live checks (B-44):** on the LOCAL dev server only, the throttle counts can be reset with
   `cache.clear()`; never on Neon.
+
+## 2026-12-15: P3-2 Step 6 (clean-up + dark / reduce motion)
+- **You said "continue" to Step 6 as written = all picks**: Q-C1 the ~95 old unused `app.css` classes stay until the
+  Bootstrap removal later in Phase 3 (they aren't Settings', and some only look unused because the page builds the name);
+  Q-C2 `/design` has no link anywhere.
+- **`SettingsTemp.razor` deleted.** Searched first: nothing opened it, and no C# became unused. No `app.css` rule was freed
+  (it only used Bootstrap).
+- **`uicheck --dark / --reduce-motion` now also work on `/settings`**, pressing its real Look controls and putting both back
+  afterwards. *Why:* the plan's dark / reduce motion checks on `/settings` were impossible before (only `/design` had
+  preview switches); using the real controls checks the real code.
+- **B-45 fixed with a new global rule, `body:has(.ui-screen)` in `ui.css`** (not in the plan; found by the dark checks).
+  *Why:* Bootstrap keeps `<body>` white, so a new-look page in dark mode had light headings on white. Painting `body`
+  for every page would make today's old pages unreadable in dark mode, so only pages marked `ui-screen` get it. **Every page
+  rebuilt in Phase 3 puts `ui-screen` on its outer box** (Settings and Design have it now). Side effect you'll see: in light
+  mode `/settings` is now on the theme's soft cream instead of pure white, like the sign-in pages.
+- **uicheck gained a 5th check, only with `--dark`**: the screen behind the page must be the theme's page colour.
+- **B-41 (logo not shown within 20 s) seen a 2nd time**; still open, look again in your app test.

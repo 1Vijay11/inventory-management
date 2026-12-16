@@ -5,14 +5,15 @@
 // Run (the Debug app must be running):   node uicheck.mjs home            (phone width, 390 px)
 //                                        node uicheck.mjs home --width 1280
 //                                        node uicheck.mjs design --within .ds-page   (tap sizes inside that part only)
-//                                        node uicheck.mjs design --dark --reduce-motion   (only /design has the switches)
+//                                        node uicheck.mjs design --dark --reduce-motion   (/design and /settings only)
+//                                        node uicheck.mjs settings --dark --reduce-motion
 // Prints one PASS / FAIL line per check, then "N/M passed", and saves a screenshot in this folder's shots/.
 // Exit code: 0 all passed, 1 a check failed, 2 it couldn't check (app not running, wrong program, page redirected).
 
 import { chromium } from "playwright-core";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { findSmallTargets, findSidewaysScroll, findEmoji, findSpinners } from "./checks.mjs";
+import { findSmallTargets, findSidewaysScroll, findEmoji, findSpinners, findWrongPageBackground } from "./checks.mjs";
 
 // ── read the command line ──
 // The page may be given with or without its first "/" ("home" or "/home"). Git Bash turns "/home" into a Windows folder path,
@@ -28,9 +29,12 @@ let within = null;
 const withinAt = process.argv.indexOf("--within");
 if (withinAt > 0) within = process.argv[withinAt + 1];
 const height = width <= 500 ? 844 : 900;   // a phone screen, or a laptop window
-// --dark / --reduce-motion: check the page in dark mode and/or with reduce motion on. They press the design page's own
-// switches (the real app code, not a browser pretend), so they only work on /design. Afterwards the page's own "Back to my
-// theme" button puts back the saved theme (the switches only preview, they never save), even if a check crashes.
+// --dark / --reduce-motion: check the page in dark mode and/or with reduce motion on. They press the page's own controls
+// (the real app code, not a browser pretend), so they only work on the two pages that have them:
+//  - /design: its preview switches. Afterwards its "Back to my theme" button puts back the saved theme (the switches only
+//    preview, they never save), even if a check crashes.
+//  - /settings (P3-2 Step 6): the real Look controls (Appearance + Reduce motion). These SAVE (this device's layout), so
+//    the script writes down what they were first and puts both back afterwards, even if a check crashes.
 const dark = process.argv.includes("--dark");
 const reduceMotion = process.argv.includes("--reduce-motion");
 
@@ -67,20 +71,60 @@ if (landedOn !== path) await stop(`asked for ${path} but the app redirected to $
 // Presses a switch on the page, or stops if this page doesn't have it
 async function press(test) {
   const button = await page.$(`[data-test="${test}"]`);
-  if (button === null) await stop(`--dark / --reduce-motion need the switch [data-test="${test}"], which only /design has.`, browser);
+  if (button === null) await stop(`--dark / --reduce-motion need the switch [data-test="${test}"], which only /design and /settings have.`, browser);
   await button.click();
   await page.waitForTimeout(400);
 }
-let mode = "light";
-if (dark) {
-  await press("mode-dark");
-  mode = "dark";
-} else if (reduceMotion) {
-  await press("mode-light");
+
+// ── /settings: its real Look controls ──
+// Appearance is a group of 3 buttons (data-value "system" / "light" / "dark"); the chosen one has aria-checked="true".
+const onSettings = path === "/settings";
+async function settingsMode() {
+  return await page.$eval('[data-test="look-mode"] [aria-checked="true"]', (button) => button.getAttribute("data-value"));
 }
-if (reduceMotion) {
-  if ((await page.getAttribute('[data-test="reduce-motion"]', "aria-pressed")) !== "true") await press("reduce-motion");
-  mode += ", reduce motion";
+async function pickSettingsMode(value) {
+  await page.click(`[data-test="look-mode"] [data-value="${value}"]`);
+  await page.waitForTimeout(400);   // the theme cross-fades in (or not, with reduce motion)
+}
+// Reduce motion is a Switch: its checkbox is hidden, so tap the row's words, like a person would.
+async function settingsReduceMotionIsOn() {
+  return (await page.getAttribute('[data-test="look-reduce-motion"]', "aria-checked")) === "true";
+}
+async function flipSettingsReduceMotion() {
+  await page.click('label:has([data-test="look-reduce-motion"]) .ui-switch__text');
+  await page.waitForTimeout(400);
+}
+// What they were before this script touched them, so the finally below can put them back.
+let modeBefore = null;
+let reduceMotionBefore = null;
+
+let mode = "light";
+if (onSettings && (dark || reduceMotion)) {
+  modeBefore = await settingsMode();
+  reduceMotionBefore = await settingsReduceMotionIsOn();
+  if (dark) {
+    await pickSettingsMode("dark");
+    mode = "dark";
+  } else {
+    await pickSettingsMode("light");
+  }
+  if (reduceMotion) {
+    if (!reduceMotionBefore) await flipSettingsReduceMotion();
+    mode += ", reduce motion";
+  } else if (reduceMotionBefore) {
+    await flipSettingsReduceMotion();   // a "light" or "dark" run means with motion, so turn it off for the check
+  }
+} else {
+  if (dark) {
+    await press("mode-dark");
+    mode = "dark";
+  } else if (reduceMotion) {
+    await press("mode-light");
+  }
+  if (reduceMotion) {
+    if ((await page.getAttribute('[data-test="reduce-motion"]', "aria-pressed")) !== "true") await press("reduce-motion");
+    mode += ", reduce motion";
+  }
 }
 
 let passed = 0;
@@ -108,6 +152,9 @@ try {
   report(`no sideways page scroll at ${width} px`, await page.evaluate(findSidewaysScroll));
   report("no emoji in the text", await page.evaluate(findEmoji));
   report("no spinners", await page.evaluate(findSpinners));
+  // Only in dark mode: today's old pages (Bootstrap, white) aren't in the new look yet, so their light runs would fail it.
+  // --dark only works on the new-look pages (/design, /settings), so this is the place to check it (B-45).
+  if (dark) report("the screen behind the page is the theme's page colour", await page.evaluate(findWrongPageBackground));
 
   // ── a screenshot for the human ──
   // Always this script's own shots/ folder (git-ignored), wherever it's run from, so a screenshot of your data can't end up
@@ -117,7 +164,12 @@ try {
   await page.screenshot({ path: `${shotsDir}${name}-${width}.png`, fullPage: true });
 } finally {
   // the saved theme back, whatever it was (light, dark, or following the computer)
-  if (dark || reduceMotion) await press("back-to-profile");
+  if (onSettings && modeBefore !== null) {
+    if ((await settingsMode()) !== modeBefore) await pickSettingsMode(modeBefore);
+    if ((await settingsReduceMotionIsOn()) !== reduceMotionBefore) await flipSettingsReduceMotion();
+  } else if (dark || reduceMotion) {
+    await press("back-to-profile");
+  }
 }
 
 console.log(`${passed}/${total} passed in ${mode} (screenshot: shots/${name}-${width}.png)`);
