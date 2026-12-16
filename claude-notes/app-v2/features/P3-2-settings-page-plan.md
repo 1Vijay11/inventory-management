@@ -157,6 +157,76 @@ the server stopped and is sent once it's back.
 **Step 5 · Product fields group + field sheet.** Every D item through the sheet. Test: part "fields": on/off, rename, options,
 move, add each kind, delete with the count, refused name (duplicate / too long) shows under the box; `t_fields_live` still green.
 
+### Step 5 in detail (written 2026-12-15, before any Step 5 code; waiting for your OK)
+
+**Where the code goes.** `Settings.razor` is already ~1,080 lines. The fields group only talks to `IFieldService` and shares
+nothing with the other groups, so it gets its own file: **`Components/Settings/ProductFieldsGroup.razor`** (+ `.razor.css`),
+next to `Components/Products/` and `Components/Market/`. `Settings.razor` just writes `<ProductFieldsGroup />` where the
+temporary "More settings" group is now (that group goes). Q-F1 below.
+
+**The group** · *Product fields · All your devices · needs the internet to change*. Note under it: "Which boxes the product
+form shows, in this order." One row per field, in form order:
+- **Left part = one button** (opens the field's sheet): the field's name, and under it a small grey line with its kind
+  ("Money", "Pick list · 3 options") and a `Badge` "Built-in" for built-in fields. A ▸ at its right end.
+- **Right part = the on/off switch** for that field ("Show on the product form"). It saves at once, like the Inventory
+  switches: offline it flips back and the toast gives the AD-2 sentence (`FieldService.OfflineMessage`).
+- Why two parts: today's `Switch` makes the whole row its target, and a row can't be a switch and a button at once.
+  So `Switch` gains an **`AriaLabel`** parameter. With no words given (`ChildContent` empty) it draws only the switch,
+  still with a 44 px target, and screen readers say "Show Cost on the product form, switch, on". Shown on `/design` first,
+  like every new piece. Q-F2 below.
+- Last row: **"Add a field"** (a ▸ row), which opens the same sheet with empty boxes.
+
+**The field sheet** (`Modal`, title = the field's name). From top to bottom:
+1. **Name** box (`TextField`, max 40).
+2. **Options** box (pick lists only): one option per line (`SettingsText.OptionsFromText`, like today), with a hint
+   "One option per line."
+3. **Move up / Move down** (two small buttons; off at the ends, D22). These save **at once**, and the sheet stays open so you
+   can tap again. The list behind the sheet moves too.
+4. **Delete this field** (your own fields only, red text button). This **swaps** the sheet for the delete sheet, which asks
+   "Delete Yarn weight? This removes it from 4 products." with the count from `CountValuesAsync` (Q-S7). Built-in fields have no
+   Delete, like today (Q-S4).
+5. Footer: Cancel + **Save** (the sheet's one coral button). Save sends the name and the options in **one**
+   `UpdateAsync` (only the parts that changed; nothing changed = it just closes).
+
+**The add sheet** (same `Modal`, title "Add a field"): Name, **Kind** (`Select`, the 8 `SettingsText.KindChoices`), Options
+(shown only when Kind is "Pick list"), footer Cancel + **Add**. After a successful add the sheet closes and the toast says
+`Added "Yarn weight".`
+
+**Where a "no" shows (the same idea as Steps 3–4):**
+- A name or options problem shows **under its own box** and the sheet stays open. To know *which* box, the sheet runs the
+  phone checks itself before sending. The service already has them, but they are `private`: **`FieldService.CheckLabel` and
+  `CheckOptions` become `public static`** (no change in what they do). This is easier to follow than guessing the box from the
+  sentence.
+- Offline: the toast says the AD-2 sentence, the sheet **stays open** so nothing typed is lost (like Rename layout).
+- Anything else (30 custom fields already, the server refusing something the phone didn't catch): a toast.
+
+**Saving rules:** one save at a time (`RunOneAtATimeAsync` + `_sheetBusy`, the same as the page's), the Save / Add button shows
+`Loading` while it's sent. A background refresh (`Fields.Changed`) redraws the list, but not while a save is running, and never
+touches the boxes of an open sheet.
+
+**Words:** the toasts are "Field saved.", "Moved.", `Added "X".`, `Deleted "X".`, "X is on the product form now." /
+"X is off the product form. Its values are kept." (that second one says why switching off is safe).
+
+**Checks for Step 5:**
+- `t_settings_live.mjs` part **"fields"** (dev server, a throwaway field each run, deleted at the end): switch a built-in field off
+  and on (still that way after a reload); rename; a duplicate name ("Cost") and a 41-character name show under the name box;
+  add each of the 8 kinds; a pick list with options, then edit its options; an empty option list refused under the options box;
+  Move up / down (order after a reload, buttons off at the ends); delete shows the right product count and the row is gone;
+  built-in fields have no Delete.
+- Part **"design"** gains rows for the words-less `Switch` (`aria-label` read out, 44 px target, Space flips it).
+- Part **"offline"** gains: a field switch flips back with the toast; the sheet stays open on Save with the toast.
+- `t_fields_live` still green; uicheck `settings` at 390 + 1280; Windows + Android 0 errors.
+- There's no new logic in a plain class (only `private` → `public` checks), so no new C# check. The live part covers them.
+
+**Questions for Step 5 (my pick first; "all picks" if fine):**
+- **Q-F1 · Own file for the fields group?** **Pick:** yes, `Components/Settings/ProductFieldsGroup.razor`. Otherwise
+  `Settings.razor` grows to ~1,450 lines. Other choice: keep everything in `Settings.razor` like Steps 3–4.
+- **Q-F2 · The switch on the row.** **Pick:** the switch stays on the row (as in section 3: one tap turns a field off) with
+  the new `AriaLabel` mode. Other choice: the row only opens the sheet, shows "On" / "Off" before the ▸, and the switch lives
+  in the sheet. Simpler code, but turning a field off then takes 3 taps.
+- **Q-F3 · Move up / down in the sheet save at once.** **Pick:** yes, like the old ↑ / ↓ (the sheet stays open). Other choice:
+  the moves wait for Save. Harder to follow, because the list behind the sheet wouldn't move.
+
 **Step 6 · Clean-up + notes.** Delete `SettingsTemp.razor` and the design link (Q-S6); remove any now-unused `app.css` rules (searched
 first). uicheck `/settings` at 390 + 1280, light / dark / reduce motion; Windows + Android 0 errors. Flow doc, `project-status.md`,
 `decisions-log.md`, bug log. No new data is collected, so no Privacy Policy change.
