@@ -1,6 +1,13 @@
 # Project Status
 
-*Last updated: 2026-12-15 (3.3 Home: Step 5 ✅ on `v2/p3-3-home`)*
+*Last updated: 2026-12-15 (3.3 Home: Step 5b ✅ on `v2/p3-3-home`)*
+
+## ▶ Now (2026-12-15): 3.3 Home, Step 5b ✅ (your changes to Step 5), on `v2/p3-3-home`
+No card limit, rows kept even (`HomeStats.CardsPerRow`: 6 = 3 + 3, 8 = 4 + 4, same on phone); stat cards pencil on the
+title line; ⋯ on the table's header corner; Name moves like any column (always shown; the first column is the stuck one).
+Checks: homecheck 262/262, `t_home_live pickers` 36/36, `page` 66/66, uicheck 390 + 1280, cssrules, iconcheck, Windows +
+Android 0 errors. Known: 5 cards in a phone row break "Discontinued" inside the word.
+**Next:** Step 6 (clean-up + light / dark / reduce motion), 7 your app test, one reviewer, merge.
 
 ## ▶ Now (2026-12-15): 3.3 Home, Step 5 ✅ (picker sheets + HOME-8), on `v2/p3-3-home`
 **Built:** "Edit" under the stat cards opens **Stat cards** (switch per card, ↑ / ↓, at most 6); "⋯" above the table opens

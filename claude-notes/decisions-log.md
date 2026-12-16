@@ -5,6 +5,15 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-15 — P3-3 Step 5b (user)
+- **No limit on stat cards** (Q-H6 dropped: "idc if it seems overwhelming as the user chooses"). Rows kept even: up to 5 in
+  one row, more = fewest rows of at most 5, shared evenly. **Same rule on phones** (user's pick over "phone max 3").
+- Stat cards button = **pencil beside the title** (picked over: pencil in the bar, Settings only, pencil on the cards).
+- **⋯ on the table** (header's top-right corner), not above it.
+- **Name moves like any column, always shown** (picked over "can be turned off"). The first column is the stuck one.
+- Claude's calls: phone cards with 4+ in a row get smaller words (scale sizes only: 13 px label on two lines, 15 px number);
+  the ⋯ has a solid background so headers scrolling under it don't show through.
+
 ## 2026-12-15 — P3-3 Step 5: picker sheets + HOME-8 (Claude's calls; all can change)
 - **↑ / ↓ buttons, not drag** to reorder: drag is fiddly on a phone and needs a library; buttons work with a screen reader.
 - Shown ones first (saved order), then a **"Not shown"** heading and the rest in the fixed order. A newly switched-on one

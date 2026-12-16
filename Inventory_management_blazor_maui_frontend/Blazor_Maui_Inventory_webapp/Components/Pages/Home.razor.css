@@ -9,8 +9,17 @@
     font-size: var(--text-base);
 }
 
+/* Step 5b: the title line: "Inventory" on the left, the stat cards pencil on the right */
+.home-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
+}
+
 .home-title {
-    margin: 0 0 var(--space-4);
+    margin: 0;
     font-family: var(--font-head);
     font-weight: var(--weight-head);
     font-size: var(--text-2xl);
@@ -22,12 +31,41 @@
     outline: none;
 }
 
-/* ── A. Stat cards: three to a row on a phone (a 4th-6th wraps to a second row), four to a row on Windows ── */
+/* ── A. Stat cards: --home-card-cols per row (HomeStats.CardsPerRow, set by the page), so the rows come out even ── */
 .home-cards {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--home-card-cols, 3), minmax(0, 1fr));
     gap: var(--space-2);
     margin-bottom: var(--space-4);
+}
+
+/* Step 5b: 4 or 5 cards in one phone row (about 65-85 px each). The words get smaller and the label may take two lines
+   ("Out of / stock") instead of ending in "…", so each card still says what it is. Windows has room: no change there. */
+@media (max-width: 767px) {
+    .home-cards--tight {
+        gap: var(--space-1);
+    }
+
+    .home-cards--tight ::deep .ui-stat-card {
+        padding: var(--space-2) var(--space-1);   /* the sides give up their room: the words need it more */
+    }
+
+    .home-cards--tight ::deep .ui-stat-card__top {
+        height: 32px;
+    }
+
+    .home-cards--tight ::deep .ui-stat-card__label {
+        white-space: normal;
+        line-height: 16px;
+        font-size: var(--text-xs);
+        hyphens: auto;
+        overflow-wrap: anywhere;
+    }
+
+    .home-cards--tight ::deep .ui-stat-card__value {
+        font-size: var(--text-sm);
+        letter-spacing: -0.01em;
+    }
 }
 
 /* A status card is a button (tap = "only these"). It looks like the card; the press and the "on" ring say it's a button. */
@@ -144,17 +182,27 @@
     margin-bottom: var(--space-4);
 }
 
-/* Step 5: "Edit" (stat cards) sits at the right, tucked up under the cards; the "⋯" (columns) at the table's top-right */
-.home-cards-edit {
-    display: flex;
-    justify-content: flex-end;
-    margin: calc(var(--space-3) * -1) 0 var(--space-2);
+/* Step 5b: the "⋯" sits in the table's top-right corner, over the header row (which is 52 px tall: the 44 px button is
+   centred in it). It's outside the part that scrolls, so sideways scrolling never moves it. The last header gets room so
+   its title isn't under the button. */
+.home-table {
+    position: relative;
 }
 
-.home-table-tools {
-    display: flex;
-    justify-content: flex-end;
-    margin-bottom: var(--space-1);
+.home-table__more {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    z-index: 3;   /* over the stuck header row (1) and the stuck first column's header (2) */
+    /* When the table scrolls sideways, a header slides under the button: a solid background (with a short fade on its
+       left) keeps the dots clean instead of letters showing through. */
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: calc(var(--space-4) * -1) 0 var(--space-3) calc(var(--space-1) * -1) var(--color-surface);
+}
+
+.home-table ::deep th:last-child {
+    padding-right: var(--space-7);
 }
 
 /* the columns' widths added up: narrower than that, the box scrolls sideways (the page never does) */
@@ -283,7 +331,6 @@
     }
 
     .home-cards {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: var(--space-3);
         margin-bottom: var(--space-5);
     }

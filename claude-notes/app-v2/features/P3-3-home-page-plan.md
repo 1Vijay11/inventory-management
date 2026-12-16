@@ -456,6 +456,29 @@ the server once it's back. uicheck `/home` 390 + 1280 with a sheet open; Windows
 library; arrows work with a screen reader); off ones listed under a "Not shown" heading; a new one goes to the end; ↑/↓ only
 on shown ones (moving a hidden one would do nothing you can see).
 
+### Step 5b · your changes after seeing Step 5 (2026-12-15, picks answered the same day)
+
+You said: the cards should "almost always fit perfectly" with **no limit**; the two edit buttons were "horribly out of place";
+the ⋯ belongs **on** the table; Name should move like any column.
+
+- **Cards: no limit, even rows, the same rule on phone and Windows** (your pick, even though 5 in a phone row are ~65 px).
+  Up to 5 = one row of all of them. More = the fewest rows of at most 5, as even as possible: 6 = 3 + 3, 7 = 4 + 3, 8 = 4 + 4,
+  9 = 5 + 4, 10 = 5 + 5, 11 = 4 + 4 + 3. As plain C#: `HomeStats.CardsPerRow(count)` = `ceil(count / rows)` with
+  `rows = ceil(count / 5)`; the page sets it as the grid's column count. With 4 or more in a row the card's words and number
+  get smaller (phone) so "$67.1K" still fits. **Q-H6 (at most 6) is dropped**: `MaxCards`, `CanTurnOnMore` and the sheet's
+  "6 at most" line go. (The server already allows 30 items in a list; there are 10 cards.)
+- **Stat cards button = a pencil beside the "Inventory" title** (right end of the title line, your pick). Nothing between the
+  cards and the filter bar any more.
+- **⋯ sits on the table**: in its header row's top-right corner, pinned to the table box's right edge (so it stays in sight
+  while the table scrolls sideways). The last header gets room so its title isn't covered.
+- **Name moves like any column, always shown** (your pick): it gets ↑ / ↓, its switch stays locked on. `ToShow` no longer
+  forces it first: it goes where it's saved (added first only when it's missing). **Whatever column is first stays stuck on
+  the left** while scrolling sideways (that's how the sticky column already works). `HomePicker.Move` no longer refuses Name.
+  The Step 3 homecheck rows "Name forced first / moved if not first" change their expected answers on purpose.
+- Checks: homecheck rows first (CardsPerRow, Name movable, no 6 limit) failing first; `t_home_live pickers` updated (pencil,
+  ⋯ inside the table, 7 cards allowed, Name moved last and back, the first column is the stuck one); uicheck home 390 + 1280
+  with 5 and 8 cards (nothing cut off).
+
 ## 6. Questions (my pick first) · **answered 2026-12-15: all picks**
 
 - **Q-H1 · Low stock rule.** **Pick:** `0 < stock ≤ level` (the product's own level, else the account default, else never).

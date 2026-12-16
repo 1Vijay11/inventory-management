@@ -573,13 +573,41 @@ async function checkPickers() {
   check(`   cards too [${(await cardKeys()).join(", ")}]`, (await cardKeys()).join(",") === "total_value,out_of_stock,low_stock");
 
   // ── Table columns sheet ──
+  // Step 5b: the ⋯ sits ON the table, in its header's top-right corner
+  const more = await page.evaluate(() => {
+    const button = document.querySelector('.home-table [data-test="home-columns-edit"]');
+    const head = document.querySelector(".home-table thead");
+    const box = document.querySelector(".home-table .ui-table-box");
+    if (!button || !head || !box) return null;
+    const b = button.getBoundingClientRect();
+    const h = head.getBoundingClientRect();
+    const t = box.getBoundingClientRect();
+    return { inHeader: b.top >= h.top - 1 && b.bottom <= h.bottom + 1, atRight: t.right - b.right < 16 };
+  });
+  check(`5b the ⋯ is inside the table's header row, at its right end [${JSON.stringify(more)}]`, more !== null && more.inHeader && more.atRight);
+  const pencil = await page.evaluate(() => {
+    const button = document.querySelector('.home-head [data-test="home-cards-edit"]');
+    const title = document.querySelector(".home-title");
+    if (!button || !title) return null;
+    const b = button.getBoundingClientRect();
+    const t = title.getBoundingClientRect();
+    return Math.abs((b.top + b.bottom) / 2 - (t.top + t.bottom) / 2) < 8;
+  });
+  check(`5b the stat cards pencil sits on the title's line [${pencil}]`, pencil === true);
   await openSheet("home-columns-edit");
   check("⋯ opens the Table columns sheet", await page.isVisible(sel("columns-picker")));
   check(`the sheet lists the shown ones first, in order [${(await sheetOnKeys("columns-picker")).join(", ")}]`,
     (await sheetOnKeys("columns-picker")).join(",") === "name,sku,price,stock_quantity,categories,total_value,discontinued");
-  check("Name's switch is locked on, it has no arrows",
-    await page.isDisabled(`${pickerRow("columns-picker", "name")} input`) && (await page.$(`${pickerRow("columns-picker", "name")} [data-test="columns-picker-up"]`)) === null);
-  check("SKU (first after Name) can't move up", await page.isDisabled(`${pickerRow("columns-picker", "sku")} [data-test="columns-picker-up"]`));
+  check("Name's switch is locked on, but it has arrows (5b)",
+    await page.isDisabled(`${pickerRow("columns-picker", "name")} input`) && (await page.$(`${pickerRow("columns-picker", "name")} [data-test="columns-picker-down"]`)) !== null);
+  check("Name (first) can't move up", await page.isDisabled(`${pickerRow("columns-picker", "name")} [data-test="columns-picker-up"]`));
+  // 5b: Name moves like any column, and whatever column is first stays stuck on the left
+  await moveRow("columns-picker", "name", "down");
+  const stuck = await page.$eval(".home-table thead th:first-child", (th) => ({ text: th.innerText.replace(/[↑↓]/g, "").trim(), sticky: getComputedStyle(th).position }));
+  check(`5b Name ↓: SKU first, Name second [${await headerText()}]; the first column (${stuck.text}) is the stuck one [${stuck.sticky}]`,
+    (await headerText()).startsWith("SKU, Name, Price") && stuck.text === "SKU" && stuck.sticky === "sticky");
+  await moveRow("columns-picker", "name", "up");
+  check(`   Name ↑: back first [${await headerText()}]`, (await headerText()).startsWith("Name, SKU, Price"));
 
   await flipRow("columns-picker", "total_value");
   check(`Value off: gone from the table at once [${await headerText()}]`, !(await headers()).includes("Value"));
@@ -628,20 +656,20 @@ async function checkPickers() {
 
   // ── Stat cards sheet ──
   await openSheet("home-cards-edit");
-  check("Edit opens the Stat cards sheet", await page.isVisible(sel("cards-picker")));
+  check("the pencil opens the Stat cards sheet", await page.isVisible(sel("cards-picker")));
   await flipRow("cards-picker", "out_of_stock");
   check(`Out of stock off: gone at once [${(await cardKeys()).join(", ")}]`, (await cardKeys()).join(",") === "total_value,low_stock");
   for (const key of ["total_stock", "total_items", "discontinued", "out_of_stock"]) await flipRow("cards-picker", key);
   check(`four on: 6 cards, the new ones at the end [${(await cardKeys()).join(", ")}]`,
     (await cardKeys()).join(",") === "total_value,low_stock,total_stock,total_items,discontinued,out_of_stock");
-  check("6 on: the off switches are greyed and the sheet says why",
-    await page.isDisabled(`${pickerRow("cards-picker", "categories")} input`) && await page.isVisible(sel("cards-picker-full")));
-  await page.click(`${pickerRow("cards-picker", "categories")} label`, { force: true });
-  await page.waitForTimeout(500);
-  check(`   a 7th can't be turned on [${(await cardKeys()).length}]`, (await cardKeys()).length === 6);
+  const perRow = () => page.$eval(sel("home-cards"), (box) => getComputedStyle(box).gridTemplateColumns.split(" ").length);
+  check(`5b 6 cards = 3 + 3 [${await perRow()} in a row]`, (await perRow()) === 3);
+  check("5b no limit: the off switches still work at 6", !(await page.isDisabled(`${pickerRow("cards-picker", "categories")} input`)));
+  await flipRow("cards-picker", "categories");
+  check(`   a 7th card shows [${(await cardKeys()).length}], 4 + 3 [${await perRow()} in a row]`, (await cardKeys()).length === 7 && (await perRow()) === 4);
   await moveRow("cards-picker", "low_stock", "up");
   check(`Low stock ↑: first [${(await cardKeys()).join(", ")}]`, (await cardKeys())[0] === "low_stock");
-  for (const key of ["total_stock", "total_items", "discontinued"]) await flipRow("cards-picker", key);
+  for (const key of ["total_stock", "total_items", "discontinued", "categories"]) await flipRow("cards-picker", key);
   await closeSheet("cards-picker-done");
   const wantedCards = "low_stock,total_value,out_of_stock";
   check(`back to 3 [${(await cardKeys()).join(", ")}]`, (await cardKeys()).join(",") === wantedCards);

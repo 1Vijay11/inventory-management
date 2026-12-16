@@ -24,11 +24,19 @@
      HomeRows     -> which lines the table draws (groups open / shut, flat while searching, page size)
    Phone: search + one Filters button that opens a sheet (Components/Home/HomeFilterSheet). Windows (768 px and wider):
    a row of filter buttons under the search (Step 4b), each opening a small panel. Both are on the page; the CSS shows one.
-   Step 5: "Edit" under the cards opens the stat cards sheet, the "⋯" above the table opens the table columns sheet
-   (Components/Home/StatCardsSheet, TableColumnsSheet). Each change is saved at once in this device's layout. *@
+   Step 5 + 5b: the pencil beside the title opens the stat cards sheet, the "⋯" in the table's top-right corner opens the
+   table columns sheet (Components/Home/StatCardsSheet, TableColumnsSheet). Each change is saved at once in this device's
+   layout. *@
 
 <div class="home-page ui-screen">
-    <h1 class="home-title" tabindex="-1">Inventory</h1>
+    @* Step 5b (user's pick): the stat cards button is a small pencil at the right end of the title line *@
+    <div class="home-head">
+        <h1 class="home-title" tabindex="-1">Inventory</h1>
+        @if (_data is not null)
+        {
+            <IconButton Icon="pencil" Label="Choose stat cards" OnClick="OpenCardsSheet" data-test="home-cards-edit" />
+        }
+    </div>
 
     @if (_loading)
     {
@@ -49,10 +57,14 @@
         var choices = CurrentChoices();
 
         @* ── A. Stat cards (HOME-1, HOME-2). They arrive 45 ms apart (ui-stagger). A status card (low / out / discontinued)
-              is a button: tapping it turns on that "only" filter, tapping again turns it off (Q-H3). ── *@
-        <div class="home-cards ui-stagger" data-test="home-cards">
+              is a button: tapping it turns on that "only" filter, tapping again turns it off (Q-H3).
+              Step 5b: any number of cards, in even rows (HomeStats.CardsPerRow: 6 = 3 + 3, 8 = 4 + 4). 4 or more in a row
+              = "tight" (smaller words on a phone, so they still fit). ── *@
+        var cards = HomeStats.Cards(_statCardKeys, _offeredCards, _data.Products, choices, _categories.Count, _subCategories.Count);
+        var perRow = HomeStats.CardsPerRow(cards.Count);
+        <div class="home-cards ui-stagger @(perRow >= 4 ? "home-cards--tight" : "")" style="--home-card-cols: @perRow" data-test="home-cards">
             @{ var tint = 0; }
-            @foreach (var card in HomeStats.Cards(_statCardKeys, _offeredCards, _data.Products, choices, _categories.Count, _subCategories.Count))
+            @foreach (var card in cards)
             {
                 tint = tint % 3 + 1;
                 if (card.OnlyFilter == "")
@@ -69,11 +81,6 @@
                     </button>
                 }
             }
-        </div>
-        @* Step 5 (HOME-2): pick which cards show, and their order *@
-        <div class="home-cards-edit">
-            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" Icon="pencil" OnClick="OpenCardsSheet"
-                    aria-label="Choose stat cards" data-test="home-cards-edit">Edit</Button>
         </div>
         <StatCardsSheet @bind-Open="_cardsSheetOpen" SavedKeys="_statCardKeys" Offered="_offeredCards" OnChanged="SetStatCards" />
 
@@ -158,16 +165,17 @@
             }
             else
             {
-                @* Step 5 (HOME-3, HOME-8): the "⋯" at the table's top-right picks the columns (and the stock colours) *@
-                <div class="home-table-tools">
-                    <IconButton Icon="ellipsis" Label="Choose columns" OnClick="OpenColumnsSheet" data-test="home-columns-edit" />
-                </div>
                 <TableColumnsSheet @bind-Open="_columnsSheetOpen" SavedKeys="_columnKeys" Offered="_offeredColumns" OnChanged="SetColumns"
                                    MarkStock="_markStock" MarkStockChanged="SetMarkStock" />
 
                 @* ── C. The table (HOME-3, HOME-4, HOME-5, HOME-7). It scrolls sideways inside its own box when the columns
                       don't fit, with Name stuck on the left (Q-H5). min-width = the columns' widths added up. ── *@
                 <div class="home-table" style="--home-table-width: @(HomeColumns.TableWidth(_shownColumns))px">
+                    @* Step 5 + 5b (HOME-3, HOME-8): the "⋯" sits ON the table, in its header's top-right corner. It's pinned to
+                       the table box (not inside the part that scrolls), so it stays in sight when the table scrolls sideways. *@
+                    <span class="home-table__more">
+                        <IconButton Icon="ellipsis" Label="Choose columns" OnClick="OpenColumnsSheet" data-test="home-columns-edit" />
+                    </span>
                     <Table Columns="_tableColumns" Label="Products" ScrollSideways="true" SortKey="@SortColumnKey"
                            SortAscending="SortAscending" OnSort="ApplySort" data-test="home-table">
                         @foreach (var row in rows)

@@ -7,7 +7,7 @@ public class HomePickerRow
 	public string Key { get; set; } = "";     // what the layout saves: "price", "field_17", "low_stock"
 	public string Title { get; set; } = "";   // what the row says: "Price", "Low stock"
 	public bool On { get; set; }              // shown on Home now
-	public bool Locked { get; set; }          // Name: always shown, can't be turned off or moved
+	public bool Locked { get; set; }          // Name: always shown, can't be turned off (it still moves, Step 5b)
 	public bool CanMoveUp { get; set; }       // the ↑ button works (on, and not the first one)
 	public bool CanMoveDown { get; set; }     // the ↓ button works (on, and not the last one)
 }

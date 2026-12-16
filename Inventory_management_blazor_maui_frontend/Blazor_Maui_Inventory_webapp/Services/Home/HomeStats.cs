@@ -5,14 +5,26 @@ namespace Blazor_Maui_Inventory_webapp.Services.Home;
 
 // Phase 3.3 (HOME-1, HOME-2): every stat card Home can show, and its number.
 //   Offered -> the cards you can pick right now (cost / profit only with the Cost field on, ...)
-//   Cards   -> this device's saved cards, in its order, at most 6, each with its Value worked out
+//   Cards   -> this device's saved cards, in its order (no limit, Step 5b), each with its Value worked out
+//   CardsPerRow -> how many cards go in one row, so the rows come out even
 // Two kinds of card (plan Q-H2):
 //   - totals (value, units, products, cost, profit) follow search + filters, like the old page: "what is this set worth?"
 //   - status counts (low, out, discontinued, categories) always count everything
 // Plain C#, no MAUI, so homecheck can test every card.
 public static class HomeStats
 {
-	public const int MaxCards = 6;   // Q-H6: more would push the table off the first screen
+	// Step 5b (user): no limit on cards (Q-H6's 6 dropped). Instead the rows are kept even: at most this many in one row.
+	public const int MostPerRow = 5;
+
+	// How many cards in each row, so the rows "fit perfectly" (user): up to 5 = all in one row; more = the fewest rows of
+	// at most 5, shared out as evenly as possible. 6 -> 3 (3 + 3), 7 -> 4 (4 + 3), 8 -> 4 (4 + 4), 11 -> 4 (4 + 4 + 3).
+	// The page uses it as the grid's number of columns. Same rule on phone and Windows (user's pick).
+	public static int CardsPerRow(int count)
+	{
+		if (count <= 1) return 1;
+		var rows = (count + MostPerRow - 1) / MostPerRow;   // whole-number "round up" of count / 5
+		return (count + rows - 1) / rows;                    // round up of count / rows
+	}
 
 	private const string ShownHint = "of what's shown";
 	private const string EverythingHint = "in your inventory";
@@ -51,7 +63,6 @@ public static class HomeStats
 
 		foreach (var key in savedKeys)
 		{
-			if (cards.Count == MaxCards) break;
 			if (FindCard(cards, key) is not null) continue;   // listed twice: show it once
 
 			var offeredCard = FindCard(offered, key);

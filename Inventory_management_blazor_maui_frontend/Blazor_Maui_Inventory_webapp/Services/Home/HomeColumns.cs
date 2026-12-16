@@ -78,7 +78,8 @@ public static class HomeColumns
 		return columns;
 	}
 
-	// The saved keys, in their saved order, turned into columns. Name always comes first: a row needs a name to tap.
+	// The saved keys, in their saved order, turned into columns. Name can be anywhere (Step 5b, user: "maybe they want SKU
+	// first"); it's only added FIRST when it's missing, because every row needs its name.
 	// A key that isn't offered (its field is off, a deleted own field, a key from a newer app) is skipped HERE only:
 	// the saved list keeps it, so switching the field back on brings the column back.
 	public static List<HomeColumn> ToShow(List<string> savedKeys, List<HomeColumn> offered)
@@ -86,11 +87,10 @@ public static class HomeColumns
 		var columns = new List<HomeColumn>();
 
 		var name = Find(offered, "name");
-		if (name is not null) columns.Add(name);
+		if (name is not null && !savedKeys.Contains("name")) columns.Add(name);
 
 		foreach (var key in savedKeys)
 		{
-			if (key == "name") continue;                    // already first
 			if (Find(columns, key) is not null) continue;   // listed twice: show it once
 
 			var column = Find(offered, key);

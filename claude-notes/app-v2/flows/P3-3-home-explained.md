@@ -362,3 +362,32 @@ was back); `t_home_live page` 66/66; uicheck home 390 + 1280; cssrules; iconchec
 - On a phone, "Edit" and "⋯" each take a line of their own (Edit under the cards, ⋯ above the table). Your call in Step 7.
 - "Another device follows" is checked by changing the layout on the server and reopening Home (like Settings' check), not
   with a real second device.
+
+## Step 5b (2026-12-15): your changes after seeing Step 5
+
+```
+Inventory                                   [✎]   <- stat cards sheet (pencil on the title line)
+[card][card][card]                                <- any number, in even rows (6 = 3 + 3, 8 = 4 + 4)
+[card][card][card]
+[Search........] [Categories ▾] [Price ▾] ...
+┌ Name ↑   SKU   Price   Stock ...          ⋯ ┐   <- columns sheet: ON the table, its header's top-right corner
+```
+
+- **No card limit, even rows.** `HomeStats.CardsPerRow(count)`: up to 5 = one row; more = the fewest rows of at most 5, shared
+  out evenly (6 -> 3 a row, 7 -> 4 + 3, 8 -> 4 + 4, 11 -> 4 + 4 + 3). The page writes it into the cards' style
+  (`--home-card-cols`) and the grid uses it. Same rule on phone and Windows (your pick). With 4 or more in a phone row the
+  box gets `home-cards--tight`: less room at the card's sides, a 15 px number, and the label may use two lines.
+  `MaxCards`, `CanTurnOnMore` and the "6 at most" line are gone.
+- **Pencil beside the title** (`.home-head`: title left, pencil right). Nothing sits between the cards and the filter bar.
+- **⋯ on the table.** It's placed over the table box's top-right corner (`.home-table__more`, `position: absolute`), not inside
+  the part that scrolls, so it never scrolls away. It has the table's own background with a short fade on its left, so a
+  header sliding under it doesn't show through. The last header has extra room on its right.
+- **Name moves.** `HomeColumns.ToShow` puts Name where it's saved (first only when it's missing). In the sheet Name has
+  arrows; only its switch is locked. `HomePicker.Move` has no "locked key" any more. The sticky column is simply
+  **whichever column is first** (`th:first-child`), so with SKU first, SKU stays in sight while scrolling sideways.
+
+Checks: homecheck 262/262 (new rows failed first); `t_home_live pickers` 36/36 (⋯ inside the header, pencil on the title
+line, Name ↓ then SKU is the stuck column, 6 = 3 a row, a 7th card = 4 a row); `page` 66/66 (after resetting the dev server's
+request limit, B-44); uicheck home 390 + 1280; cssrules; iconcheck; Windows + Android build 0 errors.
+
+Known: with 5 cards in one phone row, a long label breaks inside the word ("Disconti / nued"). Everything else fits.

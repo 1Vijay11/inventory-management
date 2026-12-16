@@ -1,5 +1,5 @@
-@* Phase 3.3 Step 5 (HOME-3, HOME-8): which columns Home's table shows, and in what order. Opened by the "⋯" above the table.
-   Plan §3 E + "Step 5 in detail": a switch per column (Name always shown), ↑ / ↓ for the ones that are on, and at the
+@* Phase 3.3 Step 5 (HOME-3, HOME-8): which columns Home's table shows, and in what order. Opened by the "⋯" in the table's top-right corner.
+   Plan §3 E + "Step 5 in detail" + 5b: a switch per column (Name always shown, but it moves), ↑ / ↓ for the ones that are on, and at the
    bottom "Colour low and out-of-stock numbers" (HOME-8). Every tap saves at once: this sheet works out the new list
    (HomePicker) and hands it to the page, which saves it in this device's layout (works offline). The only button is Done. *@
 
@@ -44,7 +44,7 @@
     {
         var offeredKeys = new List<string>();
         foreach (var column in Offered) offeredKeys.Add(column.Key);
-        await OnChanged.InvokeAsync(HomePicker.Move(SavedKeys, key, up, offeredKeys, "name"));
+        await OnChanged.InvokeAsync(HomePicker.Move(SavedKeys, key, up, offeredKeys));
     }
 
     private async Task CloseAsync()
