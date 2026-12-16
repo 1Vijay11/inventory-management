@@ -157,7 +157,7 @@ the server stopped and is sent once it's back.
 **Step 5 · Product fields group + field sheet.** Every D item through the sheet. Test: part "fields": on/off, rename, options,
 move, add each kind, delete with the count, refused name (duplicate / too long) shows under the box; `t_fields_live` still green.
 
-### Step 5 in detail (written 2026-12-15, before any Step 5 code; waiting for your OK)
+### Step 5 in detail (written 2026-12-15, before any Step 5 code; OK'd by you the same day, all picks)
 
 **Where the code goes.** `Settings.razor` is already ~1,080 lines. The fields group only talks to `IFieldService` and shares
 nothing with the other groups, so it gets its own file: **`Components/Settings/ProductFieldsGroup.razor`** (+ `.razor.css`),
@@ -182,7 +182,8 @@ form shows, in this order." One row per field, in form order:
    "One option per line."
 3. **Move up / Move down** (two small buttons; off at the ends, D22). These save **at once**, and the sheet stays open so you
    can tap again. The list behind the sheet moves too.
-4. **Delete this field** (your own fields only, red text button). This **swaps** the sheet for the delete sheet, which asks
+4. **Delete this field** (your own fields only, red text button). *(As built: the SAME sheet changes to the question, to avoid
+   two sheets swapping in one tap, see decisions-log Step 5.)* This **swaps** the sheet for the delete sheet, which asks
    "Delete Yarn weight? This removes it from 4 products." with the count from `CountValuesAsync` (Q-S7). Built-in fields have no
    Delete, like today (Q-S4).
 5. Footer: Cancel + **Save** (the sheet's one coral button). Save sends the name and the options in **one**

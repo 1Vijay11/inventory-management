@@ -1753,3 +1753,19 @@ adds, real 404s block until resolved, discarding warns that the product's market
   closing the app: the live check can't restart the app. A real restart is part of your app test.
 - **"A matched device changes it" is checked by changing the profile straight in the dev database** (`manage.py shell`,
   test data only), then opening Settings: the refresh brings it in.
+
+## 2026-12-15: P3-2 Step 5 (Product fields group + field sheet)
+- **You OK'd Step 5 as written, with all picks**: Q-F1 own file `Components/Settings/ProductFieldsGroup.razor`; Q-F2 the
+  switch stays on each row (new `Switch` `AriaLabel` mode, words-less); Q-F3 Move up / down save at once, the sheet stays open.
+- **The delete question is the same sheet changing its words and buttons, not a second sheet.** *Why:* closing one sheet and
+  opening another in the same tap is where B-42 (a page left dimmed) was seen; one sheet has no such moment. It is still a
+  sheet with a red Delete, as Q-S7 says. (Small change from the Step 5 text, which said "swaps the sheet".)
+- **New `TextFieldType.LongText`** (a several-line `<textarea>` with the same label, hint, error and look) for the options
+  box. *Why:* the plan needed a one-per-line box and Phase 2 had none; a new type on the existing `TextField` keeps one look
+  and one set of rules instead of a second box piece. Not in the Step 5 text; shown on `/design` ("Several lines").
+- **`FieldService.CheckLabel` / `CheckOptions` are now `public static`** (unchanged otherwise), so the sheet runs them first
+  and puts each reason under its own box, rather than guessing the box from the sentence.
+- **B-43 (a toast over the lowest box of an open sheet on a phone) is logged, not fixed here.** *Why:* it's how Phase 2's
+  `ToastHost` places toasts over sheets (so Undo stays tappable); moving it is a choice for you, outside Step 5.
+- **Rate limit during live checks (B-44):** on the LOCAL dev server only, the throttle counts can be reset with
+  `cache.clear()`; never on Neon.

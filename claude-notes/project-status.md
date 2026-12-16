@@ -1,6 +1,19 @@
 # Project Status
 
-*Last updated: 2026-12-15 (3.2 Settings page: Steps 1–4 done on `v2/p3-2-settings`, Step 5 next)*
+*Last updated: 2026-12-15 (3.2 Settings page: Steps 1–5 done on `v2/p3-2-settings`, Step 6 next)*
+
+## ▶ Now (2026-12-15): 3.2 Settings page, Step 5 ✅ on `v2/p3-2-settings`
+`/settings` gained **Product fields** (new `Components/Settings/ProductFieldsGroup.razor`): one row per field (name + kind +
+"Built-in" opens its sheet; a switch on the right turns it on / off at once), "Add a field" at the end. The sheet: rename,
+options (pick lists, one per line), Move up / down (save at once, off at the ends), Delete for your own fields (the same
+sheet asks first, with the product count). A bad name / options show under their box; offline = toast, sheet stays open.
+The "More settings" row is gone (the old `/settings-temp` page still exists until Step 6). New: `Switch` `AriaLabel` mode
+(words-less), `TextFieldType.LongText`, both on `/design`; `FieldService.CheckLabel` / `CheckOptions` now public.
+Checks: `t_settings_live fields` 33/33 twice, `design` 42/42, `account` 27/27, `offline` 9/9 twice (server stopped),
+`t_fields_live` 20/20, uicheck `settings` 4/4 at 390 + 1280, cssrules, iconcheck; Windows + Android 0 errors.
+New bugs: **B-43** (phone: a toast covers the lowest box of an open sheet for a few seconds; open, your call) and B-44
+(dev server's 1,000 / hour limit hit by test runs; not an app bug). Flow doc Step 5 section.
+**Next (Claude):** Step 6, clean-up (delete `SettingsTemp.razor`, unused `app.css` rules) + light / dark / reduce motion checks.
 
 ## ▶ Now (2026-12-15): 3.2 Settings page, Step 4 ✅ on `v2/p3-2-settings`
 `/settings` gained **Look** (8 swatches + your own colour, Automatic / Light / Dark, Reduce motion) and **This device's

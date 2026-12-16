@@ -306,3 +306,94 @@ still does `FindAsync` first, only to say "That layout profile no longer exists.
 - `t_settings_live.mjs offline` gained 3 rows for Step 4 (reduce motion changes offline and stays; rename says it needs the
   internet). **7/7 twice** with the dev server stopped. Started again, the queued change reached the server within ~40 s.
 - Bug B-42 (a dimmed page once after a sheet closed; not reproduced) is in the bug log.
+
+## Step 5 (2026-12-15): Product fields
+
+The last group on `/settings`. It replaces the temporary "More settings" row, so nothing on `/settings` sends you to the
+old page any more (`/settings-temp` still exists until Step 6 deletes it). Every change here changes the product form on
+**every device**, so like Business / Inventory it **needs the internet** (AD-2).
+
+### Where the code is (Q-F1)
+
+`Components/Settings/ProductFieldsGroup.razor` (+ `.razor.css`). `Settings.razor` only writes `<ProductFieldsGroup />`.
+Why a file of its own: the group only talks to `IFieldService` and shares nothing with the other groups, and `Settings.razor`
+was already ~1,080 lines. The new folder is added to `Components/_Imports.razor`, next to `Components/Products`.
+The group copies `Settings.razor`'s ideas, with its own copy of each: `RunOneAtATimeAsync` (one save at a time),
+`_savesRunning` (a background refresh doesn't redraw while a save runs), `_sheetBusy` (a sheet's buttons wait), and
+`OnFieldsChanged` (`Fields.Changed` → re-read the list; it never touches the boxes of an open sheet).
+
+### What's on the page
+
+One row per field, in form order:
+
+```
+| SKU                                ▸ | (switch) |
+| Short text  [Built-in]               |          |
+```
+
+- The **left part is one button** (name, the kind line, the "Built-in" badge, a ▸). It opens the field's sheet.
+  The kind line for a pick list also counts the options: "Pick list · 3 options" (`KindLine`).
+- The **right part is the on/off switch** (Q-F2). A row can't be both a button and a switch (the `Switch` makes its whole
+  row the target), so `Switch` got an **`AriaLabel`** mode: give it no words, only `AriaLabel`, and it draws just the
+  switch (52 × 44 target, no row line) and screen readers say "Show SKU on the product form, switch, on".
+- Last row: "Add a field ▸".
+
+### The switch
+
+`SetOnAsync(field, on)`: the switch shows the change at once (`field.Enabled = on`), then waits its turn and calls
+`Fields.UpdateAsync(id, { Enabled = on })`. Worked → re-read the list + toast ("X is off the product form. Its values are
+kept."). Didn't (offline, or the server said no) → it flips back + the toast says why.
+
+### The field's sheet
+
+Name box, Options box (pick lists only, one per line; the new **`TextFieldType.LongText`** = the same `TextField` drawn
+as a several-line `<textarea>`), Move up / Move down, and for your own fields "Delete this field".
+
+**Save** (`SaveEditAsync`), in 3 numbered steps in the code:
+1. What changed? The name (trimmed) and / or the options (`SettingsText.OptionsFromText`, compared line by line with
+   `SameOptions`). Nothing → the sheet just closes.
+2. The phone's checks first, so each reason goes under **its own box**: `FieldService.CheckLabel` (empty, too long, a name
+   another field has, capitals ignored) and `FieldService.CheckOptions` (at least one, each 1-50 letters, no repeats).
+   These were `private` inside FieldService; Step 5 only made them `public static`, they do the same as before.
+3. One `UpdateAsync` with only what changed. Worked → sheet closes, toast "Field saved.". Offline (or anything else) →
+   toast, and the **sheet stays open** so nothing typed is lost.
+
+**Move up / Move down** (Q-F3) save at once (`Fields.MoveAsync`, which swaps the field with its neighbour), the list behind
+the sheet moves, and the sheet stays open so you can tap again. Off at the ends: the sheet only keeps the field's **id**
+(`_editId`) and looks the field up in the fresh list each time (`EditField`), so "first / last" is always up to date.
+
+**Delete** (your own fields only; built-in ones can't be deleted, Q-S4): `CountValuesAsync` counts the products with a
+value (on the phone, from the product cache), then the **same sheet** changes to the question "Delete Yarn weight? This
+removes it from 4 products." with Cancel (back to the boxes) and a red Delete (Q-S7). Why the same sheet and not a second
+one: closing one sheet and opening another in the same tap is the kind of moment where B-42 (a page left dimmed) was seen.
+
+### "Add a field"
+
+A second sheet: Name, Kind (`Select` with the 8 `SettingsText.KindChoices`), Options (only when Kind is "Pick list"), Add.
+Same order as Save: phone checks under their boxes first, then `Fields.CreateAsync`; offline / "at most 30 custom
+fields" → toast, the sheet stays open.
+
+| Action | Calls | Worked | Offline | Refused |
+|---|---|---|---|---|
+| Switch | `UpdateAsync(Enabled)` | toast | flips back + toast | flips back + toast |
+| Save (sheet) | `UpdateAsync(Label and / or Choices)` | closes, toast | stays open + toast | name / options: under the box; else toast |
+| Move up / down | `MoveAsync` | list moves, sheet stays | toast | toast |
+| Delete | `CountValuesAsync`, then `DeleteAsync` | closes, toast | question stays + toast | toast |
+| Add | `CreateAsync` | closes, toast | stays open + toast | under the box; "at most 30" toast |
+
+### Checks
+
+- `t_settings_live.mjs fields` (new part, dev server): **33/33, twice**. Switch a built-in field off / on (kept after a
+  reload); Built-in badge; no Delete on a built-in; "SKU" (another field's name in capitals) and an empty name refused
+  under the box; maxlength 40; rename a built-in and back; add each of the 7 other kinds and a pick list (blank lines
+  skipped → "3 options"); an empty option list refused under the options box; edit options (kept after a reload, shown one
+  per line); Move up / down (sheet stays open, kept after a reload, off at the ends); Delete asks with the product count,
+  Cancel goes back, Delete removes it; 44 px + no sideways scroll at 390 and 1280 (the sheet too); every "P35 ..." test
+  field deleted at the end, built-in put back.
+- Part `design` gained 3 rows for the words-less `Switch`: **42/42**. Part `account` checks the new group is there and
+  "More settings" is gone: **27/27**. Part `offline` gained 2 rows (a field switch flips back with the toast; a sheet's
+  Save offline keeps the sheet open with the typed name): **9/9 twice** with the dev server stopped.
+- `t_fields_live` 20/20; uicheck `settings` 4/4 at 390 + 1280 (light), `design` light + dark; `cssrules`; `iconcheck`
+  65 uses; Windows + Android 0 errors.
+- New in the bug log: **B-43** (on a phone, a toast sits over the lowest box of an open sheet for a few seconds, open) and
+  **B-44** (not an app bug: ~4 live runs in an hour hit the dev server's 1,000 requests / hour; how to reset it locally).
