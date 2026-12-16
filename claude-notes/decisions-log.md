@@ -23,6 +23,10 @@ Newest at the top. Each entry: what was decided, and why.
 - **cssrules now also checks `Components/Products`.**
 - **Yes / No keeps "Not set"** as its first option (as before), so empty stays different from "no".
 
+## 2026-12-16 — Home's title back to its old colour (user)
+- "Change the inventory title back to the original colour, I liked it more before": Home's "Inventory" is the normal text
+  colour again (the one line taken out of `Home.razor.css`). Settings and the coming Add / Edit titles keep the theme colour.
+
 ## 2026-12-16 — Page titles follow the theme (user)
 - "Yes, however should match the overall theme": every page title uses `--color-accent-text` (worked out from the brand
   colour; themecheck already proves it is >= 4.5:1 on every background for any brand, light + dark). Done now for Home and

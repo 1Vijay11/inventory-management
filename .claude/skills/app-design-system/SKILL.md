@@ -50,6 +50,7 @@ Read the one you need before writing code.
 - **Every tap target at least 44 x 44 px.** Make the hit area bigger than what you see when it helps (the stepper's + and -).
 - **Page titles use `--color-accent-text`** (user, 2026-12-16): the theme's text colour, so they follow whatever brand colour
   is picked, light and dark. Never a fixed coral.
+  **Except Home's "Inventory"** (user, 2026-12-16, later the same day): it stays the normal text colour.
 - **Exactly one coral (primary) button per screen.**
 - **Status colours never change with the theme**: green = good, amber = low / warning, red = out / problem.
 - **Motion is short and never blocks a tap**: press 100 ms, small things 150-200 ms, pages and sheets 250-300 ms, rare big

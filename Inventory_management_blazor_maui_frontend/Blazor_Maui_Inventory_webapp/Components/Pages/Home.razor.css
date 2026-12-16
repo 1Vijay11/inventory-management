@@ -24,8 +24,7 @@
     font-weight: var(--weight-head);
     font-size: var(--text-2xl);
     line-height: 1.2;
-    /* P3-4 (user, 2026-12-16): page titles in the theme's text colour (follows the brand colour you pick, light + dark) */
-    color: var(--color-accent-text);
+    /* Home's title stays the normal text colour (user, 2026-12-16: "liked it more before"); other pages use --color-accent-text */
 }
 
 /* Blazor moves the focus to the h1 after a page change (for screen readers); that's not the user's doing, so no ring */
