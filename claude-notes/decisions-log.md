@@ -1808,3 +1808,16 @@ adds, real 404s block until resolved, discarding warns that the product's market
 - **B-48 has no failing-first check**: the overlap is a few milliseconds between cache reads and can't be triggered on
   purpose from a live test. Fixed by reading the code; all live parts green.
 - **Merged into main** after Windows + Android 0 errors and every check green (not pushed).
+
+## 2026-12-15: P3-3 Home plan + Step 1
+- **Home plan approved, all picks** (Q-H1…Q-H7): the filter sheet goes in (HOME-6, "your best judgment"); low = `0 < stock ≤
+  level`; totals follow search + filters, status counts count everything; tapping a status card turns on its filter; sort only
+  from the headers; sideways scroll on phones too with Name stuck on the left; at most 6 stat cards; default cards unchanged.
+- **The wishlist beats the design notes on phone columns:** HOME-3 says you choose, so phones start with name, SKU, price,
+  stock (the layout's existing default), not the design notes' "Name, Price, Stock only".
+- **One server line for HOME-8:** `layout_settings.py` drops keys it doesn't know, so `home.mark_stock` must be added there
+  (Step 5). Column / card names need nothing (any short text).
+- **Home's logic moves into plain C# classes** (`Services/Home/`), like `SettingsText` in 3.2. *Why:* a console check can test
+  every rule; inside the page only a live test could.
+- **A subcategory group row is never low or out.** *Why:* its stock is a sum, so a colour on it would point at no product.
+

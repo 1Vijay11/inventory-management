@@ -1,6 +1,6 @@
-# P3-3 · Home page: plan (written 2026-12-15, waiting for your OK)
+# P3-3 · Home page: plan (approved 2026-12-15, all picks)
 
-*Written 2026-12-15. You said "continue with your best judgment", so the filter sheet (HOME-6) is in. Every pick below can still
+*Written and approved 2026-12-15 (all picks Q-H1…Q-H7). You said "continue with your best judgment", so the filter sheet (HOME-6) is in. Every pick below can still
 change. Branch `v2/p3-3-home`. How it turns out will go in `flows/P3-3-home-explained.md`.*
 
 Master plan step 3.3: **Home** in the Phase 2 look, with stat cards you pick, table columns you pick per device, sideways
@@ -186,7 +186,44 @@ else uses it, `cssrules` checks), uicheck `/home` light / dark / reduce motion a
 
 Privacy Policy: no new data is collected (column and card choices are layout settings, already listed). No update.
 
-## 6. Questions (my pick first; say "all picks" if fine)
+
+### Steps 1–3 in detail (written 2026-12-15 after your "all picks", before any code)
+
+Everything new in Steps 1–3 is plain C# with no MAUI, so `homecheck` (a console app, like `settingstextcheck`) links the app's own
+files (no copies) and checks them. New namespace `Blazor_Maui_Inventory_webapp.Services.Home`, added to `GlobalUsings.cs`.
+
+**Step 1 · the list carries every field + `StockLevels`**
+- `ProductListItem` gets: `int? LowStockLevel`, `decimal? Cost`, `string Colour = ""`, `string Size = ""`, `DateTime? CreatedAt`,
+  `Dictionary<string, string> CustomValues = new()` (same names and meaning as `ProductDetailResponse`).
+- `ProductListBuilder.ToListItem` copies them (a copy of the dictionary, so editing the list can't change the cache's object).
+  Subcategory group rows leave them empty: a group has no cost / colour of its own.
+- `Services/Home/StockLevels.cs` (static):
+  - `int? LevelFor(ProductListItem product, int? accountDefault)`: the product's own level, else the account's, else null.
+  - `bool IsOut(ProductListItem product)`: a product with stock 0 or less.
+  - `bool IsLow(ProductListItem product, int? accountDefault)`: a product with a level and `0 < stock ≤ level`.
+  - A subcategory group row is never low or out (its number is a sum; colouring it would point at the wrong product).
+  - Discontinued products still get `true` here (the table colours them, Q-H1); the stat cards skip them in Step 3.
+- `minitests/p3-3/homecheck` (fails first: no `StockLevels`, no new properties), rows:
+  builder copies each new field (standalone + inside a group, own values), group row's fields empty, the dictionary is a copy;
+  `LevelFor` own / default / both (own wins) / neither; `IsOut` 0 vs 1; `IsLow` stock 3 level 3 = low, 4 level 3 = no,
+  0 level 3 = no (out, not low), level 0 = never, no level = never, group row = never, discontinued = still true.
+
+**Step 2 · `HomeFilter` + `HomeSort`** (Home looks the same)
+- `Services/Home/HomeFilterChoices.cs`: a plain class with everything one filter pass needs: `Search`, `ShowOutOfStock`,
+  `ShowDiscontinued`, `OnlyOutOfStock`, `OnlyDiscontinued`, `OnlyLowStock`, `Categories` (list), `MinPrice` / `MaxPrice`
+  (`decimal?`), `SkuOn`, `LowStockDefault`. The page fills it from `TemporaryFilters` + the layout + settings.
+- `HomeFilter.IsVisible(ProductListItem item, string? subCategoryName, HomeFilterChoices choices)` and
+  `HomeFilter.VisibleRows(List<ProductListItem> rows, HomeFilterChoices choices)`: today's rules moved word for word first
+  (checked), then only-low + price range (price compares the product's own price, both ends included).
+- `HomeSort.Sort(List<ProductListItem> rows, string sortKey, bool skuOn)`: today's `SortProducts` moved (returns a new list), with
+  ties broken by name so the order never reshuffles. Step 3 adds the new columns' keys.
+- `homecheck` rows for each of §1 items 5–8 written against today's behaviour **before** the move, then the new filters.
+
+**Step 3 · `HomeColumns` + `HomeStats`** (the exact interfaces get written here before Step 3 starts, once Step 2 shows what the
+page passes around): every column's key / title / field it needs / width kind / sortable / text for a row; every stat card's
+key / label / hint / value. `homecheck` rows from §3 A + C.
+
+## 6. Questions (my pick first) · **answered 2026-12-15: all picks**
 
 - **Q-H1 · Low stock rule.** **Pick:** `0 < stock ≤ level` (the product's own level, else the account default, else never).
   Discontinued products aren't counted as low or out in the cards, but their numbers are still coloured in the table.

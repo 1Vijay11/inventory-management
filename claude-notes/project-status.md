@@ -1,13 +1,14 @@
 # Project Status
 
-*Last updated: 2026-12-15 (3.3 Home: plan written, waiting for your OK)*
+*Last updated: 2026-12-15 (3.3 Home: Step 1 ✅ on `v2/p3-3-home`)*
 
-## ▶ Now (2026-12-15): 3.3 Home page: plan written on `v2/p3-3-home`, waiting for your OK
-Plan `app-v2/features/P3-3-home-page-plan.md`: stat cards you pick (10 to choose from), table columns per device from a "⋯"
-(+ the new fields and your own fields), sideways scroll with Name stuck on the left, low stock = amber number + "only low stock"
-filter, the filter sheet on phones (HOME-6, your "best judgment" OK), Home uses the page size, toasts. Logic moves into plain
-C# classes (`StockLevels`, `HomeFilter`, `HomeSort`, `HomeColumns`, `HomeStats`) with a `homecheck`. One server line (`home.mark_stock`).
-**Next (you):** read the plan, answer Q-H1…Q-H7 ("all picks" is fine). Then Step 1.
+## ▶ Now (2026-12-15): 3.3 Home page, Step 1 ✅ on `v2/p3-3-home` (plan `app-v2/features/P3-3-home-page-plan.md`, all picks)
+Nothing visible yet. Home's list (`ProductListItem`) now carries the DATA-2 fields (low stock level, cost, colour, size, date
+added, own field values), copied by `ProductListBuilder`. New `Services/Home/StockLevels.cs`: the one low / out of stock rule
+(low = `0 < stock ≤ level`, own level else the account default; group rows never). New C# check `minitests/p3-3/homecheck`:
+failed first (no class), now 35/35. Windows + Android 0 errors. Flow doc `app-v2/flows/P3-3-home-explained.md`.
+**Next (Claude):** Step 2, `HomeFilter` + `HomeSort` moved out of Home.razor (checks written against today's behaviour first),
+then only-low + price range.
 
 ## ▶ Now (2026-12-15): 3.2 Settings page merged into main ✅ (not pushed)
 You said Step 7a looks good. One reviewer read the branch diff: no Critical, 2 Important fixed (B-48: a background reload
