@@ -274,6 +274,57 @@ first). uicheck `/settings` at 390 + 1280, light / dark / reduce motion; Windows
 
 **Step 7 · Your app test**, then one reviewer on the branch diff, fixes, merge.
 
+### Step 7a · Your app test, round 1 (2026-12-15; plan written before any code, waiting for your OK)
+
+You said: (1) some select boxes (e.g. the new field's **Kind**) can't scroll to the end and cut parts off; (2) remove from
+Settings the things Home already has (show out of stock, show discontinued, sort); (3) the layout part should include the
+theme, so the theme follows the layout across the account. Otherwise it looks good.
+
+**1 · Select lists cut off in a sheet (B-46).** Measured in the app at 390 px: the "Add a field" sheet's middle part (the
+part that scrolls) is only **213 px** tall, and the Kind list opens **inside** it, 336 px tall, with its **own** scroll. So
+there are two scroll boxes, one inside the other. The list's last options sit under Cancel / Add, and on a touchscreen,
+scrolling the list never moves the sheet (the list holds on to the scroll on purpose, so the page behind doesn't move).
+Every `Select`, `MultiSelect` and `Dropdown` inside a sheet does the same; on the page itself it's fine (the page is the only
+scroll box there).
+- **Fix (pick):** inside a sheet, the list opens **in place**: it pushes the boxes under it down instead of floating over them,
+  and it has no scroll of its own, so the sheet is the **only** thing that scrolls. Then the code that already scrolls an
+  opening list into view (`appUi.showWhole`) brings the whole list up. Two CSS rules (`Dropdown.razor.css`:
+  `.ui-modal .ui-dropdown__panel` not floating; `Select.razor.css` / `MultiSelect.razor.css`: no height limit inside
+  `.ui-modal`). No C# change. Outside sheets nothing changes.
+- Other choice: on phones every select opens its choices as its own sheet (like iPhone). Bigger change, a new piece.
+- **Check first (fails today):** `t_settings_live` part "fields" opens Add a field at 390 px, opens Kind, and checks the
+  **last** option (Date) can be scrolled to, is fully above the Cancel / Add bar, and picks when tapped. Same for the Kind list
+  at 1280.
+
+**2 · Remove Home's own choices from Settings.** Home already has **Sort** (column headers), **Show out-of-stock** and **Show
+discontinued** (its filter bar), and they save into the same layout profile. So "Home sort", "Show out of stock" and "Show
+discontinued" go from Settings (the rows, their `Set...Async` methods, `SortOptions` and `SettingsText.SortChoices` if
+nothing else uses it). The saved values don't change; Home keeps using them.
+- **Page size stays** (Q-R1): Home has no way to change it, so removing it would leave no way at all.
+
+**3 · The theme belongs to the layout.** How it's saved already works the way you describe: the brand colour, Appearance and
+Reduce motion are stored **in the layout profile** (`LayoutSettings.Theme`), so every device that matches a layout already
+shares its theme, and switching a device to another layout switches its theme. What's wrong is the **page**: "Look" sits in
+its own group saying "This device", which hides that. So:
+- **One group, "Layout"** (Q-R2), under the note "This device, and any device that matches it · works offline". Rows in
+  this order: **Matches ▸** (first, so you see which layout you're changing), **Brand colour**, **Appearance**, **Reduce
+  motion**, **Page size**, then Rename / Make a new layout / Delete.
+- The "not kept yet" note (no layout profile on a brand-new offline device) stays, once, on that group.
+- No data or server change; the C# that saves the theme is the same (`SaveThemeAsync`).
+
+**Checks:** the new B-46 check (fails first, then passes); `t_settings_live` parts `device` + `offline` updated (no sort /
+out of stock / discontinued rows; the Look checks look inside the Layout group); `account`, `fields`, `design` once each;
+uicheck `settings` at 390 + 1280 light / dark; `t_selects_live` (the selects on `/design`, outside sheets: unchanged);
+Windows + Android 0 errors. Notes: flow doc, status, decisions, bug log.
+
+**Questions (my pick first; "all picks" if fine):**
+- **Q-R1 · Page size.** **Pick:** keep it in the Layout group (Home can't change it). Other choice: remove it too, and Home
+  gets a "show 100 / 250 / 500" choice in 3.3.
+- **Q-R2 · One "Layout" group with the theme inside.** **Pick:** yes, as above. Other choice: keep "Look" as its own group
+  just above, with its note changed to "Part of this layout · all devices that match it".
+- **Q-R3 · Select in a sheet.** **Pick:** the list opens in place inside sheets (small CSS fix). Other choice: an iPhone-style
+  choices sheet on phones.
+
 ## 6. Questions (my pick first; say "all picks" if fine)
 
 - **Q-S1 · Save as you go, or Save buttons?** **Pick:** like iPhone settings: switches, swatches and picks save at once; a text box
