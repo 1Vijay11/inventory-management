@@ -304,5 +304,5 @@ still does `FindAsync` first, only to say "That layout profile no longer exists.
   refused), pick, delete (asks first); 44 px + no sideways scroll at 390 and 1280; everything put back.
 - `t_settings_live.mjs account` again: **27/27** (Step 3 still fine). uicheck `settings` 4/4 at 390 + 1280 (light).
 - `t_settings_live.mjs offline` gained 3 rows for Step 4 (reduce motion changes offline and stays; rename says it needs the
-  internet). Run with the dev server stopped: see project-status.
+  internet). **7/7 twice** with the dev server stopped. Started again, the queued change reached the server within ~40 s.
 - Bug B-42 (a dimmed page once after a sheet closed; not reproduced) is in the bug log.
