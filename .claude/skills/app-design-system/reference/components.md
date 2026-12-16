@@ -98,6 +98,9 @@ New icon = copy its Lucide SVG (same version) into `wwwroot/icons/`; `iconcheck.
 - **Phone:** search + one **Filters** button; the toggles (out of stock, discontinued, only low stock) and categories live in a
   bottom sheet. A coral count on the button shows how many filters are on. **Windows:** everything stays in one bar.
 - No matches: an empty state ("No matches", what to do, a Clear search button).
+- On / off filters are **chips** (Phase 3.3): round, 44 px tall, a tick + coral-soft when on, `aria-pressed`, never wider than
+  their box (a long word ends in "…"). In code: `<Chip Pressed="x" PressedChanged="..." title="full words">Low stock</Chip>`.
+  Shown on `/design` "Choosing". Home's own pieces: `Components/Home/` (filter sheet, only chips, price boxes).
 
 ## Dropdowns, menus, multi-select (Task 10)
 

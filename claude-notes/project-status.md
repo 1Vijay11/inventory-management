@@ -1,6 +1,20 @@
 # Project Status
 
-*Last updated: 2026-12-15 (3.3 Home: Step 3 ✅ on `v2/p3-3-home`)*
+*Last updated: 2026-12-15 (3.3 Home: Step 4 ✅ on `v2/p3-3-home`)*
+
+## ▶ Now (2026-12-15): 3.3 Home page, Step 4 ✅ on `v2/p3-3-home`
+**Home is in the new look.** Stat cards (status cards are buttons = the "only" filter, Q-H3; phones show "$67.1K"), search as
+you type, phone = Filters button + sheet (Show / Only / Categories / Price, count badge, Clear all, Done), Windows = one bar,
+the table (`Table` + stepper, row tap = Edit, name is a button, groups fold open, flat matches while searching, Name stuck on
+the left, sideways scroll in its own box, amber / red numbers), page size from Settings + Show more, No matches / No products
+empty states, toasts instead of the old alert boxes. New: `HomeRows`, `HomeFilterText`, `Chip` (+ `/design`),
+`Components/Home/` (sheet, chips, price boxes), `StatCard ShortValue`, icons `search` + `sliders-horizontal`.
+Bugs found and fixed: B-50 (chips didn't redraw after a card tap), B-51 (long category chip widened the sheet), B-52 (big money
+cut off on phone cards). Checks: `homecheck` 217/217 (new rows failed first), `t_home_live page` 47/47 twice, `offline` 3/3 +
+the change reached the server after it came back, uicheck `home` 390 + 1280, `design`, `t_cards_live` 21/21, `t_selects_live`
+27/27, cssrules, iconcheck; Windows + Android 0 errors. (I stopped and restarted the dev server for the offline run; it's running
+again, now from my session.) Flow doc Step 4 section; decisions-log "Step 4" lists my calls.
+**Next (Claude):** Step 5, the stat card + table column picker sheets + HOME-8 (`home.mark_stock`, the one server line).
 
 ## ▶ Now (2026-12-15): 3.3 Home page, Step 3 ✅ on `v2/p3-3-home`
 You OK'd the Step 3 design (picks Q-H8…Q-H11). New in `Services/Home/`: `HomeColumn` + `HomeColumns` (14 built-in columns + your

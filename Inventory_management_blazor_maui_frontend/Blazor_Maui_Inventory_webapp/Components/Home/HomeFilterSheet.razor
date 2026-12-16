@@ -1,0 +1,86 @@
+@inject ITemporaryFilterService TemporaryFilters
+
+@* Phase 3.3 (HOME-6, HOME-7, FIX-15, FIX-16): the phone's filter sheet, opened by Home's "Filters" button (Windows has the same
+   choices in a bar above the table instead). Plan §3 B, top to bottom:
+     1. Show (saved for this device, works offline): Show out of stock, Show discontinued. The page saves them in the layout.
+     2. Only (memory only): Low stock, Out of stock, Discontinued chips.
+     3. Categories (memory only, only when categories are on): a chip each; a product must have EVERY picked one.
+     4. Price (memory only): Min and Max.
+   Filters work the moment they're tapped (no Apply step), so "Done" only closes. The Modal keeps Clear all / Done in sight
+   at the bottom while the middle scrolls (FIX-15); every switch row and chip is a whole tap target (FIX-16). *@
+
+<Modal Open="Open" OpenChanged="OpenChanged" Title="Filters">
+    <ChildContent>
+        <div class="home-sheet" data-test="filter-sheet">
+            <section class="home-sheet__part" aria-labelledby="sheet-show">
+                <h3 class="home-sheet__heading" id="sheet-show">Show</h3>
+                <p class="home-sheet__where">Kept on this device</p>
+                <Switch Checked="ShowOutOfStock" CheckedChanged="ShowOutOfStockChanged" data-test="sheet-show-out">Show out of stock</Switch>
+                <Switch Checked="ShowDiscontinued" CheckedChanged="ShowDiscontinuedChanged" data-test="sheet-show-disc">Show discontinued</Switch>
+            </section>
+
+            <section class="home-sheet__part" aria-labelledby="sheet-only">
+                <h3 class="home-sheet__heading" id="sheet-only">Only</h3>
+                <HomeOnlyChips OnlyLowStock="TemporaryFilters.Current.OnlyLowStock" OnlyOutOfStock="TemporaryFilters.Current.OnlyOutOfStock"
+                               OnlyDiscontinued="TemporaryFilters.Current.OnlyDiscontinued" OnChanged="OnChanged" TestName="sheet-only" />
+            </section>
+
+            @if (CategoriesOn && CategoryNames.Count > 0)
+            {
+                <section class="home-sheet__part" aria-labelledby="sheet-categories">
+                    <h3 class="home-sheet__heading" id="sheet-categories">Categories</h3>
+                    <p class="home-sheet__where">Products in every picked category</p>
+                    <div class="home-sheet__chips" role="group" aria-labelledby="sheet-categories">
+                        @foreach (var name in CategoryNames)
+                        {
+                            <Chip Pressed="TemporaryFilters.Current.SelectedCategories.Contains(name)"
+                                  PressedChanged="(on) => SetCategoryAsync(name, on)" title="@name" data-test="sheet-category">@name</Chip>
+                        }
+                    </div>
+                </section>
+            }
+
+            <section class="home-sheet__part" aria-labelledby="sheet-price">
+                <h3 class="home-sheet__heading" id="sheet-price">Price</h3>
+                <HomePriceRange MinPrice="TemporaryFilters.Current.MinPrice" MaxPrice="TemporaryFilters.Current.MaxPrice"
+                                OnChanged="OnChanged" ClearCount="ClearCount" TestName="sheet-price" />
+            </section>
+        </div>
+    </ChildContent>
+    <Footer>
+        <Button Variant="ButtonVariant.Ghost" OnClick="OnClearAll" data-test="sheet-clear">Clear all</Button>
+        <Button Variant="ButtonVariant.Primary" OnClick="CloseAsync" data-test="sheet-done">Done</Button>
+    </Footer>
+</Modal>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public bool ShowOutOfStock { get; set; }
+    [Parameter] public EventCallback<bool> ShowOutOfStockChanged { get; set; }
+    [Parameter] public bool ShowDiscontinued { get; set; }
+    [Parameter] public EventCallback<bool> ShowDiscontinuedChanged { get; set; }
+    [Parameter] public bool CategoriesOn { get; set; }
+    [Parameter] public List<string> CategoryNames { get; set; } = new();
+    [Parameter] public int ClearCount { get; set; }                 // see HomePriceRange
+    [Parameter] public EventCallback OnChanged { get; set; }        // a memory-only filter changed: the page redraws
+    [Parameter] public EventCallback OnClearAll { get; set; }       // the page clears the filters (not the Show switches)
+
+    private async Task SetCategoryAsync(string name, bool on)
+    {
+        if (on)
+        {
+            TemporaryFilters.Current.SelectedCategories.Add(name);
+        }
+        else
+        {
+            TemporaryFilters.Current.SelectedCategories.Remove(name);
+        }
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task CloseAsync()
+    {
+        await OpenChanged.InvokeAsync(false);
+    }
+}

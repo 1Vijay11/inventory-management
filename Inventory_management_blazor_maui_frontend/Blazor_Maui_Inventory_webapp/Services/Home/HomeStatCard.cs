@@ -16,4 +16,9 @@ public class HomeStatCard
 
 	// The number as text, ready to show ("$1,284.50", "3", or "—" when there's nothing to add up)
 	public string Value { get; set; } = "";
+
+	// Step 4: the same number for a phone's small card: money in whole dollars ("$9,999"), from 10,000 shortened ("$67.1K"),
+	// so it fits three to a row
+	// (components.md "Stat cards"). Counts and "—" are the same as Value.
+	public string ShortValue { get; set; } = "";
 }

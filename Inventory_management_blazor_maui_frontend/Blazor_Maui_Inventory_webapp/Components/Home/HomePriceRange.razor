@@ -1,0 +1,90 @@
+@inject ITemporaryFilterService TemporaryFilters
+
+@* Phase 3.3 (HOME-6): the Min / Max price boxes, used in the phone's filter sheet and in the Windows filter bar.
+   Number boxes, not a slider (plan §3 B: a slider is fiddly on a phone and hard with a screen reader). Either can be empty.
+   Each key you type is read (HomeFilterText.ReadPrice) and, when it's a price, saved in TemporaryFilters (memory only, like
+   the other filters), so the table follows as you type. Something that isn't a price shows a line under its box and
+   counts as "no limit" until it's fixed.
+   Two of these can be on screen at once (the sheet and the hidden Windows bar), so the typed text is only kept here while it
+   still matches TemporaryFilters: when the other one (or "Clear all") changes the price, this one takes the new value.
+   MinPrice / MaxPrice come IN as parameters for that reason: Blazor only redraws a component when a parameter changed. *@
+
+<div class="home-price">
+    <TextField Label="Min price" Type="TextFieldType.Decimal" Prefix="$" Placeholder="Any" MaxLength="12"
+               Value="@_minText" ValueChanged="SetMinAsync" Error="@_minError" data-test="@(TestName + "-min")" />
+    <TextField Label="Max price" Type="TextFieldType.Decimal" Prefix="$" Placeholder="Any" MaxLength="12"
+               Value="@_maxText" ValueChanged="SetMaxAsync" Error="@_maxError" data-test="@(TestName + "-max")" />
+</div>
+@{
+    var problem = HomeFilterText.PriceProblem(MinPrice, MaxPrice);
+}
+@if (problem != "")
+{
+    <p class="home-price__problem" data-test="@(TestName + "-problem")">@problem</p>
+}
+
+@code {
+    [Parameter] public EventCallback OnChanged { get; set; }   // a price changed: the page redraws the table
+    [Parameter] public string TestName { get; set; } = "price"; // data-test names, so a test can tell the sheet's from the bar's
+    [Parameter] public int ClearCount { get; set; }              // goes up by 1 each "Clear all": empty the boxes
+    [Parameter] public decimal? MinPrice { get; set; }           // what TemporaryFilters holds now
+    [Parameter] public decimal? MaxPrice { get; set; }
+
+    private int _seenClearCount;
+
+    private const string NotAPrice = "Type a price, like 12.50";
+
+    private string _minText = "";
+    private string _maxText = "";
+    private string? _minError;
+    private string? _maxError;
+
+    protected override void OnParametersSet()
+    {
+        // "Clear all" was tapped: empty both boxes, errors too
+        if (ClearCount != _seenClearCount)
+        {
+            _seenClearCount = ClearCount;
+            _minText = "";
+            _maxText = "";
+            _minError = null;
+            _maxError = null;
+        }
+
+        // The price was changed somewhere else (the other set of boxes): show that instead of the old text.
+        // A box showing an error keeps its text (it's what the person is fixing).
+        if (_minError is null && HomeFilterText.ReadPrice(_minText).Price != MinPrice)
+        {
+            _minText = PriceText(MinPrice);
+        }
+        if (_maxError is null && HomeFilterText.ReadPrice(_maxText).Price != MaxPrice)
+        {
+            _maxText = PriceText(MaxPrice);
+        }
+    }
+
+    private async Task SetMinAsync(string text)
+    {
+        _minText = text;
+        var read = HomeFilterText.ReadPrice(text);
+        _minError = read.Ok ? null : NotAPrice;
+        TemporaryFilters.Current.MinPrice = read.Price;   // not a price = no limit, until it's fixed
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task SetMaxAsync(string text)
+    {
+        _maxText = text;
+        var read = HomeFilterText.ReadPrice(text);
+        _maxError = read.Ok ? null : NotAPrice;
+        TemporaryFilters.Current.MaxPrice = read.Price;
+        await OnChanged.InvokeAsync();
+    }
+
+    // 12.5 -> "12.50"; no price -> an empty box
+    private static string PriceText(decimal? price)
+    {
+        if (price is null) return "";
+        return price.Value.ToString("0.00", System.Globalization.CultureInfo.CurrentCulture);
+    }
+}

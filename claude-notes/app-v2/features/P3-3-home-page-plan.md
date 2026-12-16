@@ -176,6 +176,10 @@ dev server: cards show the right numbers, search, every filter in the sheet + co
 after a reload, a row tap opens Edit but a + tap doesn't, stock - / + (and offline), subcategory fold, page size + Show more,
 empty states; uicheck `/home` at 390 + 1280.
 
+*Step 4 built 2026-12-15 ✅. Added on the way (decisions-log 2026-12-15 "Step 4"): `HomeRows` + `HomeFilterText`
+(Services/Home), `Chip` (UI), `HomeOnlyChips` + `HomePriceRange` (Components/Home, shared by the sheet and the Windows bar),
+`HomeStatCard.ShortValue` (phone money: "$9,999", then "$67.1K").*
+
 **Step 5 · The two picker sheets + HOME-8** (+ the server line and its test). Test: `t_home_live` part "pickers": turn a column off
 / on / move it, a stat card on / off / move, marker switch; each survives a reload, works offline, and a second window on the same
 profile follows; `layoutcheck` still green; Django test for `mark_stock`.

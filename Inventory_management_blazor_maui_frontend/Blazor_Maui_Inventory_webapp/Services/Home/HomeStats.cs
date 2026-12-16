@@ -60,6 +60,7 @@ public static class HomeStats
 			// A fresh copy, so filling in Value never changes the offered list
 			var card = Make(offeredCard.Key, offeredCard.Label, offeredCard.CountsEverything, offeredCard.OnlyFilter);
 			card.Value = ValueFor(key, allRows, choices, categoryCount, subcategoryCount);
+			card.ShortValue = ShortValueFor(key, card.Value, allRows, choices);
 			cards.Add(card);
 		}
 
@@ -83,6 +84,15 @@ public static class HomeStats
 		if (key == "total_cost") return MoneyOrDash(TotalCost(ShownProducts(allRows, choices)));
 		if (key == "potential_profit") return MoneyOrDash(TotalProfit(ShownProducts(allRows, choices)));
 		return "";
+	}
+
+	// A phone's small card: the money cards in whole dollars, everything else as it is
+	private static string ShortValueFor(string key, string value, List<ProductListItem> allRows, HomeFilterChoices choices)
+	{
+		if (key == "total_value") return WholeMoney(TotalValue(ShownProducts(allRows, choices)));
+		if (key == "total_cost") return WholeMoneyOrDash(TotalCost(ShownProducts(allRows, choices)));
+		if (key == "potential_profit") return WholeMoneyOrDash(TotalProfit(ShownProducts(allRows, choices)));
+		return value;
 	}
 
 	private static decimal TotalValue(List<ProductListItem> products)
@@ -231,6 +241,31 @@ public static class HomeStats
 	{
 		if (amount is null) return "—";
 		return Money(amount.Value);
+	}
+
+	// A phone's small card fits about 6 characters at the card's size: "$9,999" fits, "$67,113" doesn't.
+	// So: under 10,000 = whole dollars ("$9,999"); from 10,000 = thousands with one decimal ("$67.1K"); from a million =
+	// millions ("$1.2M"). The device's own money format either way. (Windows shows the full Value.)
+	private static string WholeMoney(decimal amount)
+	{
+		var rounded = Math.Round(amount, 0);
+		var size = Math.Abs(rounded);
+
+		if (size >= 1000000)
+		{
+			return (amount / 1000000).ToString("C1", CultureInfo.CurrentCulture) + "M";
+		}
+		if (size >= 10000)
+		{
+			return (amount / 1000).ToString("C1", CultureInfo.CurrentCulture) + "K";
+		}
+		return amount.ToString("C0", CultureInfo.CurrentCulture);
+	}
+
+	private static string WholeMoneyOrDash(decimal? amount)
+	{
+		if (amount is null) return "—";
+		return WholeMoney(amount.Value);
 	}
 
 	private static string Whole(int number)

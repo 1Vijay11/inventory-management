@@ -162,3 +162,113 @@ the filter that tapping it turns on in Step 4 (Q-H3).
   answers, only the call changed. The check now runs in one fixed culture (en-US), so `$` and dates read the same everywhere.
 - `t_home_same.mjs compare` **4/4**: Home shows the same rows, order and card numbers as before.
 - Windows + Android 0 errors.
+
+## Step 4 (2026-12-15): the new Home page
+
+Home is rebuilt in the new look (plan §3 A–D). The stat card / column picker sheets come in Step 5; until then the page shows
+this device's saved cards and columns (the defaults).
+
+### The page, top to bottom (`Components/Pages/Home.razor`)
+
+1. **Title** "Inventory". While loading: three skeleton cards and a skeleton box (no "Loading...", no spinner).
+2. **Stat cards** (`HomeStats.Cards`): this device's cards, in its order, max 6. They arrive 45 ms apart (`ui-stagger`).
+   A status card (Low stock / Out of stock / Discontinued) is a **button**: tap = turn that "only" filter on, tap again = off
+   (Q-H3). The other cards are plain. Phones show `ShortValue` (money in whole dollars, "$67.1K" from 10,000); Windows shows the
+   full `Value` and the hint ("of what's shown" / "in your inventory").
+3. **Search box**: filters as you type, no Search button.
+4. **Phone:** a **Filters** button next to the search, with a coral count of the filters that are on. It opens
+   `HomeFilterSheet`. **Windows:** the **bar** (Categories drop-down, Only chips, Min / Max price, the two Show switches).
+   Both are always on the page; `Home.razor.css` hides one of them (768 px is the line, like every other new-look page).
+5. **The table** (`Table` + `TableRow` + `StockStepper`), then **Show N more** when there are more rows than the page size.
+6. **Empty states:** no products at all = "No products yet" + Add product. Nothing matches = "No matches" + "Clear search and
+   filters".
+7. **Messages** from another page ("Product saved") are toasts now, not the old Bootstrap boxes.
+
+### What happens when you…
+
+| You… | What runs | Saved where |
+|---|---|---|
+| type in search | `SetSearch` → `TemporaryFilters.Current.CurrentSearch`, back to the first page | memory only |
+| tap a chip / category / type a price | the component writes `TemporaryFilters.Current`, then calls `FiltersChanged` (first page again) | memory only |
+| flip a Show switch | `SetShowOutOfStock` / `SetShowDiscontinued` → `SaveLayout()` | this device's layout (works offline) |
+| tap a column header | `ApplySort` → `HomeSort.Sort` → `SaveLayout()` | this device's layout |
+| tap a row / a product name | `OpenProduct` → `/edit-product/{id}` | — |
+| tap a group row / its name | `ToggleGroup` (adds / removes its id in `_openGroupIds`) | memory only |
+| tap - or + | `ChangeStockAsync` (below) | the phone's outbox, sent later |
+| tap Show more | `_shownLimit += page size` | memory only |
+
+Every redraw works the rows out again from scratch: `CurrentChoices()` gathers the choices from their three homes
+(TemporaryFilters, the layout, the account), then `HomeRows.Build` picks the lines, and each cell asks
+`HomeColumns.TextFor`. Nothing is cached on the page, so it can never show a stale filter.
+
+### Which lines the table draws (`Services/Home/HomeRows.cs`, new)
+
+- A **shut group** = one group row (name, "3 items", cheapest price, summed stock and value). An **open** group = the group row,
+  then its shown products under it (`data-kind="child"`, name indented, a soft fade-in).
+- **While searching**, matches show **flat** (design rule): no group rows, and a product in a shut group still shows. Each
+  flat match still knows its group's name (for the Subcategory column).
+- **Page size** (from Settings, now used: plan Q-R1): the first N rows, where a group counts as 1 and the products under an open
+  group don't count; while searching each match counts. `CountAll` says how many there are, so the page knows whether to offer
+  "Show more". Search and filters always look at **every** product, not just the shown page.
+
+### Search + filters (`Components/Home/`)
+
+| File | Job |
+|---|---|
+| `HomeFilterSheet.razor` | The phone's sheet (`Modal`): **Show** (2 switches, this device), **Only** (chips), **Categories** (a chip each, only when categories are on), **Price**. Filters work as you tap; **Done** only closes; **Clear all** clears the filters (not the Show switches). |
+| `HomeOnlyChips.razor` | Low stock / Out of stock / Discontinued chips. Used in the sheet and in the Windows bar. |
+| `HomePriceRange.razor` | Min / Max boxes. Reads each key with `HomeFilterText.ReadPrice`; not a price = a line under the box ("Type a price, like 12.50") and no limit until fixed; Min over Max = a line saying nothing matches. |
+
+`HomeFilterText` (Services/Home, new) holds their small rules so `homecheck` can test them: `ReadPrice` (empty = no limit, a typed
+"$" is fine, the device's own number format, nothing below 0), `PriceProblem`, `ActiveCount` (the coral number).
+
+**Why the chips and price boxes take their values as parameters (B-50):** Blazor only redraws a child component when one of its
+parameters changed. At first the chips read `TemporaryFilters` themselves, so tapping the Low stock *card* changed the rows but
+the bar's Low stock *chip* stayed off. Now the page (or the sheet) hands them the current values.
+
+`Chip` (Components/UI, new, on `/design` "Choosing"): a round on / off button (`aria-pressed`), tick when on, 44 px tall, never
+wider than its box (a long word ends in "…", B-51).
+
+### The table (HOME-3, HOME-4, HOME-7)
+
+- Columns = `HomeColumns.ToShow(layout's keys, HomeColumns.Offered(...))`. `ToTableColumn` turns each into the `Table`'s kind
+  (HomeColumns has no UI types, so homecheck can use it). Stock sits in the middle (the stepper), numbers on the right.
+- **Sideways scroll (Q-H5):** the table's min-width is the columns' widths added up (`HomeColumns.TableWidth`, passed as a CSS
+  variable). Narrower than that, it scrolls sideways inside its own box; the page never does. The **Name column sticks** on the
+  left (`position: sticky` in `Home.razor.css`; each cell takes its row's background so nothing shows through).
+- **Low / out (HOME-7):** the stepper's number is amber at or under `LowAtFor(product)` (its own level, else the account's;
+  0 or none = never amber) and red at 0.
+- SKU = a small monospace badge; categories = `Badge` pills; discontinued names are muted grey.
+
+### Stock - and + (`ChangeStockAsync`)
+
+1. The number changes **at once** (StockStepper rule: set it before anything we wait for, or a quick second tap is lost), and the
+   product's value and its group's totals are added up again (`SetStock`, `UpdateGroupTotals`).
+2. Then it waits its turn (`_stockSaveLock`: one save at a time) and saves through `ProductService.ChangeStockAsync`: on the
+   phone at once, sent to the server later. **Works offline.**
+3. If the save says no: that one step is put back and a toast says "That change wasn't saved. Try again."
+
+### What Home listens to
+
+Products / categories / subcategories refreshed (background), the layout changed (another device on the profile, or Settings),
+the account settings changed (low stock level, categories / subcategories on or off), and **the fields changed** (new in Step 4:
+switching Cost on adds its column). Each re-reads what it needs and redraws.
+
+### Checks
+
+- `homecheck` 217/217 (Step 4 rows written first, they failed: no `HomeRows` / `HomeFilterText` / `ShortValue`).
+- New `uicheck/t_home_live.mjs page` 47/47 twice, on the dev server: makes 5 throwaway "P33" products in the dev database,
+  checks cards, flat search, every filter in the bar and the sheet + its count, the card shortcut, sort + reload, row tap vs +
+  tap, stepper colours, group fold, page size 10 + Show more, No matches, phone cards and sheet; deletes them after.
+- `t_home_live offline` 3/3 with the dev server stopped (+ works, stays after a reload), then `page-cleanup` with the server
+  back: the change reached the server.
+- uicheck `home` 4/4 at 390 + 1280, `design` 4/4, `t_cards_live` 21/21, `t_selects_live` 27/27, cssrules, iconcheck;
+  Windows + Android 0 errors.
+
+### Known and left (for Step 5 / 6 or your test)
+
+- On a phone the default columns (530 px) don't fit, so price and stock need a sideways scroll. Step 5's column sheet fixes it
+  your way.
+- The table box is at most 70 % of the screen tall and scrolls by itself (the `Table`'s sideways mode).
+- The "No products yet" empty state wasn't run live (it needs an account with no products).
+- Light / dark / reduce motion on `/home` are Step 6.

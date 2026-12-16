@@ -588,6 +588,110 @@ var seven = HomeStats.Cards(new List<string> { "total_value", "total_stock", "to
     offeredCards, statRows, Choices(), 4, 2);
 Check($"Cards: at most 6 (Q-H6) -> {seven.Count}", seven.Count == 6);
 
+// Step 4: phones show money in whole dollars on the cards (components.md "Stat cards"), so "$67,112.50" fits
+Check($"ShortValue: money in whole dollars -> {cardsA["total_value"].ShortValue}", cardsA["total_value"].ShortValue == "$35");
+Check($"ShortValue: cost / profit too -> {cardsB["total_cost"].ShortValue} / {cardsB["potential_profit"].ShortValue}",
+    cardsB["total_cost"].ShortValue == "$12" && cardsB["potential_profit"].ShortValue == "$20");
+Check("ShortValue: a count is the same as Value", cardsA["total_stock"].ShortValue == "7" && cardsA["low_stock"].ShortValue == "2");
+Check("ShortValue: no cost stays —", cardsPear["total_cost"].ShortValue == "—");
+var bigRows = new List<ProductListItem> { new ProductListItem { Id = 1, Type = "product", Name = "Big", Price = 67112.5m, StockQuantity = 1, TotalValue = 67112.5m } };
+var bigCards = HomeStats.Cards(new List<string> { "total_value" }, offeredCards, bigRows, Choices(), 0, 0);
+Check($"ShortValue: $67,112.50 -> {bigCards[0].ShortValue} (10,000 and up: thousands, one decimal)", bigCards[0].ShortValue == "$67.1K" && bigCards[0].Value == "$67,112.50");
+string ShortFor(decimal amount)
+{
+    var oneRow = new List<ProductListItem> { new ProductListItem { Id = 1, Type = "product", Name = "X", Price = amount, StockQuantity = 1, TotalValue = amount } };
+    return HomeStats.Cards(new List<string> { "total_value" }, offeredCards, oneRow, Choices(), 0, 0)[0].ShortValue;
+}
+Check($"ShortValue: $9,999.40 -> {ShortFor(9999.4m)} (under 10,000: whole dollars)", ShortFor(9999.4m) == "$9,999");
+Check($"ShortValue: $9,999.60 rounds to 10,000 -> {ShortFor(9999.6m)}", ShortFor(9999.6m) == "$10.0K");
+Check($"ShortValue: $1,234,567 -> {ShortFor(1234567m)} (millions)", ShortFor(1234567m) == "$1.2M");
+
+// ===== Step 4: HomeRows (what the table draws: groups, open groups, flat search, page size) + HomeFilterText =====
+
+ProductListItem P(int id, string name, int stock = 1)
+{
+    return new ProductListItem { Id = id, Type = "product", Name = name, Price = 1m, StockQuantity = stock, TotalValue = stock };
+}
+var ringGroup = new ProductListItem { Id = 50, Type = "subcategory", Name = "Keyrings" };
+ringGroup.Children.Add(P(51, "Red ring"));
+ringGroup.Children.Add(P(52, "Blue ring"));
+var tableRows = new List<ProductListItem> { P(1, "Apple"), ringGroup, P(2, "Bear"), P(3, "Cat") };
+
+string RowNames(List<HomeRow> rows)
+{
+    var names = new List<string>();
+    foreach (var row in rows) names.Add((row.IsChild ? ">" : "") + row.Item.Name);
+    return string.Join(", ", names);
+}
+HomeFilterChoices Plain()
+{
+    return new HomeFilterChoices { ShowOutOfStock = true, ShowDiscontinued = true, SkuOn = true };
+}
+
+var noneOpen = new HashSet<int>();
+var built = HomeRows.Build(tableRows, Plain(), noneOpen, 100);
+Check($"Rows: a shut group shows only its group row -> {RowNames(built)}", RowNames(built) == "Apple, Keyrings, Bear, Cat");
+var openOne = new HashSet<int> { 50 };
+built = HomeRows.Build(tableRows, Plain(), openOne, 100);
+Check($"Rows: an open group shows its products under it -> {RowNames(built)}", RowNames(built) == "Apple, Keyrings, >Red ring, >Blue ring, Bear, Cat");
+Check("Rows: a product under its group knows the group's name", built[2].GroupName == "Keyrings" && built[0].GroupName is null);
+
+var searchRing = Plain();
+searchRing.Search = "ring";
+built = HomeRows.Build(tableRows, searchRing, noneOpen, 100);
+Check($"Rows: searching shows matches flat, no group row, even when shut -> {RowNames(built)}", RowNames(built) == "Red ring, Blue ring");
+Check("Rows: a flat match still knows its group (Subcategory column)", built[0].GroupName == "Keyrings" && !built[0].IsChild);
+var searchSpaces = Plain();
+searchSpaces.Search = "   ";
+Check("Rows: only spaces typed = not searching (groups stay)", RowNames(HomeRows.Build(tableRows, searchSpaces, noneOpen, 100)) == "Apple, Keyrings, Bear, Cat");
+
+built = HomeRows.Build(tableRows, Plain(), openOne, 2);
+Check($"Rows: page size counts a group as 1, its open products don't count -> {RowNames(built)}", RowNames(built) == "Apple, Keyrings, >Red ring, >Blue ring");
+Check($"Rows: CountAll = rows the page size counts -> {HomeRows.CountAll(tableRows, Plain())}", HomeRows.CountAll(tableRows, Plain()) == 4);
+Check("Rows: CountAll while searching counts each match", HomeRows.CountAll(tableRows, searchRing) == 2);
+built = HomeRows.Build(tableRows, searchRing, noneOpen, 1);
+Check($"Rows: page size while searching counts each match -> {RowNames(built)}", RowNames(built) == "Red ring");
+Check("Rows: page size 0 or less = shows nothing, never crashes", HomeRows.Build(tableRows, Plain(), noneOpen, 0).Count == 0);
+
+var hideOutRows = Plain();
+hideOutRows.ShowOutOfStock = false;
+var withOut = new List<ProductListItem> { P(1, "Apple"), P(9, "Gone", 0) };
+Check("Rows: uses the filters (out of stock hidden)", RowNames(HomeRows.Build(withOut, hideOutRows, noneOpen, 100)) == "Apple");
+
+var price = HomeFilterText.ReadPrice("12.50");
+Check("ReadPrice: 12.50 -> 12.50", price.Ok && price.Price == 12.50m);
+price = HomeFilterText.ReadPrice("");
+Check("ReadPrice: empty -> ok, no limit", price.Ok && price.Price is null);
+price = HomeFilterText.ReadPrice("  7 ");
+Check("ReadPrice: spaces around -> 7", price.Ok && price.Price == 7m);
+price = HomeFilterText.ReadPrice("$5");
+Check("ReadPrice: a $ typed in front -> 5", price.Ok && price.Price == 5m);
+Check("ReadPrice: letters -> not ok", !HomeFilterText.ReadPrice("abc").Ok);
+Check("ReadPrice: below 0 -> not ok", !HomeFilterText.ReadPrice("-3").Ok);
+Check("ReadPrice: 1,000 -> 1000 (the device's own way of writing numbers)", HomeFilterText.ReadPrice("1,000").Price == 1000m);
+
+Check("PriceProblem: min under max -> none", HomeFilterText.PriceProblem(5m, 10m) == "");
+Check("PriceProblem: one end empty -> none", HomeFilterText.PriceProblem(null, 10m) == "" && HomeFilterText.PriceProblem(5m, null) == "");
+Check("PriceProblem: min equal to max -> none", HomeFilterText.PriceProblem(5m, 5m) == "");
+Check("PriceProblem: min over max -> says so", HomeFilterText.PriceProblem(10m, 5m) != "");
+
+var temp = new Blazor_Maui_Inventory_webapp.Models.Settings.TemporaryFilterSettings();
+Check("ActiveCount: nothing on -> 0", HomeFilterText.ActiveCount(temp, true) == 0);
+temp.OnlyLowStock = true;
+temp.OnlyOutOfStock = true;
+temp.OnlyDiscontinued = true;
+Check("ActiveCount: 3 'only' chips -> 3", HomeFilterText.ActiveCount(temp, true) == 3);
+temp.SelectedCategories.Add("Plushies");
+temp.SelectedCategories.Add("Gifts");
+Check("ActiveCount: + 2 categories -> 5", HomeFilterText.ActiveCount(temp, true) == 5);
+Check("ActiveCount: categories switched off -> their picks don't count (4 less 2 = 3)", HomeFilterText.ActiveCount(temp, false) == 3);
+temp.MinPrice = 5m;
+temp.MaxPrice = 10m;
+Check("ActiveCount: a price range counts once -> 6", HomeFilterText.ActiveCount(temp, true) == 6);
+temp.MaxPrice = null;
+Check("ActiveCount: only a min price still counts once -> 6", HomeFilterText.ActiveCount(temp, true) == 6);
+Check("ActiveCount: search doesn't count (it's in its own box)", HomeFilterText.ActiveCount(new Blazor_Maui_Inventory_webapp.Models.Settings.TemporaryFilterSettings { CurrentSearch = "x" }, true) == 0);
+
 Console.WriteLine();
 Console.WriteLine($"{passed}/{total} passed");
 return passed == total ? 0 : 1;

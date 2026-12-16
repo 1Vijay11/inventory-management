@@ -5,6 +5,28 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-15 — P3-3 Home, Step 4 (Claude's calls while building; all can change)
+- **Phone cards: big money shortened.** Whole dollars under $10,000 ("$9,999"), then "$67.1K" / "$1.2M". Whole dollars alone
+  ("$67,116") still didn't fit a third of a phone row (B-52). Windows shows the full amount with cents.
+- **The table always scrolls inside its own box** (phone and Windows), using the `Table`'s `ScrollSideways`. That box is at most
+  70 % of the screen tall and scrolls down by itself (a box that scrolls sideways can't have a header that sticks to the page).
+  Working out "do the columns fit?" in C# isn't possible (C# doesn't know the screen width); the fade only shows when there's more.
+- **Phone default columns (name, SKU, price, stock) are 530 px wide**, so on a 390 px phone price and stock sit past the right
+  edge until you scroll. That's the plan's widths + your default; Step 5's column sheet lets you pick fewer.
+- **"Clear all" in the sheet clears the filters, not the two Show switches** (those are this device's settings, not filters).
+- **The filter count** counts each "only" chip, each picked category, and a price range once. Not the search, not the Show switches.
+- **Categories switched off = category picks ignored** (they can't be seen, so they mustn't hide products).
+- **Stock taps:** each tap shows at once; the saves go one at a time (a quick second tap waits for the first save, never lost).
+  A save that fails puts that one step back with a toast.
+- **Page size counts a subcategory group as 1 row**; the products under an open group don't count. While searching (flat), each
+  match counts. A new search / filter starts from the first page again.
+- **Discontinued names are muted grey** in the table (no "discontinued" pill any more: the design rule says no words under the
+  name; the Discontinued column says it in words when you want it).
+- **Small pieces added that weren't in the plan's file list:** `HomeRows` + `HomeFilterText` (Services/Home, so homecheck can test
+  the row building, price reading and filter count), `Chip` (Components/UI, on `/design`), `HomeOnlyChips` + `HomePriceRange`
+  (Components/Home, used by both the sheet and the Windows bar), two Lucide icons (`search`, `sliders-horizontal`).
+- `t_home_same.mjs` (Steps 2-3: old page vs new page) is retired: the old page is gone, so it can't find its table any more.
+
 ## 2026-12-15 — P3-1 polish (user)
 - **No logo on the sign-in card** (Q-A5 changed): today's PNG isn't the app's real logo and didn't look good there.
 - Two eyes in password boxes: Edge's own reveal button hidden (`::-ms-reveal`), ours stays.

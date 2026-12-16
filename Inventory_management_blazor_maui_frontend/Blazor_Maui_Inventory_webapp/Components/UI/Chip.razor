@@ -1,0 +1,28 @@
+@* Phase 3.3 (Home filters): a round on / off button with a short word on it ("Low stock", "Plushies"). Tapping it turns it on
+   or off. On = soft coral with a tick, so "on" is shown by more than its colour. A real <button aria-pressed>, so the keyboard
+   and screen readers know it's a toggle ("Low stock, toggle button, pressed"). At least 44 px tall (a finger).
+   A word too long for its box ends in "…": give the chip title="the full words" so it shows on hover.
+   Use: <Chip Pressed="_onlyLow" PressedChanged="SetOnlyLow">Low stock</Chip>
+   Anything else written on <Chip ...> (data-test) goes onto the <button>. *@
+
+<button @attributes="AdditionalAttributes" type="button" class="ui-chip @(Pressed ? "is-on" : "")"
+        aria-pressed="@(Pressed ? "true" : "false")" @onclick="ToggleAsync">
+    @if (Pressed)
+    {
+        <Icon Name="check" Size="16" />
+    }
+    <span class="ui-chip__text">@ChildContent</span>
+</button>
+
+@code {
+    [Parameter] public bool Pressed { get; set; }
+    [Parameter] public EventCallback<bool> PressedChanged { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private async Task ToggleAsync()
+    {
+        Pressed = !Pressed;   // so it redraws even if the page doesn't hand the value back
+        await PressedChanged.InvokeAsync(Pressed);
+    }
+}

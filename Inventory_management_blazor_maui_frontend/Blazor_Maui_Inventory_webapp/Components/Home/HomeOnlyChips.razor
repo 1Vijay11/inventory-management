@@ -1,0 +1,39 @@
+@inject ITemporaryFilterService TemporaryFilters
+
+@* Phase 3.3 (HOME-6, HOME-7): the three "only" filters as chips: Low stock (new), Out of stock, Discontinued. Used in the
+   phone's filter sheet and in the Windows filter bar. Memory only (TemporaryFilters), like before: they reset when the app
+   closes (plan Q5). With Low and Out both on, a product shows if it is either (HomeFilter: "needs restocking").
+   The three on / off values come IN as parameters (the page reads them from TemporaryFilters): Blazor only redraws a
+   component when one of its parameters changed, so without them a stat card tap wouldn't show on the chips. *@
+
+<div class="home-only" role="group" aria-label="Only show">
+    <Chip Pressed="OnlyLowStock" PressedChanged="SetLowAsync" data-test="@(TestName + "-low")">Low stock</Chip>
+    <Chip Pressed="OnlyOutOfStock" PressedChanged="SetOutAsync" data-test="@(TestName + "-out")">Out of stock</Chip>
+    <Chip Pressed="OnlyDiscontinued" PressedChanged="SetDiscontinuedAsync" data-test="@(TestName + "-disc")">Discontinued</Chip>
+</div>
+
+@code {
+    [Parameter] public bool OnlyLowStock { get; set; }
+    [Parameter] public bool OnlyOutOfStock { get; set; }
+    [Parameter] public bool OnlyDiscontinued { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }    // a chip changed: the page redraws the table
+    [Parameter] public string TestName { get; set; } = "only";  // data-test names, so a test can tell the sheet's from the bar's
+
+    private async Task SetLowAsync(bool on)
+    {
+        TemporaryFilters.Current.OnlyLowStock = on;
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task SetOutAsync(bool on)
+    {
+        TemporaryFilters.Current.OnlyOutOfStock = on;
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task SetDiscontinuedAsync(bool on)
+    {
+        TemporaryFilters.Current.OnlyDiscontinued = on;
+        await OnChanged.InvokeAsync();
+    }
+}

@@ -1,3 +1,4 @@
+// RETIRED after P3-3 Step 4 (2026-12-15): the old Home page it compared against is gone (no .table-card any more).
 // Phase 3.3 Step 2: proves moving Home's filters + sort into HomeFilter / HomeSort changed nothing you can see.
 // Run it on the OLD app (before the rebuild) with "save", then on the NEW app with "compare":
 //   node t_home_same.mjs save      -> writes shots/home-same.json
