@@ -289,6 +289,21 @@
             <h3 class="ds-subheading">Pick several</h3>
             <MultiSelect Label="Markets" Options="LongOptions" @bind-Values="_markets" Placeholder="All markets" data-test="ms" />
             <p class="ds-hint">Saved: "<span data-test="ms-echo">@string.Join(",", _markets)</span>"</p>
+
+            <h3 class="ds-subheading">Chips (on / off)</h3>
+            <div class="ds-row">
+                <Chip @bind-Pressed="_chipLow" data-test="chip-low">Low stock</Chip>
+                <Chip @bind-Pressed="_chipOut" data-test="chip-out">Out of stock</Chip>
+            </div>
+
+            <h3 class="ds-subheading">Filter buttons + range slider</h3>
+            <div class="ds-row">
+                <FilterButton Text="@DemoRangeText" Active="@(_rangeLow > 0 || _rangeHigh < 100)" data-test="fb-demo">
+                    <RangeSlider Min="0" Max="100" Step="5" Low="_rangeLow" High="_rangeHigh" OnChange="SetDemoRange"
+                                 LowLabel="Lowest price" HighLabel="Highest price" data-test="range-demo" />
+                </FilterButton>
+            </div>
+            <p class="ds-hint">Range: <span data-test="range-echo">@_rangeLow – @_rangeHigh</span></p>
         </div>
     </section>
 
@@ -668,6 +683,16 @@
     // ── the Cards section ──
     private int _cardCount;          // how many times a card / the empty state's button ran (the live check reads it)
     private bool _statsLoading;      // the "Show loading" switch for the stat cards
+    private bool _chipLow = true;   // 3.3: the Chip demo (one on, one off)
+    private bool _chipOut;
+    private int _rangeLow = 20;     // 3.3 Step 4b: the RangeSlider demo
+    private int _rangeHigh = 60;
+    private string DemoRangeText => $"${_rangeLow} – ${_rangeHigh}";
+    private void SetDemoRange((int Low, int High) range)
+    {
+        _rangeLow = range.Low;
+        _rangeHigh = range.High;
+    }
     private int _replay;             // changing it re-creates the stat cards, empty state and chips, so they arrive again
                                      // (each gets its own key, like "stats-2": two neighbours with the same key stop the page)
 

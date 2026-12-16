@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<!-- P3-3 Step 4b: three looks for Home's search + filter row on Windows (user, 2026-12-15: "the search bar feels too long,
+     the options feel plain and out of place"). A mockup only, not app code: open it in a browser and click around.
+     Colours are the app's light tokens (tokens.css). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home toolbar: 3 options</title>
+<style>
+  :root {
+    --bg: #FFFAF7; --surface: #FFFFFF; --bar: #FFECEB; --soft: #FAF1EF; --soft-hover: #F6E6E0;
+    --border: #F0D6CC; --border-soft: #F6E6E0; --accent: #E8927C; --accent-soft: #FDF1EE; --accent-line: #E8B4A8;
+    --accent-text: #A64B35; --text: #2C1A0E; --muted: #7F5646; --glow: rgba(232,146,124,.3);
+    --shadow-1: 0 1px 2px rgba(120,60,40,.06), 0 2px 8px rgba(120,60,40,.05);
+    --shadow-3: 0 8px 28px rgba(120,60,40,.14);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px; background: var(--bg); color: var(--text); font-family: "Nunito Sans", system-ui, sans-serif; }
+  h1 { font-family: "Nunito", system-ui, sans-serif; font-size: 28px; margin: 0 0 4px; }
+  .lead { color: var(--muted); margin: 0 0 32px; max-width: 760px; line-height: 1.5; }
+  section { max-width: 1100px; margin-bottom: 56px; }
+  h2 { font-family: "Nunito", system-ui, sans-serif; font-size: 20px; margin: 0 0 4px; }
+  .why { color: var(--muted); font-size: 15px; margin: 0 0 16px; max-width: 760px; line-height: 1.5; }
+  svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  svg.i.small { width: 14px; height: 14px; }
+
+  /* the table stub under each toolbar, for context */
+  .table { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow-1); overflow: hidden; }
+  .thead, .trow { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr; padding: 0 16px; align-items: center; }
+  .thead { height: 48px; color: var(--muted); font-size: 15px; font-weight: 600; border-bottom: 1px solid var(--border-soft); }
+  .trow { height: 56px; border-bottom: 1px solid var(--border-soft); font-size: 16px; }
+  .trow:last-child { border-bottom: none; }
+  .end { text-align: right; }
+
+  /* ── the filter buttons (all three options use these): soft filled pills with an icon, no hard outline ── */
+  .filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .fbtn { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px 0 14px;
+          border: 1.5px solid transparent; border-radius: 999px; background: var(--soft); color: var(--text);
+          font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; transition: background-color .18s, transform .1s; }
+  .fbtn:hover { background: var(--soft-hover); }
+  .fbtn:active { transform: scale(.96); }
+  .fbtn .lead-icon { color: var(--accent-text); }
+  .fbtn .chev { color: var(--muted); }
+  .fbtn.on { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-text); }
+  .fbtn.on .chev { color: var(--accent-text); }
+  .clear { height: 44px; padding: 0 8px; border: none; background: none; color: var(--accent-text); font: inherit; font-size: 15px;
+           font-weight: 500; cursor: pointer; }
+  .panel { position: absolute; top: 52px; left: 0; z-index: 5; width: 280px; padding: 16px; border-radius: 18px;
+           background: var(--surface); box-shadow: var(--shadow-3); color: var(--text); font-weight: 400; text-align: left; cursor: default; }
+  .panel p { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+  .panel .value { font-family: "Nunito", system-ui, sans-serif; font-weight: 700; font-size: 18px; color: var(--text); margin-bottom: 8px; }
+  .range { position: relative; height: 44px; }
+  .range .track { position: absolute; left: 0; right: 0; top: 19px; height: 6px; border-radius: 99px; background: var(--border); }
+  .range .fill { position: absolute; left: 0%; right: 99%; top: 19px; height: 6px; border-radius: 99px; background: var(--accent); }
+  .range .knob { position: absolute; top: 10px; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%;
+                 border: 2px solid var(--accent); background: var(--surface); box-shadow: var(--shadow-1); }
+  .ends { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; }
+
+  /* ── search boxes ── */
+  .search { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 999px;
+            border: 1.5px solid var(--border); background: var(--surface); color: var(--muted); transition: border-color .18s, box-shadow .18s; }
+  .search:focus-within { border-color: var(--accent-text); box-shadow: 0 0 0 4px var(--glow); }
+  .search input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font: inherit; font-size: 16px; color: var(--text); }
+  .search input::placeholder { color: var(--muted); }
+
+  /* A: search sits in the row at a set width */
+  .rowA { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .rowA .search { width: 280px; }
+
+  /* B: search is a round button that grows when clicked */
+  .rowB { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .growsearch { width: 44px; padding: 0 12px; overflow: hidden; cursor: pointer; background: var(--soft); border-color: transparent;
+                color: var(--accent-text); transition: width .28s cubic-bezier(.2,.8,.2,1), background-color .18s, border-color .18s; }
+  .growsearch input { width: 0; opacity: 0; transition: opacity .18s; }
+  .growsearch.open { width: 280px; background: var(--surface); border-color: var(--border); cursor: text; color: var(--muted); }
+  .growsearch.open input { width: auto; opacity: 1; }
+
+  /* C: the toolbar is the top of the table's own card */
+  .tableC .toolbar { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border-soft);
+                     flex-wrap: wrap; }
+  .tableC .toolbar .search { width: 260px; background: var(--bg); border-color: transparent; }
+  .tableC .toolbar .search:focus-within { background: var(--surface); border-color: var(--accent-text); }
+  .tableC .toolbar .filters { margin-left: auto; }
+  .tableC .fbtn { background: transparent; }
+  .tableC .fbtn:hover { background: var(--soft); }
+  .tableC .fbtn.on { background: var(--accent-soft); }
+
+  .pick { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft);
+          color: var(--accent-text); font-size: 13px; font-weight: 600; vertical-align: middle; }
+</style>
+</head>
+<body>
+<h1>Home: search + filters on Windows</h1>
+<p class="lead">Three looks for the row above the table. In all three the filter buttons change from today's plain outlined
+pills to <b>soft filled pills with an icon</b> (tag, box, $, eye), and a button with something on turns coral-soft and says what's
+on ("$10 – $20"). Click the buttons: Price opens its slider panel. Phone stays as it is (search + Filters button + sheet).</p>
+
+<!-- ═════════ A ═════════ -->
+<section>
+  <h2>A · Search in the row, a set width <span class="pick">my pick</span></h2>
+  <p class="why">The search is one of the row's pieces, about 280 px, always ready to type in. Everything sits on one line, so
+  nothing is far from anything. Simple to build and to use: no extra click before typing.</p>
+  <div class="rowA">
+    <label class="search"><svg class="i" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+      <input placeholder="Search products"></label>
+    <div class="filters" data-row></div>
+  </div>
+  <div class="table" data-table></div>
+</section>
+
+<!-- ═════════ B ═════════ -->
+<section>
+  <h2>B · Search opens when you click it</h2>
+  <p class="why">The search is a small round button with a magnifier. Click it and it grows to a full box, ready to type; click
+  away with it empty and it shrinks back. The row is the tidiest of the three, but searching takes one extra click, and it's
+  less obvious there is a search at all.</p>
+  <div class="rowB">
+    <label class="search growsearch" id="grow"><svg class="i" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+      <input placeholder="Search products" aria-label="Search products"></label>
+    <div class="filters" data-row></div>
+  </div>
+  <div class="table" data-table></div>
+</section>
+
+<!-- ═════════ C ═════════ -->
+<section>
+  <h2>C · The row is the top of the table's card</h2>
+  <p class="why">Search on the left, filters on the right, inside the same white card as the table with a thin line under
+  them. The controls belong to the table they filter, so nothing floats on the page. The buttons are quieter (no fill until
+  hovered or on).</p>
+  <div class="table tableC">
+    <div class="toolbar">
+      <label class="search"><svg class="i" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+        <input placeholder="Search products"></label>
+      <div class="filters" data-row></div>
+    </div>
+    <div data-rows></div>
+  </div>
+</section>
+
+<template id="row">
+  <button class="fbtn" data-name="categories"><svg class="i lead-icon" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>
+    Categories <svg class="i small chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+  <button class="fbtn" data-name="stock"><svg class="i lead-icon" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/></svg>
+    Stock <svg class="i small chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+  <button class="fbtn on" data-name="price"><svg class="i lead-icon" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M17 5H9.5a1 1 0 0 0 0 7h5a1 1 0 0 1 0 7H6"/></svg>
+    $10 – $20 <svg class="i small chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+    <div class="panel" hidden>
+      <div class="value">$10 – $20</div>
+      <div class="range"><div class="track"></div><div class="fill" style="left:10%;right:80%"></div>
+        <div class="knob" style="left:10%"></div><div class="knob" style="left:20%"></div></div>
+      <div class="ends"><span>$0</span><span>$100</span></div>
+    </div></button>
+  <button class="fbtn" data-name="show"><svg class="i lead-icon" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+    Show <svg class="i small chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+  <button class="clear">Clear filters</button>
+</template>
+
+<template id="rows">
+  <div class="thead"><span>Name ↑</span><span>SKU</span><span class="end">Price</span><span class="end">Stock</span><span class="end">Value</span></div>
+  <div class="trow"><span>Bunny</span><span>BUN-01</span><span class="end">$18.00</span><span class="end">4</span><span class="end">$72.00</span></div>
+  <div class="trow"><span>Coaster</span><span>COA-02</span><span class="end">$14.00</span><span class="end">2</span><span class="end">$28.00</span></div>
+  <div class="trow"><span>Keychain</span><span>KEY-03</span><span class="end">$6.00</span><span class="end">23</span><span class="end">$138.00</span></div>
+</template>
+
+<script>
+  // copy the shared filter buttons + table rows into each option
+  document.querySelectorAll("[data-row]").forEach((box) => box.append(document.getElementById("row").content.cloneNode(true)));
+  document.querySelectorAll("[data-table], [data-rows]").forEach((box) => box.append(document.getElementById("rows").content.cloneNode(true)));
+
+  // the Price button opens / closes its panel; a click elsewhere closes it
+  document.addEventListener("click", (e) => {
+    const price = e.target.closest('.fbtn[data-name="price"]');
+    document.querySelectorAll(".panel").forEach((p) => { if (!price || !price.contains(p)) p.hidden = true; });
+    if (price && !e.target.closest(".panel")) {
+      const panel = price.querySelector(".panel");
+      panel.hidden = !panel.hidden;
+    }
+  });
+
+  // B: the search grows when clicked, shrinks when you leave it empty
+  const grow = document.getElementById("grow");
+  const growInput = grow.querySelector("input");
+  grow.addEventListener("click", () => { grow.classList.add("open"); growInput.focus(); });
+  growInput.addEventListener("blur", () => { if (growInput.value === "") grow.classList.remove("open"); });
+</script>
+</body>
+</html>

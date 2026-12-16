@@ -1,0 +1,27 @@
+/* Phase 3.3. Only tokens.css values. The Modal brings the sheet itself; this is only its parts. */
+.home-sheet {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    font-style: normal;
+}
+
+.home-sheet__heading {
+    margin: 0 0 var(--space-2);
+    font-family: var(--font-head);
+    font-weight: var(--weight-head);
+    font-size: var(--text-lg);
+}
+
+/* sits tight under its heading (pulls up into the heading's gap) */
+.home-sheet__where {
+    margin: calc(var(--space-1) * -1) 0 var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+}
+
+.home-sheet__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}

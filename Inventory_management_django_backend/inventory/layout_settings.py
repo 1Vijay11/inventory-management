@@ -15,7 +15,7 @@ import re
 from . import limits
 
 TEXT_MAX = 40          # a sort key, a column name, a stat card name
-LIST_MAX_ITEMS = 30
+LIST_MAX_ITEMS = 60     # home.columns: 14 built-in columns + up to 30 own fields, with room to spare (Phase 3.3 review)
 PAGE_SIZE_MIN = 10
 PAGE_SIZE_MAX = 500
 THEME_MODES = ["system", "light", "dark"]
@@ -26,8 +26,9 @@ COLOUR = re.compile(r"^#[0-9A-Fa-f]{6}$")   # "#E8927C"
 SECTIONS = {
     # reduce_motion (Phase 2): the app's own "reduce motion" switch, on top of the phone / computer setting
     "theme": {"brand": "colour", "mode": "mode", "reduce_motion": "yes_no"},
+    # mark_stock (Phase 3.3, HOME-8): colour low / out-of-stock numbers on Home (the app's table columns sheet)
     "home": {"columns": "list", "stat_cards": "list", "sort": "text", "page_size": "page_size",
-             "show_out_of_stock": "yes_no", "show_discontinued": "yes_no"},
+             "show_out_of_stock": "yes_no", "show_discontinued": "yes_no", "mark_stock": "yes_no"},
     "market": {"stat_cards": "list"},
 }
 

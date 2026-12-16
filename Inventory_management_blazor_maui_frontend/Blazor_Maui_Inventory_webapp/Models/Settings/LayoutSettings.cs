@@ -75,6 +75,7 @@ public class LayoutSettings
 				settings.Home.PageSize = ReadInt(home, "page_size", settings.Home.PageSize);
 				settings.Home.ShowOutOfStock = ReadBool(home, "show_out_of_stock", settings.Home.ShowOutOfStock);
 				settings.Home.ShowDiscontinued = ReadBool(home, "show_discontinued", settings.Home.ShowDiscontinued);
+				settings.Home.MarkStock = ReadBool(home, "mark_stock", settings.Home.MarkStock);
 			}
 
 			if (TryGetObject(root, "market", out var market))
@@ -196,6 +197,9 @@ public class HomeLayout
 	public int PageSize { get; set; } = 100;
 	public bool ShowOutOfStock { get; set; } = true;
 	public bool ShowDiscontinued { get; set; } = false;
+	// P3-3 Step 5 (HOME-8): colour the stock number amber when low and red when out. On unless switched off in the
+	// table columns sheet. Only the colour: the "only low stock" filter and the stat cards still work when it's off.
+	public bool MarkStock { get; set; } = true;
 }
 
 public class MarketLayout

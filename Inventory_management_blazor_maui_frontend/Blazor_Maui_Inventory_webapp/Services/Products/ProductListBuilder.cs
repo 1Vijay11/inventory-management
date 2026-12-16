@@ -64,6 +64,16 @@ public static class ProductListBuilder
 			TotalValue = product.Price * product.StockQuantity,
 			Discontinued = product.Discontinued,
 			Categories = product.Categories.Select(c => c.Name).ToList(),
+
+			// Phase 3.3: the extra fields Home can show as columns
+			LowStockLevel = product.LowStockLevel,
+			Cost = product.Cost,
+			Colour = product.Colour,
+			Size = product.Size,
+			CreatedAt = product.CreatedAt,
+			// A new dictionary with the same values: the list gets its own copy, so nothing done to the list can change the
+			// product object it came from (which the cache may still be holding)
+			CustomValues = new Dictionary<string, string>(product.CustomValues),
 		};
 	}
 

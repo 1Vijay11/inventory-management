@@ -3,6 +3,7 @@
    - plain - and + icons in coral, NO circle or badge behind them; each tap area is 48 x 52 (bigger than it looks).
    - a tap changes only the stock, it never opens the row (the click stops here).
    - low / out of stock shows in the number's colour only: amber at or under LowAt, red at 0.
+     MarkLevels="false" turns both colours off (Home's "Colour low and out-of-stock numbers" switch, HOME-8).
    - the number rolls up or down when it changes (not with reduce motion).
    - stock can't go below 0 (the - turns off).
    Use: <StockStepper Value="product.Stock" ValueChanged="(stock) => ChangeStock(product, stock)" ItemName="@product.Name" LowAt="3" />
@@ -31,6 +32,7 @@
     [Parameter] public EventCallback<int> ValueChanged { get; set; }
     [Parameter] public string ItemName { get; set; } = "";     // for the buttons' names: "One more Pink bunny"
     [Parameter] public int? LowAt { get; set; }                 // the product's low stock alert; empty = never amber
+    [Parameter] public bool MarkLevels { get; set; } = true;    // false = no amber / red at all (HOME-8)
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
 
     // Which way the new number rolls in: up when it grew, down when it shrank (the @key above makes a new span each change)
@@ -53,6 +55,7 @@
     {
         get
         {
+            if (!MarkLevels) return "";   // the person chose plain numbers (HOME-8)
             if (Value <= 0) return "is-out";
             if (LowAt != null && Value <= LowAt) return "is-low";
             return "";

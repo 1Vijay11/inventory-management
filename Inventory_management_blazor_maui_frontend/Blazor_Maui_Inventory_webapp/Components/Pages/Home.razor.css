@@ -1,0 +1,394 @@
+/* Phase 3.3: the Home page. Only tokens.css values. The cards, table, sheet and switches bring their own look; this file is
+   the page around them: spacing, the search box, the phone / Windows split, the sticky Name column, group rows. */
+
+.home-page {
+    padding: var(--space-4) var(--space-4) var(--space-7);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-style: normal;   /* today's app.css makes the whole app italic; the new look has no italics */
+    font-size: var(--text-base);
+}
+
+/* Step 5b: the title line: "Inventory" on the left, the stat cards pencil on the right */
+.home-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
+}
+
+.home-title {
+    margin: 0;
+    font-family: var(--font-head);
+    font-weight: var(--weight-head);
+    font-size: var(--text-2xl);
+    line-height: 1.2;
+}
+
+/* Blazor moves the focus to the h1 after a page change (for screen readers); that's not the user's doing, so no ring */
+.home-title:focus {
+    outline: none;
+}
+
+/* ── A. Stat cards: --home-card-cols per row (HomeStats.CardsPerRow, set by the page), so the rows come out even ── */
+.home-cards {
+    display: grid;
+    grid-template-columns: repeat(var(--home-card-cols, 3), minmax(0, 1fr));
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
+}
+
+/* Step 5b: 4 or 5 cards in one phone row (about 65-85 px each). The words get smaller and the label may take two lines
+   ("Out of / stock") instead of ending in "…", so each card still says what it is. Windows has room: no change there. */
+@media (max-width: 767px) {
+    .home-cards--tight {
+        gap: var(--space-1);
+    }
+
+    .home-cards--tight ::deep .ui-stat-card {
+        padding: var(--space-2) var(--space-1);   /* the sides give up their room: the words need it more */
+    }
+
+    .home-cards--tight ::deep .ui-stat-card__top {
+        height: 32px;
+    }
+
+    .home-cards--tight ::deep .ui-stat-card__label {
+        white-space: normal;
+        line-height: 16px;
+        font-size: var(--text-xs);
+        hyphens: auto;
+        overflow-wrap: anywhere;
+    }
+
+    .home-cards--tight ::deep .ui-stat-card__value {
+        font-size: var(--text-sm);
+        letter-spacing: -0.01em;
+    }
+}
+
+/* A status card is a button (tap = "only these"). It looks like the card; the press and the "on" ring say it's a button. */
+.home-card-button {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-lg);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: transform var(--dur-press) var(--ease-out), box-shadow var(--dur-small) var(--ease-out);
+}
+
+.home-card-button:active {
+    transform: scale(.97);
+}
+
+.home-card-button.is-on {
+    box-shadow: 0 0 0 2px var(--color-accent-line);
+}
+
+.home-card-button:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+/* ── B. Search + Filters ── */
+.home-tools {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    margin-bottom: var(--space-3);
+}
+
+.home-search {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 48px;   /* a text box's height (components.md); the typing area inside stays a 44 px target. The filter
+                       buttons beside it are 48 too, so the row lines up */
+    padding: 0 var(--space-4);
+    border: 1.5px solid var(--color-border);
+    border-radius: var(--radius-full);   /* round ends, like the filter buttons (mockup A) */
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    transition: border-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out);
+}
+
+/* the soft coral ring when you're typing in it (the skill: "Search ... a soft coral ring when focused") */
+.home-search:focus-within {
+    border-color: var(--color-focus);
+    box-shadow: 0 0 0 4px var(--glow-accent);
+}
+
+.home-search__input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--text-base);   /* 16 px: the iPhone doesn't zoom in */
+}
+
+.home-search__input::placeholder {
+    color: var(--color-text-muted);
+}
+
+/* the phone's Filters button: the same soft round pill as the Windows filter buttons (mockup A), 48 px like the search */
+.home-tools__filters ::deep .ui-button {
+    min-height: 48px;
+    border-color: transparent;
+    border-radius: var(--radius-full);
+    background: var(--color-card-1);
+    font-size: var(--text-sm);
+}
+
+.home-tools__filters ::deep .ui-button .ui-icon {
+    color: var(--color-accent-text);
+}
+
+/* the coral number on the Filters button */
+.home-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    margin-left: var(--space-1);
+    padding: 0 6px;
+    border-radius: var(--radius-full);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-strong);
+}
+
+/* The Windows bar: hidden on phones (they have the sheet) */
+.home-bar {
+    display: none;
+}
+
+/* ── C. The table ── */
+.home-table {
+    margin-bottom: var(--space-4);
+}
+
+/* Step 5b: the "⋯" sits in the table's top-right corner, over the header row (which is 52 px tall: the 44 px button is
+   centred in it). It's outside the part that scrolls, so sideways scrolling never moves it. The last header gets room so
+   its title isn't under the button. */
+.home-table {
+    position: relative;
+}
+
+.home-table__more {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    z-index: 3;   /* over the stuck header row (1) and the stuck first column's header (2) */
+    /* When the table scrolls sideways, a header slides under the button: a solid background (with a short fade on its
+       left) keeps the dots clean instead of letters showing through. */
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: calc(var(--space-4) * -1) 0 var(--space-3) calc(var(--space-1) * -1) var(--color-surface);
+}
+
+.home-table ::deep th:last-child {
+    padding-right: var(--space-7);
+}
+
+/* the columns' widths added up: narrower than that, the box scrolls sideways (the page never does) */
+.home-table ::deep .ui-table {
+    min-width: var(--home-table-width);
+}
+
+/* Name stays in sight while the table scrolls sideways (Q-H5). A stuck cell needs its own background, or the cells
+   scrolling under it would show through; it takes its row's (inherit), so the hover tint and group colours still show. */
+.home-table ::deep tbody tr {
+    background: var(--color-surface);
+}
+
+.home-table ::deep th:first-child,
+.home-table ::deep td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background-color: inherit;
+}
+
+.home-table ::deep th:first-child {
+    z-index: 2;   /* the Name header sits over both the stuck header row and the stuck Name column */
+    background: var(--color-surface);
+}
+
+/* a subcategory group row, and the products folded open under it (softer than today, components.md) */
+.home-table ::deep tr[data-kind="group"] {
+    background: var(--color-row-group);
+}
+
+.home-table ::deep tr[data-kind="child"] {
+    background: var(--color-row-group-child);
+    animation: home-fold-open var(--dur-page) var(--ease-out) backwards;
+}
+
+@keyframes home-fold-open {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* the name is a real button (keyboard + screen readers); it looks like plain text */
+.home-name {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    min-width: 44px;   /* a short name ("Bee") is still a finger-sized target */
+    max-width: 100%;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--color-text);
+    font: inherit;
+    font-weight: var(--weight-mid);
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.home-name:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+}
+
+/* a product under its open group: indent the NAME, not the row, so the columns stay lined up */
+.home-name--child {
+    padding-left: var(--space-5);
+}
+
+.home-name.is-discontinued {
+    color: var(--color-text-muted);
+}
+
+.home-name--group {
+    font-weight: var(--weight-strong);
+}
+
+.home-name__count {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-text);
+    white-space: nowrap;
+}
+
+.home-chevron {
+    display: inline-flex;
+    color: var(--color-accent-text);
+    transition: transform var(--dur-small) var(--ease-out);
+}
+
+.home-chevron.is-open {
+    transform: rotate(90deg);
+}
+
+.home-tags {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+/* SKU = a small badge: the tag colours, small corners, monospace, 400 (components.md) */
+.home-sku {
+    display: inline-block;
+    padding: 2px 6px;
+    border: 1px solid var(--color-tag-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-tag);
+    color: var(--color-text-muted);
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-text);
+}
+
+.home-more {
+    display: flex;
+    justify-content: center;
+}
+
+/* ── Windows (768 px and wider): bigger gaps, four cards to a row, the bar instead of the Filters button ── */
+@media (min-width: 768px) {
+    .home-page {
+        padding: var(--space-5) var(--space-5) var(--space-7);
+    }
+
+    .home-cards {
+        gap: var(--space-3);
+        margin-bottom: var(--space-5);
+    }
+
+    .home-tools__filters {
+        display: none;
+    }
+
+    /* Step 4b, mockup A: the search and the filter buttons in ONE row. The search keeps a set width (it was the whole
+       page wide); the buttons follow it and wrap under it only on a narrow window. */
+    .home-tools {
+        flex-wrap: wrap;
+        gap: var(--space-3);
+        margin-bottom: var(--space-4);
+    }
+
+    /* the search fills whatever the buttons leave, so the bar is always as wide as the table (user: "it feels more like a
+       filter bar"); under 240 px it would be too small to type in, so then the buttons wrap under it instead */
+    .home-search {
+        flex: 1 1 240px;
+    }
+
+    .home-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2);
+    }
+
+    /* the two Show switches sit in the bar, a little apart from the buttons */
+    .home-bar__show {
+        display: flex;
+        align-items: center;
+        gap: var(--space-4);
+        margin-left: var(--space-2);
+    }
+}
+
+/* the line between the stock choices and the categories in the Categories drop-down (global: the panel lives in Dropdown) */
+.home-bar__line {
+    margin: var(--space-2) 0;
+    border: none;
+    border-top: 1px solid var(--color-border-soft);
+}
+
+/* the small muted words above each group in a filter button's panel ("Only show") */
+.home-bar__hint {
+    margin: var(--space-1) var(--space-2) var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-table ::deep tr[data-kind="child"] {
+        animation: none;
+    }
+}
+
+:root[data-reduce-motion="true"] .home-table ::deep tr[data-kind="child"] {
+    animation: none;
+}

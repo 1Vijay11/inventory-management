@@ -1,6 +1,102 @@
 # Project Status
 
-*Last updated: 2026-12-15 (3.2 Settings page merged into main ✅; next: Phase 3.3)*
+*Last updated: 2026-12-16 (3.3 Home merged into main ✅)*
+
+## ▶ Now (2026-12-16): 3.3 Home page merged into main ✅ (not pushed)
+You said go ahead after Step 7. One reviewer read the branch diff: no Critical, 2 Important fixed (**B-55**: the server's
+30-item list limit could refuse every layout save once the columns list grew; now 60, and columns of deleted fields are dropped
+on save. **B-56**: products inside a group, and the flat search list, ignored the sort). 9 Minor written down (flow doc
+"Branch review"). Checks: homecheck 270/270 (new rows failed first), `t_api.py` 36/36, `t_home_live page` 66/66, `pickers`
+36/36; Windows + Android 0 errors.
+**Next:** the next phase in `app-v2/README.md` (plan first). Pushing to GitHub waits for your OK.
+
+
+## ▶ Now (2026-12-16): 3.3 Home, Step 6 ✅ (clean-up + looks), on `v2/p3-3-home`
+**Clean-up:** old Home styles out of `app.css`: 51 rules from each of its two copies (768 lines, deletions only), only rules
+whose every class nothing uses any more. Kept (still used by Add / Edit Product and Market Detail): `dashboard-title`,
+`filter-bar__toggle*`, `existing-item__*`, `table-head`, `th-*`, `product-link`, `sku-badge`, `subcategory-*`.
+**Looks:** no change needed. uicheck now sets dark / reduce motion on any page via `/settings` (and puts the Look back).
+**Checks:** uicheck `home` 390 + 1280 × light 4/4, dark 5/5, reduce motion 4/4, dark + reduce motion 5/5 (screenshots looked
+at); `t_home_live page` 66/66, `pickers` 36/36; cssrules; iconcheck; Windows + Android 0 errors.
+**Next (you): Step 7, your app test** of `/home` (phone + Windows). Then one reviewer on the branch diff, fixes, merge.
+
+
+## ▶ Now (2026-12-15): 3.3 Home, Step 5b ✅ (your changes to Step 5), on `v2/p3-3-home`
+No card limit, rows kept even (`HomeStats.CardsPerRow`: 6 = 3 + 3, 8 = 4 + 4, same on phone); stat cards pencil on the
+title line; ⋯ on the table's header corner; Name moves like any column (always shown; the first column is the stuck one).
+Checks: homecheck 262/262, `t_home_live pickers` 36/36, `page` 66/66, uicheck 390 + 1280, cssrules, iconcheck, Windows +
+Android 0 errors. Known: 5 cards in a phone row break "Discontinued" inside the word.
+**Next:** Step 6 (clean-up + light / dark / reduce motion), 7 your app test, one reviewer, merge.
+
+## ▶ Now (2026-12-15): 3.3 Home, Step 5 ✅ (picker sheets + HOME-8), on `v2/p3-3-home`
+**Built:** "Edit" under the stat cards opens **Stat cards** (switch per card, ↑ / ↓, at most 6); "⋯" above the table opens
+**Table columns** (switch per column, Name locked first, ↑ / ↓, and "Colour low and out-of-stock numbers" = HOME-8). Every tap
+saves at once in this device's layout (works offline). New: `Services/Home/HomePicker` + `HomePickerRow`,
+`Components/Home/HomePickerList`, `StatCardsSheet`, `TableColumnsSheet`; `HomeLayout.MarkStock`; `StockStepper MarkLevels`.
+**Server:** one line, `"mark_stock": "yes_no"` in `layout_settings.py`. Design written first in the plan ("Step 5 in detail");
+my calls in decisions-log. Bug **B-54** found + fixed (a row moving between "shown" and "not shown" fell apart).
+**Checks:** homecheck 256/256, layoutcheck 42/42, `t_api.py` 34/34 (new rows failed first each time); `t_home_live pickers`
+31/31, `pickers-offline` 3/3 (server stopped) + `pickers-back` 2/2, `page` 66/66; uicheck home 390 + 1280; cssrules;
+iconcheck; Windows + Android build 0 errors. Your Windows layout is back to its 8 columns + 3 cards. Dev server restarted from
+my session (running).
+**Next:** Step 6 (clean-up: old Home CSS out of `app.css`, light / dark / reduce motion on `/home`). Then 7 your app test,
+one reviewer on the branch, merge.
+
+## ▶ Now (2026-12-15): 3.3 Home, Step 4b ✅ (the Windows filter bar + price slider), on `v2/p3-3-home`
+You said the Windows bar was "a mess" and asked for a price slider; then settled the look over mockups + 4 rounds of changes.
+**Built:** Windows = ONE filter bar as wide as the table: the search fills the row, then [Categories ▾] [Price ▾] and the two
+Show switches. Categories ▾ = Only show (Low / Out / Discontinued), a line, then the categories (like the old Home); its words
+say what's on ("Out of stock", "2 filters"). Price ▾ = a two-handle slider, $0 to the dearest price rounded up to a whole
+dollar, $1 steps; the handles push each other, never cross. Buttons = soft filled pills with a coral icon (tag, round $). The
+phone's Filters button got the same look; its sheet uses the slider. Subcategory can't be sorted any more (it did nothing).
+Sort headers (every table): even 96 px pills, words centred, like the old site's.
+New: `UI/FilterButton`, `UI/RangeSlider`, `Home/HomePriceSlider` (replaces `HomePriceRange`, deleted). Icons `tag`,
+`circle-dollar-sign`. Mockups: `app-v2/design/home-toolbar-mockups.html`.
+**Checks:** homecheck 227/227; `t_home_live page` 66/66 (rewritten for the bar; it now starts by clearing a stopped run's
+leftovers and waits for THIS run's products); uicheck home + design 390 / 1280; cssrules; iconcheck; t_cards_live 21/21;
+t_selects_live 27/27; Windows + Android build 0 errors.
+**Next:** Step 5 (picker sheets for cards + columns, HOME-8 `home.mark_stock`). Then 6 clean-up / looks, 7 your app test,
+one reviewer on the branch, merge.
+
+## ▶ Now (2026-12-15): 3.3 Home page, Step 4 ✅ on `v2/p3-3-home`
+**Home is in the new look.** Stat cards (status cards are buttons = the "only" filter, Q-H3; phones show "$67.1K"), search as
+you type, phone = Filters button + sheet (Show / Only / Categories / Price, count badge, Clear all, Done), Windows = one bar,
+the table (`Table` + stepper, row tap = Edit, name is a button, groups fold open, flat matches while searching, Name stuck on
+the left, sideways scroll in its own box, amber / red numbers), page size from Settings + Show more, No matches / No products
+empty states, toasts instead of the old alert boxes. New: `HomeRows`, `HomeFilterText`, `Chip` (+ `/design`),
+`Components/Home/` (sheet, chips, price boxes), `StatCard ShortValue`, icons `search` + `sliders-horizontal`.
+Bugs found and fixed: B-50 (chips didn't redraw after a card tap), B-51 (long category chip widened the sheet), B-52 (big money
+cut off on phone cards). Checks: `homecheck` 217/217 (new rows failed first), `t_home_live page` 47/47 twice, `offline` 3/3 +
+the change reached the server after it came back, uicheck `home` 390 + 1280, `design`, `t_cards_live` 21/21, `t_selects_live`
+27/27, cssrules, iconcheck; Windows + Android 0 errors. (I stopped and restarted the dev server for the offline run; it's running
+again, now from my session.) Flow doc Step 4 section; decisions-log "Step 4" lists my calls.
+**Next (Claude):** Step 5, the stat card + table column picker sheets + HOME-8 (`home.mark_stock`, the one server line).
+
+## ▶ Now (2026-12-15): 3.3 Home page, Step 3 ✅ on `v2/p3-3-home`
+You OK'd the Step 3 design (picks Q-H8…Q-H11). New in `Services/Home/`: `HomeColumn` + `HomeColumns` (14 built-in columns + your
+own fields; offered only when their field is on; Name always first; each cell's text; widths for sideways scroll),
+`HomeStatCard` + `HomeStats` (10 cards; totals follow search + filters, status counts count everything, discontinued not
+counted low / out, "—" with no costs, at most 6). `HomeSort` sorts by any column (empty values last both ways; `skuOn` gone:
+a column not offered = by name). Nothing visible changed yet. Checks: `homecheck` 179/179 (failed first), `t_home_same`
+4/4; Windows + Android 0 errors. Flow doc Step 3 section.
+**Next (Claude):** Step 4, the new Home page (§3 A–D, default columns / cards, no picker sheets yet) + `t_home_live` "page".
+
+## ▶ Now (2026-12-15): 3.3 Home page, Step 2 ✅ on `v2/p3-3-home`
+Home's search / filters / sort moved out of `Home.razor` into `Services/Home/HomeFilter.cs`, `HomeFilterChoices.cs`,
+`HomeSort.cs` (same rules; equal values now always in name order). New memory-only filters ready for the sheet: only low stock,
+min / max price (`TemporaryFilterSettings`, cleared by `Reset`). Home reads the account's low stock level (+ its `Changed` event).
+Checks: `homecheck` 85/85 (failed first), new `t_home_same.mjs` 4/4 (old app vs new app: same rows, same order, same cards);
+Windows + Android 0 errors. Flow doc Step 2 section.
+**Next (Claude):** Step 3, `HomeColumns` + `HomeStats`. Exact design now written into the plan ("Step 3 · HomeColumns +
+HomeStats", sections 3a–3e, picks Q-H8…Q-H11). **Waiting for your OK before any code.**
+
+## ▶ Now (2026-12-15): 3.3 Home page, Step 1 ✅ on `v2/p3-3-home` (plan `app-v2/features/P3-3-home-page-plan.md`, all picks)
+Nothing visible yet. Home's list (`ProductListItem`) now carries the DATA-2 fields (low stock level, cost, colour, size, date
+added, own field values), copied by `ProductListBuilder`. New `Services/Home/StockLevels.cs`: the one low / out of stock rule
+(low = `0 < stock ≤ level`, own level else the account default; group rows never). New C# check `minitests/p3-3/homecheck`:
+failed first (no class), now 35/35. Windows + Android 0 errors. Flow doc `app-v2/flows/P3-3-home-explained.md`.
+**Next (Claude):** Step 2, `HomeFilter` + `HomeSort` moved out of Home.razor (checks written against today's behaviour first),
+then only-low + price range.
 
 ## ▶ Now (2026-12-15): 3.2 Settings page merged into main ✅ (not pushed)
 You said Step 7a looks good. One reviewer read the branch diff: no Critical, 2 Important fixed (B-48: a background reload

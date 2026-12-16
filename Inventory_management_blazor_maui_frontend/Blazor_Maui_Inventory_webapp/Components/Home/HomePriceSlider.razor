@@ -1,0 +1,72 @@
+@inject ITemporaryFilterService TemporaryFilters
+
+@* Phase 3.3 (Step 4b, user: "a slider instead of typing"): the price filter, in the phone's sheet and in the Windows Price ▾
+   panel. One slider with two handles: $0 on the left, the dearest product on the right (HomeFilterText.SliderTop). A handle
+   at its end = no limit, so the slider starts as "Any price". Every move is saved in TemporaryFilters (memory only, like the
+   other filters) and the table follows at once.
+   MinPrice / MaxPrice come IN as parameters (not read here), because Blazor only redraws a component when a parameter
+   changed (B-50): "Clear filters" must move the handles back. *@
+
+<div class="home-slider">
+    <p class="home-slider__value" aria-live="polite" data-test="@(TestName + "-value")">@ValueText</p>
+    <RangeSlider Min="0" Max="Top" Low="LowHandle" High="HighHandle" OnChange="SetRangeAsync"
+                 LowLabel="Lowest price" HighLabel="Highest price" LowText="@MoneyText(LowHandle)" HighText="@MoneyText(HighHandle)"
+                 data-test="@TestName" />
+    <div class="home-slider__ends" aria-hidden="true">
+        <span>@MoneyText(0)</span>
+        <span>@MoneyText(Top)</span>
+    </div>
+</div>
+
+@code {
+    [Parameter] public decimal? MinPrice { get; set; }            // what TemporaryFilters holds now
+    [Parameter] public decimal? MaxPrice { get; set; }
+    [Parameter] public decimal HighestPrice { get; set; }         // the dearest product (HomeFilterText.HighestPrice)
+    [Parameter] public EventCallback OnChanged { get; set; }       // the price changed: the page redraws the table
+    [Parameter] public string TestName { get; set; } = "price";   // data-test name, so a test can tell the sheet's from the bar's
+
+    private int Top => HomeFilterText.SliderTop(HighestPrice);
+
+    // Where the handles sit: the limit, or the end when there's none. A limit past today's top (the dearest product was
+    // deleted) sits at the top.
+    private int LowHandle
+    {
+        get
+        {
+            if (MinPrice is null) return 0;
+            return (int)Math.Min(Math.Round(MinPrice.Value), Top);
+        }
+    }
+
+    private int HighHandle
+    {
+        get
+        {
+            if (MaxPrice is null) return Top;
+            return (int)Math.Min(Math.Round(MaxPrice.Value), Top);
+        }
+    }
+
+    // "Any price" when both handles are at their ends, else "$5 – $20" / "From $5" / "Up to $20"
+    private string ValueText
+    {
+        get
+        {
+            if (MinPrice is null && MaxPrice is null) return "Any price";
+            return HomeFilterText.PriceText(MinPrice, MaxPrice);
+        }
+    }
+
+    private async Task SetRangeAsync((int Low, int High) range)
+    {
+        var (min, max) = HomeFilterText.FromSlider(range.Low, range.High, Top);
+        TemporaryFilters.Current.MinPrice = min;
+        TemporaryFilters.Current.MaxPrice = max;
+        await OnChanged.InvokeAsync();
+    }
+
+    private static string MoneyText(int amount)
+    {
+        return amount.ToString("C0", System.Globalization.CultureInfo.CurrentCulture);
+    }
+}

@@ -5,6 +5,81 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-16 — P3-3 branch review fixes (Claude's calls; all can change)
+- Server list limit 30 → 60 (not a per-key limit): simplest, one number, covers 14 built-ins + 30 own fields with room.
+- Columns of DELETED fields are dropped on every Home save; columns of fields that are only OFF stay (plan §3 C). No fields read
+  (empty list) = drop nothing, so a failed read can't wipe every own column.
+- A group's products follow the sort; the flat search list is sorted as one list before the page size cuts.
+- The 9 Minor findings wait (listed in the flow doc "Branch review"); none breaks data.
+
+## 2026-12-16 — P3-3 Step 6: clean-up (Claude's calls; all can change)
+- An old `app.css` rule is deleted only when **every** class in its selector is used nowhere (whole-name search over
+  `.razor` / `.cs` / `.js` / `.html`). Rules still used by Add / Edit Product + Market Detail stay until those pages move.
+- Both of `app.css`'s copies are cleaned the same way (the second copy wins, so leaving dead rules there would mislead).
+- uicheck `--dark` / `--reduce-motion` on pages without Look controls go through `/settings` (the real controls, put back
+  afterwards) instead of faking `data-mode` (which doesn't apply the dark palette, see P3-2 Step 3).
+
+## 2026-12-15 — P3-3 Step 5b (user)
+- **No limit on stat cards** (Q-H6 dropped: "idc if it seems overwhelming as the user chooses"). Rows kept even: up to 5 in
+  one row, more = fewest rows of at most 5, shared evenly. **Same rule on phones** (user's pick over "phone max 3").
+- Stat cards button = **pencil beside the title** (picked over: pencil in the bar, Settings only, pencil on the cards).
+- **⋯ on the table** (header's top-right corner), not above it.
+- **Name moves like any column, always shown** (picked over "can be turned off"). The first column is the stuck one.
+- Claude's calls: phone cards with 4+ in a row get smaller words (scale sizes only: 13 px label on two lines, 15 px number);
+  the ⋯ has a solid background so headers scrolling under it don't show through.
+
+## 2026-12-15 — P3-3 Step 5: picker sheets + HOME-8 (Claude's calls; all can change)
+- **↑ / ↓ buttons, not drag** to reorder: drag is fiddly on a phone and needs a library; buttons work with a screen reader.
+- Shown ones first (saved order), then a **"Not shown"** heading and the rest in the fixed order. A newly switched-on one
+  goes to the **end**. Arrows only on shown ones.
+- A move swaps with the nearest **visible** neighbour; keys whose field is off stay put in the saved list (so they come back
+  in place). Nothing moves above Name.
+- Sheets save **on every tap** (like the Show switches), so the only button is **Done**.
+- HOME-8 switch lives at the bottom of the Table columns sheet: "Colour low and out-of-stock numbers", on by default. Off =
+  only the colours go (filters, cards and "Low at" unchanged).
+- "Edit" sits under the cards on the right (phone and Windows, not beside them on Windows as §3 A said: simpler, one place);
+  "⋯" sits on its own line above the table, on the right.
+- Server: the one planned line (`mark_stock` in `SECTIONS["home"]`); its test rows went into the existing `data-4/t_api.py`.
+
+## 2026-12-15 — P3-3 Step 4b: tidy Windows filters + price slider (user)
+- The Windows filter bar was "a mess": it becomes **one row of buttons** (Categories ▾, Stock ▾, Price ▾, Show ▾ + Clear
+  filters), each opening a small panel, each saying what's on. (User picked this over "same as phone".)
+- **Price = a slider with two handles**, $0 to the dearest product, ends = no limit, slider only (no boxes). This changes the
+  plan's earlier pick (number boxes, §3 B). Phone sheet gets the same slider.
+- Then (user): "the search bar feels too long, the options feel plain and out of place". Three mockups; **A picked to try**:
+  search in the same row at a set width, filter buttons as soft filled pills with an icon. (B = search grows on click, C = row
+  inside the table's card: kept in the mockup file in case A doesn't feel right.) Search + buttons 48 px so the row lines up.
+- Then (user): the search fills the bar (it's a filter bar, as wide as the table); Stock goes back inside Categories at the
+  top under a line (like the old Home); Show = two switches in the bar; slider end = dearest price rounded up to a whole
+  dollar. That last one means $1 steps always (a $10 step couldn't land on $1,235); arrow keys still move $1, PgUp/PgDn more.
+- Then (user): handles push each other instead of passing (replaces "may pass"). Subcategory sort removed: every top-level
+  row compared "" (a group IS a subcategory, a single product has none), so it was always name order. Price icon -> round $.
+  Sort header pills fill their header cell (short titles like SKU were hard to hit).
+- Then (user): "on the old website every header was the same size and centred". So instead of filling the cell: every sort
+  pill is at least 96 px with its words centred (old site: the same padding round every word). Long titles grow. Every table.
+
+## 2026-12-15 — P3-3 Home, Step 4 (Claude's calls while building; all can change)
+- **Phone cards: big money shortened.** Whole dollars under $10,000 ("$9,999"), then "$67.1K" / "$1.2M". Whole dollars alone
+  ("$67,116") still didn't fit a third of a phone row (B-52). Windows shows the full amount with cents.
+- **The table always scrolls inside its own box** (phone and Windows), using the `Table`'s `ScrollSideways`. That box is at most
+  70 % of the screen tall and scrolls down by itself (a box that scrolls sideways can't have a header that sticks to the page).
+  Working out "do the columns fit?" in C# isn't possible (C# doesn't know the screen width); the fade only shows when there's more.
+- **Phone default columns (name, SKU, price, stock) are 530 px wide**, so on a 390 px phone price and stock sit past the right
+  edge until you scroll. That's the plan's widths + your default; Step 5's column sheet lets you pick fewer.
+- **"Clear all" in the sheet clears the filters, not the two Show switches** (those are this device's settings, not filters).
+- **The filter count** counts each "only" chip, each picked category, and a price range once. Not the search, not the Show switches.
+- **Categories switched off = category picks ignored** (they can't be seen, so they mustn't hide products).
+- **Stock taps:** each tap shows at once; the saves go one at a time (a quick second tap waits for the first save, never lost).
+  A save that fails puts that one step back with a toast.
+- **Page size counts a subcategory group as 1 row**; the products under an open group don't count. While searching (flat), each
+  match counts. A new search / filter starts from the first page again.
+- **Discontinued names are muted grey** in the table (no "discontinued" pill any more: the design rule says no words under the
+  name; the Discontinued column says it in words when you want it).
+- **Small pieces added that weren't in the plan's file list:** `HomeRows` + `HomeFilterText` (Services/Home, so homecheck can test
+  the row building, price reading and filter count), `Chip` (Components/UI, on `/design`), `HomeOnlyChips` + `HomePriceRange`
+  (Components/Home, used by both the sheet and the Windows bar), two Lucide icons (`search`, `sliders-horizontal`).
+- `t_home_same.mjs` (Steps 2-3: old page vs new page) is retired: the old page is gone, so it can't find its table any more.
+
 ## 2026-12-15 — P3-1 polish (user)
 - **No logo on the sign-in card** (Q-A5 changed): today's PNG isn't the app's real logo and didn't look good there.
 - Two eyes in password boxes: Edge's own reveal button hidden (`::-ms-reveal`), ours stays.
@@ -1808,3 +1883,36 @@ adds, real 404s block until resolved, discarding warns that the product's market
 - **B-48 has no failing-first check**: the overlap is a few milliseconds between cache reads and can't be triggered on
   purpose from a live test. Fixed by reading the code; all live parts green.
 - **Merged into main** after Windows + Android 0 errors and every check green (not pushed).
+
+## 2026-12-15: P3-3 Home plan + Step 1
+- **Home plan approved, all picks** (Q-H1…Q-H7): the filter sheet goes in (HOME-6, "your best judgment"); low = `0 < stock ≤
+  level`; totals follow search + filters, status counts count everything; tapping a status card turns on its filter; sort only
+  from the headers; sideways scroll on phones too with Name stuck on the left; at most 6 stat cards; default cards unchanged.
+- **The wishlist beats the design notes on phone columns:** HOME-3 says you choose, so phones start with name, SKU, price,
+  stock (the layout's existing default), not the design notes' "Name, Price, Stock only".
+- **One server line for HOME-8:** `layout_settings.py` drops keys it doesn't know, so `home.mark_stock` must be added there
+  (Step 5). Column / card names need nothing (any short text).
+- **Home's logic moves into plain C# classes** (`Services/Home/`), like `SettingsText` in 3.2. *Why:* a console check can test
+  every rule; inside the page only a live test could.
+- **A subcategory group row is never low or out.** *Why:* its stock is a sum, so a colour on it would point at no product.
+
+## 2026-12-15: P3-3 Step 2
+- **"Only low stock" + "Only out of stock" together = low OR out** ("needs restocking"). *Why:* a product is never both, so
+  AND would always show an empty list.
+- **Price range: Min more than Max shows nothing** (not swapped). *Why:* the filter sheet (Step 4) tells you; quietly swapping
+  hides a typo.
+- **Sort ties go in name order** (A to Z whichever way the column goes). *Why:* the old sort kept whatever order the rows
+  happened to be in, so a refresh could reshuffle equal prices.
+- **Products inside a subcategory group are still not sorted** (same as before); revisit with the new table in Step 4.
+
+## 2026-12-15: P3-3 Step 3
+- **Step 3 design OK'd with my picks Q-H8…Q-H11:** "Low at" shows the product's own level only; cost / profit cards show "—"
+  when no shown product has a cost; short header titles ("Value", "Low at", "Added"); dates in the device's short format.
+- **`HomeSort` takes the offered columns instead of `skuOn`.** *Why:* "SKU off" and "Cost off" and "own field deleted" become
+  one rule (a column that isn't offered sorts by name), instead of a special case per field.
+- **Sort uses offered columns, not shown ones.** *Why:* hiding a column shouldn't quietly change the order you saved.
+- **Empty values go last both ways for every column** (like no-SKU already did). *Why:* sorting by cost the dearest way
+  shouldn't put every product with no cost at the top.
+- **The plan's "cost of stock column" on group rows was dropped**: there is no such column; group rows fill name, price,
+  stock and value only.
+

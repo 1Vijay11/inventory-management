@@ -1,0 +1,19 @@
+/* Phase 3.3 (Step 4b). Only tokens.css values. The chosen range in words, the slider, then $0 and the top under its ends. */
+.home-slider {
+    padding: var(--space-1) 0;
+}
+
+.home-slider__value {
+    margin: 0 0 var(--space-1);
+    font-family: var(--font-head);
+    font-weight: var(--weight-head);
+    font-size: var(--text-lg);
+    font-variant-numeric: tabular-nums;
+}
+
+.home-slider__ends {
+    display: flex;
+    justify-content: space-between;
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+}

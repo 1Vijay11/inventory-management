@@ -11,5 +11,8 @@ public class TemporaryFilterService : ITemporaryFilterService
 		Current.SelectedCategories.Clear();
 		Current.OnlyOutOfStock = false;
 		Current.OnlyDiscontinued = false;
+		Current.OnlyLowStock = false;
+		Current.MinPrice = null;
+		Current.MaxPrice = null;
 	}
 }

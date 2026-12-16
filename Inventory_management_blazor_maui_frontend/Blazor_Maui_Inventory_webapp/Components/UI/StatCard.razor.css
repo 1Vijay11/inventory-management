@@ -56,6 +56,11 @@
     align-items: center;
 }
 
+/* phones show the ShortValue when there is one (Windows swaps them in the media rule below) */
+.ui-stat-card__long {
+    display: none;
+}
+
 /* phones: no room for a hint (loaded or loading), and the icon would squeeze the label into "Stock …" */
 .ui-stat-card__hint,
 .ui-stat-card__top ::deep .ui-icon {
@@ -63,6 +68,14 @@
 }
 
 @media (min-width: 768px) {
+    .ui-stat-card__long {
+        display: inline;
+    }
+
+    .ui-stat-card__short {
+        display: none;
+    }
+
     .ui-stat-card {
         padding: var(--space-4);
     }

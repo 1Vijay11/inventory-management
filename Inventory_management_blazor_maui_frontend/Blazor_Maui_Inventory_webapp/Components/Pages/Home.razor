@@ -7,364 +7,280 @@
 @inject ILayoutProfileService LayoutProfiles
 @inject ITemporaryFilterService TemporaryFilters
 @inject IFieldService Fields
+@inject IAccountSettingsService AccountSettings
+@inject IToastService Toasts
+@inject NavigationManager Nav
 @implements IDisposable
 
 @using NLog
 
-<div class="dashboard-header mb-4">
-    <h1 class="dashboard-title">Inventory</h1>
-    <p class="dashboard-subtitle">Overview of your product inventory</p>
-</div>
+@* Phase 3.3: Home in the new look (plan app-v2/features/P3-3-home-page-plan.md §3 A-D, flow doc flows/P3-3-home-explained.md).
+   Top to bottom: title, stat cards, search + filters, the table, "Show more".
+   The rules live in plain C# classes (Services/Home/, checked by homecheck); this page only loads, listens and draws:
+     HomeStats    -> the stat cards and their numbers
+     HomeFilter   -> which products match the search + filters
+     HomeSort     -> the order
+     HomeColumns  -> which columns, and what each cell says
+     HomeRows     -> which lines the table draws (groups open / shut, flat while searching, page size)
+   Phone: search + one Filters button that opens a sheet (Components/Home/HomeFilterSheet). Windows (768 px and wider):
+   a row of filter buttons under the search (Step 4b), each opening a small panel. Both are on the page; the CSS shows one.
+   Step 5 + 5b: the pencil beside the title opens the stat cards sheet, the "⋯" in the table's top-right corner opens the
+   table columns sheet (Components/Home/StatCardsSheet, TableColumnsSheet). Each change is saved at once in this device's
+   layout. *@
 
-@if (_loading)
-{
-    <p>Loading...</p>
-}
-else if (_error is not null)
-{
-    <p class="text-danger">@_error</p>
-}
-else if (_data is not null)
-{
-    @foreach (var message in _messages)
+<div class="home-page ui-screen">
+    @* Step 5b (user's pick): the stat cards button is a small pencil at the right end of the title line *@
+    <div class="home-head">
+        <h1 class="home-title" tabindex="-1">Inventory</h1>
+        @if (_data is not null)
+        {
+            <IconButton Icon="pencil" Label="Choose stat cards" OnClick="OpenCardsSheet" data-test="home-cards-edit" />
+        }
+    </div>
+
+    @if (_loading)
     {
-        <div class="message-div alert alert-@message.CssTag fade show" role="alert" @key="message.Id"
-             @onclick="() => KeepMessage(message)">
-            @message.Text
-            <button class="alert__close" @onclick="() => DeleteMessage(message)" @onclick:stopPropagation="true">×</button>
+        @* First load: the shapes of what's coming (never a spinner, never "Loading...") *@
+        <div class="home-cards" aria-busy="true" aria-label="Loading your products" data-test="home-loading">
+            <StatCard Loading="true" Tint="1" />
+            <StatCard Loading="true" Tint="2" />
+            <StatCard Loading="true" Tint="3" />
         </div>
+        <Skeleton Shape="SkeletonShape.Box" Height="320px" />
     }
-    <div class="row g-3 mb-4">
-        <div class="col-12 col-md-4">
-            <div class="stat-card stat-card--rose">
-                <div class="stat-card__label">Total Stock Value</div>
-                <div class="stat-card__value">@VisibleTotals.TotalValue.ToString("C")</div>
-                <div class="stat-card__sub">Current inventory worth</div>
-            </div>
+    else if (_error is not null)
+    {
+        <EmptyState Icon="circle-alert" Title="Couldn't show your products" Text="@_error" data-test="home-error" />
+    }
+    else if (_data is not null)
+    {
+        var choices = CurrentChoices();
+
+        @* ── A. Stat cards (HOME-1, HOME-2). They arrive 45 ms apart (ui-stagger). A status card (low / out / discontinued)
+              is a button: tapping it turns on that "only" filter, tapping again turns it off (Q-H3).
+              Step 5b: any number of cards, in even rows (HomeStats.CardsPerRow: 6 = 3 + 3, 8 = 4 + 4). 4 or more in a row
+              = "tight" (smaller words on a phone, so they still fit). ── *@
+        var cards = HomeStats.Cards(_statCardKeys, _offeredCards, _data.Products, choices, _categories.Count, _subCategories.Count);
+        var perRow = HomeStats.CardsPerRow(cards.Count);
+        <div class="home-cards ui-stagger @(perRow >= 4 ? "home-cards--tight" : "")" style="--home-card-cols: @perRow" data-test="home-cards">
+            @{ var tint = 0; }
+            @foreach (var card in cards)
+            {
+                tint = tint % 3 + 1;
+                if (card.OnlyFilter == "")
+                {
+                    <StatCard Label="@card.Label" Value="@card.Value" ShortValue="@card.ShortValue" Hint="@card.Hint" Tint="tint" data-test="@("card-" + card.Key)" />
+                }
+                else
+                {
+                    var on = IsOnlyFilterOn(card.OnlyFilter);
+                    <button type="button" class="home-card-button @(on ? "is-on" : "")" aria-pressed="@(on ? "true" : "false")"
+                            title="@(on ? "Show everything again" : "Show only these")" @onclick="() => ToggleOnlyFilter(card.OnlyFilter)"
+                            data-test="@("card-" + card.Key)">
+                        <StatCard Label="@card.Label" Value="@card.Value" ShortValue="@card.ShortValue" Hint="@card.Hint" Tint="tint" />
+                    </button>
+                }
+            }
         </div>
-        <div class="col-12 col-md-4">
-            <div class="stat-card stat-card--peach">
-                <div class="stat-card__label">Total Stock Amount</div>
-                <div class="stat-card__value">@VisibleTotals.TotalStock</div>
-                <div class="stat-card__sub">Units across all products</div>
-            </div>
-        </div>
-        <div class="col-12 col-md-4">
-            <div class="stat-card stat-card--sand">
-                <div class="stat-card__label">Total Items</div>
-                <div class="stat-card__value">@VisibleTotals.TotalItems</div>
-                <div class="stat-card__sub">Unique items across all products</div>
-            </div>
-        </div>
-    </div>
-
-    @* ────────────────── F I L T E R     B A R ─────────────── *@
-    <div class="filter-bar mb-3">
-        <div class="filter-bar__form">
-
-            <div class="filter-bar__search">
-                <svg class="filter-bar__search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none">
-                    <circle cx="11" cy="11" r="7" stroke="#b08070" stroke-width="2" />
-                    <path d="M16.5 16.5L21 21" stroke="#b08070" stroke-width="2" stroke-linecap="round" />
-                </svg>
-                <input type="text" class="filter-bar__input" placeholder="Search by name..." maxlength="@FieldLimits.SearchTextMax"
-                       @bind="TemporaryFilters.Current.CurrentSearch" @bind:event="oninput" />
-            </div>
-
-            <div class="dropdown filter-bar__dropdown">
-                <button class="filter-bar__btn dropdown-toggle" type="button"
-                        data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">
-                    Categories
-                    @if (ActiveFilterCount > 0)
-                    {
-                        <span class="filter-bar__badge">@ActiveFilterCount</span>
-                    }
-                </button>
-                <ul class="dropdown-menu filter-bar__menu p-3">
-                    <li>
-                        <div class="form-check">
-                            <input class="form-check-input filter-check" type="checkbox" />
-                            @* we bind the check to tempfilter.curent.onlyoutofstock as these are fake category that are always there and never added - this way it acts like the other category ui *@
-                            <input class="form-check-input filter-check" type="checkbox"
-                                   checked="@TemporaryFilters.Current.OnlyOutOfStock" @onchange="OnOnlyOutOfStockChanged" />
-                            <label class="form-check-label">Out of Stock</label>
-                        </div>
-                    </li>
-                    <li>
-                        <div class="form-check">
-                            <input class="form-check-input filter-check" type="checkbox" />
-                            @* we bind the check to tempfilter.curent.onlyoutofstock as these are fake category that are always there and never added - this way it acts like the other category ui *@
-                            <input class="form-check-input filter-check" type="checkbox"
-                                   checked="@TemporaryFilters.Current.OnlyDiscontinued" @onchange="OnOnlyDiscontinuedChanged" />
-                            <label class="form-check-label">Discontinued</label>
-                        </div>
-                    </li>
-                    <li><hr class="dropdown-divider"></li>
-
-                    @foreach (var category in _categories)
-                    {
-                        <li>
-                            <div class="form-check">
-                                <input class="form-check-input filter-check" type="checkbox"
-                                       checked="@TemporaryFilters.Current.SelectedCategories.Contains(category.Name)"
-                                       @onchange="e => OnCategoryFilterChanged(category.Name, e)" />
-                                <label class="form-check-label">@category.Name</label>
-                            </div>
-                        </li>
-                    }
-                    <li><hr class="dropdown-divider"></li>
-                    <li><button type="button" class="filter-bar__apply w-100">Apply</button></li>
-                </ul>
-            </div>
-
-            <label class="filter-bar__toggle">
-                <input type="checkbox" checked="@_showOutOfStock" @onchange="OnShowOutOfStockChanged" />
-                <span class="filter-bar__toggle-track">
-                    <span class="filter-bar__toggle-thumb"></span>
-                </span>
-                <span class="filter-bar__toggle-label">Show out-of-stock</span>
-            </label>
-
-            <label class="filter-bar__toggle">
-                <input type="checkbox" checked="@_showDiscontinued" @onchange="OnShowDiscontinuedChanged" />
-                <span class="filter-bar__toggle-track">
-                    <span class="filter-bar__toggle-thumb"></span>
-                </span>
-                <span class="filter-bar__toggle-label">Show Discontinued-Items</span>
-            </label>
-
-            <button type="button" class="filter-bar__search-btn">Search</button>
-        </div>
-    </div>
-    @* ────────────────────────x────── T A B L E ─────────────── *@
-    <div class="table-card">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                @* ────────────────── T A B L E    H E A D ─────────────── *@
-                <thead class="table-head">
-                    <tr>
-                        <th>
-                            <div class="dropdown">
-                                <button class="th-btn dropdown-toggle" data-bs-toggle="dropdown" data-bs-display="static">
-                                    Name
-                                    @if (_sortKey == "name")
-                                    {
-                                        <span class="th-sort-indicator">↑</span>
-                                    }
-                                    else if (_sortKey == "-name")
-                                    {
-                                        <span class="th-sort-indicator">↓</span>
-                                    }
-                                </button>
-                                <ul class="dropdown-menu th-dropdown-menu">
-                                    <li><a class="dropdown-item th-dropdown-item" @onclick='() => ApplySort("name")'><span class="th-dropdown-icon">↑</span> Name (A–Z)</a></li>
-                                    <li><a class="dropdown-item th-dropdown-item" @onclick='() => ApplySort("-name")'><span class="th-dropdown-icon">↓</span> Name (Z–A)</a></li>
-                                </ul>
-                            </div>
-                        </th>
-                        @if (_skuOn)
-                        {
-                        <th class="d-none d-md-table-cell">
-                            <div class="dropdown">
-                                <button class="th-btn dropdown-toggle" data-bs-toggle="dropdown" data-bs-display="static">
-                                    SKU
-                                    @if (_sortKey == "sku")
-                                    {
-                                        <span class="th-sort-indicator">↑</span>
-                                    }
-                                    else if (_sortKey == "-sku")
-                                    {
-                                        <span class="th-sort-indicator">↓</span>
-                                    }
-                                </button>
-                                <ul class="dropdown-menu th-dropdown-menu">
-                                    <li><a class="dropdown-item th-dropdown-item" @onclick='() => ApplySort("sku")'><span class="th-dropdown-icon">↑</span> Low–High</a></li>
-                                    <li><a class="dropdown-item th-dropdown-item" @onclick='() => ApplySort("-sku")'><span class="th-dropdown-icon">↓</span> High–Low</a></li>
-                                </ul>
-                            </div>
-                        </th>
-                        }
-                        <th>
-                            <div class="dropdown">
-                                <button class="th-btn dropdown-toggle" data-bs-toggle="dropdown" data-bs-display="static">
-                                    Price
-                                    @if (_sortKey == "price")
-                                    {
-                                        <span class="th-sort-indicator">↑</span>
-                                    }
-                                    else if (_sortKey == "-price")
-                                    {
-                                        <span class="th-sort-indicator">↓</span>
-                                    }
-                                </button>
-                                <ul class="dropdown-menu th-dropdown-menu">
-                                    <li><a class="dropdown-item th-dropdown-item" @onclick='() => ApplySort("price")'><span class="th-dropdown-icon">↑</span> Low–High</a></li>
-                                    <li><a class="dropdown-item th-dropdown-item" @onclick='() => ApplySort("-price")'><span class="th-dropdown-icon">↓</span> High–Low</a></li>
-                                </ul>
-                            </div>
-                        </th>
-                        <th>
-                            <div class="dropdown">
-                                <button class="th-btn dropdown-toggle" data-bs-toggle="dropdown" data-bs-display="static">
-                                    Stock
-                                    @if (_sortKey == "stock_quantity")
-                                    {
-                                        <span class="th-sort-indicator">↑</span>
-                                    }
-                                    else if (_sortKey == "-stock_quantity")
-                                    {
-                                        <span class="th-sort-indicator">↓</span>
-                                    }
-                                </button>
-                                <ul class="dropdown-menu th-dropdown-menu">
-                                    <li><a class="dropdown-item th-dropdown-item" @onclick='() => ApplySort("stock_quantity")'><span class="th-dropdown-icon">↑</span> Low–High</a></li>
-                                    <li><a class="dropdown-item th-dropdown-item" @onclick='() => ApplySort("-stock_quantity")'><span class="th-dropdown-icon">↓</span> High–Low</a></li>
-                                </ul>
-                            </div>
-                        </th>
-                        <th class="d-none d-md-table-cell"><div class="th-btn th-btn--static">Total Value</div></th>
-                        <th class="d-none d-md-table-cell"><div class="th-btn th-btn--static">Category</div></th>
-                        <th class="d-none d-lg-table-cell">
-                            <a class="export-btn">
-                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none">
-                                    <path d="M12 15V3M12 15L8 11M12 15L16 11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                    <path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                                </svg>
-                                Export
-                            </a>
-                        </th>
-                    </tr>
-                </thead>
-                @* ───────────────────── T A B L E     B O D Y ─────────────── *@
-                <tbody>
-                    @foreach (var item in VisibleProducts())
-                    {
-                        @* ══════ normal product ── not a subcategory ══════  *@
-                        @if (item.Type == "product")
-                        {
-                            <tr class="product-row" @key="@("prod-" + item.Id)">
-                                <td>
-                                    <a href="/edit-product/@item.Id" class="product-link @(item.Discontinued ? "product-link--discontinued" : "")">@item.Name</a>                                    @if (item.Discontinued)
-                                    {
-                                        <div class="discontinued-pill">discontinued</div>
-                                    }
-                                </td>
-                                @if (_skuOn)
-                                {
-                                    <td class="d-none d-md-table-cell">@if (item.Sku != "") { <span class="sku-badge">@item.Sku</span> }</td>
-                                }
-                                <td class="price-cell">@item.Price.ToString("C")</td>
-                                <td>
-                                    <div class="stock-control">
-                                        <button type="button" class="stock-btn stock-btn--minus" @onclick="() => Decrease(item)"
-                                                disabled="@(_busyIds.Contains(item.Id) || item.StockQuantity == 0)">
-                                            −
-                                        </button>
-                                        <span class="stock-value">@item.StockQuantity</span>
-                                        <button type="button" class="stock-btn stock-btn--add" @onclick="() => Increase(item)"
-                                                disabled="@_busyIds.Contains(item.Id)">
-                                            +
-                                        </button>
-                                    </div>
-                                </td>
-                                <td class="d-none d-md-table-cell price-cell">@item.TotalValue.ToString("C")</td>
-                                <td class="d-none d-md-table-cell">
-                                    @foreach (var cat in item.Categories)
-                                    {
-                                        <span class="category-tag">@cat</span>
-                                    }
-                                </td>
-                                <td class="d-none d-lg-table-cell"></td>
-                            </tr>
-                        }
-                        @* ════════════ subcategory row ═══════════════ *@
-                        else
-                        {
-                            <tr class="subcategory-row" style="cursor:pointer;" @key="@("sub-" + item.Id)"
-                                data-bs-toggle="collapse" data-bs-target=".collapse-sub-@item.Id" aria-expanded="false">
-                                <td>
-                                    <div class="subcategory-label">
-                                        <span class="subcategory-chevron">
-                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                                                <path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                            </svg>
-                                        </span>
-                                        <span class="subcategory-name">@item.Name</span>
-                                    </div>
-                                </td>
-                                <td class="d-none d-md-table-cell"></td>
-                                <td class="price-cell">@item.Price.ToString("C")</td>
-                                <td><span class="stock-value subcategory-stock">@item.StockQuantity</span></td>
-                                <td class="d-none d-md-table-cell price-cell">@item.TotalValue.ToString("C")</td>
-                                <td class="d-none d-md-table-cell"></td>
-                                <td class="d-none d-lg-table-cell"></td>
-                            </tr>
-                            @* ════════════ sub category child row ════════════ *@
-                            @foreach (var child in item.Children.Where(c => IsVisible(c, item.Name)))
-                            {
-                                <tr class="collapse collapse-sub-@item.Id subcategory-child @(child.Discontinued ? "discontinued-row" : "")" @key="@("child-" + child.Id)">
-                                    <td>
-                                        <a href="/edit-product/@child.Id" class="product-link product-link--indented @(child.Discontinued ? "product-link--discontinued" : "")">@child.Name</a>
-                                        @if (child.Discontinued)
-                                        {
-                                            <span class="discontinued-pill">discontinued</span>
-                                        }
-                                    </td>
-                                    @if (_skuOn)
-                                    {
-                                        <td class="d-none d-md-table-cell">@if (child.Sku != "") { <span class="sku-badge">@child.Sku</span> }</td>
-                                    }
-                                    <td class="price-cell">@child.Price.ToString("C")</td>
-                                    <td>
-                                        <div class="stock-control">
-                                            <button type="button" class="stock-btn stock-btn--minus" @onclick="() => Decrease(child)"
-                                                    disabled="@(_busyIds.Contains(child.Id) || child.StockQuantity == 0)">
-                                                −
-                                            </button>
-                                            <span class="stock-value">@child.StockQuantity</span>
-                                            <button type="button" class="stock-btn stock-btn--add" @onclick="() => Increase(child)"
-                                                    disabled="@_busyIds.Contains(child.Id)">
-                                                +
-                                            </button>
-                                        </div>
-                                    </td>
-                                    <td class="d-none d-md-table-cell price-cell">@child.TotalValue.ToString("C")</td>
-                                    <td class="d-none d-md-table-cell">
-                                        @foreach (var cat in child.Categories)
-                                        {
-                                            <span class="category-tag">@cat</span>
-                                        }
-                                    </td>
-                                    <td class="d-none d-lg-table-cell"></td>
-                                </tr>
-                            }
-                        }
-                    }
-                </tbody>
-            </table>
-        </div>
+        <StatCardsSheet @bind-Open="_cardsSheetOpen" SavedKeys="_statCardKeys" Offered="_offeredCards" OnChanged="SetStatCards" />
 
         @if (_data.Products.Count == 0)
         {
-            <div class="empty-state">
-                <p class="empty-state__title">No products found</p>
-                <p class="empty-state__sub">Add your first product to get started</p>
-            </div>
+            <EmptyState Icon="package" Title="No products yet" Text="Add your first product and it shows up here."
+                        ActionText="Add product" OnAction="GoToAddProduct" data-test="home-empty" />
         }
-    </div>
-}
+        else
+        {
+            @* ── B. Search + filters (HOME-6, HOME-7) ── *@
+            <div class="home-tools">
+                <div class="home-search">
+                    <Icon Name="search" Size="18" />
+                    <input type="search" class="home-search__input" placeholder="Search" aria-label="Search products"
+                           maxlength="@FieldLimits.SearchTextMax" autocomplete="off" data-test="home-search"
+                           @bind:get="TemporaryFilters.Current.CurrentSearch" @bind:set="SetSearch" @bind:event="oninput" />
+                </div>
+                @* Phone only (the CSS hides it on Windows, where the filter buttons sit beside the search) *@
+                <div class="home-tools__filters">
+                    <Button Icon="sliders-horizontal" OnClick="OpenFilterSheet" aria-label="@FiltersButtonName" data-test="home-filters">
+                        Filters
+                        @if (ActiveFilterCount > 0)
+                        {
+                            <span class="home-count" data-test="home-filter-count">@ActiveFilterCount</span>
+                        }
+                    </Button>
+                </div>
+
+                @* Windows only (Step 4b, mockup A + user's changes 2026-12-15): ONE filter bar as wide as the table: the search
+                   fills what's left of the row, then [Categories ▾] [Price ▾] and the two Show switches. Each button's words say
+                   what's on ("Out of stock", "2 filters", "$5 – $20"). Filters work as you tap; the phone has them in its sheet. *@
+                <div class="home-bar" role="group" aria-label="Filters" data-test="home-bar">
+                @* Stock + Categories in ONE drop-down (user, 2026-12-15, "like how we had it before"): the stock choices at the
+                   top, a line, then the categories *@
+                <FilterButton Text="@HomeFilterText.CategoryButtonText(TemporaryFilters.Current, ShowCategoryChoices)"
+                              Active="CategoryButtonOn" Icon="tag" data-test="bar-categories">
+                    <p class="home-bar__hint">Only show</p>
+                    <Checkbox Checked="TemporaryFilters.Current.OnlyLowStock" CheckedChanged="SetOnlyLow" data-test="bar-only-low">Low stock</Checkbox>
+                    <Checkbox Checked="TemporaryFilters.Current.OnlyOutOfStock" CheckedChanged="SetOnlyOut" data-test="bar-only-out">Out of stock</Checkbox>
+                    <Checkbox Checked="TemporaryFilters.Current.OnlyDiscontinued" CheckedChanged="SetOnlyDiscontinued" data-test="bar-only-disc">Discontinued</Checkbox>
+                    @if (ShowCategoryChoices)
+                    {
+                        <hr class="home-bar__line" />
+                        <p class="home-bar__hint">Products in every picked category</p>
+                        @foreach (var name in CategoryNames)
+                        {
+                            <Checkbox Checked="TemporaryFilters.Current.SelectedCategories.Contains(name)"
+                                      CheckedChanged="(on) => SetCategory(name, on)" data-test="bar-category">@name</Checkbox>
+                        }
+                    }
+                </FilterButton>
+                <FilterButton Text="@HomeFilterText.PriceText(TemporaryFilters.Current.MinPrice, TemporaryFilters.Current.MaxPrice)"
+                              Active="PriceFilterOn" Icon="circle-dollar-sign" data-test="bar-price-button">
+                    <HomePriceSlider MinPrice="TemporaryFilters.Current.MinPrice" MaxPrice="TemporaryFilters.Current.MaxPrice"
+                                     HighestPrice="HomeFilterText.HighestPrice(_data.Products)" OnChanged="FiltersChanged" TestName="bar-price" />
+                </FilterButton>
+                @* Show: two switches right in the row (user: "like before"; there's room now) *@
+                <div class="home-bar__show" data-test="bar-show">
+                    <Switch Checked="_showOutOfStock" CheckedChanged="SetShowOutOfStock" data-test="bar-show-out">Out of stock</Switch>
+                    <Switch Checked="_showDiscontinued" CheckedChanged="SetShowDiscontinued" data-test="bar-show-disc">Discontinued</Switch>
+                </div>
+                @if (ActiveFilterCount > 0)
+                {
+                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="ClearFilters" data-test="bar-clear">Clear filters</Button>
+                }
+                </div>
+            </div>
+
+            <HomeFilterSheet @bind-Open="_filterSheetOpen" ShowOutOfStock="_showOutOfStock" ShowOutOfStockChanged="SetShowOutOfStock"
+                             ShowDiscontinued="_showDiscontinued" ShowDiscontinuedChanged="SetShowDiscontinued"
+                             CategoriesOn="_categoriesOn" CategoryNames="CategoryNames" HighestPrice="HomeFilterText.HighestPrice(_data.Products)"
+                             OnChanged="FiltersChanged" OnClearAll="ClearFilters" />
+
+            var rows = HomeRows.Build(_data.Products, choices, _openGroupIds, _shownLimit, _sortKey, _offeredColumns);
+            var allCount = HomeRows.CountAll(_data.Products, choices);
+
+            @if (rows.Count == 0)
+            {
+                <EmptyState Icon="search" Title="No matches" Text="Nothing matches your search and filters."
+                            ActionText="Clear search and filters" OnAction="ClearSearchAndFilters" data-test="home-no-matches" />
+            }
+            else
+            {
+                <TableColumnsSheet @bind-Open="_columnsSheetOpen" SavedKeys="_columnKeys" Offered="_offeredColumns" OnChanged="SetColumns"
+                                   MarkStock="_markStock" MarkStockChanged="SetMarkStock" />
+
+                @* ── C. The table (HOME-3, HOME-4, HOME-5, HOME-7). It scrolls sideways inside its own box when the columns
+                      don't fit, with Name stuck on the left (Q-H5). min-width = the columns' widths added up. ── *@
+                <div class="home-table" style="--home-table-width: @(HomeColumns.TableWidth(_shownColumns))px">
+                    @* Step 5 + 5b (HOME-3, HOME-8): the "⋯" sits ON the table, in its header's top-right corner. It's pinned to
+                       the table box (not inside the part that scrolls), so it stays in sight when the table scrolls sideways. *@
+                    <span class="home-table__more">
+                        <IconButton Icon="ellipsis" Label="Choose columns" OnClick="OpenColumnsSheet" data-test="home-columns-edit" />
+                    </span>
+                    <Table Columns="_tableColumns" Label="Products" ScrollSideways="true" SortKey="@SortColumnKey"
+                           SortAscending="SortAscending" OnSort="ApplySort" data-test="home-table">
+                        @foreach (var row in rows)
+                        {
+                            var item = row.Item;
+                            @if (item.Type == "subcategory")
+                            {
+                                var open = _openGroupIds.Contains(item.Id);
+                                <TableRow OnClick="() => ToggleGroup(item)" data-kind="group" data-test="group-row" @key="item">
+                                    @foreach (var column in _shownColumns)
+                                    {
+                                        @if (column.Key == "name")
+                                        {
+                                            <td>
+                                                <button type="button" class="home-name home-name--group" aria-expanded="@(open ? "true" : "false")"
+                                                        @onclick="() => ToggleGroup(item)" @onclick:stopPropagation="true">
+                                                    <span class="home-chevron @(open ? "is-open" : "")"><Icon Name="chevron-right" Size="18" /></span>
+                                                    <span>@item.Name</span>
+                                                    <span class="home-name__count">@ItemsText(HomeFilter.VisibleChildren(item, choices).Count)</span>
+                                                </button>
+                                            </td>
+                                        }
+                                        else
+                                        {
+                                            <td class="@CellClass(column)">@HomeColumns.TextFor(column, item, null)</td>
+                                        }
+                                    }
+                                </TableRow>
+                            }
+                            else
+                            {
+                                <TableRow OnClick="() => OpenProduct(item)" data-kind="@(row.IsChild ? "child" : "product")"
+                                          data-test="product-row" data-id="@item.Id" @key="item">
+                                    @foreach (var column in _shownColumns)
+                                    {
+                                        @if (column.Key == "name")
+                                        {
+                                            <td>
+                                                <button type="button" class="home-name @(row.IsChild ? "home-name--child" : "") @(item.Discontinued ? "is-discontinued" : "")"
+                                                        @onclick="() => OpenProduct(item)" @onclick:stopPropagation="true" data-test="product-name">
+                                                    @item.Name
+                                                </button>
+                                            </td>
+                                        }
+                                        else if (column.Key == "stock_quantity")
+                                        {
+                                            <td class="is-center">
+                                                <StockStepper Value="item.StockQuantity" ValueChanged="(stock) => ChangeStockAsync(item, stock)"
+                                                              ItemName="@item.Name" LowAt="LowAtFor(item)" MarkLevels="_markStock" data-test="stepper" />
+                                            </td>
+                                        }
+                                        else if (column.Key == "categories")
+                                        {
+                                            <td>
+                                                <span class="home-tags">
+                                                    @foreach (var category in item.Categories)
+                                                    {
+                                                        <Badge Text="@category" />
+                                                    }
+                                                </span>
+                                            </td>
+                                        }
+                                        else if (column.Key == "sku")
+                                        {
+                                            <td>
+                                                @if (item.Sku != "")
+                                                {
+                                                    <span class="home-sku">@item.Sku</span>
+                                                }
+                                            </td>
+                                        }
+                                        else
+                                        {
+                                            <td class="@CellClass(column)">@HomeColumns.TextFor(column, item, row.GroupName)</td>
+                                        }
+                                    }
+                                </TableRow>
+                            }
+                        }
+                    </Table>
+                </div>
+
+                @if (allCount > _shownLimit)
+                {
+                    <div class="home-more">
+                        <Button OnClick="ShowMore" data-test="home-show-more">Show @MoreCount(allCount) more</Button>
+                    </div>
+                }
+            }
+        }
+    }
+</div>
 
 @code {
     private Logger? _log;
     private ProductListResponse? _data;
     private List<CategoryModel> _categories = new();
     private List<SubCategoryModel> _subCategories = new();
-    // Ids of products with a stock change in flight (Django product ids, not SKUs).
-    private readonly HashSet<int> _busyIds = new();
     private bool _loading = true;
     private string? _error;
-    // DATA-2 (Q-F6): SKUs can be switched off in the Product fields settings. Then no SKU is shown or searched here.
-    private bool _skuOn = true;
+
+    // ═══════════════════════════════════════════════════════════════
+    //  Loading and listening
+    // ═══════════════════════════════════════════════════════════════
+
     protected override async Task OnInitializedAsync()
     {
         // Get notified if a background refresh finds newer data than what we're
@@ -373,12 +289,15 @@ else if (_data is not null)
         CategoryService.CategoriesRefreshed += OnCategoriesRefreshed;
         SubCategoryService.SubCategoriesRefreshed += OnSubCategoriesRefreshed;
         LayoutProfiles.ProfilesChanged += OnLayoutChanged;   // DATA-4: a linked device (or the settings screen) changed the layout
+        AccountSettings.Changed += OnAccountSettingsChanged; // 3.3: low stock level / categories on or off (here or on another device)
+        Fields.Changed += OnFieldsChanged;                   // 3.3: a field switched on / off or renamed = the columns change
 
         _log = LogService.GetLogger(nameof(Home));
 
+        // A message from the page before (e.g. "Product saved") is now a toast (plan §3 D)
         if (PendingMessage.Message is not null)
         {
-            DisplayMessage(PendingMessage.Message.Text, PendingMessage.Message.CssTag);
+            Toasts.Show(PendingMessage.Message.Text, ToneFor(PendingMessage.Message.CssTag));
             PendingMessage.Message = null;
         }
 
@@ -386,9 +305,8 @@ else if (_data is not null)
         {
             var categoriesTask = CategoryService.GetCategoriesAsync();
             var subCategoriesTask = SubCategoryService.GetSubCategoriesAsync();
-            var layoutTask = LayoutProfiles.GetCurrentAsync();   // DATA-4: sort + show/hide come from this device's layout profile
-            await Fields.GetFieldsAsync();                        // DATA-2: a cache read, so IsOn below knows the switches
-            _skuOn = Fields.IsOn("sku");
+            var layoutTask = LayoutProfiles.GetCurrentAsync();   // DATA-4: sort, show / hide, columns, cards come from this device's layout
+            await ReadFieldsAndSettingsAsync();                  // cache reads: which fields are on, the low stock level
 
             _data = await ProductService.GetProductsAsync();
 
@@ -396,15 +314,16 @@ else if (_data is not null)
             _categories = categoriesTask.Result;
             _subCategories = subCategoriesTask.Result;
             UseLayout(layoutTask.Result);
+            RefreshColumns();
 
             if (_data is null)
             {
-                _error = "Couldn't load products.";
+                _error = "Your products couldn't be read on this device. Close the app and open it again.";
                 _log.Warn("Home page load: products came back null.");
             }
             else
             {
-                SortProducts(_sortKey);
+                SortRows();
                 _log.Info("Home page loaded: {0} rows, {1} categories, {2} subcategories, sorted by {3}.",
                     _data.Products.Count, _categories.Count, _subCategories.Count, _sortKey);
             }
@@ -412,7 +331,7 @@ else if (_data is not null)
         catch (Exception ex)
         {
             _log.Error(ex, "Home page failed to load.");
-            _error = $"Failed to load: {ex.Message}";
+            _error = "Your products couldn't be read on this device. Close the app and open it again.";
         }
         finally
         {
@@ -424,7 +343,7 @@ else if (_data is not null)
     {
         _data = fresh;
         _error = null;   // a good fetch means any earlier "couldn't load" is no longer true
-        SortProducts(_sortKey);
+        SortRows();
         InvokeAsync(StateHasChanged);
     }
 
@@ -440,40 +359,51 @@ else if (_data is not null)
         InvokeAsync(StateHasChanged);
     }
 
-    // ── DATA-4: this device's layout profile (replaces the old device-wide AppSettings.json) ──
-    private LayoutProfileModel? _layout;
-
-    private void UseLayout(LayoutProfileModel profile)
-    {
-        _layout = profile;
-        _sortKey = profile.Settings.Home.Sort;
-        _showOutOfStock = profile.Settings.Home.ShowOutOfStock;
-        _showDiscontinued = profile.Settings.Home.ShowDiscontinued;
-    }
-
-    // Writes Home's 3 choices into the layout profile. Saved on the phone at once and sent when online (works offline).
-    // Id 0 = offline on a brand-new device, no profile yet: SaveSettingsAsync says no and the choice lasts until the app closes.
-    private void SaveLayout()
-    {
-        if (_layout is null) return;
-        _layout.Settings.Home.Sort = _sortKey;
-        _layout.Settings.Home.ShowOutOfStock = _showOutOfStock;
-        _layout.Settings.Home.ShowDiscontinued = _showDiscontinued;
-        _ = LayoutProfiles.SaveSettingsAsync(_layout.Id, _layout.Settings);
-    }
-
     // "async void" is only OK for event handlers like this one, so everything inside is wrapped in try/catch.
     private async void OnLayoutChanged()
     {
         try
         {
             UseLayout(await LayoutProfiles.GetCurrentAsync());
-            if (_data is not null) SortProducts(_sortKey);
+            RefreshColumns();
+            SortRows();
             await InvokeAsync(StateHasChanged);
         }
         catch (Exception ex)
         {
-            _log.Warn(ex, "Couldn't redraw Home after a layout change.");
+            _log?.Warn(ex, "Couldn't redraw Home after a layout change.");
+        }
+    }
+
+    // "async void" is only OK for event handlers like this one, so everything inside is wrapped in try/catch.
+    private async void OnAccountSettingsChanged()
+    {
+        try
+        {
+            await ReadFieldsAndSettingsAsync();
+            RefreshColumns();
+            SortRows();
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            _log?.Warn(ex, "Couldn't redraw Home after the account settings changed.");
+        }
+    }
+
+    // "async void" is only OK for event handlers like this one, so everything inside is wrapped in try/catch.
+    private async void OnFieldsChanged()
+    {
+        try
+        {
+            await ReadFieldsAndSettingsAsync();
+            RefreshColumns();
+            SortRows();
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            _log?.Warn(ex, "Couldn't redraw Home after the fields changed.");
         }
     }
 
@@ -483,281 +413,501 @@ else if (_data is not null)
         CategoryService.CategoriesRefreshed -= OnCategoriesRefreshed;
         SubCategoryService.SubCategoriesRefreshed -= OnSubCategoriesRefreshed;
         LayoutProfiles.ProfilesChanged -= OnLayoutChanged;
+        AccountSettings.Changed -= OnAccountSettingsChanged;
+        Fields.Changed -= OnFieldsChanged;
     }
-    // function rename to make it easier to call - jsut adds the "add" / "minus"
-    private Task Increase(ProductListItem item) => ChangeStock(item, "add");
-    private Task Decrease(ProductListItem item) => ChangeStock(item, "minus");
 
-    private void RecalculateTotals()
+    // ═══════════════════════════════════════════════════════════════
+    //  Fields and account settings (what can be shown)
+    // ═══════════════════════════════════════════════════════════════
+
+    // The built-in fields a column or card can need. HomeColumns / HomeStats only want to know which are on.
+    private static readonly string[] BuiltInKeys = { "sku", "cost", "colour", "size", "low_stock_level", "created_at" };
+
+    private List<FieldDefinitionModel> _fields = new();
+    private HashSet<string> _builtInsOn = new();
+    private bool _skuOn = true;
+    private bool _categoriesOn = true;
+    private bool _subcategoriesOn = true;
+    private int? _lowStockDefault;   // the account's low stock level (null = no low stock warnings)
+
+    // Both are cache reads, so this works offline and doesn't wait on the network
+    private async Task ReadFieldsAndSettingsAsync()
+    {
+        _fields = await Fields.GetFieldsAsync();
+        var builtInsOn = new HashSet<string>();
+        foreach (var key in BuiltInKeys)
+        {
+            if (Fields.IsOn(key)) builtInsOn.Add(key);
+        }
+        _builtInsOn = builtInsOn;
+        _skuOn = builtInsOn.Contains("sku");
+
+        var settings = await AccountSettings.GetSettingsAsync();
+        _categoriesOn = settings.UseCategories;
+        _subcategoriesOn = settings.UseSubcategories;
+        _lowStockDefault = settings.LowStockDefault;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  This device's layout (sort, show switches, columns, cards, page size)
+    // ═══════════════════════════════════════════════════════════════
+
+    private LayoutProfileModel? _layout;
+    private string _sortKey = "";
+    private bool _showOutOfStock = true;
+    private bool _showDiscontinued = false;
+    private int _pageSize = 100;
+    private int _shownLimit = 100;            // rows shown now: the page size, plus one page more for each "Show more"
+    private List<string> _columnKeys = new();
+    private List<string> _statCardKeys = new();
+    private bool _markStock = true;           // HOME-8: amber / red stock numbers
+
+    private void UseLayout(LayoutProfileModel profile)
+    {
+        _layout = profile;
+        var home = profile.Settings.Home;
+        _sortKey = home.Sort;
+        _showOutOfStock = home.ShowOutOfStock;
+        _showDiscontinued = home.ShowDiscontinued;
+        _columnKeys = home.Columns;
+        _statCardKeys = home.StatCards;
+        _markStock = home.MarkStock;
+
+        // Home now uses the page size from Settings (plan Q-R1: it used to ignore it). A new page size starts the list again.
+        if (home.PageSize != _pageSize)
+        {
+            _pageSize = Math.Max(home.PageSize, 1);
+            _shownLimit = _pageSize;
+        }
+    }
+
+    // Writes Home's choices into the layout profile. Saved on the phone at once and sent when online (works offline).
+    // Id 0 = offline on a brand-new device, no profile yet: SaveSettingsAsync says no and the choice lasts until the app closes.
+    private void SaveLayout()
+    {
+        if (_layout is null) return;
+        _layout.Settings.Home.Sort = _sortKey;
+        _layout.Settings.Home.ShowOutOfStock = _showOutOfStock;
+        _layout.Settings.Home.ShowDiscontinued = _showDiscontinued;
+        // Columns of fields that were deleted would otherwise stay in the list for good (kept on purpose for fields that are only
+        // switched off), and the server refuses a list over 60 items (review fix, before merge)
+        _columnKeys = HomePicker.DropMissingFields(_columnKeys, _fields);
+        _layout.Settings.Home.Columns = _columnKeys;
+        _layout.Settings.Home.StatCards = _statCardKeys;
+        _layout.Settings.Home.MarkStock = _markStock;
+        _ = LayoutProfiles.SaveSettingsAsync(_layout.Id, _layout.Settings);
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  Columns and stat cards
+    // ═══════════════════════════════════════════════════════════════
+
+    private List<HomeColumn> _offeredColumns = new();    // every column that can be shown right now (sorting uses these)
+    private List<HomeColumn> _shownColumns = new();      // this device's columns, in its order
+    private List<TableColumn> _tableColumns = new();     // the same, the way <Table> wants them
+    private List<HomeStatCard> _offeredCards = new();
+
+    private void RefreshColumns()
+    {
+        _offeredColumns = HomeColumns.Offered(_builtInsOn, _fields, _categoriesOn, _subcategoriesOn);
+        _shownColumns = HomeColumns.ToShow(_columnKeys, _offeredColumns);
+        _offeredCards = HomeStats.Offered(_builtInsOn, _categoriesOn, _subcategoriesOn);
+
+        var tableColumns = new List<TableColumn>();
+        foreach (var column in _shownColumns)
+        {
+            tableColumns.Add(ToTableColumn(column));
+        }
+        _tableColumns = tableColumns;
+    }
+
+    // HomeColumns has no UI types in it (so homecheck can use it); this turns one of its columns into the Table's kind
+    private static TableColumn ToTableColumn(HomeColumn column)
+    {
+        var align = ColumnAlign.Start;
+        if (column.AlignEnd) align = ColumnAlign.End;
+        if (column.Key == "stock_quantity") align = ColumnAlign.Center;   // the - n + stepper sits in the middle
+
+        return new TableColumn
+        {
+            Key = column.Key,
+            Title = column.Title,
+            Align = align,
+            Width = column.Width + "px",
+            Sortable = column.Sortable,
+        };
+    }
+
+    // ── Step 5: the two picker sheets. Each hands back a NEW list (HomePicker never changes the old one); the page keeps
+    //    it, works the columns / cards out again (the next draw shows them) and saves it in this device's layout. ──
+    private bool _cardsSheetOpen;
+    private bool _columnsSheetOpen;
+
+    private void OpenCardsSheet()
+    {
+        _cardsSheetOpen = true;
+    }
+
+    private void OpenColumnsSheet()
+    {
+        _columnsSheetOpen = true;
+    }
+
+    private void SetStatCards(List<string> keys)
+    {
+        _statCardKeys = keys;
+        SaveLayout();
+    }
+
+    private void SetColumns(List<string> keys)
+    {
+        _columnKeys = keys;
+        RefreshColumns();
+        SaveLayout();
+    }
+
+    private void SetMarkStock(bool on)
+    {
+        _markStock = on;
+        SaveLayout();
+    }
+
+    // A number cell lines up on the right, so its digits line up
+    private static string CellClass(HomeColumn column)
+    {
+        if (column.Key == "stock_quantity") return "is-center";
+        if (column.AlignEnd) return "is-end";
+        return "";
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  Sorting (the column headers, saved in the layout)
+    // ═══════════════════════════════════════════════════════════════
+
+    // The rules live in HomeSort (checked by homecheck). It gets every offered column, so a saved sort keeps working while
+    // its column is hidden; a column that isn't offered (its field off) sorts by name.
+    private void SortRows()
     {
         if (_data is null) return;
-        _data.TotalStockValue = _data.Products.Sum(p => p.TotalValue);
-        _data.TotalStockAmount = _data.Products.Sum(p => p.StockQuantity);
+        _data.Products = HomeSort.Sort(_data.Products, _sortKey, _offeredColumns);
     }
 
-    private async Task ChangeStock(ProductListItem item, string action)
+    // "-price" = price, biggest first. The table only needs the column and the way round.
+    private string SortColumnKey => _sortKey.StartsWith("-") ? _sortKey.Substring(1) : _sortKey;
+    private bool SortAscending => !_sortKey.StartsWith("-");
+
+    private void ApplySort(TableSort sort)
     {
-        if (_busyIds.Contains(item.Id)) return;   // ignore a second tap while this one is saving
+        _sortKey = sort.Ascending ? sort.Key : "-" + sort.Key;
+        SortRows();
+        SaveLayout();
+    }
 
-        if (action == "minus" && item.StockQuantity <= 0)
+    // ═══════════════════════════════════════════════════════════════
+    //  Search and filters
+    // ═══════════════════════════════════════════════════════════════
+
+    private bool _filterSheetOpen;
+
+    // The filter rules live in HomeFilter (checked by homecheck). This gathers what they need from the three places the
+    // choices are kept: TemporaryFilters (memory only), this device's layout (the Show switches), the account (SKU, low stock).
+    private HomeFilterChoices CurrentChoices()
+    {
+        var filters = TemporaryFilters.Current;
+
+        // Categories switched off: the picks aren't shown anywhere, so they mustn't hide products either
+        var categories = filters.SelectedCategories;
+        if (!_categoriesOn) categories = new HashSet<string>();
+
+        return new HomeFilterChoices
         {
-            DisplayMessage("Stock Cannot be Negative", "danger");
-            return;
-        }
+            Search = filters.CurrentSearch,
+            ShowOutOfStock = _showOutOfStock,
+            ShowDiscontinued = _showDiscontinued,
+            OnlyOutOfStock = filters.OnlyOutOfStock,
+            OnlyLowStock = filters.OnlyLowStock,
+            OnlyDiscontinued = filters.OnlyDiscontinued,
+            Categories = categories,
+            MinPrice = filters.MinPrice,
+            MaxPrice = filters.MaxPrice,
+            SkuOn = _skuOn,
+            LowStockDefault = _lowStockDefault,
+        };
+    }
 
-        _busyIds.Add(item.Id); // item is busy dont accept more sotck changes 
+    private int ActiveFilterCount => HomeFilterText.ActiveCount(TemporaryFilters.Current, _categoriesOn);
+
+    // What a screen reader says for the Filters button: "Filters, 2 on"
+    private string FiltersButtonName
+    {
+        get
+        {
+            if (ActiveFilterCount == 0) return "Filters";
+            return $"Filters, {ActiveFilterCount} on";
+        }
+    }
+
+    // Each key typed in the search box. A new search starts from the top of the list again.
+    private void SetSearch(string? text)
+    {
+        TemporaryFilters.Current.CurrentSearch = text ?? "";
+        _shownLimit = _pageSize;
+    }
+
+    // A filter changed (a chip, a category, a price): the list starts from the top again
+    private void FiltersChanged()
+    {
+        _shownLimit = _pageSize;
+    }
+
+    private void OpenFilterSheet()
+    {
+        _filterSheetOpen = true;
+    }
+
+    private void SetShowOutOfStock(bool on)
+    {
+        _showOutOfStock = on;
+        _shownLimit = _pageSize;
+        SaveLayout();
+    }
+
+    private void SetShowDiscontinued(bool on)
+    {
+        _showDiscontinued = on;
+        _shownLimit = _pageSize;
+        SaveLayout();
+    }
+
+    // "Clear all" in the sheet / "Clear filters" in the Windows row: every memory-only filter off. The Show switches stay (they're this device's settings).
+    private void ClearFilters()
+    {
+        var filters = TemporaryFilters.Current;
+        filters.OnlyLowStock = false;
+        filters.OnlyOutOfStock = false;
+        filters.OnlyDiscontinued = false;
+        filters.SelectedCategories.Clear();
+        filters.MinPrice = null;
+        filters.MaxPrice = null;
+        _shownLimit = _pageSize;
+    }
+
+    // The "No matches" button: the search too
+    private void ClearSearchAndFilters()
+    {
+        ClearFilters();
+        TemporaryFilters.Current.CurrentSearch = "";
+    }
+
+    // Stat card shortcut (Q-H3): "low", "out" or "discontinued"
+    private bool IsOnlyFilterOn(string onlyFilter)
+    {
+        var filters = TemporaryFilters.Current;
+        if (onlyFilter == "low") return filters.OnlyLowStock;
+        if (onlyFilter == "out") return filters.OnlyOutOfStock;
+        if (onlyFilter == "discontinued") return filters.OnlyDiscontinued;
+        return false;
+    }
+
+    private void ToggleOnlyFilter(string onlyFilter)
+    {
+        var filters = TemporaryFilters.Current;
+        if (onlyFilter == "low") filters.OnlyLowStock = !filters.OnlyLowStock;
+        if (onlyFilter == "out") filters.OnlyOutOfStock = !filters.OnlyOutOfStock;
+        if (onlyFilter == "discontinued") filters.OnlyDiscontinued = !filters.OnlyDiscontinued;
+        _shownLimit = _pageSize;
+    }
+
+    // ── the Windows filter row (Step 4b) ──
+    private List<string> CategoryNames
+    {
+        get
+        {
+            var names = new List<string>();
+            foreach (var category in _categories) names.Add(category.Name);
+            return names;
+        }
+    }
+
+    private bool StockFilterOn
+    {
+        get
+        {
+            var filters = TemporaryFilters.Current;
+            return filters.OnlyLowStock || filters.OnlyOutOfStock || filters.OnlyDiscontinued;
+        }
+    }
+
+    // The Categories drop-down lists categories only when they're switched on and there are some (else it's just Stock)
+    private bool ShowCategoryChoices => _categoriesOn && _categories.Count > 0;
+
+    // The Categories button turns coral-soft when a stock choice or (shown) category is ticked
+    private bool CategoryButtonOn => StockFilterOn || (ShowCategoryChoices && TemporaryFilters.Current.SelectedCategories.Count > 0);
+
+    private bool PriceFilterOn => TemporaryFilters.Current.MinPrice is not null || TemporaryFilters.Current.MaxPrice is not null;
+
+    private void SetCategory(string name, bool on)
+    {
+        if (on)
+        {
+            TemporaryFilters.Current.SelectedCategories.Add(name);
+        }
+        else
+        {
+            TemporaryFilters.Current.SelectedCategories.Remove(name);
+        }
+        _shownLimit = _pageSize;
+    }
+
+    private void SetOnlyLow(bool on)
+    {
+        TemporaryFilters.Current.OnlyLowStock = on;
+        _shownLimit = _pageSize;
+    }
+
+    private void SetOnlyOut(bool on)
+    {
+        TemporaryFilters.Current.OnlyOutOfStock = on;
+        _shownLimit = _pageSize;
+    }
+
+    private void SetOnlyDiscontinued(bool on)
+    {
+        TemporaryFilters.Current.OnlyDiscontinued = on;
+        _shownLimit = _pageSize;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  The table's rows
+    // ═══════════════════════════════════════════════════════════════
+
+    private readonly HashSet<int> _openGroupIds = new();   // subcategory groups folded open (memory only)
+
+    private void ToggleGroup(ProductListItem group)
+    {
+        if (_openGroupIds.Contains(group.Id))
+        {
+            _openGroupIds.Remove(group.Id);
+        }
+        else
+        {
+            _openGroupIds.Add(group.Id);
+        }
+    }
+
+    // Tap a row (or its name) = Edit product (design rule: no separate details page)
+    private void OpenProduct(ProductListItem item)
+    {
+        Nav.NavigateTo($"/edit-product/{item.Id}");
+    }
+
+    private void GoToAddProduct()
+    {
+        Nav.NavigateTo("/add-product");
+    }
+
+    // The stepper's number turns amber at or under this (HOME-7). Its own level, else the account's; none = never amber.
+    // A level of 0 means "never low" (StockLevels), and the stepper's own rule already shows 0 as red.
+    private int? LowAtFor(ProductListItem item)
+    {
+        var level = StockLevels.LevelFor(item, _lowStockDefault);
+        if (level is null || level.Value <= 0) return null;
+        return level;
+    }
+
+    private static string ItemsText(int count)
+    {
+        if (count == 1) return "1 item";
+        return $"{count} items";
+    }
+
+    // ── Show more (page size) ──
+    private int MoreCount(int allCount)
+    {
+        return Math.Min(_pageSize, allCount - _shownLimit);
+    }
+
+    private void ShowMore()
+    {
+        _shownLimit += _pageSize;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  Stock - and +
+    // ═══════════════════════════════════════════════════════════════
+
+    // One save at a time: a quick second tap shows at once, and its save waits for the first one to finish
+    private readonly SemaphoreSlim _stockSaveLock = new(1, 1);
+
+    private async Task ChangeStockAsync(ProductListItem item, int newStock)
+    {
+        var oldStock = item.StockQuantity;
+        if (newStock == oldStock) return;
+        var action = newStock > oldStock ? "add" : "minus";
+
+        // The StockStepper rule: set the number FIRST, before anything we wait for, or a quick second tap is lost
+        SetStock(item, newStock);
+
+        await _stockSaveLock.WaitAsync();
         try
         {
-            // Saves on this device and queues it for the server — no waiting on the network.
+            // Saves on this device and queues it for the server — no waiting on the network, works offline
             var (success, error) = await ProductService.ChangeStockAsync(item.Id, action);
-
-            if (success)
+            if (!success)
             {
-                // The save worked, so make the screen match.
-                item.StockQuantity += action == "add" ? 1 : -1;
-                item.TotalValue = item.Price * item.StockQuantity;
-                UpdateGroupTotals(item);
-                RecalculateTotals();
-            }
-            else
-            {
-                DisplayMessage(error ?? "Something went wrong.", "danger");
+                // Not saved: put back the one step this tap made
+                SetStock(item, item.StockQuantity + (action == "add" ? -1 : 1));
+                Toasts.Show(error ?? "That change wasn't saved. Try again.", ToastTone.Problem);
                 _log?.Warn("Stock change ({0}) for product {1} not saved: {2}", action, item.Id, error);
             }
         }
         catch (Exception ex)
         {
-            DisplayMessage("Couldn't save that change.", "danger");
+            SetStock(item, item.StockQuantity + (action == "add" ? -1 : 1));
+            Toasts.Show("That change wasn't saved. Try again.", ToastTone.Problem);
             _log?.Error(ex, "Stock change ({0}) for product {1} threw unexpectedly.", action, item.Id);
         }
         finally
         {
-            _busyIds.Remove(item.Id);
+            _stockSaveLock.Release();
         }
     }
 
-    // A product inside a subcategory also changes that group's summary row, so recalculate it from its children.
+    private void SetStock(ProductListItem item, int stock)
+    {
+        item.StockQuantity = stock;
+        item.TotalValue = item.Price * stock;
+        UpdateGroupTotals(item);
+    }
+
+    // A product inside a subcategory also changes that group's summary row, so add it up again from its products
     private void UpdateGroupTotals(ProductListItem child)
     {
         if (_data is null) return;
 
-        var group = _data.Products.FirstOrDefault(p => p.Type == "subcategory" && p.Children.Contains(child));
-        if (group is null) return;   // it's a standalone product, nothing to update
-
-        group.StockQuantity = group.Children.Sum(c => c.StockQuantity);
-        group.TotalValue = group.Children.Sum(c => c.TotalValue);
-    }
-
-
-    private readonly List<PageMessage> _messages = new();
-
-    private void DisplayMessage(string text, string cssTag = "success", int timer = 5, bool keep = false)
-    {
-        var message = new PageMessage { Text = text, CssTag = cssTag, Keep = keep };
-        _messages.Add(message);
-
-        if (!keep)
+        foreach (var row in _data.Products)
         {
-            _ = AutoDismiss(message, timer);
-        }
-    }
+            if (row.Type != "subcategory" || !row.Children.Contains(child)) continue;
 
-    private async Task AutoDismiss(PageMessage message, int seconds)
-    {
-        await Task.Delay(TimeSpan.FromSeconds(seconds));
-        if (message.Keep) return; // KeepMessage() caught it in the meantime — never reach the removal below.
-        _messages.Remove(message);
-        await InvokeAsync(StateHasChanged);
-    }
-
-    private void KeepMessage(PageMessage message) => message.Keep = true;
-    private void DeleteMessage(PageMessage message) => _messages.Remove(message);
-
-    private string _sortKey = "";
-
-    private void SortProducts(string sortKey)
-    {
-        if (_data is null || string.IsNullOrEmpty(sortKey)) return;
-
-        var reverse = sortKey.StartsWith("-");
-        var field = reverse ? sortKey[1..] : sortKey;
-
-        // DATA-2: SKUs switched off, but this layout still says "sort by SKU": sort by name, so the order isn't a mystery
-        if (field == "sku" && !_skuOn) field = "name";
-
-        // DATA-1: SKUs are text, so they get "natural" order (2 before 10, sku2 before sku10) from SkuRules.Compare instead of
-        // the plain text order. Products with no SKU stay at the bottom in BOTH directions (only the real SKUs flip).
-        if (field == "sku")
-        {
-            var sorted = new List<ProductListItem>(_data.Products);
-            sorted.Sort((a, b) =>
+            var stock = 0;
+            decimal value = 0;
+            foreach (var product in row.Children)
             {
-                var result = SkuRules.Compare(a.Sku, b.Sku);
-                if (reverse && a.Sku != "" && b.Sku != "") result = -result;
-                // Review fix: equal SKUs (e.g. all the products with none) are put in name order, so the list doesn't reshuffle
-                // every time it's sorted (List.Sort doesn't keep the old order of equal items).
-                if (result == 0) result = string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
-                return result;
-            });
-            _data.Products = sorted;
+                stock += product.StockQuantity;
+                value += product.TotalValue;
+            }
+            row.StockQuantity = stock;
+            row.TotalValue = value;
             return;
         }
-
-        Func<ProductListItem, IComparable> selector = field switch
-        {
-            "name" => item => item.Name,
-            "price" => item => item.Price,
-            "stock_quantity" => item => item.StockQuantity,
-            _ => item => item.Name,
-        };
-
-        _data.Products = reverse
-            ? _data.Products.OrderByDescending(selector).ToList()
-            : _data.Products.OrderBy(selector).ToList();
     }
 
-    private void ApplySort(string sortKey)
+    // PageMessage's old Bootstrap names -> a toast's tone
+    private static ToastTone ToneFor(string cssTag)
     {
-        _sortKey = sortKey;
-        SortProducts(sortKey);
-
-        SaveLayout();
+        if (cssTag == "success") return ToastTone.Success;
+        if (cssTag == "danger") return ToastTone.Problem;
+        return ToastTone.Info;
     }
-
-
-    private bool _showOutOfStock = true;
-    private bool _showDiscontinued = false;
-
-    private bool IsVisible(ProductListItem item, string? subCategoryName = null)
-    {
-        var filters = TemporaryFilters.Current;
-
-        if (filters.OnlyOutOfStock && item.StockQuantity != 0) return false;
-        if (filters.OnlyDiscontinued && !item.Discontinued) return false;
-
-        if (!filters.OnlyOutOfStock && !_showOutOfStock && item.StockQuantity == 0) return false;
-        if (!filters.OnlyDiscontinued && !_showDiscontinued && item.Discontinued) return false;
-
-        if (filters.SelectedCategories.Count > 0 &&
-            !filters.SelectedCategories.All(sc => item.Categories.Contains(sc)))
-            return false;
-
-        if (!MatchesSearch(item, subCategoryName)) return false;
-
-        return true;
-    }
-
-    private bool MatchesSearch(ProductListItem item, string? subCategoryName)
-    {
-        var search = TemporaryFilters.Current.CurrentSearch.Trim();
-        if (search.Length == 0) return true;
-
-        var terms = search.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-
-        foreach (var term in terms)
-        {
-            var lowerTerm = term.ToLowerInvariant();
-
-            var nameMatch = item.Name.ToLowerInvariant().Contains(lowerTerm);
-            var skuMatch = _skuOn && SkuRules.Matches(item.Sku, lowerTerm);   // DATA-1: contains, capitals ignored ("hat-3" finds "HAT-3")
-            var subCategoryMatch = subCategoryName is not null &&
-                                    subCategoryName.ToLowerInvariant().Contains(lowerTerm);
-
-            if (!(nameMatch || skuMatch || subCategoryMatch))
-                return false; // every term has to be found somewhere — same AND-across-words as Django
-        }
-
-        return true;
-    }
-    private IEnumerable<ProductListItem> VisibleProducts()
-    {
-        if (_data is null) yield break;
-
-        foreach (var item in _data.Products)
-        {
-            if (item.Type == "product")
-            {
-                if (IsVisible(item)) yield return item;
-            }
-            else if (item.Children.Any(c => IsVisible(c, item.Name)))
-            {
-                yield return item;
-            }
-        }
-    }
-
-    // computed the same way ActiveFilterCount is below — a plain property the markup reads
-    // directly, no inline @{ } code block needed in the .razor markup itself.
-    private (decimal TotalValue, int TotalStock, int TotalItems) VisibleTotals
-    {
-        get
-        {
-            decimal totalValue = 0;
-            int totalStock = 0;
-            int totalItems = 0;
-
-            if (_data is null) return (totalValue, totalStock, totalItems);
-
-            foreach (var item in _data.Products)
-            {
-                if (item.Type == "product")
-                {
-                    if (IsVisible(item))
-                    {
-                        totalValue += item.TotalValue;
-                        totalStock += item.StockQuantity;
-                        totalItems++;
-                    }
-                }
-                else
-                {
-                    // Subcategory: re-sum from only the currently-visible children, same as
-                    // Django's build_combined_products aggregating from the filtered queryset —
-                    // not from the group's full (pre-filter) aggregate.
-                    var visibleChildren = item.Children.Where(c => IsVisible(c, item.Name)).ToList();
-                    if (visibleChildren.Count > 0)
-                    {
-                        totalValue += visibleChildren.Sum(c => c.TotalValue);
-                        totalStock += visibleChildren.Sum(c => c.StockQuantity);
-                        totalItems++; // one "unique item" per subcategory group, same as Django
-                    }
-                }
-            }
-
-            return (totalValue, totalStock, totalItems);
-        }
-    }
-
-    private void OnShowOutOfStockChanged(ChangeEventArgs e)
-    {
-        _showOutOfStock = e.Value is bool b && b;
-        SaveLayout();
-    }
-
-    private void OnShowDiscontinuedChanged(ChangeEventArgs e)
-    {
-        _showDiscontinued = e.Value is bool b && b;
-        SaveLayout();
-    }
-
-
-    private void OnCategoryFilterChanged(string categoryName, ChangeEventArgs e)
-    {
-        var isChecked = e.Value is bool b && b;
-        if (isChecked) TemporaryFilters.Current.SelectedCategories.Add(categoryName);
-        else TemporaryFilters.Current.SelectedCategories.Remove(categoryName);
-    }
-
-    private void OnOnlyOutOfStockChanged(ChangeEventArgs e) =>
-    TemporaryFilters.Current.OnlyOutOfStock = e.Value is bool b && b;
-
-    private void OnOnlyDiscontinuedChanged(ChangeEventArgs e) =>
-        TemporaryFilters.Current.OnlyDiscontinued = e.Value is bool b && b;
-
-
-        // dirive the amoutn of cateogry filters active - however we must check the out of stocj and discontinued manually as those are forced/fake categories - not created or saved 
-    private int ActiveFilterCount =>
-TemporaryFilters.Current.SelectedCategories.Count +
-(TemporaryFilters.Current.OnlyOutOfStock ? 1 : 0) +
-(TemporaryFilters.Current.OnlyDiscontinued ? 1 : 0);
 }

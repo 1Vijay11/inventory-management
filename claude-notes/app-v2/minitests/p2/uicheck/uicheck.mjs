@@ -7,6 +7,7 @@
 //                                        node uicheck.mjs design --within .ds-page   (tap sizes inside that part only)
 //                                        node uicheck.mjs design --dark --reduce-motion   (/design and /settings only)
 //                                        node uicheck.mjs settings --dark --reduce-motion
+//                                        node uicheck.mjs home --dark --reduce-motion   (any new-look page, via /settings)
 // Prints one PASS / FAIL line per check, then "N/M passed", and saves a screenshot in this folder's shots/.
 // Exit code: 0 all passed, 1 a check failed, 2 it couldn't check (app not running, wrong program, page redirected).
 
@@ -35,6 +36,8 @@ const height = width <= 500 ? 844 : 900;   // a phone screen, or a laptop window
 //    preview, they never save), even if a check crashes.
 //  - /settings (P3-2 Step 6): the real Look controls (Appearance + Reduce motion). These SAVE (this device's layout), so
 //    the script writes down what they were first and puts both back afterwards, even if a check crashes.
+//  - any other page (P3-3 Step 6, e.g. /home): the script opens /settings first, sets the Look there exactly as above, then
+//    opens the page to check it, and at the end goes back to /settings to put the Look back.
 const dark = process.argv.includes("--dark");
 const reduceMotion = process.argv.includes("--reduce-motion");
 
@@ -78,7 +81,8 @@ async function press(test) {
 
 // ── /settings: its real Look controls ──
 // Appearance is a group of 3 buttons (data-value "system" / "light" / "dark"); the chosen one has aria-checked="true".
-const onSettings = path === "/settings";
+// Every page but /design uses the real Look controls on /settings (see the top of this file).
+const useSettingsLook = path !== "/design" && (dark || reduceMotion);
 async function settingsMode() {
   return await page.$eval('[data-test="look-mode"] [aria-checked="true"]', (button) => button.getAttribute("data-value"));
 }
@@ -98,8 +102,17 @@ async function flipSettingsReduceMotion() {
 let modeBefore = null;
 let reduceMotionBefore = null;
 
+// Opens a page of the app and waits for it to settle, or stops if the app sent us somewhere else.
+async function openPage(where) {
+  await page.goto(`${APP_ORIGIN}${where}`);
+  await page.waitForTimeout(1500);
+  const landed = new URL(page.url()).pathname;
+  if (landed !== where) await stop(`asked for ${where} but the app redirected to ${landed}.`, browser);
+}
+
 let mode = "light";
-if (onSettings && (dark || reduceMotion)) {
+if (useSettingsLook) {
+  if (path !== "/settings") await openPage("/settings");
   modeBefore = await settingsMode();
   reduceMotionBefore = await settingsReduceMotionIsOn();
   if (dark) {
@@ -114,6 +127,8 @@ if (onSettings && (dark || reduceMotion)) {
   } else if (reduceMotionBefore) {
     await flipSettingsReduceMotion();   // a "light" or "dark" run means with motion, so turn it off for the check
   }
+  // the Look is set (and saved on this device), so now open the page we came to check
+  if (path !== "/settings") await openPage(path);
 } else {
   if (dark) {
     await press("mode-dark");
@@ -153,7 +168,7 @@ try {
   report("no emoji in the text", await page.evaluate(findEmoji));
   report("no spinners", await page.evaluate(findSpinners));
   // Only in dark mode: today's old pages (Bootstrap, white) aren't in the new look yet, so their light runs would fail it.
-  // --dark only works on the new-look pages (/design, /settings), so this is the place to check it (B-45).
+  // So only run --dark on pages already in the new look (/design, /settings, /home ...). That's where B-45 showed.
   if (dark) report("the screen behind the page is the theme's page colour", await page.evaluate(findWrongPageBackground));
 
   // ── a screenshot for the human ──
@@ -164,7 +179,8 @@ try {
   await page.screenshot({ path: `${shotsDir}${name}-${width}.png`, fullPage: true });
 } finally {
   // the saved theme back, whatever it was (light, dark, or following the computer)
-  if (onSettings && modeBefore !== null) {
+  if (useSettingsLook && modeBefore !== null) {
+    if (path !== "/settings") await openPage("/settings");
     if ((await settingsMode()) !== modeBefore) await pickSettingsMode(modeBefore);
     if ((await settingsReduceMotionIsOn()) !== reduceMotionBefore) await flipSettingsReduceMotion();
   } else if (dark || reduceMotion) {

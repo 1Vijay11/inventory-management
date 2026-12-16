@@ -76,14 +76,20 @@
     text-align: center;
 }
 
-/* sort header: a pill that hugs the words (not the whole column); the sorted one keeps it, in coral. 44 px tall: a finger. */
+/* sort header: like the old site's headers (user, 2026-12-15: "every header was the same size, all centred"). Every pill
+   is at least the same width (so "SKU" is as easy to hit as "Subcategory"), with its words in the middle and the same
+   room on both sides; a long title just makes its pill longer. The pill sits where the column's values are (left, or
+   right for numbers). The sorted one keeps it, in coral. 44 px tall: a finger. */
 .ui-table__sort {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: var(--space-1);
+    min-width: 96px;
     min-height: 44px;
     margin: 0 calc(var(--space-2) * -1);
-    padding: 0 var(--space-2);
+    padding: 0 var(--space-3);
+    white-space: nowrap;
     border: 1px solid transparent;
     border-radius: var(--radius-full);
     background: transparent;

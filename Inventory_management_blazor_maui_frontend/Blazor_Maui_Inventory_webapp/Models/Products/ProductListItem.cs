@@ -15,4 +15,13 @@ public class ProductListItem
 	public bool Discontinued { get; set; }
 	public List<string> Categories { get; set; } = new();
 	public List<ProductListItem> Children { get; set; } = new(); // populated only for type == "subcategory"
+
+	// Phase 3.3 (HOME-5): the DATA-2 fields, so Home can show them as columns. Same meaning as in ProductDetailResponse
+	// (null / "" = not filled in). A subcategory group row leaves them empty: a group has no cost or colour of its own.
+	public int? LowStockLevel { get; set; }
+	public decimal? Cost { get; set; }
+	public string Colour { get; set; } = "";
+	public string Size { get; set; } = "";
+	public DateTime? CreatedAt { get; set; }
+	public Dictionary<string, string> CustomValues { get; set; } = new();   // own fields, keyed by the field's id as text ("17")
 }
