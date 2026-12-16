@@ -96,9 +96,10 @@ async function typeInto(selector, text) {
   await page.waitForTimeout(150);
 }
 
-// A tiny real PNG (4 x 4 coral pixels), so the photo box can be filled without a file on disk
+// A tiny real PNG (4 x 4 coral pixels, made with Pillow so the server can read it too: Step 3 sends it), so the photo box
+// can be filled without a file on disk
 const PNG_4x4 = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEklEQVR4nGP48amHAQkzEMcHAJ0nGoGzdZDKAAAAAElFTkSuQmCC",
+  "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAE0lEQVR4nGN8MamGAQaY4Cy8HABjfAH+O3SJwgAAAABJRU5ErkJggg==",
   "base64");
 
 async function startFresh(width) {
@@ -110,6 +111,13 @@ async function startFresh(width) {
   await page.waitForTimeout(400);
 }
 
+// Step 3 parts: a few constants here (they must exist before the parts run), the rest at the end of this file
+const USERNAME = "Jayden";   // the dev account the Debug app is signed in as
+const DJANGO_DIR = fileURLToPath(new URL("../../../../../Inventory_management_django_backend/", import.meta.url));
+const FIELDS_FILE = new URL("./p34-fields.json", import.meta.url);
+const PY_USER = `from django.contrib.auth.models import User\nu = User.objects.get(username=${JSON.stringify(USERNAME)})\n`;
+const P = (name) => `[data-test="${name}"]`;
+const pbox = (key) => `[data-test="product-form"] [data-box="${key}"]`;
 // Step 3 parts test the real page: their code is at the end of this file
 if (part === "add") await checkAdd();
 if (part === "add-offline") await checkAddOffline();
@@ -286,8 +294,353 @@ await browser.close();
 process.exit(passed === total ? 0 : 1);
 
 // ════════════ Step 3 parts (the real /add-product) ════════════
-// Not written yet (the chat ran out of usage 2026-12-16): each stops with "CANNOT CHECK" until it is.
-async function checkAdd() { await stop('part "add" is not written yet (Step 3, see the plan).', browser); }
-async function checkAddOffline() { await stop('part "add-offline" is not written yet (Step 3).', browser); }
-async function checkAddBack() { await stop('part "add-back" is not written yet (Step 3).', browser); }
-async function checkTabs() { await stop('part "tabs" is not written yet (Step 3).', browser); }
+// They use the LOCAL dev server's database (test data only) through Django's shell, like t_home_live.mjs.
+
+
+function django(code) {
+  return execFileSync(`${DJANGO_DIR}venv/Scripts/python.exe`, ["manage.py", "shell", "-c", code], { cwd: DJANGO_DIR })
+    .toString().trim().split("\n").pop();
+}
+
+// Throwaway fields: an own pick list, yes / no, date and whole number at the end, and Cost + Colour switched on.
+// Remembers how Cost / Colour were, so cleanUp() puts them back.
+function makeTestFields() {
+  const code = PY_USER + `import json
+from django.db.models import Max
+from inventory.models import FieldDefinition, Product
+Product.objects.filter(user=u, name__startswith="P34 ").delete()
+FieldDefinition.objects.filter(user=u, label__startswith="P34 ").delete()
+before = {f.key: f.enabled for f in FieldDefinition.objects.filter(user=u, key__in=["cost", "colour"])}
+FieldDefinition.objects.filter(user=u, key__in=["cost", "colour"]).update(enabled=True)
+top = FieldDefinition.objects.filter(user=u).aggregate(m=Max("position"))["m"] or 0
+def make(label, kind, n, choices=None):
+    return FieldDefinition.objects.create(user=u, label=label, kind=kind, choices=choices or [], position=top + n).id
+ids = {"choice": make("P34 Yarn", "choice", 1, ["DK", "Chunky"]), "yes_no": make("P34 Washable", "yes_no", 2),
+       "date": make("P34 Finished", "date", 3), "whole": make("P34 Rows", "whole_number", 4)}
+money = FieldDefinition.objects.filter(user=u, key="", kind="money", enabled=True).exclude(label__startswith="P34 ").first()
+print(json.dumps({"ids": ids, "before": before, "money": money.id if money else None}))`;
+  const made = JSON.parse(django(code));
+  fs.writeFileSync(FIELDS_FILE, JSON.stringify(made));
+  return made;
+}
+
+function cleanUp() {
+  let before = {};
+  if (fs.existsSync(FIELDS_FILE)) before = JSON.parse(fs.readFileSync(FIELDS_FILE, "utf-8")).before;
+  const code = PY_USER + `import json
+from inventory.models import FieldDefinition, Product
+Product.objects.filter(user=u, name__startswith="P34 ").delete()
+FieldDefinition.objects.filter(user=u, label__startswith="P34 ").delete()
+for key, on in json.loads(${JSON.stringify(JSON.stringify(before))}).items():
+    FieldDefinition.objects.filter(user=u, key=key).update(enabled=on)
+print("ok")`;
+  django(code);
+  if (fs.existsSync(FIELDS_FILE)) fs.unlinkSync(FIELDS_FILE);
+}
+
+// A SKU another product already has (the page knows it from its cached product list)
+function takenSku() {
+  return django(PY_USER + `from inventory.models import Product
+p = Product.objects.filter(user=u).exclude(sku="").exclude(name__startswith="P34 ").first()
+print(p.sku if p else "")`);
+}
+
+// What the server has for one product (null = not there yet)
+function serverProduct(name) {
+  const text = django(PY_USER + `import json
+from inventory.models import Product
+p = Product.objects.filter(user=u, name=${JSON.stringify(name)}).first()
+if p is None:
+    print("null")
+else:
+    print(json.dumps({"price": str(p.price), "stock": p.stock_quantity, "sku": p.sku, "disc": p.discontinued,
+        "cost": None if p.cost is None else str(p.cost), "colour": p.colour, "desc": p.description or "",
+        "custom": p.custom_values, "cats": sorted(c.name for c in p.categories.all()),
+        "sub": p.subCategory.name if p.subCategory else None, "image": bool(p.image),
+        "patterns": sorted(f.name for f in p.patterns.all())}))`);
+  return JSON.parse(text);
+}
+
+// The outbox sends in the background: wait (up to ~90 s) until the server has what test() wants
+async function waitForServer(name, test) {
+  for (let attempt = 0; attempt < 45; attempt++) {
+    const product = serverProduct(name);
+    if (product !== null && test(product)) return product;
+    await page.waitForTimeout(2000);
+  }
+  return serverProduct(name);
+}
+
+function setUseLists(categories, subcategories) {
+  django(PY_USER + `from inventory.models import AccountSettings
+s = AccountSettings.for_user(u)
+s.use_categories = ${categories ? "True" : "False"}
+s.use_subcategories = ${subcategories ? "True" : "False"}
+s.save()
+print("ok")`);
+}
+
+
+async function openAddProduct() {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${APP_ORIGIN}/add-product`);
+  await page.waitForTimeout(1500);
+}
+
+// Opens /add-product again until test() is true (the app reads its cache first and refreshes in the background)
+async function openUntil(test) {
+  for (let attempt = 0; attempt < 15; attempt++) {
+    await openAddProduct();
+    if (await test()) return true;
+    await page.waitForTimeout(2000);
+  }
+  return false;
+}
+
+async function problemAt(key) {
+  const el = await page.$(`${pbox(key)} .ui-field__error, ${pbox(key)} .ui-select__error`);
+  if (el === null) return "";
+  return (await el.textContent()).trim();
+}
+
+async function pickOption(boxKey, label) {
+  await page.click(`${pbox(boxKey)} .ui-dropdown__trigger`);
+  await page.waitForTimeout(400);
+  await page.click(`${pbox(boxKey)} [role="option"]:has(.ui-select__text:text-is("${label}"))`);
+  await page.waitForTimeout(300);
+}
+
+async function addLink(name, url) {
+  await page.click(`${P("pattern-mode")} [data-value="link"]`);
+  await page.waitForTimeout(200);
+  await page.fill(P("pattern-link-name"), name);
+  await page.fill(P("pattern-link-url"), url);
+  await page.click(P("pattern-add"));
+  await page.waitForTimeout(400);
+}
+
+async function homeToast() {
+  try {
+    await page.waitForURL("**/home", { timeout: 10000 });
+    await page.waitForSelector(".ui-toast__text", { timeout: 10000 });
+    return (await page.textContent(".ui-toast__text")).trim();
+  } catch {
+    return `(no Home toast; the app shows ${new URL(page.url()).pathname})`;
+  }
+}
+
+function finish() {
+  check(`no Blazor errors${blazorErrors.length ? ": " + blazorErrors.join(" / ") : ""}`, blazorErrors.length === 0);
+  console.log(`\n${passed}/${total} passed`);
+  return browser.close().then(() => process.exit(passed === total ? 0 : 1));
+}
+
+// ── part "add" ──
+async function checkAdd() {
+  const made = makeTestFields();
+  const ids = made.ids;
+  const sku = takenSku();
+  try {
+    const ready = await openUntil(async () => (await page.$(pbox(String(ids.whole)))) !== null && (await page.$(pbox("cost"))) !== null);
+    check("/add-product shows the new form with the P34 fields + Cost (after the app's refresh)", ready);
+    if (!ready) return await finish();
+
+    const title = (await page.textContent("h1")).trim();
+    check(`title "Add product" (got "${title}")`, title === "Add product");
+    const tabs = await page.$$eval(".ui-tabs__tab", (list) => list.map((el) => el.textContent.trim()).join(" | "));
+    check(`tabs: Product | Categories | Subcategories (got ${tabs})`, tabs === "Product | Categories | Subcategories");
+    check("no CSV Import anywhere", !(await page.textContent("main")).includes("CSV"));
+    check("no old alert boxes", (await page.$(".alert")) === null);
+    const sections = await page.$$eval(".pf-section__title", (list) => list.map((el) => el.textContent.trim()).join(" | "));
+    check(`Add order (got ${sections})`, sections === "Product details | More fields | Photo & description | Pattern files (optional)");
+
+    // errors: none before Save; Enter in a box = Save, then the sentences show
+    check("no errors before Save", (await page.$$(".ui-field__error, .ui-select__error")).length === 0);
+    await page.focus(P("pf-name"));
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(500);
+    check(`Enter = Save: "Price is required." (got "${await problemAt("price")}")`, (await problemAt("price")) === "Price is required.");
+    check("   and a problem under Name", (await problemAt("name")).startsWith("Product name"));
+    check("   still on /add-product", new URL(page.url()).pathname === "/add-product");
+    await page.fill(P("pf-name"), "P34 Bunny");
+    await page.waitForTimeout(250);
+    check("typing a name clears its problem", (await problemAt("name")) === "");
+
+    // SKU taken, then "Use"
+    if (sku !== "") {
+      await page.fill(P("pf-sku"), sku);
+      await page.waitForTimeout(250);
+      check(`a taken SKU says so (got "${await problemAt("sku")}")`, (await problemAt("sku")).startsWith(`SKU ${sku} is already taken. Next available:`));
+    }
+    await page.fill(P("pf-sku"), "");
+    await page.waitForTimeout(250);
+    await page.click(P("pf-use-sku"));
+    await page.waitForTimeout(250);
+    const newSku = await page.inputValue(P("pf-sku"));
+    check(`"Use" fills the suggested SKU (${newSku})`, newSku !== "" && (await problemAt("sku")) === "");
+
+    await page.fill(P("pf-price"), "6.5");
+    await page.fill(P("pf-stock"), "3");
+    await page.waitForTimeout(250);
+    check("price + quantity fine: no problems", (await problemAt("price")) === "" && (await problemAt("stock")) === "");
+
+    // categories + subcategory (when the account has any)
+    let catName = null;
+    const chip = await page.$(P("cat-chip"));
+    if (chip !== null) {
+      catName = (await chip.textContent()).trim();
+      await chip.click();
+      await page.waitForTimeout(200);
+      check(`a category pill ticks (${catName})`, (await chip.getAttribute("aria-pressed")) === "true");
+    }
+    let subName = null;
+    await page.click(`${pbox("subcategory")} .ui-dropdown__trigger`);
+    await page.waitForTimeout(400);
+    const subOptions = await page.$$(`${pbox("subcategory")} [role="option"]`);
+    if (subOptions.length > 1) {
+      subName = (await subOptions[1].textContent()).trim();
+      await subOptions[1].click();
+    } else {
+      await page.keyboard.press("Escape");
+    }
+    await page.waitForTimeout(300);
+
+    // more fields, every kind
+    await page.fill(`${pbox("cost")} input`, "1.20");
+    await page.fill(`${pbox("colour")} input`, "Pink");
+    await pickOption(String(ids.choice), "Chunky");
+    await pickOption(String(ids.yes_no), "Yes");
+    await page.fill(`${pbox(String(ids.date))} input[type="date"]`, "2026-12-31");
+    await page.fill(`${pbox(String(ids.whole))} input`, "12");
+    if (made.money !== null) await page.fill(`${pbox(String(made.money))} input`, "2.5");
+    await page.fill(P("pf-description"), "Soft bunny");
+    await page.waitForTimeout(250);
+    check("every box filled: no problems", (await page.$$(".ui-field__error, .ui-select__error")).length === 0);
+
+    // photo: pick, remove, pick again
+    await page.setInputFiles(P("photo-input"), { name: "bunny.png", mimeType: "image/png", buffer: PNG_4x4 });
+    await page.waitForTimeout(1500);
+    check("a picked photo shows", (await page.$(".pp-image")) !== null);
+    await page.click(P("photo-remove"));
+    await page.waitForTimeout(300);
+    check("X removes it", (await page.$(".pp-image")) === null);
+    await page.setInputFiles(P("photo-input"), { name: "bunny.png", mimeType: "image/png", buffer: PNG_4x4 });
+    await page.waitForTimeout(1500);
+    check("picked again", (await page.$(".pp-image")) !== null);
+
+    // patterns: a link, a file, a third link taken out again
+    await addLink("P34 Link", "https://example.com/pattern");
+    await page.click(`${P("pattern-mode")} [data-value="file"]`);
+    await page.waitForTimeout(200);
+    await page.setInputFiles(P("pattern-file-input"), { name: "chart.txt", mimeType: "text/plain", buffer: Buffer.from("Small 10 cm\n") });
+    await page.waitForTimeout(600);
+    await page.fill(P("pattern-file-name"), "P34 File");
+    await page.click(P("pattern-add"));
+    await page.waitForTimeout(400);
+    await addLink("P34 Drop", "https://example.com/drop");
+    check("3 patterns queued", (await page.$$(P("pattern-row"))).length === 3);
+    await page.click(`${P("pattern-row")}:has-text("P34 Drop") ${P("pattern-remove")}`);
+    await page.waitForTimeout(300);
+    check("X takes one out of the queue (2 left)", (await page.$$(P("pattern-row"))).length === 2);
+
+    // the Save button: the one coral button, under the card on Windows
+    const saveBox = await page.$eval(P("add-save"), (el) => el.getBoundingClientRect().top);
+    const cardBottom = await page.$eval(P("product-form"), (el) => el.getBoundingClientRect().bottom);
+    check("1280: Save sits under the card", saveBox >= cardBottom);
+    await page.click(P("add-save"));
+    const toast = await homeToast();
+    check(`Home says "Added "P34 Bunny" (SKU ${newSku})." (got "${toast}")`, toast === `Added "P34 Bunny" (SKU ${newSku}).`);
+
+    // on the server (the outbox sends the product, then the photo and patterns)
+    const saved = await waitForServer("P34 Bunny", (p) => p.image && p.patterns.length === 2);
+    check("the product reached the server", saved !== null);
+    if (saved !== null) {
+      check(`price 6.50, stock 3, SKU ${newSku} (got ${saved.price}, ${saved.stock}, ${saved.sku})`, saved.price === "6.50" && saved.stock === 3 && saved.sku === newSku);
+      check(`cost 1.20, colour Pink, description (got ${saved.cost}, ${saved.colour}, "${saved.desc}")`, saved.cost === "1.20" && saved.colour === "Pink" && saved.desc === "Soft bunny");
+      const custom = saved.custom;
+      check(`own fields: Chunky, true, 2026-12-31, 12 (got ${JSON.stringify(custom)})`,
+        custom[ids.choice] === "Chunky" && custom[ids.yes_no] === "true" && custom[ids.date] === "2026-12-31" && custom[ids.whole] === "12");
+      if (made.money !== null) check(`the money field: 2.50 (got ${custom[made.money]})`, custom[made.money] === "2.50");
+      if (catName !== null) check(`category ${catName} (got ${saved.cats.join(", ")})`, saved.cats.includes(catName));
+      if (subName !== null) check(`subcategory ${subName} (got ${saved.sub})`, saved.sub === subName);
+      check("the photo reached the server", saved.image);
+      check(`both patterns, not the removed one (got ${saved.patterns.join(", ")})`, saved.patterns.join(",") === "P34 File,P34 Link");
+    }
+
+    // phone width: Save sticks to the bottom of the screen
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto(`${APP_ORIGIN}/add-product`);
+    await page.waitForTimeout(1500);
+    const saveBottom = await page.$eval(P("add-save"), (el) => el.getBoundingClientRect().bottom);
+    check(`390: Save is on screen at the bottom before scrolling (bottom ${Math.round(saveBottom)} of 800)`, saveBottom <= 800 && saveBottom > 700);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+    check(`390: no sideways scroll (${wide} px)`, wide <= 390);
+    await page.setViewportSize({ width: 1280, height: 900 });
+  } finally {
+    cleanUp();
+  }
+  await finish();
+}
+
+// ── part "add-offline": the dev server must be STOPPED ──
+async function checkAddOffline() {
+  await openAddProduct();
+  if ((await page.$(P("product-form"))) === null) await stop("no product form on /add-product.", browser);
+  await page.fill(P("pf-name"), "P34 Offline");
+  if ((await page.$(P("pf-sku"))) !== null) await page.fill(P("pf-sku"), "");
+  await page.fill(P("pf-price"), "3");
+  await page.fill(P("pf-stock"), "1");
+  await page.setInputFiles(P("photo-input"), { name: "off.png", mimeType: "image/png", buffer: PNG_4x4 });
+  await page.waitForTimeout(1500);
+  await addLink("P34 Off link", "https://example.com/offline");
+  await page.click(P("add-save"));
+  const toast = await homeToast();
+  check(`offline: Home says "Added "P34 Offline"." (got "${toast}")`, toast === `Added "P34 Offline".`);
+  await finish();
+}
+
+// ── part "add-back": the server is running again ──
+async function checkAddBack() {
+  await openAddProduct();   // any page: the app notices it's back online and sends its outbox
+  const saved = await waitForServer("P34 Offline", (p) => p.image && p.patterns.length === 1);
+  check("the offline product reached the server", saved !== null);
+  if (saved !== null) {
+    check(`price 3.00, stock 1 (got ${saved.price}, ${saved.stock})`, saved.price === "3.00" && saved.stock === 1);
+    check("its photo reached the server", saved.image);
+    check(`its link reached the server (got ${saved.patterns.join(", ")})`, saved.patterns.join(",") === "P34 Off link");
+  }
+  cleanUp();
+  await finish();
+}
+
+// ── part "tabs" ──
+async function checkTabs() {
+  const tabNames = () => page.$$eval(".ui-tabs__tab", (list) => list.map((el) => el.textContent.trim()).join(" | "));
+  try {
+    setUseLists(true, true);
+    await openUntil(async () => (await tabNames()) === "Product | Categories | Subcategories");
+    check(`all on: Product | Categories | Subcategories (got ${await tabNames()})`, (await tabNames()) === "Product | Categories | Subcategories");
+    const strip = await page.$eval(".ui-tabs", (el) => el.getBoundingClientRect().width);
+    const card = await page.$eval(P("product-form"), (el) => el.getBoundingClientRect().width);
+    check(`the strip is as wide as the card (${Math.round(strip)} / ${Math.round(card)} px)`, Math.abs(strip - card) < 2);
+    await page.click(`.ui-tabs__tab:text-is("Categories")`);
+    await page.waitForTimeout(400);
+    check("Categories tab: the form goes, the category list shows", (await page.$(P("product-form"))) === null && (await page.$("#tab-categories")) !== null);
+    await page.click(`.ui-tabs__tab:text-is("Product")`);
+    await page.waitForTimeout(400);
+
+    setUseLists(false, true);
+    const noCats = await openUntil(async () => (await tabNames()) === "Product | Subcategories");
+    check(`categories off: Product | Subcategories (got ${await tabNames()})`, noCats);
+    check("   and no Categories box", (await page.$(pbox("categories"))) === null);
+
+    setUseLists(false, false);
+    const none = await openUntil(async () => (await page.$(".ui-tabs")) === null);
+    check("both off: no tab strip", none);
+    check("   no Subcategory box, the form still shows", (await page.$(pbox("subcategory"))) === null && (await page.$(P("product-form"))) !== null);
+  } finally {
+    setUseLists(true, true);
+  }
+  await openUntil(async () => (await page.$(".ui-tabs")) !== null);
+  await finish();
+}

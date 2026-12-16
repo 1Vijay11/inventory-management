@@ -5,379 +5,63 @@
 @inject LogService LogService
 @inject NavigationManager Nav
 @inject PendingPageMessage PendingMessage
+@inject IFieldService Fields
+@inject IAccountSettingsService AccountSettings
+@inject IToastService Toasts
 @inject IJSRuntime JS
 @inject ICacheMaintenanceService CacheMaintenance
-@inject IAppStateService AppState
-@inject IFieldService Fields
 @implements IDisposable
-@using System.Linq
 @using NLog
 @using System.Linq
-@using NLog
 @using Microsoft.AspNetCore.Components.Web
-@using Microsoft.AspNetCore.Components.Forms
 
-<div class="add-products-wrapper">
+@* P3-4 Step 3: the Product tab is the shared ProductForm (Components/Products/). This page only loads, keeps what's typed,
+   and saves. The Categories / Subcategories tabs are still the old ones (Step 4 rebuilds them; JS and CacheMaintenance
+   are only there for their delete question). *@
 
-    <div class="dashboard-header mb-4">
-        <h1 class="dashboard-title">Add Products</h1>
-        <p class="dashboard-subtitle">Add new products manually, import from CSV, or manage categories</p>
-    </div>
+<div class="addp-page ui-screen">
+    <h1 class="addp-title" tabindex="-1">Add product</h1>
 
-    <!-- Tabs -->
-    <div class="add-tabs mb-4">
-        <button type="button" class="add-tab @(_activeTab == "manual" ? "active" : "")" @onclick="ShowManualTab">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-            </svg>
-            Add Product
-        </button>
-        <button type="button" class="add-tab @(_activeTab == "csv" ? "active" : "")" @onclick="ShowCsvTab">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z" stroke="currentColor"
-                      stroke-width="2" stroke-linejoin="round" />
-                <path d="M14 2v6h6" stroke="currentColor" stroke-width="2" />
-            </svg>
-            CSV Import
-        </button>
-        <button type="button" class="add-tab @(_activeTab == "categories" ? "active" : "")" @onclick="ShowCategoriesTab">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                <rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2" />
-                <rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2" />
-                <rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2" />
-                <rect x="14" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2" />
-            </svg>
-            Categories
-        </button>
-        <button type="button" class="add-tab @(_activeTab == "subcategories" ? "active" : "")" @onclick="ShowSubcategoriesTab">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke="currentColor" stroke-width="2"
-                      stroke-linecap="round" />
-            </svg>
-            Subcategories
-        </button>
-    </div>
+    @* Categories / Subcategories tabs only when they're switched on (DATA-3). Only the Product tab left = no strip. *@
+    @if (TabItems.Count > 1)
+    {
+        <Tabs Items="TabItems" @bind-Active="_activeTab" Label="What to add" data-test="add-tabs" />
+    }
 
-    <!-- ── Add Product Tab ─────────────────────────── -->
-    <div class="tab-panel @(_activeTab == "manual" ? "active" : "")" id="tab-manual">
-        <div class="form-card">
-            <div class="form-card__body">
-
-                @if (!string.IsNullOrEmpty(_productSuccess))
-                {
-                    <div class="alert alert-success">@_productSuccess</div>
-                }
-                @if (!string.IsNullOrEmpty(_productError))
-                {
-                    <div class="alert alert-danger">@_productError</div>
-                }
-                <!-- § Image + Description -->
-                <div class="edit-section">
-                    <div class="edit-hero-row">
-                        @* DATA-2 (D11): the four old blocks follow their switch in the Product fields settings *@
-                        @if (Fields.IsOn("photo"))
+    @if (_activeTab == "product")
+    {
+        <div class="addp-form">
+            <ProductForm Sections="_sections" Values="_values" Problems="Problems" Fields="_allFields"
+                         Categories="_categories" SubCategories="_subCategories" SuggestedSku="@_suggestedSku"
+                         OnChange="FormChanged" OnEnter="SaveAsync">
+                <Photo>
+                    @* Add keeps the photo until Save (the product doesn't exist yet) *@
+                    <PhotoPicker ImageUrl="@PhotoPreviewUrl" OnPhotoReady="KeepPhoto" OnRemove="RemovePhoto" />
+                </Photo>
+                <Patterns>
+                    <PatternEditor @bind-Notes="_values.PatternNotes" @bind-Notes:after="FormChanged"
+                                   NotesError="@Problem("patterns")" OnAdd="QueuePatternAsync">
+                        @for (var index = 0; index < _queuedPatterns.Count; index++)
                         {
-                        <div class="edit-hero-left">
-                            <div class="edit-image-frame">
-                                <label class="edit-image__placeholder" id="addImagePlaceholder" style="@(_imageBytes is null ? "" : "display:none;")">
-                                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
-                                        <rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" stroke-width="1.5" />
-                                        <circle cx="8.5" cy="8.5" r="1.5" stroke="currentColor" stroke-width="1.5" />
-                                        <path d="M21 15l-5-5L5 21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                                    </svg>
-                                    <span>Click to add image</span>
-                                </label>
-                                @if (_imageBytes is not null)
-                                {
-                                    <img src="@_imagePreviewUrl" alt="" class="edit-image" id="addImagePreview">
-                                }
-                                <InputFile id="id_image" accept="image/*" class="edit-image__input" OnChange="OnImageSelected" />
-                            </div>
-                            @if (!string.IsNullOrEmpty(_imageError))
-                            {
-                                <p class="form-error">@_imageError</p>
-                            }
-                        </div>
+                            var number = index;   // a copy for the click below (the loop's counter changes)
+                            var pattern = _queuedPatterns[index];
+                            <PatternRow Name="@pattern.Name" IsLink="@(pattern.Type == "link")" Url="@pattern.Url"
+                                        OnRemove="() => _queuedPatterns.RemoveAt(number)" />
                         }
-
-                        @if (Fields.IsOn("description"))
-                        {
-                        <div class="edit-hero-right">
-                            <p class="edit-section__label">Description</p>
-                            <textarea class="form-input form-textarea form-textarea--add"
-                                      placeholder="Yarn colour, hook size, time to make..." maxlength="@FieldLimits.DescriptionMax" @bind="_description"></textarea>
-                        </div>
-                        }
-                    </div>
-
-                    @if (Fields.IsOn("patterns"))
-                    {
-                    <div class="edit-pattern-files" id="addPatternDisplay">
-                        @for (int i = 0; i < _queuedPatterns.Count; i++)
-                        {
-                            var idx = i;
-                            var p = _queuedPatterns[i];
-                            <div class="pattern-item">
-                                <div class="pattern-item__info">
-                                    @if (p.Type == "link")
-                                    {
-                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" class="pattern-item__icon">
-                                            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                                            <path d="M15 3h6v6M10 14L21 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                                        </svg>
-                                    }
-                                    else
-                                    {
-                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" class="pattern-item__icon">
-                                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
-                                            <path d="M14 2v6h6" stroke="currentColor" stroke-width="1.5" />
-                                        </svg>
-                                    }
-                                    <span class="pattern-item__name">@p.Name</span>
-                                </div>
-                                <button type="button" class="pattern-item__delete-btn" @onclick="() => RemoveQueuedPattern(idx)">
-                                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none">
-                                        <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                                    </svg>
-                                </button>
-                            </div>
-                        }
-                    </div>
-                    }
-                </div>
-
-                <!-- § Add Pattern File / Link -->
-                @if (Fields.IsOn("patterns"))
-                {
-                <div class="edit-section edit-section--divider">
-                    <p class="edit-section__label">Pattern Files (optional)</p>
-
-                    <div class="pattern-type-toggle" style="margin-bottom: 1rem;">
-                        <button type="button" class="pattern-type-btn @(_patternType == "file" ? "active" : "")" @onclick="ShowPatternFileMode">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z"
-                                      stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
-                                <path d="M14 2v6h6" stroke="currentColor" stroke-width="1.5" />
-                            </svg>
-                            File
-                        </button>
-                        <button type="button" class="pattern-type-btn @(_patternType == "link" ? "active" : "")" @onclick="ShowPatternLinkMode">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                                <path d="M15 3h6v6M10 14L21 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                            </svg>
-                            Link
-                        </button>
-                        <button type="button" class="pattern-type-btn @(_patternType == "notes" ? "active" : "")" @onclick="ShowPatternNotesMode">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                                <path d="M11 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                                <path d="M9 12h6M9 16h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                            </svg>
-                            Notes
-                        </button>
-                    </div>
-
-                    @if (_patternType == "file")
-                    {
-                        <div class="pattern-upload-row">
-                            <div class="form-group" style="margin:0; flex:1;">
-                                <label class="form-label">File name</label>
-                                <input class="form-input" type="text" maxlength="@FieldLimits.PatternNameMax" @bind="_pendingPatternName" @bind:event="oninput"
-                                       placeholder="e.g. Main pattern, Size chart...">
-                                </div>
-                                <div class="form-group" style="margin:0; flex:1;">
-                                    <label class="form-label">File</label>
-                                    <InputFile class="form-input" accept="@UploadRules.PatternFileAccept" OnChange="OnPatternFileSelected" />
-                                </div>
-                            </div>
-                        }
-                    else if (_patternType == "link")
-                        {
-                            <div class="pattern-upload-row">
-                                <div class="form-group" style="margin:0; flex:1;">
-                                    <label class="form-label">Link name</label>
-                                    <input class="form-input" type="text" maxlength="@FieldLimits.PatternNameMax" @bind="_pendingLinkName" @bind:event="oninput"
-                                           placeholder="e.g. Ravelry pattern, YouTube tutorial...">
-                                    </div>
-                                    <div class="form-group" style="margin:0; flex:1;">
-                                        <label class="form-label">URL</label>
-                                        <input class="form-input" type="url" maxlength="@FieldLimits.WebLinkMax" @bind="_pendingLinkUrl" @bind:event="oninput" placeholder="https://...">
-                                        </div>
-                                    </div>
-                                }
-                    else
-                                {
-                                    <div>
-                                        <textarea class="form-input form-textarea form-textarea--add"
-                                                  placeholder="Hook size, yarn weight, stitch count..." maxlength="@FieldLimits.DescriptionMax" @bind="_patternDescription"></textarea>
-                                    </div>
-                                }
-
-                                @if (_patternType != "notes")
-                                {
-                                    <button type="button" class="pattern-add-btn" @onclick="HandleAddPatternToList">
-                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-                                            <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                                        </svg>
-                                        <span>@(_patternType == "file" ? "Add file" : "Add link")</span>
-                                    </button>
-                                }
-                                @if (!string.IsNullOrEmpty(_patternQueueError))
-                                {
-                                    <p class="form-error">@_patternQueueError</p>
-                                }
-                            </div>
-                }
-                <!-- § Product Details -->
-                <div class="edit-section edit-section--divider">
-                    <p class="edit-section__label">Product Details</p>
-
-                    <div class="form-grid">
-                        <div class="form-group form-group--full">
-                            <label class="form-label" for="id_name">Product Name</label>
-                            <input class="form-input" type="text" id="id_name" placeholder="e.g. Bunny" maxlength="@FieldLimits.ProductNameMax" @bind="_name" @bind:event="oninput" @onkeydown="OnProductFieldKeyDown" />
-                            @if (NameErrorDisplay is not null)
-                            {
-                                <p class="form-error">@NameErrorDisplay</p>
-                            }
-                        </div>
-
-                        @if (Fields.IsOn("sku"))
-                        {
-                        <div class="form-group">
-                            <label class="form-label" for="id_sku">SKU</label>
-                            <input class="form-input" type="text" id="id_sku" autocomplete="off" maxlength="50" placeholder="@(_suggestedSku == "" ? "Optional" : $"e.g. {_suggestedSku}")" @bind="_sku" @bind:event="oninput" @onkeydown="OnProductFieldKeyDown" />
-                            @* DATA-1: optional text. The button fills in the suggestion (empty box = no SKU, that's fine). *@
-                            @if (_suggestedSku != "" && _sku.Trim() == "")
-                            {
-                                <button type="button" class="btn btn-link btn-sm p-0" @onclick="() => _sku = _suggestedSku">Use @_suggestedSku</button>
-                            }
-                            @if (SkuErrorDisplay is not null)
-                            {
-                                <p class="form-error">@SkuErrorDisplay</p>
-                            }
-                        </div>
-                        }
-
-                        <div class="form-group">
-                            <label class="form-label" for="id_price">Price ($)</label>
-                            <input class="form-input" type="number" step="0.01" min="0" max="@FieldLimits.PriceMax" id="id_price" placeholder="0.00" @bind="_price" @bind:event="oninput" @onkeydown="OnProductFieldKeyDown" />
-                            @if (PriceErrorDisplay is not null)
-                            {
-                                <p class="form-error">@PriceErrorDisplay</p>
-                            }
-                        </div>
-
-                        <div class="form-group">
-                            <label class="form-label" for="id_stock_quantity">Quantity</label>
-                            <input class="form-input" type="number" min="0" max="@FieldLimits.StockMax" id="id_stock_quantity" placeholder="0" @bind="_stock" @bind:event="oninput" @onkeydown="OnProductFieldKeyDown" />
-                            @if (StockErrorDisplay is not null)
-                            {
-                                <p class="form-error">@StockErrorDisplay</p>
-                            }
-                        </div>
-
-                        <div class="form-group">
-                            <label class="form-label">Discontinued</label>
-                            <label class="filter-bar__toggle" style="margin:0;">
-                                <input type="checkbox" class="toggle-input" id="id_discontinued" @bind="_discontinued" />
-                                <span class="filter-bar__toggle-track">
-                                    <span class="filter-bar__toggle-thumb"></span>
-                                </span>
-                            </label>
-                        </div>
-
-                        <div class="form-group form-group--categories">
-                            <label class="form-label">Categories</label>
-                            <div class="category-checkbox-grid">
-                                @foreach (var cat in _categories)
-                                {
-                                    <label class="category-checkbox">
-                                        <input type="checkbox" checked="@_selectedCategoryIds.Contains(cat.Id)"
-                                               @onchange="e => ToggleCategory(cat.Id, e)" />
-                                        <span>@cat.Name</span>
-                                    </label>
-                                }
-                            </div>
-                        </div>
-
-                        <div class="form-group form-group--categories">
-                            <label class="form-label" for="id_subCategory">Subcategory</label>
-                            <select class="form-input form-select-input" id="id_subCategory" @bind="_selectedSubCategoryId">
-                                <option value="">No subcategory</option>
-                                @foreach (var sub in _subCategories)
-                                {
-                                    <option value="@sub.Id">@sub.Name</option>
-                                }
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- § DATA-2: More fields (the new built-ins that are switched on + your own fields, in their order) -->
-                @if (_moreFields.Count > 0)
-                {
-                    <div class="edit-section edit-section--divider">
-                        <p class="edit-section__label">More fields</p>
-                        <div class="form-grid">
-                            @foreach (var field in _moreFields)
-                            {
-                                var key = ProductFormFields.ValueKey(field);
-                                <FieldEditor Field="field" @bind-Value="_fieldValues[key]" Error="@FieldErrorDisplay(field)" />
-                            }
-                        </div>
-                    </div>
-                }
-
-                <div class="form-card__footer">
-                    <button type="button" class="form-submit" @onclick="HandleAddProduct" disabled="@_addingProduct">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-                            <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                        </svg>
-                        Add Product
-                    </button>
-                </div>
-            </div>
+                    </PatternEditor>
+                </Patterns>
+            </ProductForm>
         </div>
-    </div>
 
-    <!-- ── CSV Import Tab (shell — not wired yet) ───────────────────── -->
-    <div class="tab-panel @(_activeTab == "csv" ? "active" : "")" id="tab-csv">
-        <div class="form-card">
-            <div class="form-card__header">
-                <h2 class="form-card__title">Import from CSV</h2>
-                <p class="form-card__sub">Upload a CSV file to bulk import products</p>
-            </div>
-            <div class="form-card__body">
-                <div class="csv-dropzone" id="csvDropzone">
-                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" class="csv-dropzone__icon">
-                        <path d="M12 15V3M12 3L8 7M12 3L16 7" stroke="#e8927c" stroke-width="2"
-                              stroke-linecap="round" stroke-linejoin="round" />
-                        <path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4" stroke="#e8927c" stroke-width="2"
-                              stroke-linecap="round" />
-                    </svg>
-                    <p class="csv-dropzone__text">
-                        Drop your CSV here or <label for="csvFileInput"
-                                                     class="csv-dropzone__browse">click to browse</label>
-                    </p>
-                    <p class="csv-dropzone__hint">Supports: name, sku, price, quantity, category columns</p>
-                    <input type="file" id="csvFileInput" accept=".csv" class="csv-dropzone__input">
-                    <p class="csv-dropzone__filename" id="csvFilename"></p>
-                </div>
-                <div class="form-card__footer">
-                    <button type="button" class="form-submit">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-                            <path d="M12 15V3M12 3L8 7M12 3L16 7" stroke="currentColor" stroke-width="2"
-                                  stroke-linecap="round" stroke-linejoin="round" />
-                        </svg>
-                        Import Products
-                    </button>
-                </div>
-            </div>
+        @* The one coral button. Phones: it sticks to the bottom of the screen, so a long form never hides it (Q-P3). *@
+        <div class="addp-save">
+            <Button Variant="ButtonVariant.Primary" Icon="plus" Loading="_saving" OnClick="SaveAsync" data-test="add-save">Add product</Button>
         </div>
-    </div>
+    }
 
-    <!-- ── Categories Tab ───────────────────────────── -->
+    @* ── Categories tab (old look until Step 4) ── *@
+    @if (_activeTab == "categories")
+    {
     <div class="tab-panel @(_activeTab == "categories" ? "active" : "")" id="tab-categories">
         <div class="form-card">
             <div class="form-card__header">
@@ -436,8 +120,11 @@
             </div>
         </div>
     </div>
+    }
 
-    <!-- ── Subcategories Tab ────────────────────────── -->
+    @* ── Subcategories tab (old look until Step 4) ── *@
+    @if (_activeTab == "subcategories")
+    {
     <div class="tab-panel @(_activeTab == "subcategories" ? "active" : "")" id="tab-subcategories">
         <div class="form-card">
             <div class="form-card__header">
@@ -496,34 +183,49 @@
             </div>
         </div>
     </div>
+    }
 </div>
 
 @code {
     private Logger? _log;
-    private string _activeTab = "manual";
+    private string _activeTab = "product";
 
-    private void ShowManualTab() => _activeTab = "manual";
-    private void ShowCsvTab() => _activeTab = "csv";
-    private void ShowCategoriesTab() => _activeTab = "categories";
-    private void ShowSubcategoriesTab() => _activeTab = "subcategories";
+    // The tabs: Product always, Categories / Subcategories only when they're switched on (DATA-3).
+    // The CSV Import tab is gone (it was never wired; Excel import is IO-2, its own phase later).
+    private List<(string Key, string Label)> TabItems
+    {
+        get
+        {
+            var items = new List<(string Key, string Label)> { ("product", "Product") };
+            if (_categoriesOn) items.Add(("categories", "Categories"));
+            if (_subcategoriesOn) items.Add(("subcategories", "Subcategories"));
+            return items;
+        }
+    }
 
-    // ── Shared lookup data ──
+    // ── What the page loads ──
     private List<CategoryModel> _categories = new();
     private List<SubCategoryModel> _subCategories = new();
     private string _suggestedSku = "";                                         // DATA-1: from the cache (SkuRules.SuggestNext)
     private readonly HashSet<string> _existingSkus = new(StringComparer.Ordinal);   // exact text, like the server
+    private List<FieldDefinitionModel> _allFields = new();                     // DATA-2: the account's product fields
+    private bool _categoriesOn = true;                                          // DATA-3: the account's settings
+    private bool _subcategoriesOn = true;
+    private List<ProductFormSection> _sections = new();                         // which boxes, in what order (ProductFormLayout)
 
-    // DATA-2: the account's product fields, the "More fields" boxes, and what's typed in them (text, keyed by ValueKey)
-    private List<FieldDefinitionModel> _allFields = new();
-    private List<FieldDefinitionModel> _moreFields = new();
-    private Dictionary<string, string> _fieldValues = new();
+    // ── What's typed / picked ──
+    private ProductFormValues _values = new();
+    private ShrunkPhoto? _photo;                                                // kept until Save (the product doesn't exist yet)
+    private readonly List<PatternQueueItem> _queuedPatterns = new();            // sent after the product is saved
+    private bool _hasAttemptedSubmit;                                           // errors only show after the first Save press
+    private bool _saving;
 
     protected override async Task OnInitializedAsync()
     {
         _log = LogService.GetLogger(nameof(AddProduct));
 
         // The sync engine can swap a phone-only category / subcategory id for the real one while this page is open.
-        // Listen, so the lists (and the ticked boxes) follow the change.
+        // Listen, so the lists (and the ticked ones) follow the change.
         CategoryService.CategoriesRefreshed += OnCategoriesRefreshed;
         SubCategoryService.SubCategoriesRefreshed += OnSubCategoriesRefreshed;
 
@@ -534,18 +236,26 @@
             var suggestedSkuTask = ProductService.GetSuggestedSkuAsync();
             var productsTask = ProductService.GetProductsAsync();
             var fieldsTask = Fields.GetFieldsAsync();
+            var settingsTask = AccountSettings.GetSettingsAsync();
 
-            await Task.WhenAll(categoriesTask, subCategoriesTask, suggestedSkuTask, productsTask, fieldsTask);
+            await Task.WhenAll(categoriesTask, subCategoriesTask, suggestedSkuTask, productsTask, fieldsTask, settingsTask);
 
             _categories = categoriesTask.Result;
             _subCategories = subCategoriesTask.Result;
             _suggestedSku = suggestedSkuTask.Result;
             RebuildExistingSkus(productsTask.Result);
-
-            // DATA-2: one empty box per "More fields" field
             _allFields = fieldsTask.Result;
-            _moreFields = ProductFormFields.MoreFields(_allFields, isEdit: false);
-            foreach (var field in _moreFields) _fieldValues[ProductFormFields.ValueKey(field)] = "";
+            _categoriesOn = settingsTask.Result.UseCategories;
+            _subcategoriesOn = settingsTask.Result.UseSubcategories;
+
+            // Which sections and boxes the form shows (fields switched off are gone, the rest in Settings order)
+            _sections = ProductFormLayout.Sections(new ProductFormChoices
+            {
+                IsEdit = false,
+                CategoriesOn = _categoriesOn,
+                SubcategoriesOn = _subcategoriesOn,
+                Fields = _allFields,
+            });
 
             _log.Info("Add Products page loaded: {0} categories, {1} subcategories, suggested SKU {2}, {3} existing SKUs.",
                 _categories.Count, _subCategories.Count, _suggestedSku, _existingSkus.Count);
@@ -583,33 +293,38 @@
     {
         _ = InvokeAsync(() =>   // the event can arrive on a background thread, so hop onto the UI thread
         {
-            var tickedNames = _categories.Where(c => _selectedCategoryIds.Contains(c.Id)).Select(c => c.Name).ToList();
+            var tickedNames = new List<string>();
+            foreach (var category in _categories)
+            {
+                if (_values.CategoryIds.Contains(category.Id)) tickedNames.Add(category.Name);
+            }
 
             _categories = fresh.OrderBy(c => c.Name).ToList();
 
-            _selectedCategoryIds.Clear();
-            foreach (var category in _categories.Where(c => tickedNames.Contains(c.Name, StringComparer.OrdinalIgnoreCase)))
+            var ticked = new List<int>();
+            foreach (var category in _categories)
             {
-                _selectedCategoryIds.Add(category.Id);
+                if (tickedNames.Contains(category.Name, StringComparer.OrdinalIgnoreCase)) ticked.Add(category.Id);
             }
+            _values.CategoryIds = ticked;
 
             StateHasChanged();
         });
     }
 
-    // Same idea for the one chosen subcategory (it is kept as text in _selectedSubCategoryId).
+    // Same idea for the one chosen subcategory (kept as text in _values.SubCategoryId)
     private void OnSubCategoriesRefreshed(List<SubCategoryModel> fresh)
     {
         _ = InvokeAsync(() =>
         {
-            var chosenName = _subCategories.FirstOrDefault(s => s.Id.ToString() == _selectedSubCategoryId)?.Name;
+            var chosenName = _subCategories.FirstOrDefault(s => s.Id.ToString() == _values.SubCategoryId)?.Name;
 
             _subCategories = fresh.OrderBy(s => s.Name).ToList();
 
             if (chosenName is not null)
             {
                 var match = _subCategories.FirstOrDefault(s => string.Equals(s.Name, chosenName, StringComparison.OrdinalIgnoreCase));
-                _selectedSubCategoryId = match?.Id.ToString() ?? "";   // the subcategory is gone: nothing chosen any more
+                _values.SubCategoryId = match?.Id.ToString() ?? "";   // the subcategory is gone: nothing chosen any more
             }
 
             StateHasChanged();
@@ -623,184 +338,159 @@
         SubCategoryService.SubCategoriesRefreshed -= OnSubCategoriesRefreshed;
     }
 
-    // ── Add Product ──
-    private string _name = "";
-    private string _sku = "";   // DATA-1: optional text
-    private decimal? _price;
-    private int? _stock;
-    private bool _discontinued;
-    private string _description = "";
-    private string _patternDescription = "";   // the Notes box in the pattern section (saved as the product's patternDescription)
-    private readonly HashSet<int> _selectedCategoryIds = new();
-    private string _selectedSubCategoryId = "";
+    // ── The form's problems ──
 
-    private bool _addingProduct;
-    private string? _productError;
-    private string? _productSuccess;
-    private bool _hasAttemptedSubmit;
-
-    private void ToggleCategory(int categoryId, ChangeEventArgs e)
+    // What the checks need to know besides what's typed
+    private ProductFormCheckInput CheckInput()
     {
-        var isChecked = e.Value is bool b && b;
-        if (isChecked) _selectedCategoryIds.Add(categoryId);
-        else _selectedCategoryIds.Remove(categoryId);
+        var input = new ProductFormCheckInput
+        {
+            Sections = _sections,
+            Fields = _allFields,
+            SuggestedSku = _suggestedSku,
+            LoadedCustomValues = new Dictionary<string, string>(),   // a new product: every filled-in value counts as changed
+        };
+        foreach (var sku in _existingSkus) input.TakenSkus.Add(sku);
+        return input;
     }
 
-    // F5e: every limit comes from FieldLimits (the same numbers the service and the server use)
-    private string? ComputeNameError()
+    // box key -> sentence. null until the first Save press, then worked out again on every redraw, so they follow your typing.
+    private Dictionary<string, string>? Problems
     {
-        return FieldLimits.CheckText(_name, "Product name", FieldLimits.ProductNameMin, FieldLimits.ProductNameMax);
+        get
+        {
+            if (!_hasAttemptedSubmit) return null;
+            return ProductFormChecks.Problems(_values, CheckInput());
+        }
     }
 
-    private string? ComputeSkuError()
+    private string? Problem(string box)
     {
-        // DATA-1: empty = no SKU, that's allowed. Filled in = at most 50 characters and not used by another product.
-        var sku = _sku.Trim();
-        var problem = FieldLimits.CheckText(sku, "SKU", 0, FieldLimits.SkuMaxLength);
-        if (problem is not null) return problem;
-
-        if (sku != "" && _existingSkus.Contains(sku)) return $"SKU {sku} is already taken. Next available: {_suggestedSku}.";
+        var problems = Problems;
+        if (problems is null) return null;
+        if (problems.TryGetValue(box, out var problem)) return problem;
         return null;
     }
 
-    private string? ComputePriceError()
+    // Nothing to do: being called is enough to redraw the page (and so the problems)
+    private void FormChanged()
     {
-        if (_price is null) return "Price is required.";
-        return FieldLimits.CheckMoney(_price.Value, "Price", FieldLimits.PriceMin, FieldLimits.PriceMax);
     }
 
-    private string? ComputeStockError()
+    // ── Photo and patterns: kept here until Save ──
+
+    private string? PhotoPreviewUrl =>
+        _photo is null ? null : $"data:{_photo.ContentType};base64,{Convert.ToBase64String(_photo.Bytes)}";
+
+    // PhotoPicker already shrank and checked it (size, storage), so it can be kept as it is
+    private void KeepPhoto(ShrunkPhoto photo)
     {
-        if (_stock is null) return "Stock quantity is required.";
-        return FieldLimits.CheckWholeNumber(_stock.Value, "Stock", FieldLimits.StockMin, FieldLimits.StockMax);
+        _photo = photo;
+        _log?.Info("Photo picked ({0} bytes to upload).", photo.Bytes.Length);
     }
 
-    // The two big text boxes have no error line of their own, so their problem shows in the red message at the top.
-    // (Their maxlength already stops typing past the limit, so this is only a safety net.)
-    private string? ComputeTextBoxesError()
+    private void RemovePhoto()
     {
-        var problem = FieldLimits.CheckText(_description, "Description", 0, FieldLimits.DescriptionMax);
-        if (problem is not null) return problem;
-
-        return FieldLimits.CheckText(_patternDescription, "Pattern notes", 0, FieldLimits.DescriptionMax);
+        _photo = null;
     }
 
-    private string? NameErrorDisplay => _hasAttemptedSubmit ? ComputeNameError() : null;
-    private string? SkuErrorDisplay => _hasAttemptedSubmit ? ComputeSkuError() : null;
-    private string? PriceErrorDisplay => _hasAttemptedSubmit ? ComputePriceError() : null;
-    private string? StockErrorDisplay => _hasAttemptedSubmit ? ComputeStockError() : null;
-
-    // DATA-2: the problem under one "More fields" box, after Save was pressed (same sentences as the server)
-    private string? FieldErrorDisplay(FieldDefinitionModel field)
+    // PatternEditor already checked the name / link / file. null = it worked (the editor empties its boxes).
+    private Task<string?> QueuePatternAsync(PatternQueueItem pattern)
     {
-        if (!_hasAttemptedSubmit) return null;
-        return ProductFormFields.CheckBox(field, _fieldValues, new Dictionary<string, string>());
-    }
-
-    private bool AnyFieldError()
-    {
-        foreach (var field in _moreFields)
-        {
-            if (ProductFormFields.CheckBox(field, _fieldValues, new Dictionary<string, string>()) is not null) return true;
-        }
-        return false;
+        _queuedPatterns.Add(pattern);
+        _log?.Info("Queued pattern \"{0}\" ({1}).", pattern.Name, pattern.Type);
+        StateHasChanged();
+        return Task.FromResult<string?>(null);
     }
 
     // "(SKU HAT-3)" in messages, or nothing when SKUs are switched off (Q-F6)
     private string SkuForMessage(string? sku) => Fields.IsOn("sku") ? SkuRules.ForMessage(sku) : "";
 
-    private async Task OnProductFieldKeyDown(KeyboardEventArgs e)
+    // ── Save ──
+    private async Task SaveAsync()
     {
-        if (e.Key == "Enter")
-        {
-            await HandleAddProduct();
-        }
-    }
+        if (_saving) return;   // Enter pressed while a save is still running
 
-    private async Task HandleAddProduct()
-    {
-        _productError = null;
-        _productSuccess = null;
+        // 1. Check everything. A problem shows under its box (from now on they follow your typing).
         _hasAttemptedSubmit = true;
+        var problems = ProductFormChecks.Problems(_values, CheckInput());
+        if (problems.Count > 0) return;
 
-        _stock ??= 0;
+        var price = ProductFormChecks.ReadPrice(_values.PriceText);
+        var stock = ProductFormChecks.ReadStock(_values.StockText);   // empty = 0, like before
+        if (price is null || stock is null) return;   // can't happen: the checks above refuse both
 
-        if (ComputeNameError() is not null || ComputeSkuError() is not null ||
-            ComputePriceError() is not null || ComputeStockError() is not null || AnyFieldError())
-        {
-            return;
-        }
-
-        _productError = ComputeTextBoxesError();
-        if (_productError is not null) return;
-
-        _addingProduct = true;
-        _log?.Info("Add Product clicked: \"{0}\" (SKU {1}).", _name, _sku);
+        _saving = true;
+        _log?.Info("Add Product clicked: \"{0}\" (SKU {1}).", _values.Name, _values.Sku);
 
         try
         {
+            // 2. The request, from what's typed
             var request = new CreateProductRequest
             {
-                Name = _name.Trim(),
-                Sku = _sku.Trim(),
-                Price = _price.Value,
-                StockQuantity = _stock.Value,
-                Discontinued = _discontinued,
-                Description = _description,
-                PatternDescription = _patternDescription,
-                Categories = _selectedCategoryIds.ToList(),
-                SubCategory = int.TryParse(_selectedSubCategoryId, out var subId) ? subId : null,
+                Name = _values.Name.Trim(),
+                Sku = _values.Sku.Trim(),
+                Price = price.Value,
+                StockQuantity = stock.Value,
+                Discontinued = _values.Discontinued,
+                Description = _values.Description,
+                PatternDescription = _values.PatternNotes,
+                Categories = new List<int>(_values.CategoryIds),
+                SubCategory = int.TryParse(_values.SubCategoryId, out var subId) ? subId : null,
             };
 
-            // DATA-2: the "More fields" values (a new product: every filled-in custom value counts as changed)
-            _productError = ProductFormFields.FillRequest(request, _fieldValues, _allFields, new Dictionary<string, string>());
-            if (_productError is not null) return;
+            // DATA-2: the More fields values (a new product: every filled-in custom value counts as changed)
+            var fillProblem = ProductFormFields.FillRequest(request, _values.FieldValues, _allFields, new Dictionary<string, string>());
+            if (fillProblem is not null)
+            {
+                Toasts.Show(fillProblem, ToastTone.Problem);
+                return;
+            }
 
+            // 3. Save it (on this device + the outbox, so it works offline too)
             var (success, product, error) = await ProductService.CreateProductAsync(request);
-
-            if (success && product is not null)
+            if (!success || product is null)
             {
-                // The photo and patterns picked in the form belong to the new product. Until now they were collected
-                // but never sent. Queue them against the product id (it may still be phone-only, that is fine:
-                // they wait for the product to be created and then follow its real id).
-                var problems = new List<string>();
-
-                if (_imageBytes is not null)
-                {
-                    var (imageSaved, _, imageError) = await ProductService.UploadProductImageAsync(
-                        product.Id, _imageBytes, _imageFileName ?? "photo", _imageContentType ?? "");
-                    if (!imageSaved) problems.Add(imageError ?? "The photo couldn't be saved.");
-                }
-
-                if (_queuedPatterns.Count > 0)
-                {
-                    var (patternsSaved, _, patternError) = await ProductService.AddPatternFilesAsync(product.Id, _queuedPatterns);
-                    if (!patternsSaved) problems.Add(patternError ?? "The patterns couldn't be saved.");
-                }
-
-                PendingMessage.Message = new PageMessage
-                {
-                    Text = problems.Count == 0
-                        ? $"Added \"{product.Name}\"{SkuForMessage(product.Sku)}."
-                        : $"Added \"{product.Name}\"{SkuForMessage(product.Sku)}, but: {string.Join(" ", problems)} Open the product to try again.",
-                    CssTag = problems.Count == 0 ? "success" : "warning",
-                };
-
-                Nav.NavigateTo("/home");
+                Toasts.Show(error ?? "Something went wrong.", ToastTone.Problem);   // you stay here with what you typed
+                return;
             }
-            else
+
+            // 4. The photo and patterns belong to the new product: send them against its id. It may still be phone-only,
+            //    that's fine: they wait for the product to be created and then follow its real id.
+            var notSaved = new List<string>();
+
+            if (_photo is not null)
             {
-                _productError = error ?? "Something went wrong.";
+                var (photoSaved, _, photoError) = await ProductService.UploadProductImageAsync(
+                    product.Id, _photo.Bytes, _photo.FileName, _photo.ContentType);
+                if (!photoSaved) notSaved.Add(photoError ?? "The photo couldn't be saved.");
             }
+
+            if (_queuedPatterns.Count > 0)
+            {
+                var (patternsSaved, _, patternError) = await ProductService.AddPatternFilesAsync(product.Id, _queuedPatterns);
+                if (!patternsSaved) notSaved.Add(patternError ?? "The patterns couldn't be saved.");
+            }
+
+            // 5. Back to Home, which shows this as a toast
+            PendingMessage.Message = new PageMessage
+            {
+                Text = notSaved.Count == 0
+                    ? $"Added \"{product.Name}\"{SkuForMessage(product.Sku)}."
+                    : $"Added \"{product.Name}\"{SkuForMessage(product.Sku)}, but: {string.Join(" ", notSaved)} Open the product to try again.",
+                CssTag = notSaved.Count == 0 ? "success" : "warning",
+            };
+
+            Nav.NavigateTo("/home");
         }
         catch (Exception ex)
         {
-            _log?.Error(ex, "Add Product threw unexpectedly for \"{0}\" (SKU {1}).", _name, _sku);
-            _productError = "Something went wrong. Please try again.";
+            _log?.Error(ex, "Add Product threw unexpectedly for \"{0}\" (SKU {1}).", _values.Name, _values.Sku);
+            Toasts.Show("Something went wrong. Please try again.", ToastTone.Problem);
         }
         finally
         {
-            _addingProduct = false;
+            _saving = false;
         }
     }
 
@@ -1074,183 +764,5 @@
         {
             _subCategoryDeleting.Remove(id);
         }
-    }
-
-    // ── Image ──
-    private byte[]? _imageBytes;
-    private string? _imageContentType;
-    private string? _imageFileName;
-    private string? _imageError;
-
-    private string? _imagePreviewUrl =>
-        _imageBytes is null ? null : $"data:{_imageContentType};base64,{Convert.ToBase64String(_imageBytes)}";
-
-    private async Task OnImageSelected(InputFileChangeEventArgs e)
-    {
-        _imageError = null;
-        try
-        {
-            var file = e.File;
-            const long maxSize = 15 * 1024 * 1024; // 15 MB, same as the server (K3: big photos are shrunk below first)
-            if (file.Size > maxSize)
-            {
-                _imageError = "Image must be under 15 MB.";
-                return;
-            }
-
-            using var stream = file.OpenReadStream(maxSize);
-            using var ms = new MemoryStream();
-            await stream.CopyToAsync(ms);
-
-            // K3: shrink on the device first (≤1600 px JPEG, upright). The small version is what gets previewed, queued and uploaded.
-            var photo = await PhotoShrinker.ShrinkForUploadAsync(ms.ToArray(), file.Name, file.ContentType);
-
-            // Same checks as the server, BEFORE it's queued: a refused photo shows its message here, never as a Sync Issue
-            var photoError = UploadRules.CheckPhoto(photo.Bytes)
-                             ?? UploadRules.CheckStorage(photo.Bytes.Length, AppState.StorageUsedBytes, AppState.StorageLimitBytes);
-            if (photoError is not null)
-            {
-                _imageError = photoError;
-                _imageBytes = null;   // don't keep a photo that would be refused
-                return;
-            }
-
-            _imageBytes = photo.Bytes;
-            _imageContentType = photo.ContentType;
-            _imageFileName = photo.FileName;
-            _log?.Info("Selected image ({0} bytes picked, {1} bytes to upload).", file.Size, _imageBytes.Length);
-        }
-        catch (Exception ex)
-        {
-            _log?.Error(ex, "Selecting image failed.");
-            _imageError = "Couldn't read that image. Try a different file.";
-        }
-    }
-
-    // ── Pattern Files / Links ──
-    private string _patternType = "file"; // "file" | "link" | "notes"
-    private string _pendingPatternName = "";
-    private byte[]? _pendingPatternFileBytes;
-    private string? _pendingPatternFileName;
-    private string? _pendingPatternContentType;
-    private string _pendingLinkName = "";
-    private string _pendingLinkUrl = "";
-    private string? _patternQueueError;
-    private readonly List<PatternQueueItem> _queuedPatterns = new();
-
-    private void ShowPatternFileMode() => _patternType = "file";
-    private void ShowPatternLinkMode() => _patternType = "link";
-    private void ShowPatternNotesMode() => _patternType = "notes";
-
-    private async Task OnPatternFileSelected(InputFileChangeEventArgs e)
-    {
-        _patternQueueError = null;
-        _pendingPatternFileBytes = null;   // forget any earlier pick, so a refused file can never be added
-        try
-        {
-            var file = e.File;
-            if (file.Size > UploadRules.MaxPatternFileBytes)
-            {
-                _patternQueueError = "That file is too big. The limit is 25 MB.";
-                return;
-            }
-            using var stream = file.OpenReadStream(UploadRules.MaxPatternFileBytes);
-            using var ms = new MemoryStream();
-            await stream.CopyToAsync(ms);
-            var bytes = ms.ToArray();
-
-            // Same checks as the server, BEFORE it can be queued: a refused file shows its message here, never as a Sync Issue
-            var error = UploadRules.CheckPatternFile(bytes, file.Name)
-                        ?? UploadRules.CheckStorage(bytes.Length, AppState.StorageUsedBytes, AppState.StorageLimitBytes);
-            if (error is not null)
-            {
-                _patternQueueError = error;
-                _log?.Info("Pattern file \"{0}\" refused before upload: {1}", file.Name, error);
-                return;
-            }
-
-            _pendingPatternFileBytes = bytes;
-            _pendingPatternFileName = file.Name;
-            _pendingPatternContentType = file.ContentType;
-        }
-        catch (Exception ex)
-        {
-            _log?.Error(ex, "Selecting pattern file failed.");
-            _patternQueueError = "Couldn't read that file. Try a different one.";
-        }
-    }
-
-    private void HandleAddPatternToList()
-    {
-        _patternQueueError = null;
-
-        if (_patternType == "file")
-        {
-            if (string.IsNullOrWhiteSpace(_pendingPatternName))
-            {
-                _patternQueueError = "Please enter a file name.";
-                return;
-            }
-            // F5e: the name's size limit
-            _patternQueueError = FieldLimits.CheckText(_pendingPatternName, "Pattern name", FieldLimits.PatternNameMin, FieldLimits.PatternNameMax);
-            if (_patternQueueError is not null) return;
-            if (_pendingPatternFileBytes is null)
-            {
-                _patternQueueError = "Please choose a file.";
-                return;
-            }
-
-            _queuedPatterns.Add(new PatternQueueItem
-            {
-                Name = _pendingPatternName.Trim(),
-                Type = "file",
-                FileBytes = _pendingPatternFileBytes,
-                FileName = _pendingPatternFileName,
-                ContentType = _pendingPatternContentType,
-            });
-
-            _log?.Info("Queued pattern file \"{0}\".", _pendingPatternName);
-
-            _pendingPatternName = "";
-            _pendingPatternFileBytes = null;
-            _pendingPatternFileName = null;
-            _pendingPatternContentType = null;
-        }
-        else if (_patternType == "link")
-        {
-            if (string.IsNullOrWhiteSpace(_pendingLinkName))
-            {
-                _patternQueueError = "Please enter a link name.";
-                return;
-            }
-            if (string.IsNullOrWhiteSpace(_pendingLinkUrl))
-            {
-                _patternQueueError = "Please enter a URL.";
-                return;
-            }
-            // F5e: the name's size limit, and the link must be http(s) and at most 500 characters
-            _patternQueueError = FieldLimits.CheckText(_pendingLinkName, "Pattern name", FieldLimits.PatternNameMin, FieldLimits.PatternNameMax);
-            if (_patternQueueError is not null) return;
-            _patternQueueError = FieldLimits.CheckWebLink(_pendingLinkUrl);
-            if (_patternQueueError is not null) return;
-
-            _queuedPatterns.Add(new PatternQueueItem
-            {
-                Name = _pendingLinkName.Trim(),
-                Type = "link",
-                Url = _pendingLinkUrl.Trim(),
-            });
-
-            _log?.Info("Queued pattern link \"{0}\".", _pendingLinkName);
-
-            _pendingLinkName = "";
-            _pendingLinkUrl = "";
-        }
-    }
-
-    private void RemoveQueuedPattern(int index)
-    {
-        if (index >= 0 && index < _queuedPatterns.Count)
-            _queuedPatterns.RemoveAt(index);
     }
 }

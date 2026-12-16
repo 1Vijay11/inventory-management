@@ -1,0 +1,62 @@
+/* P3-4 Step 3: the Add Product page around the shared form (ProductForm brings its own card). Only tokens.css values.
+   Phone: full width with 16 px sides. Windows: one centred column, 720 px at most (mockups round 2), so the tab strip, the
+   card and the Save button all line up. */
+.addp-page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: var(--space-4) var(--space-4) 0;
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-style: normal;   /* today's app.css makes the whole app italic; the new look has no italics */
+    font-size: var(--text-base);
+}
+
+/* Page titles follow the theme's text colour (design skill rule; only Home's "Inventory" stays the normal text colour) */
+.addp-title {
+    margin: 0 0 var(--space-5);
+    font-family: var(--font-head);
+    font-weight: var(--weight-head);
+    font-size: var(--text-2xl);
+    line-height: 1.2;
+    color: var(--color-accent-text);
+}
+
+/* Blazor moves the focus to the h1 after a page change (for screen readers); that's not the user's doing, so no ring */
+.addp-title:focus {
+    outline: none;
+}
+
+/* the tab strip, then a gap before the card */
+.addp-page ::deep .ui-tabs {
+    margin-bottom: var(--space-5);
+}
+
+/* Phones: Save sticks to the bottom of the screen while the form scrolls under it (Q-P3), full width */
+.addp-save {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin: var(--space-5) calc(-1 * var(--space-4)) 0;
+    padding: var(--space-3) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+    background: var(--color-bg);
+    border-top: 1px solid var(--color-border-soft);
+}
+
+.addp-save ::deep .ui-button {
+    width: 100%;
+}
+
+/* Windows: Save is a normal button under the card, on the left (mockup "pfoot") */
+@media (min-width: 768px) {
+    .addp-save {
+        position: static;
+        margin: var(--space-5) 0 var(--space-7);
+        padding: 0;
+        background: none;
+        border-top: none;
+    }
+
+    .addp-save ::deep .ui-button {
+        width: auto;
+    }
+}

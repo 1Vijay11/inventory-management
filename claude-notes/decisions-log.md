@@ -23,6 +23,18 @@ Newest at the top. Each entry: what was decided, and why.
 - **cssrules now also checks `Components/Products`.**
 - **Yes / No keeps "Not set"** as its first option (as before), so empty stays different from "no".
 
+## 2026-12-16 — P3-4 Step 3 (user: "START" = Q-S3 tab strip now, Q-S4 failure = toast; the rest are Claude's calls)
+- **Q-S3: the new tab strip now** (CSV Import gone, Categories / Subcategories tabs only when on, no strip when both off),
+  with the old category / subcategory panels under it until Step 4. *Why:* the strip belongs to the whole page.
+- **Q-S4: a failed save is a toast** and you stay on the page with what you typed. *Why:* no alert boxes (design rules).
+  *Found:* `CreateProductAsync` always goes through the outbox, so a server refusal never reaches this page; the toast only
+  covers the app's own checks (the server's answer shows later in Sync Issues, as before).
+- **Save waits with the Button's own `Loading` shimmer**, not "Adding…" words. *Why:* the Button already does that (and
+  ignores a second tap).
+- **The live checks went into `t_productform_live.mjs`** (parts add / add-offline / add-back / tabs), not a new
+  `t_product_live.mjs`. *Why:* that file already says its later parts test the real pages.
+- **Page title in the theme colour** (`--color-accent-text`), like Settings; only Home's stays the normal colour.
+
 ## 2026-12-16 — Home's title back to its old colour (user)
 - "Change the inventory title back to the original colour, I liked it more before": Home's "Inventory" is the normal text
   colour again (the one line taken out of `Home.razor.css`). Settings and the coming Add / Edit titles keep the theme colour.

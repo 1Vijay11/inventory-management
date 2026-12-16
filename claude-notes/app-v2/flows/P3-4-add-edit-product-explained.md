@@ -143,3 +143,42 @@ switched-off boxes, widths at 390 / 1280, pills, Use SKU, Enter, errors follow t
 Edit's read-only boxes, dark date box); uicheck design 390 + 1280, light + dark + reduce motion; `t_settings_live design` 42/42
 and `device` 26/26 (Segmented changed); cssrules (now also checks `Components/Products`); iconcheck (6 new Lucide icons:
 image, camera, file, external-link, file-text, upload); old `/add-product` loads, no errors; Windows + Android 0 errors.
+
+## Step 3 · Add Product's Product tab on the shared pieces (2026-12-16) ✅
+
+`AddProduct.razor` now only does its own jobs; the form itself is `ProductForm` from Step 2. The Categories / Subcategories
+tabs are still the old ones (Step 4). Edit Product is untouched (Step 5).
+
+```
+ AddProduct.razor
+   OnInitializedAsync   loads categories, subcategories, suggested SKU, product list (taken SKUs), fields,
+                        account settings (categories / subcategories on) -> ProductFormLayout.Sections(...)
+   _values              ONE ProductFormValues: everything typed / picked (replaces ~20 loose fields)
+   Problems             null until the first Save press, then ProductFormChecks.Problems(...) on every redraw
+   <Tabs>               Product | Categories | Subcategories (only the ones switched on; one left = no strip)
+   <ProductForm ...>
+       <PhotoPicker>    hands back the shrunk + checked photo -> _photo (kept until Save)
+       <PatternEditor>  hands back a checked pattern -> _queuedPatterns; <PatternRow> ✕ takes one out
+   <Button add-save>    SaveAsync (Enter in a box too)
+ SaveAsync
+   1. checks (problems show under their boxes) -> 2. request + FillRequest -> 3. CreateProductAsync (cache + outbox)
+   -> 4. photo, then patterns, against the new id (phone-only id is fine: they wait) -> 5. Home with "Added ..." (toast)
+   A problem in 2 or 3 = a toast, you stay with what you typed.
+```
+
+**The 13 Add items from "What the pages do today", ticked:**
+1 ✓ same loads (+ account settings) · 2 ✓ same id-swap listeners, now on `_values.CategoryIds` / `SubCategoryId` ·
+3 ✓ name limits (`ProductFormChecks`) · 4 ✓ SKU optional, "Use KEY-05", "already taken. Next available" · 5 ✓ price /
+quantity (empty = 0) · 6 ✓ Discontinued switch, category pills, Subcategory `Select` · 7 ✓ description / pattern notes limits
+(now under their own box) · 8 ✓ More fields, the server's sentences · 9 ✓ errors only after Save, follow typing; Enter saves ·
+10 ✓ photo: box = button, shrink + checks (`PhotoPicker`) · 11 ✓ File / Link / Notes, queued, ✕ removes · 12 ✓ create, then
+photo + patterns · 13 ✓ "Added "Bunny" (SKU BUN-01)." on Home, or the warning; a failure stays (now a toast).
+14 (Categories / Subcategories tabs) is Step 4. 15 (CSV tab) is gone (Q-P1).
+
+**Look:** one 720 px column on Windows (title, strip, card and Save line up); phones full width. The title uses the theme's
+text colour. Save: under the card on the left (Windows); on phones a bar stuck to the bottom of the screen (`position:
+sticky`), so a long form never hides it.
+
+**Checks:** `t_productform_live add` 35/35 (every kind saved and read back from the server, photo + 2 patterns, a 3rd
+removed, taken SKU, Use, Enter, errors, Home toast, phone Save at the bottom, no sideways scroll), `tabs` 8/8, `add-offline`
+2/2 with the server stopped + `add-back` 5/5 once it was back, `design` 58/58; uicheck light + dark at 390 / 1280.

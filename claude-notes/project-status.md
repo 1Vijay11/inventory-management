@@ -2,13 +2,17 @@
 
 *Last updated: 2026-12-16 (3.4 Step 2)*
 
-## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 3 started (design OK'd, no app code yet)
-Your "START" = OK with Q-S3 (tab strip now) + Q-S4 (failure = toast). "Step 3 in detail" is in the plan. Started:
-`t_productform_live.mjs` knows the parts add / add-offline / add-back / tabs, but they are stubs ("CANNOT CHECK").
-Found while reading: `CreateProductAsync` ALWAYS goes through the outbox, so a server refusal never reaches the page; the
-"failure toast" only covers the service's own checks (drop the "refused save" row from part "add").
-**Next (Claude):** write part "add" (fails on the old page), then rebuild `AddProduct.razor` (3a–3d), run the checks, notes.
-The Debug app was NOT running at the start; the dev server was.
+## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 3 ✅ (Add Product's Product tab) on `v2/p3-4-add-edit-product`
+`/add-product` is in the new look: title "Add product", the Phase 2 tab strip (no CSV tab; Categories / Subcategories only
+when on), the shared `ProductForm` (+ `PhotoPicker`, `PatternEditor`, `PatternRow`), one coral "Add product" button (sticks
+to the bottom on phones), toasts instead of alert boxes. `AddProduct.razor` 1,256 → 768 lines (the old Categories /
+Subcategories tabs are still inside: Step 4). New `AddProduct.razor.css`. Edit Product untouched.
+Also: Home's "Inventory" title is the normal text colour again (your ask).
+Checks: `t_productform_live add` 35/35 (failed first on the old page: 1/2), `tabs` 8/8, `add-offline` 2/2 (server stopped)
++ `add-back` 5/5 (product, photo, link reached the server), `design` 58/58; uicheck add-product 390 / 1280 light + dark;
+productformcheck 64/64; cssrules; iconcheck; Windows + Android 0 errors. Bug **B-58** written down (a damaged PNG passes
+the app's check, the server refuses it later).
+**Next (Claude):** Step 4, the Categories / Subcategories tabs (FIX-6, FIX-7, delete sheet): design into the plan first.
 
 ## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 2 ✅ (shared form pieces) on `v2/p3-4-add-edit-product`
 On `/design` ("Product form"), not yet on the real pages: `ProductForm`, `CategoryPicker`, `PhotoPicker`, `PatternEditor`,
