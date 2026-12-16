@@ -232,6 +232,46 @@ touches the boxes of an open sheet.
 first). uicheck `/settings` at 390 + 1280, light / dark / reduce motion; Windows + Android 0 errors. Flow doc, `project-status.md`,
 `decisions-log.md`, bug log. No new data is collected, so no Privacy Policy change.
 
+### Step 6 in detail (written 2026-12-15, before any Step 6 code; waiting for your OK)
+
+**What I found when I searched first:**
+- `SettingsTemp.razor` (489 lines, `/settings-temp`) is opened by nothing any more: Step 5 removed the "More settings" row.
+  No test, menu or `.cs` file points at it. Its "TEMP LINK TO DEISGN" is the **only** link to `/design` in the app.
+- Every service method and `SettingsText` helper it calls is also used by `Settings.razor` or `ProductFieldsGroup.razor`, so
+  deleting the page leaves no dead C# behind.
+- It only uses **Bootstrap** classes (`card`, `btn`, `form-check` …), not `app.css` ones. So deleting it frees **no** `app.css`
+  rules. This branch never changed `app.css`, and the new Settings files' own CSS (`Settings.razor.css`,
+  `ProductFieldsGroup.razor.css`) has no unused rules.
+- `app.css` does have ~95 classes nothing uses (the old top bar `nav-*`, old footer `site-footer*`, `page-head*`, `metric*` …),
+  but those were freed by Phase 2 (Task 13), not by Settings, and a few only *look* unused because the page builds the name
+  (`metric--@kind`, `tag--@kind`, `gc-@n`). The decisions log already says they go "with Bootstrap in Phase 3". Q-C1 below.
+
+**What Step 6 changes:**
+1. Delete `Components/Pages/SettingsTemp.razor`. (`/settings-temp` then shows the app's normal "not found".)
+2. **`uicheck` learns `/settings`'s own Look controls.** Today `--dark` / `--reduce-motion` only work on `/design` (they press
+   that page's preview switches). On `/settings` it will press the real ones instead: Appearance = Dark
+   (`[data-test="look-mode"] [data-value="dark"]`) and the Reduce motion switch (`look-reduce-motion`). Before pressing, it
+   **writes down** what Appearance and Reduce motion were, and in its `finally` puts **both back** (like `back-to-profile` on
+   `/design`). These are real saves (this device's layout profile, sent to the dev server), so the "put back" matters.
+   `/design` keeps working exactly as today.
+3. Notes: flow doc (Step 6 section + the "Step 6 deletes both" line), `project-status.md`, `decisions-log.md`, bug log (any
+   new bug the screenshots show, same day).
+
+**Checks for Step 6:**
+- `uicheck settings` at 390 + 1280 in **light, dark, reduce motion, dark + reduce motion** (8 runs), each 4/4, and I look at
+  every screenshot myself (dark knob, swatches' ticks, sheet colours, the field rows' "Built-in" badge in dark).
+- After the runs: Appearance and Reduce motion on `/settings` are what they were before (checked by reading them).
+- `uicheck design --dark --reduce-motion` still 4/4 (the `/design` path didn't break).
+- `/settings-temp` no longer opens the old page; `cssrules`, `iconcheck`; `t_settings_live account` + `fields` once each
+  (nothing on the page changed, so once is enough); Windows + Android 0 errors.
+
+**Questions for Step 6 (my pick first; "all picks" if fine):**
+- **Q-C1 · The ~95 old unused `app.css` classes.** **Pick:** leave them for now. They aren't Settings', some are only
+  *named* unused (built names), and the decisions log already puts them with the Bootstrap removal later in Phase 3, where
+  each page clears its own. Other choice: remove the clearly-dead groups now (`nav-*`, `site-footer*`, `nav-drawer*`,
+  `nav-user-*`: ~65 classes, the old top bar and footer), with screenshots of every page before / after.
+- **Q-C2 · `/design` with no link.** **Pick:** as Q-S6 said: no link anywhere; I open it by its address. Nothing to add.
+
 **Step 7 · Your app test**, then one reviewer on the branch diff, fixes, merge.
 
 ## 6. Questions (my pick first; say "all picks" if fine)
