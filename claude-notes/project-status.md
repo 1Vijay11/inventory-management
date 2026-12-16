@@ -1,6 +1,14 @@
 # Project Status
 
-*Last updated: 2026-12-16 (3.3 Home merged into main ✅)*
+*Last updated: 2026-12-16 (3.4 plan + mockups)*
+
+## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 0 (mockups) ✅, on `v2/p3-4-add-edit-product`
+Plan `app-v2/features/P3-4-add-edit-product-plan.md` (your "continue" = all picks Q-P1…Q-P7). Mockups:
+`app-v2/design/product-form-mockups.html` (Add form, Categories tab, Edit + the DATA-5 price sheet, delete sheets; phone +
+Windows, light + dark). Check `minitests/p2/uicheck/check-product-mockups.mjs` 17/17 (2 failed first: a real mockup bug, the ✓
+always showing, and a wrong selector in the check). No app code yet.
+**Next (you):** look at the mockups and say what to change. Then Step 1 (today's behaviour listed + `ProductFormLayout` +
+`SubcategoryPrices`, `productformcheck` failing first).
 
 ## ▶ Now (2026-12-16): 3.3 Home page merged into main ✅ (not pushed)
 You said go ahead after Step 7. One reviewer read the branch diff: no Critical, 2 Important fixed (**B-55**: the server's

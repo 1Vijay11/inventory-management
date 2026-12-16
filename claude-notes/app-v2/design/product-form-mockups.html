@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<!-- P3-4 Step 0: Add / Edit Product mockups (2026-12-16). A mockup only, not app code: open it in a browser and click around.
+     Colours are the app's tokens (tokens.css), light and dark. Each frame is drawn from the same field list by the script at
+     the bottom, so phone and Windows always show the same form. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add / Edit Product mockups</title>
+<style>
+  :root {
+    --bg: #FFFAF7; --surface: #FFFFFF; --raised: #FFFFFF; --border: #F0D6CC; --border-soft: #F6E6E0;
+    --text: #2C1A0E; --muted: #7F5646; --accent: #E8927C; --accent-hover: #E2836B; --on-accent: #2C1A0E;
+    --accent-soft: #FDF1EE; --accent-text: #A64B35; --accent-line: #E8B4A8; --focus: #A64B35; --bar: #FFECEB;
+    --danger: #B3261E; --danger-soft: #FBE9E7; --tag: #FAF0F0; --tag-border: #F2DCC4; --toast: #2C1A0E; --on-toast: #FFF6F2;
+    --glow: rgba(232,146,124,.30);
+    --shadow-1: 0 0 0 1px rgba(120,60,40,.06), 0 1px 2px rgba(120,60,40,.06), 0 4px 12px rgba(120,60,40,.05);
+    --shadow-3: 0 0 0 1px rgba(120,60,40,.06), 0 8px 24px rgba(120,60,40,.14), 0 2px 6px rgba(120,60,40,.08);
+    --ease: cubic-bezier(.2,.8,.2,1); --ease-sheet: cubic-bezier(.32,.72,0,1);
+  }
+  html[data-theme="dark"] {
+    --bg: #1A1311; --surface: #241B18; --raised: #2B201C; --border: #45352E; --border-soft: #382A24;
+    --text: #F7EBE5; --muted: #CDB2A6; --accent: #EE9C86; --accent-hover: #F2AA96; --on-accent: #2C1A0E;
+    --accent-soft: #33271F; --accent-text: #F3A992; --accent-line: #7A4A3C; --focus: #F3A992; --bar: #2B201C;
+    --danger: #F4A49C; --danger-soft: #3F201D; --tag: #33251F; --tag-border: #4B3A2D; --toast: #F7EBE5; --on-toast: #2C1A0E;
+    --glow: rgba(238,156,134,.22);
+    --shadow-1: 0 0 0 1px rgba(255,235,225,.06), 0 1px 2px rgba(0,0,0,.4);
+    --shadow-3: 0 0 0 1px rgba(255,235,225,.08), 0 12px 32px rgba(0,0,0,.55);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px; background: var(--bg); color: var(--text); font-family: "Nunito Sans", system-ui, sans-serif;
+         font-size: 16px; line-height: 1.5; transition: background-color .18s, color .18s; }
+  h1, h2, h3 { font-family: "Nunito", system-ui, sans-serif; font-weight: 700; line-height: 1.25; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  .lead { color: var(--muted); margin: 0 0 16px; max-width: 820px; }
+  .controls { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 32px; }
+  section.block { margin-bottom: 56px; }
+  section.block > h2 { font-size: 20px; margin: 0 0 4px; }
+  .why { color: var(--muted); font-size: 15px; margin: 0 0 16px; max-width: 820px; }
+  .frames { display: flex; gap: 32px; align-items: flex-start; flex-wrap: wrap; }
+  .frame-label { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 8px; letter-spacing: .02em; }
+  svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* ── the two device frames ── */
+  .device { position: relative; overflow: hidden; background: var(--bg); border-radius: 28px; box-shadow: var(--shadow-3); }
+  .device.phone { width: 390px; height: 800px; }
+  .device.win { width: 1000px; height: 800px; border-radius: 14px; }
+  .scroll { position: absolute; inset: 56px 0 0 0; overflow-y: auto; padding: 24px 16px 120px; }
+  .win .scroll { padding: 32px 48px 48px; }
+  .topbar { position: absolute; top: 0; left: 0; right: 0; height: 56px; display: flex; align-items: center; gap: 8px; padding: 0 16px;
+            background: var(--bar); border-bottom: 1px solid var(--border); font-family: "Nunito", system-ui; font-weight: 700; font-size: 18px; }
+  .topbar .spacer { flex: 1; }
+  .topbar .navlink { font-family: "Nunito Sans", system-ui; font-weight: 500; font-size: 15px; color: var(--muted); padding: 0 8px; }
+  .topbar .navlink.on { color: var(--accent-text); font-weight: 600; }
+  .page-title { font-size: 28px; margin: 0 0 16px; }
+  .back { display: inline-flex; align-items: center; gap: 4px; height: 44px; color: var(--accent-text); font-weight: 600; font-size: 15px;
+          background: none; border: none; padding: 0; cursor: pointer; font-family: inherit; }
+  .win .content { max-width: 880px; margin: 0 auto; }
+
+  /* ── Tabs (FIX-6: as wide as the card below, labels centred) ── */
+  .tabs { display: flex; padding: 4px; gap: 4px; border-radius: 14px; background: var(--tag); margin-bottom: 16px; }
+  .tab { flex: 1; height: 44px; border: none; border-radius: 10px; background: transparent; color: var(--muted); font: inherit;
+         font-size: 15px; font-weight: 600; cursor: pointer; transition: background-color .18s, color .18s; white-space: nowrap; }
+  .tab.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow-1); }
+  .phone .tab { font-size: 15px; padding: 0 4px; }
+
+  /* ── Card + form ── */
+  .card { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow-1); padding: 24px 16px; }
+  .win .card { padding: 32px; }
+  .form { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  .win .form { grid-template-columns: repeat(4, 1fr); gap: 24px 16px; }
+  .win .span-4 { grid-column: span 4; } .win .span-2 { grid-column: span 2; } .win .span-1 { grid-column: span 1; }
+  .phone .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .win .pair { display: contents; }
+  .divider { grid-column: 1 / -1; height: 1px; background: var(--border-soft); margin: 4px 0; }
+  .field label.lbl { display: block; font-size: 15px; font-weight: 600; margin-bottom: 4px; transition: color .18s; }
+  .field:focus-within label.lbl { color: var(--accent-text); }
+  .box { width: 100%; height: 48px; padding: 0 12px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface);
+         color: var(--text); font: inherit; font-size: 16px; outline: none; transition: border-color .18s, box-shadow .18s; }
+  .box:focus { border-color: var(--focus); border-width: 2px; box-shadow: 0 0 0 4px var(--glow); }
+  textarea.box { height: 96px; padding: 12px; resize: vertical; }
+  .prefix { position: relative; } .prefix span { position: absolute; left: 12px; top: 12px; color: var(--muted); }
+  .prefix .box { padding-left: 26px; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .linkbtn { background: none; border: none; color: var(--accent-text); font: inherit; font-size: 15px; font-weight: 600; padding: 0;
+             height: 32px; cursor: pointer; }
+  .err .box { border-color: var(--danger); background: var(--danger-soft); }
+  .errtext { color: var(--danger); font-size: 13px; margin-top: 4px; }
+
+  /* the styled select / multi-select (FIX-11): one look for every dropdown */
+  .select { position: relative; }
+  .select .box { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; text-align: left; }
+  .select .box .val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .select .box .placeholder { color: var(--muted); }
+  .select .chev { color: var(--accent-text); transition: transform .18s var(--ease); }
+  .select.open .chev { transform: rotate(180deg); }
+  .menu { position: absolute; left: 0; right: 0; top: 52px; z-index: 20; padding: 8px; border-radius: 18px; background: var(--raised);
+          box-shadow: var(--shadow-3); transform-origin: top center; transform: scale(.96); opacity: 0; pointer-events: none;
+          transition: transform .18s var(--ease), opacity .18s var(--ease); max-height: 260px; overflow-y: auto; }
+  .select.open .menu { transform: scale(1); opacity: 1; pointer-events: auto; }
+  .opt { display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 12px; border-radius: 12px; cursor: pointer; }
+  .opt:hover { background: var(--accent-soft); }
+  .tick { width: 22px; height: 22px; border-radius: 999px; border: 1.5px solid var(--border); display: grid; place-items: center; flex: none;
+          transition: background-color .18s, border-color .18s; }
+  .opt.on .tick { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .opt .tick svg { width: 14px; height: 14px; opacity: 0; } .opt.on .tick svg { opacity: 1; }
+  .pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .pill { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 999px; background: var(--tag);
+          border: 1px solid var(--tag-border); font-size: 13px; font-weight: 600; }
+
+  /* switch row (Discontinued, yes / no fields): the whole row flips it */
+  .switchrow { display: flex; align-items: center; justify-content: space-between; min-height: 48px; cursor: pointer; gap: 12px; }
+  .switchrow .t { font-weight: 600; font-size: 15px; } .switchrow .h { font-size: 13px; color: var(--muted); }
+  .sw { width: 50px; height: 30px; border-radius: 999px; background: var(--border); position: relative; flex: none; transition: background-color .18s; }
+  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff;
+               box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .18s cubic-bezier(.25,1.25,.4,1); }
+  .switchrow.on .sw { background: var(--accent); } .switchrow.on .sw::after { transform: translateX(20px); }
+
+  /* photo */
+  .photo { display: flex; gap: 16px; align-items: center; }
+  .photo .pic { width: 96px; height: 96px; border-radius: 14px; background: var(--tag); border: 1.5px dashed var(--tag-border);
+                display: grid; place-items: center; color: var(--muted); flex: none; }
+  .photo .pic.has { border: none; background: linear-gradient(135deg, #F6D3C8, #EBC1D0); }
+  html[data-theme="dark"] .photo .pic.has { background: linear-gradient(135deg, #6B4438, #5C3D4A); }
+  .photo.big .pic { width: 100%; height: 200px; }
+  .photo.big { flex-direction: column; align-items: stretch; }
+
+  /* patterns */
+  .seg { display: inline-flex; padding: 4px; gap: 4px; border-radius: 12px; background: var(--tag); margin-bottom: 12px; }
+  .seg button { height: 36px; min-width: 72px; border: none; border-radius: 9px; background: transparent; color: var(--muted); font: inherit;
+                font-size: 15px; font-weight: 600; cursor: pointer; }
+  .seg button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow-1); }
+  .prow { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px 0 12px; border-radius: 12px; background: var(--tag); margin-top: 8px; }
+  .prow .n { flex: 1; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .iconbtn { width: 44px; height: 44px; border: none; border-radius: 12px; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+  .iconbtn:hover { background: var(--accent-soft); color: var(--accent-text); }
+  .iconbtn.danger:hover { background: var(--danger-soft); color: var(--danger); }
+
+  /* buttons */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 24px; border-radius: 12px;
+         border: none; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; transition: transform .1s, background-color .18s; }
+  .btn:active { transform: scale(.97); }
+  .btn.primary { background: var(--accent); color: var(--on-accent); box-shadow: 0 4px 14px var(--glow); }
+  .btn.primary:hover { background: var(--accent-hover); }
+  .btn.secondary { background: var(--tag); color: var(--text); }
+  .btn.danger { background: var(--danger-soft); color: var(--danger); }
+  .btn.full { width: 100%; }
+  .actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 32px; }
+  .sticky { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px 20px; background: var(--bg);
+            border-top: 1px solid var(--border-soft); z-index: 10; }
+
+  /* name lists (Categories / Subcategories, FIX-7) */
+  .addrow { display: flex; gap: 8px; }
+  .addrow .box { flex: 1; }
+  .names { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 24px; }
+  .win .names { grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+  .nrow { display: flex; align-items: center; gap: 4px; }
+  .nrow .box { flex: 1; }
+  .nrow .count { font-size: 13px; color: var(--muted); white-space: nowrap; padding: 0 4px; }
+  .nrow .save { width: 44px; height: 44px; border-radius: 12px; border: none; background: var(--accent-soft); color: var(--accent-text);
+                display: grid; place-items: center; cursor: pointer; }
+  .nrow .save[hidden] { display: none; }   /* display:grid above would beat the hidden attribute */
+  .sub-h { font-size: 15px; font-weight: 600; color: var(--muted); margin: 24px 0 0; }
+
+  /* sheet (phone) / dialog (Windows) */
+  .shade { position: absolute; inset: 0; background: rgba(44,26,14,.35); opacity: 0; pointer-events: none; transition: opacity .28s; z-index: 30; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 31; background: var(--raised); border-radius: 24px 24px 0 0;
+           padding: 8px 16px 24px; box-shadow: var(--shadow-3); transform: translateY(105%); transition: transform .28s var(--ease-sheet); }
+  .win .sheet { left: 50%; right: auto; bottom: auto; top: 50%; width: 460px; border-radius: 18px; padding: 24px;
+                transform: translate(-50%, -46%) scale(.96); opacity: 0; transition: transform .28s var(--ease), opacity .28s var(--ease); pointer-events: none; }
+  .device.sheet-open .shade { opacity: 1; pointer-events: auto; }
+  .device.sheet-open .sheet { transform: translateY(0); }
+  .win.sheet-open .sheet { transform: translate(-50%, -50%) scale(1); opacity: 1; pointer-events: auto; }
+  .grab { width: 40px; height: 5px; border-radius: 99px; background: var(--border); margin: 0 auto 12px; }
+  .win .grab { display: none; }
+  .sheet h3 { font-size: 20px; margin: 0 0 8px; }
+  .sheet p { margin: 0 0 16px; color: var(--muted); }
+  .sheet .list { margin: 0 0 16px; padding: 12px; border-radius: 12px; background: var(--tag); font-size: 15px; }
+  .sheet .list div { display: flex; justify-content: space-between; padding: 4px 0; }
+  .sheet .list .old { color: var(--muted); text-decoration: line-through; margin-right: 8px; }
+  .sheet .btns { display: flex; flex-direction: column-reverse; gap: 8px; }
+  .win .sheet .btns { flex-direction: row; justify-content: flex-end; }
+
+  /* toast */
+  .toast { position: absolute; left: 16px; right: 16px; bottom: 96px; z-index: 40; padding: 12px 16px; border-radius: 14px; background: var(--toast);
+           color: var(--on-toast); font-size: 15px; box-shadow: var(--shadow-3); opacity: 0; transform: translateY(8px);
+           transition: opacity .18s, transform .18s var(--ease); pointer-events: none; }
+  .win .toast { left: auto; right: 24px; bottom: 24px; width: 340px; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .pick { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft);
+          color: var(--accent-text); font-size: 13px; font-weight: 600; vertical-align: middle; }
+  .ctl { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 999px; border: none;
+         background: var(--tag); color: var(--text); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .ctl.on { background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 0 0 0 1.5px var(--accent-line); }
+</style>
+</head>
+<body>
+<h1>Add / Edit Product</h1>
+<p class="lead">Phase 3.4 mockups. The same form on a phone (390 px) and on Windows. Click the tabs, the dropdowns, the
+switches, Save, and the delete buttons. The example account has SKU, Photo, Description, Patterns, Cost and two of your own
+fields switched on in Settings, in that order. Nothing here is app code.</p>
+<div class="controls">
+  <button class="ctl" id="themeBtn">Dark mode</button>
+  <button class="ctl" id="photoBtn">Q-P2 option B: photo big at the top</button>
+</div>
+
+<section class="block">
+  <h2>1 · Add product <span class="pick">plan §3 A–C</span></h2>
+  <p class="why">Tabs as wide as the card (FIX-6), no CSV tab (Q-P1). Name, Price, Stock, Categories, Subcategory and
+  Discontinued at the top, then every switched-on field in Settings order, with a thin line between the two parts (Q-P2).
+  Categories and Subcategory are the app's styled dropdowns (FIX-11). On the phone Save sticks to the bottom (Q-P3).
+  Press <b>Add product</b> with the name empty to see the errors.</p>
+  <div class="frames">
+    <div><div class="frame-label">PHONE · 390 PX</div><div class="device phone" data-screen="add"></div></div>
+    <div><div class="frame-label">WINDOWS · 1000 PX</div><div class="device win" data-screen="add"></div></div>
+  </div>
+</section>
+
+<section class="block">
+  <h2>2 · Categories tab <span class="pick">FIX-7</span></h2>
+  <p class="why">One per row on the phone, two on Windows. The ✓ only shows on a row whose name you changed (type in one).
+  The count says how many products use it. Delete asks first in a sheet (Q-P4). Subcategories looks the same.</p>
+  <div class="frames">
+    <div><div class="frame-label">PHONE · 390 PX</div><div class="device phone" data-screen="names"></div></div>
+    <div><div class="frame-label">WINDOWS · 1000 PX</div><div class="device win" data-screen="names"></div></div>
+  </div>
+</section>
+
+<section class="block">
+  <h2>3 · Edit product + the DATA-5 question <span class="pick">plan §3 D–E</span></h2>
+  <p class="why">"Mini keychain" sits in the subcategory "Keychains" with 3 other products. Change its price (it's $6.00) and
+  press <b>Save</b>: a sheet asks whether the other 3 get the new price too, and lists them. Save without changing the price
+  and nothing is asked. Delete product asks in a sheet, not the browser's box. Messages are toasts.</p>
+  <div class="frames">
+    <div><div class="frame-label">PHONE · 390 PX</div><div class="device phone" data-screen="edit"></div></div>
+    <div><div class="frame-label">WINDOWS · 1000 PX</div><div class="device win" data-screen="edit"></div></div>
+  </div>
+</section>
+
+<script>
+// ── Icons (Lucide paths) ──
+const ICON = {
+  chev: '<path d="m6 9 6 6 6-6"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
+  file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  back: '<path d="m15 18-6-6 6-6"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>'
+};
+function icon(name) { return '<svg class="i" viewBox="0 0 24 24">' + ICON[name] + '</svg>'; }
+
+const CATEGORIES = [ ["Plushies", 12], ["Keychains", 8], ["Gifts", 5], ["Seasonal", 3], ["Baby", 4], ["Home decor", 2] ];
+const SUBCATS = ["No subcategory", "Keychains", "Bunnies", "Coasters"];
+const SIBLINGS = [ ["Star keychain", "6.00"], ["Heart keychain", "6.50"], ["Moon keychain", "5.50"] ];
+let photoTop = false;
+
+// ── Small builders, one per kind of box ──
+function textField(label, value, opts) {
+  opts = opts || {};
+  const id = 'f' + Math.random().toString(36).slice(2);
+  let inner;
+  if (opts.money) inner = '<div class="prefix"><span>$</span><input id="' + id + '" class="box" inputmode="decimal" value="' + value + '" data-key="' + (opts.key || '') + '"></div>';
+  else if (opts.long) inner = '<textarea id="' + id + '" class="box" placeholder="' + (opts.ph || '') + '">' + value + '</textarea>';
+  else inner = '<input id="' + id + '" class="box" value="' + value + '" placeholder="' + (opts.ph || '') + '" data-key="' + (opts.key || '') + '">';
+  return '<div class="field ' + (opts.span || 'span-2') + '" data-name="' + (opts.key || '') + '"><label class="lbl" for="' + id + '">' + label + '</label>' + inner +
+         (opts.hint ? '<div class="hint">' + opts.hint + '</div>' : '') + '</div>';
+}
+function selectField(label, options, chosen, multi, span) {
+  let rows = '';
+  options.forEach(function (o) {
+    const name = Array.isArray(o) ? o[0] : o;
+    const on = multi ? chosen.indexOf(name) >= 0 : chosen === name;
+    rows += '<div class="opt' + (on ? ' on' : '') + '" data-v="' + name + '"><span class="tick">' + icon('check') + '</span>' + name + '</div>';
+  });
+  return '<div class="field ' + (span || 'span-2') + '"><label class="lbl">' + label + '</label>' +
+         '<div class="select' + (multi ? ' multi' : '') + '"><button type="button" class="box"><span class="val"></span>' + icon('chev').replace('class="i"', 'class="i chev"') + '</button>' +
+         '<div class="menu">' + rows + '</div></div>' + (multi ? '<div class="pills"></div>' : '') + '</div>';
+}
+function switchField(title, hint, on) {
+  return '<div class="field span-4"><div class="switchrow' + (on ? ' on' : '') + '" role="switch"><div><div class="t">' + title + '</div><div class="h">' + hint + '</div></div><span class="sw"></span></div></div>';
+}
+function photoField(has, big) {
+  return '<div class="field span-4"><label class="lbl">Photo</label><div class="photo' + (big ? ' big' : '') + '"><div class="pic' + (has ? ' has' : '') + '">' + (has ? '' : icon('image')) + '</div>' +
+         '<div><button class="btn secondary">' + (has ? 'Change photo' : 'Add a photo') + '</button>' + (has ? '<div><button class="linkbtn">Remove</button></div>' : '<div class="hint">JPG or PNG, up to 10 MB</div>') + '</div></div></div>';
+}
+function patternsField(saved) {
+  let list = '';
+  saved.forEach(function (p) {
+    list += '<div class="prow">' + icon(p[1]) + '<span class="n">' + p[0] + '</span><button class="iconbtn danger" aria-label="Remove ' + p[0] + '">' + icon('x') + '</button></div>';
+  });
+  return '<div class="field span-4"><label class="lbl">Patterns</label>' +
+    '<div class="seg"><button class="on">File</button><button>Link</button><button>Notes</button></div>' +
+    '<div class="addrow"><input class="box" placeholder="Name, e.g. Main pattern"><button class="btn secondary">Choose file</button></div>' + list + '</div>';
+}
+
+// ── The product form (Add and Edit draw the same thing) ──
+function productForm(isEdit) {
+  const v = isEdit
+    ? { name: "Mini keychain", price: "6.00", stock: "14", sku: "KEY-04", cats: ["Keychains", "Gifts"], sub: "Keychains", desc: "Tiny amigurumi, 6 cm.", cost: "1.20", weight: "DK", hook: "3 mm" }
+    : { name: "", price: "", stock: "", sku: "", cats: [], sub: "No subcategory", desc: "", cost: "", weight: "", hook: "" };
+  let h = '<div class="form">';
+  if (photoTop) h += photoField(isEdit, true);
+  h += textField('Name', v.name, { span: 'span-2', key: 'name', ph: 'e.g. Bunny' });
+  h += '<div class="pair">' + textField('Price', v.price, { span: 'span-1', money: true, key: 'price' }) + textField('Stock', v.stock, { span: 'span-1', key: 'stock' }) + '</div>';
+  h += selectField('Categories', CATEGORIES, v.cats, true, 'span-2');
+  h += selectField('Subcategory', SUBCATS, v.sub, false, 'span-2');
+  h += switchField('Discontinued', 'Hidden from Home unless "Show discontinued" is on', false);
+  h += '<div class="divider"></div>';
+  // switched-on fields, in Settings order
+  h += textField('SKU', v.sku, { span: 'span-2', ph: 'Optional', hint: isEdit ? '' : '<button class="linkbtn">Use KEY-05</button>' });
+  if (!photoTop) h += photoField(isEdit, false);
+  h += textField('Description', v.desc, { span: 'span-4', long: true, ph: 'Yarn colour, hook size, time to make…' });
+  h += patternsField(isEdit ? [["Main pattern.pdf", "file"], ["YouTube tutorial", "link"]] : []);
+  h += textField('Cost', v.cost, { span: 'span-1', money: true });
+  h += selectField('Yarn weight', ["Lace", "Fingering", "Sport", "DK", "Worsted", "Bulky"], v.weight, false, 'span-1');
+  h += textField('Hook size', v.hook, { span: 'span-2', ph: '' });
+  if (isEdit) h += textField('Created at', '12 Nov 2026', { span: 'span-2' });
+  h += '</div>';
+  return h;
+}
+
+function topbar(dev, current) {
+  if (dev.classList.contains('phone')) return '<div class="topbar">Cosy Stitches<span class="spacer"></span><button class="iconbtn">' + icon('menu') + '</button></div>';
+  return '<div class="topbar">Cosy Stitches<span class="spacer"></span><span class="navlink' + (current === 'edit' ? ' on' : '') + '">Inventory</span><span class="navlink' + (current === 'edit' ? '' : ' on') + '">Add product</span><span class="navlink">Markets</span><span class="navlink">Settings</span></div>';
+}
+function sheetShell() { return '<div class="shade"></div><div class="sheet"><div class="grab"></div><div class="sheet-body"></div></div><div class="toast"></div>'; }
+
+function drawAdd(dev, tab) {
+  const phone = dev.classList.contains('phone');
+  let body = '';
+  if (tab === 'product') {
+    body = '<div class="card">' + productForm(false) + (phone ? '' : '<div class="actions"><span></span><button class="btn primary" data-act="add">' + icon('plus') + 'Add product</button></div>') + '</div>';
+  } else {
+    body = namesCard(dev, tab === 'categories' ? 'category' : 'subcategory');
+  }
+  dev.innerHTML = topbar(dev) + '<div class="scroll"><div class="content"><h1 class="page-title">Add product</h1>' +
+    '<div class="tabs" role="tablist">' + ['product', 'categories', 'subcategories'].map(function (t) {
+      return '<button class="tab' + (t === tab ? ' on' : '') + '" data-tab="' + t + '">' + (t === 'product' ? 'Product' : t === 'categories' ? 'Categories' : 'Subcategories') + '</button>';
+    }).join('') + '</div>' + body + '</div></div>' +
+    (phone && tab === 'product' ? '<div class="sticky"><button class="btn primary full" data-act="add">' + icon('plus') + 'Add product</button></div>' : '') + sheetShell();
+  dev.dataset.tab = tab;
+  wire(dev);
+}
+
+function namesCard(dev, kind) {
+  const list = kind === 'category' ? CATEGORIES : [["Keychains", 4], ["Bunnies", 3], ["Coasters", 6]];
+  let rows = '';
+  list.forEach(function (c) {
+    rows += '<div class="nrow" data-orig="' + c[0] + '"><input class="box" value="' + c[0] + '" aria-label="Name"><span class="count">' + c[1] + ' products</span>' +
+            '<button class="save" hidden aria-label="Save">' + icon('check') + '</button><button class="iconbtn danger" data-del="' + c[0] + '" data-count="' + c[1] + '" aria-label="Delete ' + c[0] + '">' + icon('trash') + '</button></div>';
+  });
+  return '<div class="card"><label class="lbl" style="display:block;font-size:15px;font-weight:600;margin-bottom:4px">New ' + kind + '</label>' +
+    '<div class="addrow"><input class="box" placeholder="e.g. ' + (kind === 'category' ? 'Plushies' : 'Keychains') + '"><button class="btn primary">Add</button></div>' +
+    '<p class="sub-h">Your ' + (kind === 'category' ? 'categories' : 'subcategories') + '</p><div class="names">' + rows + '</div></div>';
+}
+
+function drawNames(dev) { drawAdd(dev, 'categories'); }
+
+function drawEdit(dev) {
+  const phone = dev.classList.contains('phone');
+  const buttons = '<button class="btn danger" data-act="delete">' + icon('trash') + 'Delete</button><button class="btn primary' + (phone ? ' full' : '') + '" data-act="save">Save</button>';
+  dev.innerHTML = topbar(dev, 'edit') + '<div class="scroll"><div class="content"><button class="back">' + icon('back') + 'Inventory</button><h1 class="page-title">Edit product</h1>' +
+    '<div class="card">' + productForm(true) + (phone ? '<div class="actions"><button class="btn danger full" data-act="delete">' + icon('trash') + 'Delete product</button></div>' : '<div class="actions">' + buttons + '</div>') + '</div></div></div>' +
+    (phone ? '<div class="sticky"><button class="btn primary full" data-act="save">Save</button></div>' : '') + sheetShell();
+  wire(dev);
+}
+
+// ── Sheets ──
+function openSheet(dev, html) { dev.querySelector('.sheet-body').innerHTML = html; dev.classList.add('sheet-open');
+  dev.querySelectorAll('.sheet [data-close]').forEach(function (b) { b.onclick = function () { closeSheet(dev); if (b.dataset.toast) toast(dev, b.dataset.toast); }; }); }
+function closeSheet(dev) { dev.classList.remove('sheet-open'); }
+function toast(dev, text) { const t = dev.querySelector('.toast'); t.textContent = text; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, 2600); }
+
+function priceSheet(dev, newPrice) {
+  let rows = '';
+  SIBLINGS.forEach(function (s) { rows += '<div><span>' + s[0] + '</span><span><span class="old">$' + s[1] + '</span>$' + newPrice + '</span></div>'; });
+  openSheet(dev, '<h3>Change the other prices too?</h3><p>Keychains has 3 other products. Set them all to $' + newPrice + '?</p><div class="list">' + rows + '</div>' +
+    '<div class="btns"><button class="btn secondary" data-close data-toast="Mini keychain saved.">Only this one</button>' +
+    '<button class="btn primary" data-close data-toast="4 products saved at $' + newPrice + '.">Change all 4</button></div>');
+}
+
+// ── Wiring the clicks inside one device ──
+function wire(dev) {
+  dev.querySelectorAll('.tab').forEach(function (t) { t.onclick = function () { drawAdd(dev, t.dataset.tab); }; });
+  dev.querySelectorAll('.select').forEach(function (s) {
+    const multi = s.classList.contains('multi');
+    function show() {
+      const on = Array.prototype.map.call(s.querySelectorAll('.opt.on'), function (o) { return o.dataset.v; });
+      const val = s.querySelector('.val');
+      if (multi) {
+        val.innerHTML = on.length === 0 ? '<span class="placeholder">Choose categories</span>' : on.length + ' chosen';
+        s.parentNode.querySelector('.pills').innerHTML = on.map(function (n) { return '<span class="pill">' + n + '</span>'; }).join('');
+      } else {
+        val.innerHTML = on.length ? on[0] : '<span class="placeholder">Choose…</span>';
+      }
+    }
+    s.querySelector('.box').onclick = function (e) { e.stopPropagation(); const was = s.classList.contains('open');
+      dev.querySelectorAll('.select.open').forEach(function (x) { x.classList.remove('open'); }); if (!was) s.classList.add('open'); };
+    s.querySelectorAll('.opt').forEach(function (o) { o.onclick = function (e) { e.stopPropagation();
+      if (multi) o.classList.toggle('on');
+      else { s.querySelectorAll('.opt').forEach(function (x) { x.classList.remove('on'); }); o.classList.add('on'); s.classList.remove('open'); }
+      show(); }; });
+    show();
+  });
+  dev.onclick = function () { dev.querySelectorAll('.select.open').forEach(function (x) { x.classList.remove('open'); }); };
+  dev.querySelectorAll('.switchrow').forEach(function (r) { r.onclick = function () { r.classList.toggle('on'); }; });
+  dev.querySelectorAll('.seg button').forEach(function (b) { b.onclick = function () { b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on'); }; });
+  dev.querySelector('.shade').onclick = function () { closeSheet(dev); };
+
+  // Categories tab: the ✓ appears only when the name changed
+  dev.querySelectorAll('.nrow').forEach(function (r) {
+    const box = r.querySelector('.box'), save = r.querySelector('.save');
+    box.oninput = function () { save.hidden = box.value.trim() === r.dataset.orig; };
+    save.onclick = function () { r.dataset.orig = box.value.trim(); save.hidden = true; toast(dev, 'Renamed to ' + r.dataset.orig + '.'); };
+  });
+  dev.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () {
+    const n = b.dataset.del;
+    openSheet(dev, '<h3>Delete ' + n + '?</h3><p>' + b.dataset.count + ' products use it. They keep everything else; only this ' + (dev.dataset.tab === 'subcategories' ? 'subcategory' : 'category') + ' comes off them.</p>' +
+      '<div class="btns"><button class="btn secondary" data-close>Cancel</button><button class="btn danger" data-close data-toast="' + n + ' deleted.">Delete</button></div>');
+  }; });
+
+  // Add product: empty name shows the errors
+  dev.querySelectorAll('[data-act="add"]').forEach(function (b) { b.onclick = function () {
+    let bad = false;
+    ['name', 'price', 'stock'].forEach(function (k) {
+      const f = dev.querySelector('.field[data-name="' + k + '"]'); if (!f) return;
+      const old = f.querySelector('.errtext'); if (old) old.remove();
+      f.classList.remove('err');
+      if (f.querySelector('.box').value.trim() === '') { bad = true; f.classList.add('err');
+        f.insertAdjacentHTML('beforeend', '<div class="errtext">' + (k === 'name' ? 'Product name is required.' : k === 'price' ? 'Price is required.' : 'Stock quantity is required.') + '</div>'); }
+    });
+    toast(dev, bad ? 'Some boxes need a look.' : 'Product added.');
+  }; });
+
+  // Edit product: price changed → DATA-5 sheet
+  dev.querySelectorAll('[data-act="save"]').forEach(function (b) { b.onclick = function () {
+    const price = dev.querySelector('[data-key="price"]').value.trim();
+    if (price !== '6.00' && price !== '') priceSheet(dev, Number(price).toFixed(2));
+    else toast(dev, 'Mini keychain saved.');
+  }; });
+  dev.querySelectorAll('[data-act="delete"]').forEach(function (b) { b.onclick = function () {
+    openSheet(dev, '<h3>Delete Mini keychain?</h3><p>Its photo and pattern files go too. This can\'t be undone.</p>' +
+      '<div class="btns"><button class="btn secondary" data-close>Cancel</button><button class="btn danger" data-close data-toast="Mini keychain deleted.">Delete product</button></div>');
+  }; });
+}
+
+function drawAll() {
+  document.querySelectorAll('.device').forEach(function (dev) {
+    if (dev.dataset.screen === 'add') drawAdd(dev, 'product');
+    if (dev.dataset.screen === 'names') drawNames(dev);
+    if (dev.dataset.screen === 'edit') drawEdit(dev);
+  });
+}
+document.getElementById('themeBtn').onclick = function () {
+  const dark = document.documentElement.dataset.theme !== 'dark';
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  this.classList.toggle('on', dark); this.textContent = dark ? 'Light mode' : 'Dark mode';
+};
+document.getElementById('photoBtn').onclick = function () { photoTop = !photoTop; this.classList.toggle('on', photoTop); drawAll(); };
+drawAll();
+</script>
+</body>
+</html>

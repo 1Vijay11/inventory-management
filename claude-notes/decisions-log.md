@@ -5,6 +5,15 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-16 — P3-4 plan + Step 0 mockups
+- Plan `app-v2/features/P3-4-add-edit-product-plan.md` written. You said "continue", taken as OK with **all my picks
+  Q-P1…Q-P7** (CSV tab out; fixed top block then Settings order; Save sticks to the bottom on phones; category delete asks
+  first; DATA-5 = a prompt when a product's new price is saved inside a subcategory; two pages sharing one form; 3.3 Minor items
+  stay for later). Any of these can still change at the mockup review.
+- DATA-5 reading: a subcategory has no price of its own (the server works it out as the cheapest product), so "editing a
+  subcategory's price" = saving a new price on a product in one. "Change all" = normal product updates through the outbox.
+- Step 0 mockup: `app-v2/design/product-form-mockups.html` (button "Q-P2 option B" shows the photo-at-top choice).
+
 ## 2026-12-16 — P3-3 branch review fixes (Claude's calls; all can change)
 - Server list limit 30 → 60 (not a per-key limit): simplest, one number, covers 14 built-ins + 30 own fields with room.
 - Columns of DELETED fields are dropped on every Home save; columns of fields that are only OFF stay (plan §3 C). No fields read
