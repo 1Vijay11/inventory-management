@@ -305,3 +305,60 @@ rounded up); uicheck home + design at 390 / 1280; Windows + Android build 0 erro
 - The table box is at most 70 % of the screen tall and scrolls by itself (the `Table`'s sideways mode).
 - The "No products yet" empty state wasn't run live (it needs an account with no products).
 - Light / dark / reduce motion on `/home` are Step 6.
+
+## Step 5 (2026-12-15): the two picker sheets + HOME-8
+
+```
+Cards row ...                        [✎ Edit]  -> Stat cards sheet
+[Search] [Filters]
+                                         [⋯]   -> Table columns sheet (+ "Colour low and out-of-stock numbers")
+Name ↑  SKU  Price  Stock ...
+```
+
+### The pieces
+| File | Job |
+|---|---|
+| `Services/Home/HomePickerRow.cs` | One row of a sheet: Key, Title, On, Locked, CanMoveUp, CanMoveDown |
+| `Services/Home/HomePicker.cs` | The rules (plain C#, `homecheck`): `ColumnRows` / `CardRows` (which rows, in what order), `TurnOn`, `TurnOff`, `Move`, `CanTurnOnMore` |
+| `Components/Home/HomePickerList.razor` | Draws the rows (shared by both sheets): shown ones with ↑ ↓ and a switch, then "Not shown" |
+| `Components/Home/StatCardsSheet.razor` | The Stat cards sheet (at most 6) |
+| `Components/Home/TableColumnsSheet.razor` | The Table columns sheet + the HOME-8 switch |
+| `Models/Settings/LayoutSettings.cs` | `HomeLayout.MarkStock` (on unless switched off), read as `mark_stock` |
+| `Components/UI/StockStepper.razor` | `MarkLevels` (false = no amber / red) |
+| Server `layout_settings.py` | One line: `"mark_stock": "yes_no"` in `SECTIONS["home"]`. Without it the server threw the key away, so your other devices would never get the choice. |
+
+### What happens when you flip a switch in a sheet
+1. The switch tells `HomePickerList`, which tells the sheet ("this row").
+2. The sheet asks `HomePicker` for a **new** list (`TurnOff` removes the key; `TurnOn` adds it at the end). It never changes the
+   old list, so the page only changes when the new one is ready.
+3. The sheet hands the new list to the page (`SetColumns` / `SetStatCards`). The page keeps it, works the columns out again
+   (`RefreshColumns`) and calls `SaveLayout`.
+4. `SaveLayout` writes sort, show switches, **columns, stat cards and mark stock** into this device's layout profile and calls
+   `LayoutProfiles.SaveSettingsAsync`: saved on the device at once, sent to the server in the background (offline = later).
+5. Blazor redraws: the sheet's rows come from the new list (the row jumps to the right place), and the table / cards behind
+   the sheet change at the same moment.
+
+↑ / ↓ work the same way with `HomePicker.Move`: the key swaps with the nearest neighbour **you can see**. A key in the saved
+list whose field is off (say Cost) has no row and isn't a neighbour; it stays where it is, so switching Cost on again in
+Settings brings its column back in its old place. Nothing can go above Name.
+
+### Rules worth knowing
+- The sheet lists the shown ones first (saved order), then the others in the fixed order (built-ins, then your own fields).
+- Name: always first, switch locked on, no arrows. Stat cards: none locked, at most 6 (`HomeStats.MaxCards`); at 6 the off
+  switches grey out and the sheet says "6 at most: turn one off first".
+- HOME-8 off = only the colour goes. The "only low stock" filter, the Low / Out cards and the "Low at" column still work.
+  The - button still stops at 0.
+- **Why two boxes in `HomePickerList` (B-54):** the shown rows and the not-shown rows each sit in their own box. With one box
+  and two loops, a row moving from one loop to the other kept its `@key`, Blazor reused the old element and dropped all its
+  attributes, so the row fell apart. A key only counts inside its own box, so a row that changes box is just drawn new.
+
+### Checks
+`homecheck` 256/256 (29 new rows, failed first: no `HomePicker`); `layoutcheck` 42/42 (4 new `mark_stock` rows, failed
+first); server `t_api.py` 34/34 (3 new rows failed first, then the one server line); `t_home_live pickers` 31/31 (the first
+run found B-54); `pickers-offline` 3/3 with the dev server stopped + `pickers-back` 2/2 (the change reached the server once it
+was back); `t_home_live page` 66/66; uicheck home 390 + 1280; cssrules; iconcheck; Windows + Android build 0 errors.
+
+### Known and left
+- On a phone, "Edit" and "⋯" each take a line of their own (Edit under the cards, ⋯ above the table). Your call in Step 7.
+- "Another device follows" is checked by changing the layout on the server and reopening Home (like Settings' check), not
+  with a real second device.

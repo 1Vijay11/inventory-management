@@ -1,0 +1,50 @@
+@* Phase 3.3 Step 5 (HOME-2): which stat cards Home shows, and in what order. Opened by "Edit" next to the cards.
+   Plan §3 E + "Step 5 in detail": a switch per card, ↑ / ↓ for the ones that are on, at most 6 (HomeStats.MaxCards).
+   Every tap saves at once: this sheet works out the new list (HomePicker) and hands it to the page, which saves it in this
+   device's layout (works offline). Nothing to Save or Cancel, so the only button is Done. *@
+
+<Modal Open="Open" OpenChanged="OpenChanged" Title="Stat cards">
+    <ChildContent>
+        <HomePickerList Rows="Rows" Where="@($"Kept on this device. Up to {HomeStats.MaxCards} cards.")" CanTurnOnMore="HomePicker.CanTurnOnMore(Rows, HomeStats.MaxCards)"
+                        FullText="@($"{HomeStats.MaxCards} at most: turn one off first.")"
+                        OnSwitch="FlipAsync" OnMoveUp="(key) => MoveAsync(key, true)" OnMoveDown="(key) => MoveAsync(key, false)"
+                        TestName="cards-picker" />
+    </ChildContent>
+    <Footer>
+        <Button Variant="ButtonVariant.Primary" OnClick="CloseAsync" data-test="cards-picker-done">Done</Button>
+    </Footer>
+</Modal>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public List<string> SavedKeys { get; set; } = new();         // this device's cards, in order
+    [Parameter] public List<HomeStatCard> Offered { get; set; } = new();     // every card that can be picked now
+    [Parameter] public EventCallback<List<string>> OnChanged { get; set; }   // the new list: the page saves it
+
+    private List<HomePickerRow> Rows => HomePicker.CardRows(SavedKeys, Offered);
+
+    private async Task FlipAsync(HomePickerRow row)
+    {
+        if (row.On)
+        {
+            await OnChanged.InvokeAsync(HomePicker.TurnOff(SavedKeys, row.Key));
+            return;
+        }
+        // The switch is greyed out when full, but check again: a quick double tap could get here twice
+        if (!HomePicker.CanTurnOnMore(Rows, HomeStats.MaxCards)) return;
+        await OnChanged.InvokeAsync(HomePicker.TurnOn(SavedKeys, row.Key));
+    }
+
+    private async Task MoveAsync(string key, bool up)
+    {
+        var offeredKeys = new List<string>();
+        foreach (var card in Offered) offeredKeys.Add(card.Key);
+        await OnChanged.InvokeAsync(HomePicker.Move(SavedKeys, key, up, offeredKeys, ""));
+    }
+
+    private async Task CloseAsync()
+    {
+        await OpenChanged.InvokeAsync(false);
+    }
+}

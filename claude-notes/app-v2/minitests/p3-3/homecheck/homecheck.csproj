@@ -30,5 +30,7 @@
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Settings/TemporaryFilterSettings.cs" Link="TemporaryFilterSettings.cs" />
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Home/HomeRows.cs" Link="HomeRows.cs" />
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Home/HomeFilterText.cs" Link="HomeFilterText.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Home/HomePicker.cs" Link="HomePicker.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Home/HomePickerRow.cs" Link="HomePickerRow.cs" />
   </ItemGroup>
 </Project>

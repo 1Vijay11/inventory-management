@@ -392,6 +392,70 @@ Nothing visible on Home changes in Step 3 except the sort call (same order as to
 - **Q-H10 · Short header titles** ("Value", "Low at", "Added") so columns stay narrow on a phone.
 - **Q-H11 · Dates in the device's own short format** (e.g. 2026-12-15 or 15/12/2026, whatever the phone / Windows is set to).
 
+### Step 5 in detail (written 2026-12-15 before any code; follows §3 E, which you OK'd with "all picks")
+
+*✅ Built 2026-12-15 as written below (one bug found on the way, B-54). The flow doc "Step 5" has how it turned out.*
+
+**What you see**
+```
+ Cards row ...                         [✎ Edit]        Table sheet ("Table columns", kept on this device)
+ [Search] [Filters]                                     Name            Always shown            (locked on)
+                                         [⋯]            SKU                      [↑] [↓]   (o)  on
+ Name ↑   SKU   Price   Stock                           Price                    [↑] [↓]   (o)  on
+                                                        Stock                    [↑] [↓]   (o)  on
+                                                        ─ not shown ─
+                                                        Value                              ( )  off
+                                                        Cost ...                           ( )  off
+                                                        ─────────────
+                                                        Colour low and out-of-stock numbers (o)
+                                                                                     [ Done ]
+```
+- **Edit** (a small ghost button with a pencil, under the cards on a phone, at the end of the cards row on Windows) opens the
+  **Stat cards** sheet. **⋯** (an `IconButton`, `ellipsis`, top-right above the table) opens the **Table columns** sheet.
+- Each sheet is a `Modal` (bottom sheet on a phone, dialog on Windows). One row per item: its name on the left, **↑ / ↓**
+  (`IconButton`s, 44 px) for the ones that are on, then a words-less `Switch` on the right (like the Settings field rows).
+  The ones that are **on come first, in their saved order**; the ones that are off follow, in the fixed order, after a small
+  "Not shown" heading. Turning one on puts it **at the end** of the shown ones. ↑ is off on the first, ↓ on the last.
+- **Name** (columns) is listed first, its switch on and locked, hint "Always shown", no arrows. Nothing can move above it.
+- **Stat cards: at most 6.** With 6 on, the off switches are greyed and the heading says "6 at most: turn one off first".
+- **Table sheet's last row:** "Colour low and out-of-stock numbers" (`Switch`, on by default) = HOME-8.
+- Everything saves **the moment it's tapped** (this device's layout, works offline, like the Show switches). Footer: **Done**.
+
+**The rules, as plain C# (homecheck, rows written first, they fail first)** — new `Services/Home/HomePicker.cs` +
+`HomePickerRow.cs` (Key, Title, On, Locked, CanMoveUp, CanMoveDown):
+- `ColumnRows(savedKeys, offeredColumns)` / `CardRows(savedKeys, offeredCards)`: the rows in the order above. A saved key
+  that isn't offered (field off, deleted field) gets no row; a key saved twice shows once.
+- `TurnOn(savedKeys, key)` -> a new list with the key added at the end. `TurnOff(savedKeys, key)` -> a new list without it
+  (Name can't be turned off: list unchanged).
+- `Move(savedKeys, key, up, offeredKeys, lockedKey)` -> a new list where the key swaps with the nearest **offered** key in
+  that direction. **Keys that aren't offered stay in the list where they are** (so turning their field back on brings the
+  column back, §3 C). Never swaps with Name; at an end = list unchanged.
+- `CanTurnOnMore(rows, max)`: fewer than `max` on (cards: `HomeStats.MaxCards`).
+- They never change the list they're given (the page's copy is only replaced once the new one is ready).
+
+**HOME-8 (`home.mark_stock`)**
+- `HomeLayout.MarkStock` (bool, default true), read by `LayoutSettings.FromJson` as `"mark_stock"` (a missing or broken value
+  = true). `layoutcheck` rows: default true, `false` read, `"no"` (wrong type) keeps true, written back as `mark_stock`.
+- Server: one line in `layout_settings.py` `SECTIONS["home"]`: `"mark_stock": "yes_no"`. Before that line the server dropped
+  the key, so the choice wouldn't reach your other devices. `t_api.py` rows: saved when true / false, `"no"` refused (400).
+- `StockStepper` gets `MarkLevels` (default true). Off = the number keeps the normal text colour at low and at 0 (the - still
+  stops at 0). The only-low filter, the stat cards and the "Low at" column don't change: they're choices of their own.
+
+**The page (`Home.razor`)**: `SaveLayout` also writes Columns, StatCards and MarkStock. Each sheet hands back a new key list
+(or the new mark-stock value); the page stores it, works the columns / cards out again, redraws and saves. Two new
+components, `Components/Home/StatCardsSheet.razor` and `TableColumnsSheet.razor`, share one list component
+`Components/Home/HomePickerList.razor` (the rows above), so the row drawing is written once.
+
+**Checks:** `homecheck` (new rows first), `layoutcheck`, `t_api.py`; `t_home_live pickers` on the dev server: a column off /
+on / moved shows in the table header at once and after a reload; a card on / off / moved likewise, the 7th refused; the marker
+switch removes / brings back amber + red; a change made on the server (another device on the same layout) shows after a
+refresh; `t_home_live pickers-offline` (server stopped): a column change still works and stays after a reload, then reaches
+the server once it's back. uicheck `/home` 390 + 1280 with a sheet open; Windows + Android build.
+
+**My calls in this design (say if you want any different):** arrows instead of drag (drag is fiddly on a phone and needs a
+library; arrows work with a screen reader); off ones listed under a "Not shown" heading; a new one goes to the end; ↑/↓ only
+on shown ones (moving a hidden one would do nothing you can see).
+
 ## 6. Questions (my pick first) · **answered 2026-12-15: all picks**
 
 - **Q-H1 · Low stock rule.** **Pick:** `0 < stock ≤ level` (the product's own level, else the account default, else never).

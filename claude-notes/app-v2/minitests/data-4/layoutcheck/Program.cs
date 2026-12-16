@@ -35,6 +35,13 @@ var copy = mixed.Copy();
 copy.Home.Columns.Add("extra");
 Check("Copy() is a separate copy (changing it leaves the original alone)", !mixed.Home.Columns.Contains("extra"));
 
+// ── P3-3 Step 5 (HOME-8): "colour low and out-of-stock numbers", on unless switched off ──
+Check("mark_stock: missing -> on", empty.Home.MarkStock);
+var markOff = LayoutSettings.FromJson("{\"home\":{\"mark_stock\":false,\"sort\":\"price\"}}");
+Check("mark_stock: false is read (and the rest still read)", !markOff.Home.MarkStock && markOff.Home.Sort == "price");
+Check("mark_stock: wrong type (\"no\") -> stays on", LayoutSettings.FromJson("{\"home\":{\"mark_stock\":\"no\"}}").Home.MarkStock);
+Check("mark_stock: written back as \"mark_stock\":false", markOff.ToJson().Contains("\"mark_stock\":false"));
+
 // ── Task 5: first time on a device ──
 var windows = LayoutSettings.DefaultsFor("WinUI");
 var android = LayoutSettings.DefaultsFor("Android");

@@ -108,6 +108,15 @@ try:
     reply = client.put(f"/api/layout-profiles/{phone_id}/update/", {"settings": "text"}, format="json")
     check(f"settings 'text' -> 400 [{error_of(reply)}]", reply.status_code == 400)
     check("the bad updates changed nothing", LayoutProfile.objects.get(id=phone_id).settings == saved)
+    # P3-3 Step 5 (HOME-8): home.mark_stock (colour low / out-of-stock numbers) is kept, not dropped like an unknown key
+    reply = client.put(f"/api/layout-profiles/{phone_id}/update/", {"settings": {"home": {"mark_stock": "no"}}}, format="json")
+    check(f"home.mark_stock 'no' -> 400 [{error_of(reply)}]", reply.status_code == 400)
+    reply = client.put(f"/api/layout-profiles/{phone_id}/update/", {"settings": {"home": {"mark_stock": False, "sort": "sku"}}}, format="json")
+    check("home.mark_stock false -> saved", reply.status_code == 200
+          and LayoutProfile.objects.get(id=phone_id).settings["home"].get("mark_stock") is False)
+    reply = client.put(f"/api/layout-profiles/{phone_id}/update/", {"settings": {"home": {"mark_stock": True}}}, format="json")
+    check("home.mark_stock true -> saved", reply.status_code == 200
+          and LayoutProfile.objects.get(id=phone_id).settings["home"].get("mark_stock") is True)
     reply = client.put(f"/api/layout-profiles/{phone_id}/update/", {"name": "Profile 2"}, format="json")
     check(f"rename to another profile's name -> 400 [{error_of(reply)}]", reply.status_code == 400)
     reply = client.put(f"/api/layout-profiles/{phone_id}/update/", {"name": "phone"}, format="json")

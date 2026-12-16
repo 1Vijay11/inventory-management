@@ -144,6 +144,19 @@
     margin-bottom: var(--space-4);
 }
 
+/* Step 5: "Edit" (stat cards) sits at the right, tucked up under the cards; the "⋯" (columns) at the table's top-right */
+.home-cards-edit {
+    display: flex;
+    justify-content: flex-end;
+    margin: calc(var(--space-3) * -1) 0 var(--space-2);
+}
+
+.home-table-tools {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: var(--space-1);
+}
+
 /* the columns' widths added up: narrower than that, the box scrolls sideways (the page never does) */
 .home-table ::deep .ui-table {
     min-width: var(--home-table-width);

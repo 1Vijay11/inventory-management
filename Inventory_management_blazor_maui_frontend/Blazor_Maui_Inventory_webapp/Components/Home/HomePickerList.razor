@@ -1,0 +1,73 @@
+@* Phase 3.3 Step 5 (HOME-2, HOME-3): the rows of a picker sheet, shared by StatCardsSheet and TableColumnsSheet so the row
+   drawing is written once. HomePicker (Services/Home, checked by homecheck) decides the rows; this only draws them:
+     - the ones that are ON first, in their saved order: name, ↑ / ↓ buttons, a switch on the right
+     - a locked one (Name) says "Always shown", its switch stays on and can't be changed, no arrows
+     - then a "Not shown" heading and the ones that are OFF (no arrows: moving a hidden one would change nothing you can see)
+   The switch has no words of its own (like the Settings field rows); screen readers hear "Show Price, switch, on".
+   CanTurnOnMore = false greys out the off switches and FullText says why (stat cards: 6 at most).
+   Each row has @key, so after ↑ / ↓ the button you pressed moves with its row and keeps the focus.
+   The shown and the not-shown rows sit in two SEPARATE boxes on purpose: a keyed row that jumps from one @foreach to another
+   inside the same box was reused by Blazor with all its attributes dropped (class, data-key: the row fell apart). A key
+   only counts inside its own box, so a row that changes box is simply drawn new. *@
+
+<div class="home-picker" data-test="@TestName">
+    <p class="home-picker__where">@Where</p>
+    <div class="home-picker__list">
+    @foreach (var row in Rows)
+    {
+        @if (row.On)
+        {
+            <div class="home-picker__row" @key="row.Key" data-test="@(TestName + "-row")" data-key="@row.Key" data-on="true">
+                <span class="home-picker__words">
+                    <span class="home-picker__name">@row.Title</span>
+                    @if (row.Locked)
+                    {
+                        <span class="home-picker__hint">Always shown</span>
+                    }
+                </span>
+                @if (!row.Locked)
+                {
+                    <IconButton Icon="arrow-up" Label="@($"Move {row.Title} up")" Disabled="!row.CanMoveUp"
+                                OnClick="() => OnMoveUp.InvokeAsync(row.Key)" data-test="@(TestName + "-up")" />
+                    <IconButton Icon="arrow-down" Label="@($"Move {row.Title} down")" Disabled="!row.CanMoveDown"
+                                OnClick="() => OnMoveDown.InvokeAsync(row.Key)" data-test="@(TestName + "-down")" />
+                }
+                <Switch Checked="true" Disabled="row.Locked" CheckedChanged="(on) => OnSwitch.InvokeAsync(row)"
+                        AriaLabel="@($"Show {row.Title}")" data-test="@(TestName + "-switch")" />
+            </div>
+        }
+    }
+    </div>
+
+    <h4 class="home-picker__heading">Not shown</h4>
+    @if (!CanTurnOnMore && FullText != "")
+    {
+        <p class="home-picker__full" data-test="@(TestName + "-full")">@FullText</p>
+    }
+    <div class="home-picker__list">
+    @foreach (var row in Rows)
+    {
+        @if (!row.On)
+        {
+            <div class="home-picker__row" @key="row.Key" data-test="@(TestName + "-row")" data-key="@row.Key" data-on="false">
+                <span class="home-picker__words">
+                    <span class="home-picker__name">@row.Title</span>
+                </span>
+                <Switch Checked="false" Disabled="!CanTurnOnMore" CheckedChanged="(on) => OnSwitch.InvokeAsync(row)"
+                        AriaLabel="@($"Show {row.Title}")" data-test="@(TestName + "-switch")" />
+            </div>
+        }
+    }
+    </div>
+</div>
+
+@code {
+    [Parameter] public List<HomePickerRow> Rows { get; set; } = new();
+    [Parameter] public string Where { get; set; } = "Kept on this device.";   // the small line at the top
+    [Parameter] public bool CanTurnOnMore { get; set; } = true;
+    [Parameter] public string FullText { get; set; } = "";              // shown when CanTurnOnMore is false
+    [Parameter] public EventCallback<HomePickerRow> OnSwitch { get; set; }   // a row's switch was flipped (on -> off, or off -> on)
+    [Parameter] public EventCallback<string> OnMoveUp { get; set; }          // the key to move
+    [Parameter] public EventCallback<string> OnMoveDown { get; set; }
+    [Parameter] public string TestName { get; set; } = "picker";        // data-test names for the live check
+}

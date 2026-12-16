@@ -1,6 +1,20 @@
 # Project Status
 
-*Last updated: 2026-12-15 (3.3 Home: Step 4b ✅ on `v2/p3-3-home`)*
+*Last updated: 2026-12-15 (3.3 Home: Step 5 ✅ on `v2/p3-3-home`)*
+
+## ▶ Now (2026-12-15): 3.3 Home, Step 5 ✅ (picker sheets + HOME-8), on `v2/p3-3-home`
+**Built:** "Edit" under the stat cards opens **Stat cards** (switch per card, ↑ / ↓, at most 6); "⋯" above the table opens
+**Table columns** (switch per column, Name locked first, ↑ / ↓, and "Colour low and out-of-stock numbers" = HOME-8). Every tap
+saves at once in this device's layout (works offline). New: `Services/Home/HomePicker` + `HomePickerRow`,
+`Components/Home/HomePickerList`, `StatCardsSheet`, `TableColumnsSheet`; `HomeLayout.MarkStock`; `StockStepper MarkLevels`.
+**Server:** one line, `"mark_stock": "yes_no"` in `layout_settings.py`. Design written first in the plan ("Step 5 in detail");
+my calls in decisions-log. Bug **B-54** found + fixed (a row moving between "shown" and "not shown" fell apart).
+**Checks:** homecheck 256/256, layoutcheck 42/42, `t_api.py` 34/34 (new rows failed first each time); `t_home_live pickers`
+31/31, `pickers-offline` 3/3 (server stopped) + `pickers-back` 2/2, `page` 66/66; uicheck home 390 + 1280; cssrules;
+iconcheck; Windows + Android build 0 errors. Your Windows layout is back to its 8 columns + 3 cards. Dev server restarted from
+my session (running).
+**Next:** Step 6 (clean-up: old Home CSS out of `app.css`, light / dark / reduce motion on `/home`). Then 7 your app test,
+one reviewer on the branch, merge.
 
 ## ▶ Now (2026-12-15): 3.3 Home, Step 4b ✅ (the Windows filter bar + price slider), on `v2/p3-3-home`
 You said the Windows bar was "a mess" and asked for a price slider; then settled the look over mockups + 4 rounds of changes.

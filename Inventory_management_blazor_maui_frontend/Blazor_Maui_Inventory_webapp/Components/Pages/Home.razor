@@ -24,7 +24,8 @@
      HomeRows     -> which lines the table draws (groups open / shut, flat while searching, page size)
    Phone: search + one Filters button that opens a sheet (Components/Home/HomeFilterSheet). Windows (768 px and wider):
    a row of filter buttons under the search (Step 4b), each opening a small panel. Both are on the page; the CSS shows one.
-   Step 5 adds the two picker sheets (stat cards, columns). Until then the cards and columns are this device's saved ones. *@
+   Step 5: "Edit" under the cards opens the stat cards sheet, the "⋯" above the table opens the table columns sheet
+   (Components/Home/StatCardsSheet, TableColumnsSheet). Each change is saved at once in this device's layout. *@
 
 <div class="home-page ui-screen">
     <h1 class="home-title" tabindex="-1">Inventory</h1>
@@ -69,6 +70,12 @@
                 }
             }
         </div>
+        @* Step 5 (HOME-2): pick which cards show, and their order *@
+        <div class="home-cards-edit">
+            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" Icon="pencil" OnClick="OpenCardsSheet"
+                    aria-label="Choose stat cards" data-test="home-cards-edit">Edit</Button>
+        </div>
+        <StatCardsSheet @bind-Open="_cardsSheetOpen" SavedKeys="_statCardKeys" Offered="_offeredCards" OnChanged="SetStatCards" />
 
         @if (_data.Products.Count == 0)
         {
@@ -151,6 +158,13 @@
             }
             else
             {
+                @* Step 5 (HOME-3, HOME-8): the "⋯" at the table's top-right picks the columns (and the stock colours) *@
+                <div class="home-table-tools">
+                    <IconButton Icon="ellipsis" Label="Choose columns" OnClick="OpenColumnsSheet" data-test="home-columns-edit" />
+                </div>
+                <TableColumnsSheet @bind-Open="_columnsSheetOpen" SavedKeys="_columnKeys" Offered="_offeredColumns" OnChanged="SetColumns"
+                                   MarkStock="_markStock" MarkStockChanged="SetMarkStock" />
+
                 @* ── C. The table (HOME-3, HOME-4, HOME-5, HOME-7). It scrolls sideways inside its own box when the columns
                       don't fit, with Name stuck on the left (Q-H5). min-width = the columns' widths added up. ── *@
                 <div class="home-table" style="--home-table-width: @(HomeColumns.TableWidth(_shownColumns))px">
@@ -202,7 +216,7 @@
                                         {
                                             <td class="is-center">
                                                 <StockStepper Value="item.StockQuantity" ValueChanged="(stock) => ChangeStockAsync(item, stock)"
-                                                              ItemName="@item.Name" LowAt="LowAtFor(item)" data-test="stepper" />
+                                                              ItemName="@item.Name" LowAt="LowAtFor(item)" MarkLevels="_markStock" data-test="stepper" />
                                             </td>
                                         }
                                         else if (column.Key == "categories")
@@ -439,6 +453,7 @@
     private int _shownLimit = 100;            // rows shown now: the page size, plus one page more for each "Show more"
     private List<string> _columnKeys = new();
     private List<string> _statCardKeys = new();
+    private bool _markStock = true;           // HOME-8: amber / red stock numbers
 
     private void UseLayout(LayoutProfileModel profile)
     {
@@ -449,6 +464,7 @@
         _showDiscontinued = home.ShowDiscontinued;
         _columnKeys = home.Columns;
         _statCardKeys = home.StatCards;
+        _markStock = home.MarkStock;
 
         // Home now uses the page size from Settings (plan Q-R1: it used to ignore it). A new page size starts the list again.
         if (home.PageSize != _pageSize)
@@ -466,6 +482,9 @@
         _layout.Settings.Home.Sort = _sortKey;
         _layout.Settings.Home.ShowOutOfStock = _showOutOfStock;
         _layout.Settings.Home.ShowDiscontinued = _showDiscontinued;
+        _layout.Settings.Home.Columns = _columnKeys;
+        _layout.Settings.Home.StatCards = _statCardKeys;
+        _layout.Settings.Home.MarkStock = _markStock;
         _ = LayoutProfiles.SaveSettingsAsync(_layout.Id, _layout.Settings);
     }
 
@@ -507,6 +526,40 @@
             Width = column.Width + "px",
             Sortable = column.Sortable,
         };
+    }
+
+    // ── Step 5: the two picker sheets. Each hands back a NEW list (HomePicker never changes the old one); the page keeps
+    //    it, works the columns / cards out again (the next draw shows them) and saves it in this device's layout. ──
+    private bool _cardsSheetOpen;
+    private bool _columnsSheetOpen;
+
+    private void OpenCardsSheet()
+    {
+        _cardsSheetOpen = true;
+    }
+
+    private void OpenColumnsSheet()
+    {
+        _columnsSheetOpen = true;
+    }
+
+    private void SetStatCards(List<string> keys)
+    {
+        _statCardKeys = keys;
+        SaveLayout();
+    }
+
+    private void SetColumns(List<string> keys)
+    {
+        _columnKeys = keys;
+        RefreshColumns();
+        SaveLayout();
+    }
+
+    private void SetMarkStock(bool on)
+    {
+        _markStock = on;
+        SaveLayout();
     }
 
     // A number cell lines up on the right, so its digits line up

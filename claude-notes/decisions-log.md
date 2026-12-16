@@ -5,6 +5,19 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-15 — P3-3 Step 5: picker sheets + HOME-8 (Claude's calls; all can change)
+- **↑ / ↓ buttons, not drag** to reorder: drag is fiddly on a phone and needs a library; buttons work with a screen reader.
+- Shown ones first (saved order), then a **"Not shown"** heading and the rest in the fixed order. A newly switched-on one
+  goes to the **end**. Arrows only on shown ones.
+- A move swaps with the nearest **visible** neighbour; keys whose field is off stay put in the saved list (so they come back
+  in place). Nothing moves above Name.
+- Sheets save **on every tap** (like the Show switches), so the only button is **Done**.
+- HOME-8 switch lives at the bottom of the Table columns sheet: "Colour low and out-of-stock numbers", on by default. Off =
+  only the colours go (filters, cards and "Low at" unchanged).
+- "Edit" sits under the cards on the right (phone and Windows, not beside them on Windows as §3 A said: simpler, one place);
+  "⋯" sits on its own line above the table, on the right.
+- Server: the one planned line (`mark_stock` in `SECTIONS["home"]`); its test rows went into the existing `data-4/t_api.py`.
+
 ## 2026-12-15 — P3-3 Step 4b: tidy Windows filters + price slider (user)
 - The Windows filter bar was "a mess": it becomes **one row of buttons** (Categories ▾, Stock ▾, Price ▾, Show ▾ + Clear
   filters), each opening a small panel, each saying what's on. (User picked this over "same as phone".)

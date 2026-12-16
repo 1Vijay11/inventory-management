@@ -1,0 +1,54 @@
+@* Phase 3.3 Step 5 (HOME-3, HOME-8): which columns Home's table shows, and in what order. Opened by the "⋯" above the table.
+   Plan §3 E + "Step 5 in detail": a switch per column (Name always shown), ↑ / ↓ for the ones that are on, and at the
+   bottom "Colour low and out-of-stock numbers" (HOME-8). Every tap saves at once: this sheet works out the new list
+   (HomePicker) and hands it to the page, which saves it in this device's layout (works offline). The only button is Done. *@
+
+<Modal Open="Open" OpenChanged="OpenChanged" Title="Table columns">
+    <ChildContent>
+        <HomePickerList Rows="Rows" OnSwitch="FlipAsync" OnMoveUp="(key) => MoveAsync(key, true)"
+                        OnMoveDown="(key) => MoveAsync(key, false)" TestName="columns-picker" />
+        <div class="home-columns-mark">
+            <Switch Checked="MarkStock" CheckedChanged="MarkStockChanged" Hint="Amber when low, red when out"
+                    data-test="columns-picker-mark">Colour low and out-of-stock numbers</Switch>
+        </div>
+    </ChildContent>
+    <Footer>
+        <Button Variant="ButtonVariant.Primary" OnClick="CloseAsync" data-test="columns-picker-done">Done</Button>
+    </Footer>
+</Modal>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public List<string> SavedKeys { get; set; } = new();         // this device's columns, in order
+    [Parameter] public List<HomeColumn> Offered { get; set; } = new();       // every column that can be picked now
+    [Parameter] public EventCallback<List<string>> OnChanged { get; set; }   // the new list: the page saves it
+    [Parameter] public bool MarkStock { get; set; }
+    [Parameter] public EventCallback<bool> MarkStockChanged { get; set; }
+
+    private List<HomePickerRow> Rows => HomePicker.ColumnRows(SavedKeys, Offered);
+
+    private async Task FlipAsync(HomePickerRow row)
+    {
+        if (row.On)
+        {
+            await OnChanged.InvokeAsync(HomePicker.TurnOff(SavedKeys, row.Key));
+        }
+        else
+        {
+            await OnChanged.InvokeAsync(HomePicker.TurnOn(SavedKeys, row.Key));
+        }
+    }
+
+    private async Task MoveAsync(string key, bool up)
+    {
+        var offeredKeys = new List<string>();
+        foreach (var column in Offered) offeredKeys.Add(column.Key);
+        await OnChanged.InvokeAsync(HomePicker.Move(SavedKeys, key, up, offeredKeys, "name"));
+    }
+
+    private async Task CloseAsync()
+    {
+        await OpenChanged.InvokeAsync(false);
+    }
+}

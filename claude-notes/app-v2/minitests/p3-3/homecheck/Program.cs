@@ -718,6 +718,83 @@ temp.MaxPrice = null;
 Check("ActiveCount: only a min price still counts once -> 6", HomeFilterText.ActiveCount(temp, true) == 6);
 Check("ActiveCount: search doesn't count (it's in its own box)", HomeFilterText.ActiveCount(new Blazor_Maui_Inventory_webapp.Models.Settings.TemporaryFilterSettings { CurrentSearch = "x" }, true) == 0);
 
+// ===== Step 5: the picker sheets' rules (HomePicker) =====
+
+string RowKeys(List<HomePickerRow> rows)
+{
+    var parts = new List<string>();
+    foreach (var row in rows) parts.Add((row.On ? "+" : "-") + row.Key);
+    return string.Join(" ", parts);
+}
+string JoinKeys(List<string> keys) => string.Join(" ", keys);
+HomePickerRow? RowFor(List<HomePickerRow> rows, string key)
+{
+    foreach (var row in rows) if (row.Key == key) return row;
+    return null;
+}
+
+// Columns: everything offered, a phone-ish saved list with an unknown key and a doubled key
+var pickSaved = new List<string> { "price", "made_up", "name", "sku", "price" };
+var colRows = HomePicker.ColumnRows(pickSaved, offeredAll);
+Check($"ColumnRows: Name first, then the shown ones in saved order (once each), then the rest in fixed order -> {RowKeys(colRows)}",
+    RowKeys(colRows) == "+name +price +sku -stock_quantity -total_value -categories -subcategory -discontinued -cost -profit -colour -size -low_stock_level -created_at");
+Check("ColumnRows: a saved key that isn't offered gets no row", RowFor(colRows, "made_up") is null);
+var nameRow = RowFor(colRows, "name")!;
+Check("ColumnRows: Name is locked, on, can't move", nameRow.Locked && nameRow.On && !nameRow.CanMoveUp && !nameRow.CanMoveDown);
+Check("ColumnRows: the first one after Name can't move up (nothing goes above Name), can move down",
+    !RowFor(colRows, "price")!.CanMoveUp && RowFor(colRows, "price")!.CanMoveDown);
+Check("ColumnRows: the last shown one can move up, not down", RowFor(colRows, "sku")!.CanMoveUp && !RowFor(colRows, "sku")!.CanMoveDown);
+Check("ColumnRows: an off one has no arrows", !RowFor(colRows, "cost")!.CanMoveUp && !RowFor(colRows, "cost")!.CanMoveDown);
+Check("ColumnRows: titles come from the columns", RowFor(colRows, "total_value")!.Title == "Value");
+Check("ColumnRows: Name missing from the saved list is still first and on",
+    RowKeys(HomePicker.ColumnRows(new List<string> { "sku" }, offeredAll)).StartsWith("+name +sku -price"));
+Check("ColumnRows: a column whose field is off gets no row (SKU off)", RowFor(HomePicker.ColumnRows(pickSaved, offeredSkuOff), "sku") is null);
+
+// TurnOn / TurnOff
+var before = new List<string> { "name", "sku", "price" };
+var turnedOn = HomePicker.TurnOn(before, "cost");
+Check($"TurnOn: added at the end -> {JoinKeys(turnedOn)}", JoinKeys(turnedOn) == "name sku price cost");
+Check("TurnOn: the list given isn't changed", JoinKeys(before) == "name sku price");
+Check("TurnOn: already there -> unchanged", JoinKeys(HomePicker.TurnOn(before, "sku")) == "name sku price");
+var turnedOff = HomePicker.TurnOff(new List<string> { "name", "sku", "price", "sku" }, "sku");
+Check($"TurnOff: every copy removed -> {JoinKeys(turnedOff)}", JoinKeys(turnedOff) == "name price");
+Check("TurnOff: Name can't be turned off", JoinKeys(HomePicker.TurnOff(before, "name")) == "name sku price");
+Check("TurnOff: the list given isn't changed", JoinKeys(before) == "name sku price");
+
+// Move: swaps with the nearest OFFERED key; keys not offered stay where they are; never with Name
+var offeredKeysAll = new List<string>();
+foreach (var column in offeredAll) offeredKeysAll.Add(column.Key);
+var moveList = new List<string> { "name", "sku", "field_99", "price", "stock_quantity" };   // field_99 = a field that's off
+var moved = HomePicker.Move(moveList, "price", true, offeredKeysAll, "name");
+Check($"Move up: jumps over a key that isn't offered, which stays put -> {JoinKeys(moved)}", JoinKeys(moved) == "name price field_99 sku stock_quantity");
+Check("Move: the list given isn't changed", JoinKeys(moveList) == "name sku field_99 price stock_quantity");
+moved = HomePicker.Move(moveList, "sku", false, offeredKeysAll, "name");
+Check($"Move down -> {JoinKeys(moved)}", JoinKeys(moved) == "name price field_99 sku stock_quantity");
+Check("Move up: never swaps with Name", JoinKeys(HomePicker.Move(moveList, "sku", true, offeredKeysAll, "name")) == JoinKeys(moveList));
+Check("Move down at the end -> unchanged", JoinKeys(HomePicker.Move(moveList, "stock_quantity", false, offeredKeysAll, "name")) == JoinKeys(moveList));
+Check("Move: a key not in the list -> unchanged", JoinKeys(HomePicker.Move(moveList, "cost", true, offeredKeysAll, "name")) == JoinKeys(moveList));
+Check("Move: Name itself never moves", JoinKeys(HomePicker.Move(moveList, "name", false, offeredKeysAll, "name")) == JoinKeys(moveList));
+var nameSavedLater = new List<string> { "sku", "name", "price" };
+Check("Move up: a key saved before Name can't swap with it either",
+    JoinKeys(HomePicker.Move(nameSavedLater, "price", true, offeredKeysAll, "name")) == "sku name price");
+
+// Stat cards: no locked card, at most 6
+var cardsOffered = HomeStats.Offered(allBuiltInsOn, true, true);
+var cardSaved = new List<string> { "low_stock", "total_value" };
+var cardRows = HomePicker.CardRows(cardSaved, cardsOffered);
+Check($"CardRows: shown first in saved order, then the rest -> {RowKeys(cardRows)}",
+    RowKeys(cardRows) == "+low_stock +total_value -total_stock -total_items -out_of_stock -discontinued -categories -subcategories -total_cost -potential_profit");
+Check("CardRows: no card is locked; the first can't move up, can move down",
+    !RowFor(cardRows, "low_stock")!.Locked && !RowFor(cardRows, "low_stock")!.CanMoveUp && RowFor(cardRows, "low_stock")!.CanMoveDown);
+Check("CardRows: labels come from the cards", RowFor(cardRows, "low_stock")!.Title == "Low stock");
+var cardKeysAll = new List<string>();
+foreach (var card in cardsOffered) cardKeysAll.Add(card.Key);
+Check("Move works for cards (no locked key)", JoinKeys(HomePicker.Move(cardSaved, "total_value", true, cardKeysAll, "")) == "total_value low_stock");
+Check("CanTurnOnMore: 2 on, max 6 -> yes", HomePicker.CanTurnOnMore(cardRows, HomeStats.MaxCards));
+var sixSaved = new List<string> { "total_value", "total_stock", "total_items", "low_stock", "out_of_stock", "discontinued", "made_up" };
+Check("CanTurnOnMore: 6 on -> no (a saved key that isn't offered doesn't count)",
+    !HomePicker.CanTurnOnMore(HomePicker.CardRows(sixSaved, cardsOffered), HomeStats.MaxCards));
+
 Console.WriteLine();
 Console.WriteLine($"{passed}/{total} passed");
 return passed == total ? 0 : 1;

@@ -1,0 +1,64 @@
+/* Phase 3.3 Step 5. Only tokens.css values. A grouped list like Settings: name on the left, ↑ ↓ and the switch on the right,
+   a thin line between rows. */
+.home-picker {
+    display: flex;
+    flex-direction: column;
+    font-style: normal;
+}
+
+.home-picker__list {
+    display: flex;
+    flex-direction: column;
+}
+
+.home-picker__row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 52px;
+}
+
+.home-picker__row + .home-picker__row {
+    border-top: 1px solid var(--color-border-soft);
+}
+
+.home-picker__words {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    padding: var(--space-2) 0;
+}
+
+.home-picker__name {
+    line-height: 1.4;
+    font-size: var(--text-base);
+    font-weight: var(--weight-mid);
+    overflow-wrap: break-word;
+}
+
+.home-picker__where {
+    margin: 0 0 var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+}
+
+.home-picker__hint {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+}
+
+.home-picker__heading {
+    margin: var(--space-5) 0 var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-strong);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.home-picker__full {
+    margin: 0 0 var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+}

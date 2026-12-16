@@ -10,6 +10,11 @@
 //                                  device) and is still there after a reload. Run "page-setup" first, "page-cleanup" after
 //                                  the server is back (it also checks the change reached the server).
 //   node t_home_live.mjs page-setup / page-cleanup   just make / delete the P33 data (for the offline run)
+//   node t_home_live.mjs pickers   Step 5: the Table columns sheet (off / on / move, Name locked, reload, server), the marker
+//                                  switch (HOME-8: amber / red off and on, server keeps mark_stock), the Stat cards sheet (off /
+//                                  on / move, 6 at most), and a change made on the server shows here. Puts the layout back.
+//   node t_home_live.mjs pickers-offline   dev server STOPPED: a column off still works + stays after a reload
+//   node t_home_live.mjs pickers-back      server running again: that change reached the server; puts the column back
 // The app window must not be minimised (a minimised window draws no frames, and every click waits for one).
 // Exit code: 0 all passed, 1 a check failed, 2 it couldn't check.
 
@@ -28,7 +33,10 @@ async function stop(reason, browser) {
   process.exit(2);
 }
 
-const parts = { page: checkPage, offline: checkOffline, "page-setup": setupOnly, "page-cleanup": cleanupOnly };
+const parts = {
+  page: checkPage, offline: checkOffline, "page-setup": setupOnly, "page-cleanup": cleanupOnly,
+  pickers: checkPickers, "pickers-offline": checkPickersOffline, "pickers-back": checkPickersBack,
+};
 if (!parts[part]) await stop(`say which part to run: ${Object.keys(parts).join(", ")}`);
 
 let passed = 0;
@@ -472,6 +480,235 @@ async function checkPage() {
 }
 
 // ═══════════════════════════════════════════════════════════════
+//  Step 5: the two picker sheets (stat cards, table columns) + HOME-8 (colour low / out-of-stock numbers)
+// ═══════════════════════════════════════════════════════════════
+
+// This device's layout profile on the server (its name is on Settings, "Matches")
+async function deviceProfileName() {
+  await page.goto(`${APP_ORIGIN}/settings`);
+  await page.waitForSelector(sel("layout-matches"), { timeout: 15000 });
+  await page.waitForTimeout(800);
+  return (await page.textContent(`${sel("layout-matches")} .ui-srow__value`)).trim();
+}
+function serverLayout(profileName) {
+  return JSON.parse(django(`import json
+from django.contrib.auth.models import User
+from inventory.models import LayoutProfile
+u = User.objects.get(username=${JSON.stringify(USERNAME)})
+print(json.dumps(LayoutProfile.objects.get(user=u, name=${JSON.stringify(profileName)}).settings))`));
+}
+// The same change another device on this layout would make, straight in the dev database (test data only)
+function serverSetLayout(profileName, settings) {
+  return django(`import json
+from django.contrib.auth.models import User
+from inventory.models import LayoutProfile
+u = User.objects.get(username=${JSON.stringify(USERNAME)})
+p = LayoutProfile.objects.get(user=u, name=${JSON.stringify(profileName)})
+p.settings = json.loads(${JSON.stringify(JSON.stringify(settings))})
+p.save()
+print("ok")`);
+}
+// Waits until the server has what this device saved (the outbox sends it in the background)
+async function waitForServer(profileName, test) {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    if (test(serverLayout(profileName))) return true;
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  return false;
+}
+
+const headers = () => page.$$eval(".home-table thead th", (ths) => ths.map((th) => th.innerText.replace(/[↑↓]/g, "").trim()));
+const headerText = async () => (await headers()).join(", ");
+const cardKeys = () => page.$$eval('[data-test="home-cards"] [data-test^="card-"]', (cards) => cards.map((c) => c.getAttribute("data-test").substring(5)));
+const pickerRow = (picker, key) => `[data-test="${picker}-row"][data-key="${key}"]`;
+
+async function openSheet(button) {
+  await page.click(sel(button));
+  await page.waitForTimeout(500);
+}
+async function closeSheet(done) {
+  await page.click(sel(done));
+  await page.waitForTimeout(500);
+}
+async function flipRow(picker, key) {
+  await page.click(`${pickerRow(picker, key)} label`);
+  await page.waitForTimeout(500);
+}
+async function moveRow(picker, key, direction) {
+  await page.click(`${pickerRow(picker, key)} [data-test="${picker}-${direction}"]`);
+  await page.waitForTimeout(500);
+}
+const rowOn = (picker, key) => page.$eval(pickerRow(picker, key), (r) => r.getAttribute("data-on") === "true");
+// The sheet's shown rows, in order
+const sheetOnKeys = (picker) => page.$$eval(`[data-test="${picker}-row"][data-on="true"]`, (rs) => rs.map((r) => r.getAttribute("data-key")));
+const stepperClass = (id) => page.$eval(`tr[data-id="${id}"] .ui-stepper__value`, (v) => v.className);
+
+let pickersRestore = null;
+async function checkPickers() {
+  await connect();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const ids = makeTestData();
+  check("the P33 products reach the app", await waitForTestProducts(ids));
+  await clearEverything();
+
+  const profile = await deviceProfileName();
+  const original = serverLayout(profile);
+  pickersRestore = { profile, original };   // if the run stops partway, the layout is still put back
+  console.log(`     layout "${profile}": columns ${JSON.stringify(original.home && original.home.columns)}, cards ${JSON.stringify(original.home && original.home.stat_cards)}`);
+
+  // Start from a known place: the Windows columns (all of today's 8), the default 3 cards, marker on
+  const start = JSON.parse(JSON.stringify(original));
+  start.home = start.home || {};
+  start.home.columns = ["name", "sku", "price", "stock_quantity", "categories", "total_value", "discontinued"];
+  start.home.stat_cards = ["total_value", "out_of_stock", "low_stock"];
+  start.home.mark_stock = true;
+  serverSetLayout(profile, start);
+  let followed = false;
+  for (let attempt = 0; attempt < 10 && !followed; attempt++) {
+    await openHome();
+    await page.waitForTimeout(1500);
+    followed = (await headerText()) === "Name, SKU, Price, Stock, Categories, Value, Discontinued";
+  }
+  check(`another device's change (columns + cards set on the server) shows here after a refresh [${await headerText()}]`, followed);
+  check(`   cards too [${(await cardKeys()).join(", ")}]`, (await cardKeys()).join(",") === "total_value,out_of_stock,low_stock");
+
+  // ── Table columns sheet ──
+  await openSheet("home-columns-edit");
+  check("⋯ opens the Table columns sheet", await page.isVisible(sel("columns-picker")));
+  check(`the sheet lists the shown ones first, in order [${(await sheetOnKeys("columns-picker")).join(", ")}]`,
+    (await sheetOnKeys("columns-picker")).join(",") === "name,sku,price,stock_quantity,categories,total_value,discontinued");
+  check("Name's switch is locked on, it has no arrows",
+    await page.isDisabled(`${pickerRow("columns-picker", "name")} input`) && (await page.$(`${pickerRow("columns-picker", "name")} [data-test="columns-picker-up"]`)) === null);
+  check("SKU (first after Name) can't move up", await page.isDisabled(`${pickerRow("columns-picker", "sku")} [data-test="columns-picker-up"]`));
+
+  await flipRow("columns-picker", "total_value");
+  check(`Value off: gone from the table at once [${await headerText()}]`, !(await headers()).includes("Value"));
+  check("   and listed under Not shown in the sheet", !(await rowOn("columns-picker", "total_value")));
+  await flipRow("columns-picker", "total_value");
+  check(`Value on again: back at the END [${await headerText()}]`, (await headerText()) === "Name, SKU, Price, Stock, Categories, Discontinued, Value");
+  // B-54: a row that changes between "Not shown" and shown must still be a whole row (it lost its class and data-key)
+  const valueRow = await page.$eval(`[data-test="columns-picker-row"][data-key="total_value"]`,
+    (r) => ({ on: r.getAttribute("data-on"), row: r.classList.contains("home-picker__row"), up: r.querySelector('[data-test="columns-picker-up"]') !== null }))
+    .catch(() => null);
+  check(`B-54 the row turned on again is a whole row, with its arrows [${JSON.stringify(valueRow)}]`,
+    valueRow !== null && valueRow.on === "true" && valueRow.row && valueRow.up);
+  await moveRow("columns-picker", "total_value", "up");
+  check(`Value ↑: swaps with Discontinued [${await headerText()}]`, (await headerText()) === "Name, SKU, Price, Stock, Categories, Value, Discontinued");
+  await moveRow("columns-picker", "sku", "down");
+  check(`SKU ↓: swaps with Price [${await headerText()}]`, (await headerText()) === "Name, Price, SKU, Stock, Categories, Value, Discontinued");
+  await flipRow("columns-picker", "categories");
+  await closeSheet("columns-picker-done");
+  const wanted = "Name, Price, SKU, Stock, Value, Discontinued";
+  check(`Done closes the sheet; table now [${await headerText()}]`, !(await page.isVisible(sel("columns-picker"))) && (await headerText()) === wanted);
+  await openHome();
+  check(`still there after a reload [${await headerText()}]`, (await headerText()) === wanted);
+  check("   and it reached the server", await waitForServer(profile, (s) => s.home.columns.join(",") === "name,price,sku,stock_quantity,total_value,discontinued"));
+
+  // ── HOME-8: the marker switch ──
+  await search("P33");
+  check(`marker on: Alpha (low) is amber, Beta (out) is red [${await stepperClass(ids.Alpha)} / ${await stepperClass(ids.Beta)}]`,
+    (await stepperClass(ids.Alpha)).includes("is-low") && (await stepperClass(ids.Beta)).includes("is-out"));
+  await openSheet("home-columns-edit");
+  await page.click(`label:has(${sel("columns-picker-mark")})`);
+  await page.waitForTimeout(500);
+  await closeSheet("columns-picker-done");
+  check(`marker off: plain numbers [${await stepperClass(ids.Alpha)} / ${await stepperClass(ids.Beta)}]`,
+    !(await stepperClass(ids.Alpha)).includes("is-low") && !(await stepperClass(ids.Beta)).includes("is-out"));
+  check("   the stepper's - still stops at 0 (Beta)", await page.isDisabled(`tr[data-id="${ids.Beta}"] .ui-stepper__minus`));
+  await openHome();
+  await search("P33");
+  check("   still off after a reload", !(await stepperClass(ids.Beta)).includes("is-out"));
+  check("   the server kept mark_stock false (one new line in layout_settings.py)", await waitForServer(profile, (s) => s.home.mark_stock === false));
+  await openSheet("home-columns-edit");
+  await page.click(`label:has(${sel("columns-picker-mark")})`);
+  await page.waitForTimeout(500);
+  await closeSheet("columns-picker-done");
+  check("marker on again: amber + red back", (await stepperClass(ids.Alpha)).includes("is-low") && (await stepperClass(ids.Beta)).includes("is-out"));
+  await search("");
+
+  // ── Stat cards sheet ──
+  await openSheet("home-cards-edit");
+  check("Edit opens the Stat cards sheet", await page.isVisible(sel("cards-picker")));
+  await flipRow("cards-picker", "out_of_stock");
+  check(`Out of stock off: gone at once [${(await cardKeys()).join(", ")}]`, (await cardKeys()).join(",") === "total_value,low_stock");
+  for (const key of ["total_stock", "total_items", "discontinued", "out_of_stock"]) await flipRow("cards-picker", key);
+  check(`four on: 6 cards, the new ones at the end [${(await cardKeys()).join(", ")}]`,
+    (await cardKeys()).join(",") === "total_value,low_stock,total_stock,total_items,discontinued,out_of_stock");
+  check("6 on: the off switches are greyed and the sheet says why",
+    await page.isDisabled(`${pickerRow("cards-picker", "categories")} input`) && await page.isVisible(sel("cards-picker-full")));
+  await page.click(`${pickerRow("cards-picker", "categories")} label`, { force: true });
+  await page.waitForTimeout(500);
+  check(`   a 7th can't be turned on [${(await cardKeys()).length}]`, (await cardKeys()).length === 6);
+  await moveRow("cards-picker", "low_stock", "up");
+  check(`Low stock ↑: first [${(await cardKeys()).join(", ")}]`, (await cardKeys())[0] === "low_stock");
+  for (const key of ["total_stock", "total_items", "discontinued"]) await flipRow("cards-picker", key);
+  await closeSheet("cards-picker-done");
+  const wantedCards = "low_stock,total_value,out_of_stock";
+  check(`back to 3 [${(await cardKeys()).join(", ")}]`, (await cardKeys()).join(",") === wantedCards);
+  await openHome();
+  check(`still there after a reload [${(await cardKeys()).join(", ")}]`, (await cardKeys()).join(",") === wantedCards);
+  check("   and it reached the server", await waitForServer(profile, (s) => s.home.stat_cards.join(",") === wantedCards));
+
+  // ── a column whose field is off stays in the saved list (needs a column offered only when a field is on: SKU) ──
+  // (SKU on / off is an account setting, so this run doesn't change it; homecheck covers that rule.)
+
+  await putBack(profile, original);
+}
+
+// Puts this device's layout back the way the run found it (on the server; the app follows on its next refresh)
+async function putBack(profile, original) {
+  serverSetLayout(profile, original);
+  for (let attempt = 0; attempt < 10; attempt++) {
+    await openHome();
+    await page.waitForTimeout(1500);
+    if ((await cardKeys()).join(",") === (original.home.stat_cards || ["total_value", "out_of_stock", "low_stock"]).join(",")) break;
+  }
+  await search("");
+  deleteTestData();
+}
+
+// Step 5 offline: the dev server must be STOPPED. A column change still works and stays after a reload. Then start the
+// server again and run "pickers-back": it checks the change reached the server and puts the layout back.
+async function checkPickersOffline() {
+  await connect();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openHome();
+  const before = await headers();
+  await openSheet("home-columns-edit");
+  // Turn the LAST shown column off (whatever it is), so pickers-back knows what to look for
+  const shown = await sheetOnKeys("columns-picker");
+  const last = shown[shown.length - 1];
+  await flipRow("columns-picker", last);
+  await closeSheet("columns-picker-done");
+  check(`offline: a column off still works [${before.length} -> ${(await headers()).length} columns]`, (await headers()).length === before.length - 1);
+  const toasts = await page.$$eval(".ui-toast__text", (t) => t.map((x) => x.textContent.trim()));
+  check(`   no "not saved" toast [${toasts.join(" / ")}]`, !toasts.some((t) => t.includes("wasn't saved")));
+  await openHome();
+  check("   still there after a reload (saved on the device)", (await headers()).length === before.length - 1);
+  console.log(`     turned off: ${last}`);
+  // Remembered for pickers-back (a scratch file next to this script, deleted there)
+  const fs = await import("node:fs");
+  fs.writeFileSync(new URL("./pickers-offline.json", import.meta.url), JSON.stringify({ key: last, shown }));
+}
+
+async function checkPickersBack() {
+  const fs = await import("node:fs");
+  const file = new URL("./pickers-offline.json", import.meta.url);
+  const saved = JSON.parse(fs.readFileSync(file, "utf-8"));
+  await connect();
+  const profile = await deviceProfileName();
+  check(`the offline change reached the server once it was back (${saved.key} off)`,
+    await waitForServer(profile, (s) => !s.home.columns.includes(saved.key)));
+  // Put the column back the way the app would: through the sheet
+  await openHome();
+  await openSheet("home-columns-edit");
+  await flipRow("columns-picker", saved.key);
+  await closeSheet("columns-picker-done");
+  check("   put back", await waitForServer(profile, (s) => s.home.columns.includes(saved.key)));
+  fs.unlinkSync(file);
+}
+
+// ═══════════════════════════════════════════════════════════════
 async function checkOffline() {
   await connect();
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -523,6 +760,9 @@ try {
   console.log(`FAIL the check stopped: ${String(error).split("\n")[0]}`);
   total++;
   try { deleteTestData(); } catch { /* best effort */ }
+  if (pickersRestore) {
+    try { await putBack(pickersRestore.profile, pickersRestore.original); } catch { /* best effort */ }
+  }
   if (part === "page") {
     try { await setPageSize("100"); } catch { /* best effort: put the page size back */ }
   }
