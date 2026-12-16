@@ -150,3 +150,16 @@
     right: 0;
     max-width: none;
 }
+
+/* Inside a sheet (Step 7a, B-46): the panel opens IN PLACE, pushing the boxes under it down, instead of floating.
+   Why: a sheet's middle is its own small scroll box. A floating panel hung out of it, so its end sat under the sheet's
+   Cancel / Save bar, and scrolling the panel (it keeps the scroll to itself) never moved the sheet, so on a phone the last
+   choices couldn't be reached. In place, the panel is part of the sheet's middle, the sheet is the only scroll box, and
+   ui.js's showWhole scrolls the sheet to show all of it.
+   "relative", not "static": it must keep its z-index above the invisible close-on-tap layer (900), or taps on it would
+   close it instead of picking. */
+.ui-modal .ui-dropdown__panel {
+    position: relative;
+    top: auto;
+    margin-top: 6px;
+}

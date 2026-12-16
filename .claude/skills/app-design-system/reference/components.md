@@ -76,6 +76,22 @@ New icon = copy its Lucide SVG (same version) into `wwwroot/icons/`; `iconcheck.
   the handler sets `p.Stock` before any await (then saves through the outbox), and sortable rows get `@key="p"` on their `<TableRow>`.
   The first and last columns keep 16 px from the table's sides; nothing may sit against the rounded edge.
 
+## Settings pieces (Phase 3.2)
+
+- **Switch:** iPhone-style on / off. Words on the left, a 44 x 26 track on the right (soft outline colour off, coral on), a
+  20 px knob (white; near-white `--color-text` in dark). The whole row (>= 44 px) is the target; `role="switch"`.
+  For on / off settings and filters. A round tick (`Checkbox`) is for agreeing to something or picking items in a list.
+- **Grouped list:** small Nunito heading (18 px), a muted line saying where it's saved ("All your devices" / "This device"),
+  a white card (`--radius-lg`, `--shadow-1`) of rows with thin `--color-border-soft` lines between them, an optional note under it.
+- **Row that opens something:** the whole row is the button: label, value in muted text, coral chevron. No "Edit" buttons.
+- **Segmented** (one of 2-4 short choices, e.g. Automatic / Light / Dark): like Tabs, hugging its words; a radio group.
+- **Brand colour:** 8 round swatches (36 px dot in a 44 px target), the chosen one ticked with a ring, then "Your own colour"
+  (dashed + circle that opens the device's colour picker).
+- In code: `<SettingsGroup Title Where Note>` holding `<Switch @bind-Checked Hint>Words</Switch>`,
+  `<SettingsRow Label Hint> control </SettingsRow>` (`Stacked="true"` = control under the label; no Label = the control fills
+  the row), `<SettingsRow Label Value OnClick />` (whole-row button), `<Segmented Items Label @bind-Value />`,
+  `<SwatchPicker @bind-Value />` (`AllowOwn="false"` hides "Your own colour"). Shown on `/design` `#ds-settings`.
+
 ## Search and filters
 
 - Search filters as you type (no Search button), 16 px text, a soft coral ring when focused.

@@ -4,6 +4,7 @@
      The page decides WHEN to show an error (the skill: as you type, once you've left the box; OnBlur tells the page).
    - Password: the eye button shows / hides the letters (DS-15). LiveRules: each rule turns green as it's met (DS-14).
    - Prefix: a "$" (or anything short) inside the box on the left, for money.
+   - LongText: a several-line box (a <textarea>), for things typed one per line.
    - Number / Decimal are plain text boxes with the number keyboard: a real number box changes its value when the mouse
      wheel scrolls over it, and lets "e" in. The page checks the number.
    - FocusAndShakeAsync(): "you pressed Save but this box is wrong" = one small shake, and the focus goes to the box.
@@ -12,15 +13,26 @@
 
 <div class="@CssClass">
     <label class="ui-field__label" for="@_id">@Label</label>
-    <div class="ui-field__box">
+    <div class="ui-field__box @(Type == TextFieldType.LongText ? "ui-field__box--long" : "")">
         @if (!string.IsNullOrEmpty(Prefix))
         {
             <span class="ui-field__prefix" aria-hidden="true">@Prefix</span>
         }
-        <input @ref="_input" @attributes="AdditionalAttributes" id="@_id" class="ui-field__input"
-               type="@InputType" inputmode="@InputMode" placeholder="@Placeholder" maxlength="@MaxLength"
-               disabled="@Disabled" aria-invalid="@(HasError ? "true" : null)" aria-describedby="@DescribedBy"
-               @bind:get="Value" @bind:set="HandleInputAsync" @bind:event="oninput" @onblur="OnBlur" />
+        @if (Type == TextFieldType.LongText)
+        {
+            @* P3-2 Step 5: the same box, label, hint and error, only several lines tall (Enter makes a new line) *@
+            <textarea @ref="_input" @attributes="AdditionalAttributes" id="@_id" class="ui-field__input ui-field__input--long"
+                      rows="4" placeholder="@Placeholder" maxlength="@MaxLength"
+                      disabled="@Disabled" aria-invalid="@(HasError ? "true" : null)" aria-describedby="@DescribedBy"
+                      @bind:get="Value" @bind:set="HandleInputAsync" @bind:event="oninput" @onblur="OnBlur"></textarea>
+        }
+        else
+        {
+            <input @ref="_input" @attributes="AdditionalAttributes" id="@_id" class="ui-field__input"
+                   type="@InputType" inputmode="@InputMode" placeholder="@Placeholder" maxlength="@MaxLength"
+                   disabled="@Disabled" aria-invalid="@(HasError ? "true" : null)" aria-describedby="@DescribedBy"
+                   @bind:get="Value" @bind:set="HandleInputAsync" @bind:event="oninput" @onblur="OnBlur" />
+        }
         @if (Type == TextFieldType.Password)
         {
             <button type="button" class="ui-field__eye" disabled="@Disabled" @onclick="ToggleShowPassword"

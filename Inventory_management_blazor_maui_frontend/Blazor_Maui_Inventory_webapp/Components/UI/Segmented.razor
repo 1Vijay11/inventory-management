@@ -1,0 +1,101 @@
+@* Phase 3.2: a few choices in one pill (Automatic / Light / Dark), like iPhone settings. The chosen one is a raised pill.
+   Looks like Tabs, but Tabs means "switch to another page" to a screen reader; this is a plain one-of-a-few choice, so it is a
+   radio group: screen readers say "Light, radio button, 2 of 3, selected".
+   Keyboard (the normal radio group keys): Tab reaches the chosen one only; Left / Right (and Up / Down, Home / End) pick the one
+   beside it at once. Copied from Tabs.razor.
+   Items: (Value, Label) pairs. Anything else written on <Segmented ...> (data-test) goes onto the group. *@
+
+<div @attributes="AdditionalAttributes" class="ui-seg" role="radiogroup" aria-label="@Label" @onkeydown="HandleKeyDownAsync">
+    @for (var index = 0; index < Items.Count; index++)
+    {
+        var item = Items[index];
+        var number = index;   // a copy for the @ref below (the loop's own counter changes)
+        var chosen = item.Value == Value;
+        <button @ref="_buttons[number]" type="button" role="radio" class="ui-seg__option @(chosen ? "is-chosen" : "")"
+                aria-checked="@(chosen ? "true" : "false")" tabindex="@(TabIndexFor(number))" disabled="@Disabled"
+                data-value="@item.Value" @onclick="() => PickAsync(item.Value)">
+            @item.Label
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter] public List<(string Value, string Label)> Items { get; set; } = new();
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public string? Label { get; set; }       // what is being chosen, for screen readers ("Appearance")
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private ElementReference[] _buttons = Array.Empty<ElementReference>();
+    private int _focusAfterRender = -1;   // an arrow key picked this one: focus it once it's drawn
+
+    protected override void OnParametersSet()
+    {
+        if (_buttons.Length != Items.Count)
+        {
+            _buttons = new ElementReference[Items.Count];
+        }
+    }
+
+    // Only one option is in the Tab order: the chosen one (or the first, when nothing is chosen yet)
+    private string TabIndexFor(int index)
+    {
+        if (index == ChosenIndex())
+        {
+            return "0";
+        }
+        return "-1";
+    }
+
+    private int ChosenIndex()
+    {
+        for (var index = 0; index < Items.Count; index++)
+        {
+            if (Items[index].Value == Value)
+            {
+                return index;
+            }
+        }
+        return 0;
+    }
+
+    private async Task PickAsync(string value)
+    {
+        if (Disabled || value == Value)
+        {
+            return;   // tapping the one already chosen changes nothing, so the page isn't told twice
+        }
+
+        Value = value;   // so the pill moves even if the page doesn't hand the value back
+        await ValueChanged.InvokeAsync(value);
+    }
+
+    private async Task HandleKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (Items.Count == 0 || Disabled)
+        {
+            return;
+        }
+
+        var index = ChosenIndex();
+        if (e.Key == "ArrowRight" || e.Key == "ArrowDown") index = (index + 1) % Items.Count;   // past the last goes round
+        else if (e.Key == "ArrowLeft" || e.Key == "ArrowUp") index = (index - 1 + Items.Count) % Items.Count;
+        else if (e.Key == "Home") index = 0;
+        else if (e.Key == "End") index = Items.Count - 1;
+        else return;
+
+        _focusAfterRender = index;
+        await PickAsync(Items[index].Value);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusAfterRender >= 0 && _focusAfterRender < _buttons.Length)
+        {
+            var index = _focusAfterRender;
+            _focusAfterRender = -1;
+            await _buttons[index].FocusAsync();
+        }
+    }
+}

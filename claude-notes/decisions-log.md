@@ -1691,3 +1691,120 @@ adds, real 404s block until resolved, discarding warns that the product's market
   colour picker (taking the colour from the logo waits for 3.7), Q-S4 Move up / down in the field sheet, Q-S5 Home's sort / filters / page size stay
   on Settings until 3.3, Q-S6 no /design link, Q-S7 delete asks in a Modal.
 - You said you may change things once you see how it looks: fine, the plan gets updated when you do.
+
+## 2026-12-15: P3-2 Step 1 (Switch, SettingsGroup / SettingsRow, Segmented, SwatchPicker)
+- **Switch knob in dark mode = `--color-text`** (near-white). `--color-surface-raised` (white in light) is dark brown in dark
+  mode and the knob vanished on the off track. Both are tokens; no new token needed (the palette stays at 31 colours).
+- **Segmented in dark mode sits on `--color-bg`.** `--color-bar` and `--color-surface-raised` are the same brown in dark, so
+  the chosen pill was invisible. (`Tabs` has the same look; left alone, not part of this step.)
+- **Segmented is a radio group, not tabs** (as the plan said): role=radiogroup / radio, arrows pick at once.
+- **Swatch names live in `ThemePalette.SwatchName`**, next to the swatch list, so tuning the colours later keeps the names
+  in one place.
+- **"Your own colour" only reports when the picker closes** (`onchange`, not `oninput`): one save per pick in Step 4, not
+  dozens while dragging.
+- **SettingsRow lets a wide control go under its label** instead of shrinking the label (B-38); the label keeps 120 px.
+- Found by looking at screenshots, fixed, each with a new check: B-38, B-39.
+
+
+## 2026-12-15: P3-2 Step 2 (SettingsText)
+- **`KindChoices` moved too**, not just the three helpers the plan named: `KindName` reads it, and the add-field list needs
+  the same names, so the list and the names stay together in one place.
+- **Moved without changing what they do.** `OptionsFromText` still keeps repeated options: refusing them stays with
+  `FieldValueRules.CleanOptions` (one job per method). It now accepts `null` on purpose (was already handled by `?? ""`).
+- **The class lives in `Services/offline/`** like `PasswordRules` (the plan's place), so the check can link it without the app.
+- Build note: the app's project is `Blazor_Maui_Inventory_webapp.csproj`; the `-1.csproj` next to it is an old copy that fails
+  with "WinUIEx not found". When the app is open, the Windows build compiles but can't replace the `.exe`, so build into
+  another folder (`-p:OutDir=...`) to check it.
+
+## 2026-12-15: P3-2 Step 3 (Settings.razor: Business + Inventory)
+- **The old page moved to `/settings-temp`** (not deleted yet): Look, layout and product fields still live there until
+  Steps 4-5. A temporary "More settings" row on the new page opens it; Step 6 removes both. *Why:* plan section 1 says every
+  item of the old page must keep working, and two pages can't share `/settings`.
+- **A second change waits for the first instead of being ignored** (`RunOneAtATimeAsync`, a one-place `SemaphoreSlim`). The
+  old page ignored taps while saving; with switches that save at once, an ignored tap would show "on" but never be saved.
+- **Each save sends the other values as SAVED, not as shown**, so a half-typed box never goes out with another box's save.
+- **Offline vs refused:** offline (the AD-2 sentence) puts the value back + a toast; a refusal keeps the typed text and shows
+  the reason under the box (switches / the type pick have no box, so they go back + toast either way).
+- **`SettingsText.ReadLowStock` / `LowStockText` / `LowStockProblem`** (new, checked): the low stock sentence now lives once;
+  `AccountSettingsService` uses it too. Only digits are accepted ("1,000" and "2.5" are refused with the same sentence).
+- **"Saved" tick** sits on the label's line (absolute), so nothing moves; the status line is always there for screen readers.
+  It's written in the page, not a new component (the plan lists no such piece; it can become one if Steps 4-5 need it).
+- **Logo row is stacked** (picture + buttons under the "Logo" label): beside the label they were pushed to the right edge on a phone.
+- **Remove logo doesn't ask first** (a logo can be picked again; the plan's Q-S7 Modal is only for profiles and fields).
+- **Hint "Shown top-left with your logo."** under Business name: checked against `NavBar` (business name + logo, else the app's name).
+
+## 2026-12-15: P3-2 Step 4 (Look + This device's layout, B-29)
+- **Step 4 details written first and OK'd by you** (plan section "Step 4 in detail"): sheets for pick / rename / new / delete,
+  and the "no layout yet" (id 0) rule: changes still show, with a "Not kept yet..." note, nothing is queued.
+- **B-29: one UPDATE of one column** (`LayoutCacheWrites.SaveSettingsJson`) instead of a transaction around read + write.
+  *Why:* with no old copy of the row in hand, there's nothing stale to write back; and a tiny static class lets
+  `layoutcheck` run it on a real SQLite file (it gained the `sqlite-net-pcl` package, same version as the app).
+- **The page puts the theme on first, then saves** (`SaveThemeAsync`); a failed save puts the old theme back. MainLayout also
+  re-applies it after the save (`ProfilesChanged`); doing it in the page first is what makes it instant (and it's the only
+  way it shows on a device with no profile yet).
+- **Each Look / layout change copies what's saved, changes one thing and saves the whole settings** (the same idea as Step 3's
+  "send the others as saved"). One small method per item rather than one shared method taking a lambda: easier to read.
+- **`SettingsText.SortChoices`** moved out of the old page so both pages use one list until Step 6 deletes the old one.
+  New `ReadPageSize` / `PageSizeText` / `PageSizeProblem` (same words as `layout_settings.py`), `FieldLimits.PageSizeMin/Max`.
+- **Make / rename offline: the sheet stays open** with the toast, so what you typed isn't lost. A refused name stays in the
+  box with the reason under it (like Step 3's boxes).
+- **The old page's read-only column list is not on the new page**: the plan gives table columns to Home (3.3).
+- **"Theme survives a restart" is checked by reloading the app's page** (MainLayout reads it from the cache again), not by
+  closing the app: the live check can't restart the app. A real restart is part of your app test.
+- **"A matched device changes it" is checked by changing the profile straight in the dev database** (`manage.py shell`,
+  test data only), then opening Settings: the refresh brings it in.
+
+## 2026-12-15: P3-2 Step 5 (Product fields group + field sheet)
+- **You OK'd Step 5 as written, with all picks**: Q-F1 own file `Components/Settings/ProductFieldsGroup.razor`; Q-F2 the
+  switch stays on each row (new `Switch` `AriaLabel` mode, words-less); Q-F3 Move up / down save at once, the sheet stays open.
+- **The delete question is the same sheet changing its words and buttons, not a second sheet.** *Why:* closing one sheet and
+  opening another in the same tap is where B-42 (a page left dimmed) was seen; one sheet has no such moment. It is still a
+  sheet with a red Delete, as Q-S7 says. (Small change from the Step 5 text, which said "swaps the sheet".)
+- **New `TextFieldType.LongText`** (a several-line `<textarea>` with the same label, hint, error and look) for the options
+  box. *Why:* the plan needed a one-per-line box and Phase 2 had none; a new type on the existing `TextField` keeps one look
+  and one set of rules instead of a second box piece. Not in the Step 5 text; shown on `/design` ("Several lines").
+- **`FieldService.CheckLabel` / `CheckOptions` are now `public static`** (unchanged otherwise), so the sheet runs them first
+  and puts each reason under its own box, rather than guessing the box from the sentence.
+- **B-43 (a toast over the lowest box of an open sheet on a phone) is logged, not fixed here.** *Why:* it's how Phase 2's
+  `ToastHost` places toasts over sheets (so Undo stays tappable); moving it is a choice for you, outside Step 5.
+- **Rate limit during live checks (B-44):** on the LOCAL dev server only, the throttle counts can be reset with
+  `cache.clear()`; never on Neon.
+
+## 2026-12-15: P3-2 Step 6 (clean-up + dark / reduce motion)
+- **You said "continue" to Step 6 as written = all picks**: Q-C1 the ~95 old unused `app.css` classes stay until the
+  Bootstrap removal later in Phase 3 (they aren't Settings', and some only look unused because the page builds the name);
+  Q-C2 `/design` has no link anywhere.
+- **`SettingsTemp.razor` deleted.** Searched first: nothing opened it, and no C# became unused. No `app.css` rule was freed
+  (it only used Bootstrap).
+- **`uicheck --dark / --reduce-motion` now also work on `/settings`**, pressing its real Look controls and putting both back
+  afterwards. *Why:* the plan's dark / reduce motion checks on `/settings` were impossible before (only `/design` had
+  preview switches); using the real controls checks the real code.
+- **B-45 fixed with a new global rule, `body:has(.ui-screen)` in `ui.css`** (not in the plan; found by the dark checks).
+  *Why:* Bootstrap keeps `<body>` white, so a new-look page in dark mode had light headings on white. Painting `body`
+  for every page would make today's old pages unreadable in dark mode, so only pages marked `ui-screen` get it. **Every page
+  rebuilt in Phase 3 puts `ui-screen` on its outer box** (Settings and Design have it now). Side effect you'll see: in light
+  mode `/settings` is now on the theme's soft cream instead of pure white, like the sign-in pages.
+- **uicheck gained a 5th check, only with `--dark`**: the screen behind the page must be the theme's page colour.
+- **B-41 (logo not shown within 20 s) seen a 2nd time**; still open, look again in your app test.
+
+## 2026-12-15: P3-2 Step 7a (your app test, round 1)
+- **You OK'd all picks** (plan section "Step 7a"): Q-R1 page size stays in Settings (Home can't change it); Q-R2 one
+  "Layout" group with the theme inside, Matches first; Q-R3 select lists open in place inside sheets (CSS only).
+- **Home's sort / show out of stock / show discontinued are changed on Home only.** *Why (you):* Home already has them;
+  two places for one choice is confusing. Same saved values, nothing migrates.
+- **The theme stays saved in the layout profile** (it already was); only the page now shows it as part of the layout.
+  *Why (you):* the theme should follow the layout across the account's devices.
+- **Inside a sheet, a dropdown is part of the sheet's scroll, never a second scroll box** (B-46). Applies to every
+  `Select` / `MultiSelect` / `Dropdown` inside a `Modal` from now on.
+
+## 2026-12-15: P3-2 branch review + merge
+- **One reviewer on the branch diff** (your rule): no Critical; Important #1 (B-48) and #2 (B-49) fixed; Minor #1 fixed
+  (a save that throws is caught, so busy buttons always stop). The other 8 Minor are written in the flow doc ("Known and
+  left"); none changes what you see in normal use.
+- **A reload shows what it read only if no save started while it was reading** (`_savesStarted`). *Why:* simpler to follow
+  than making reloads wait for the save lock, and it can't leave a switch showing a value the reload overwrote.
+- **The fields group keeps its own copies of the field list.** *Why:* the service's list is what `IsOn` answers from for the
+  product forms; the page must never change it before a save is confirmed.
+- **B-48 has no failing-first check**: the overlap is a few milliseconds between cache reads and can't be triggered on
+  purpose from a live test. Fixed by reading the code; all live parts green.
+- **Merged into main** after Windows + Android 0 errors and every check green (not pushed).

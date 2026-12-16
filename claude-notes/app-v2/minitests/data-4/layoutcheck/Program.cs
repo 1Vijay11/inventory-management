@@ -88,4 +88,52 @@ Check("a saved #B9A5E8 (old placeholder) reads as coral #E8927C",
 Check("... in lower case too", LayoutSettings.FromJson("{\"theme\":{\"brand\":\"#b9a5e8\"}}").Theme.Brand == "#E8927C");
 Check("a colour one step away is kept (#B8A4E8)", LayoutSettings.FromJson("{\"theme\":{\"brand\":\"#B8A4E8\"}}").Theme.Brand == "#B8A4E8");
 
+// ── P3-2 Step 4, B-29: saving settings must only write the settings column ──
+// A real SQLite file (deleted at the end), the same table the app uses.
+var dbPath = Path.Combine(Path.GetTempPath(), $"layoutcheck_{Guid.NewGuid():N}.db3");
+var db = new SQLite.SQLiteConnection(dbPath);
+db.CreateTable<LayoutProfileCacheEntry>();
+var firstTime = new DateTime(2026, 12, 15, 9, 0, 0, DateTimeKind.Utc);
+var refreshTime = firstTime.AddMinutes(5);
+
+// What happens on the phone, in order:
+//  1. the page saves a setting: the service reads the cached row ("Phone", 9:00)
+//  2. a background refresh lands: the profile was renamed on another device ("Shop phone", 9:05)
+//  3. the save writes to the cache
+void StartRow()
+{
+	db.DeleteAll<LayoutProfileCacheEntry>();
+	db.Insert(new LayoutProfileCacheEntry { Id = 1, Name = "Phone", SettingsJson = "{}", UpdatedAt = firstTime });
+}
+void RefreshRenamesIt()
+{
+	var fresh = db.Find<LayoutProfileCacheEntry>(1);
+	fresh.Name = "Shop phone";
+	fresh.UpdatedAt = refreshTime;
+	db.Update(fresh);
+}
+var savedJson = "{\"theme\":{\"mode\":\"dark\"}}";
+
+// Today's way (before the fix), replayed: the row read in step 1 is written back whole
+StartRow();
+var readFirst = db.Find<LayoutProfileCacheEntry>(1);
+RefreshRenamesIt();
+readFirst.SettingsJson = savedJson;
+db.Update(readFirst);
+Check("(the bug, replayed) writing the whole row puts the old name back", db.Find<LayoutProfileCacheEntry>(1).Name == "Phone");
+
+// The fix: only the settings column is written
+StartRow();
+RefreshRenamesIt();
+var wrote = LayoutCacheWrites.SaveSettingsJson(db, 1, savedJson);
+var after = db.Find<LayoutProfileCacheEntry>(1);
+Check("SaveSettingsJson saves the settings", wrote && after.SettingsJson == savedJson);
+Check("... and keeps the name the refresh brought", after.Name == "Shop phone");
+Check("... and its time", DateTime.SpecifyKind(after.UpdatedAt, DateTimeKind.Utc) == refreshTime);
+Check("a profile that's gone -> false, nothing written", !LayoutCacheWrites.SaveSettingsJson(db, 99, savedJson)
+	&& db.Table<LayoutProfileCacheEntry>().Count() == 1);
+
+db.Close();
+File.Delete(dbPath);
+
 Console.WriteLine($"{results.Count(r => r)}/{results.Count} passed");

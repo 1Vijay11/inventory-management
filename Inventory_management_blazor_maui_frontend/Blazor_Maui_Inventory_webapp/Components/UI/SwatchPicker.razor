@@ -1,0 +1,176 @@
+@using Blazor_Maui_Inventory_webapp.Services.Theme
+
+@* Phase 3.2: pick the brand colour. The 8 one-tap swatches (ThemePalette.Swatches) as round buttons, then "Your own colour".
+   The chosen one gets a tick and a ring. Reused by the setup wizard later (3.7).
+   - The 8 swatches are a radio group (one of them is chosen): Tab reaches the chosen one, the arrow keys move along and pick at
+     once, like Segmented. Screen readers hear the colour's name ("Coral, radio button, selected").
+   - "Your own colour" is the device's own colour picker (Q-S3): an invisible <input type="color"> lies over the last circle, so
+     one tap opens it. It only tells the page when the picker is closed (onchange), not on every drag. Any colour is fine: the
+     palette maths makes it readable. When the saved colour isn't one of the 8, this circle shows it, with the tick.
+   Value is "#RRGGBB" (capitals, like the swatches). Anything else written on <SwatchPicker ...> (data-test) goes onto the group. *@
+
+<div @attributes="AdditionalAttributes" class="ui-swatches">
+    <div class="ui-swatches__group" role="radiogroup" aria-label="@Label" @onkeydown="HandleKeyDownAsync">
+        @for (var index = 0; index < _swatches.Count; index++)
+        {
+            var swatch = _swatches[index];
+            var number = index;   // a copy for the @ref below (the loop's own counter changes)
+            var chosen = IsSame(swatch, Value);
+            var name = ThemePalette.SwatchName(swatch);
+            <button @ref="_buttons[number]" type="button" role="radio" class="ui-swatch @(chosen ? "is-chosen" : "")"
+                    aria-checked="@(chosen ? "true" : "false")" aria-label="@name" title="@name" tabindex="@(TabIndexFor(number))"
+                    data-swatch="@swatch" @onclick="() => PickAsync(swatch)">
+                @* the colour is the user's own data, not a design colour, so it's written here and not in the CSS *@
+                <span class="ui-swatch__dot" style="background:@swatch" aria-hidden="true">
+                    <Icon Name="check" Size="18" />
+                </span>
+            </button>
+        }
+    </div>
+
+    @if (AllowOwn)
+    {
+        <span class="ui-swatch ui-swatch--own @(OwnChosen ? "is-chosen" : "")" title="Your own colour">
+            @if (OwnChosen)
+            {
+                <span class="ui-swatch__dot" style="background:@Value" aria-hidden="true">
+                    <Icon Name="check" Size="18" />
+                </span>
+            }
+            else
+            {
+                <span class="ui-swatch__dot ui-swatch__dot--empty" aria-hidden="true">
+                    <Icon Name="plus" Size="18" />
+                </span>
+            }
+            <input type="color" class="ui-swatch__input" aria-label="Your own colour" data-test="swatch-own"
+                   @bind:get="OwnInputValue" @bind:set="PickOwnAsync" @bind:event="onchange" />
+        </span>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public string Label { get; set; } = "Brand colour";   // for screen readers
+    [Parameter] public bool AllowOwn { get; set; } = true;             // show "Your own colour"
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private readonly List<string> _swatches = ThemePalette.Swatches;
+    private ElementReference[] _buttons = Array.Empty<ElementReference>();
+    private int _focusAfterRender = -1;   // an arrow key picked this swatch: focus it once it's drawn
+
+    protected override void OnParametersSet()
+    {
+        if (_buttons.Length != _swatches.Count)
+        {
+            _buttons = new ElementReference[_swatches.Count];
+        }
+    }
+
+    // "#e8927c" and "#E8927C" are the same colour
+    private static bool IsSame(string a, string? b)
+    {
+        return string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // The index of the chosen swatch, or -1 when the colour is the user's own (or nothing is chosen)
+    private int ChosenIndex()
+    {
+        for (var index = 0; index < _swatches.Count; index++)
+        {
+            if (IsSame(_swatches[index], Value))
+            {
+                return index;
+            }
+        }
+        return -1;
+    }
+
+    // The colour is a real colour that isn't one of the 8: the "Your own colour" circle shows it
+    private bool OwnChosen
+    {
+        get
+        {
+            return ChosenIndex() == -1 && ColorMath.TryParseHex(Value, out _);
+        }
+    }
+
+    // Only one swatch is in the Tab order: the chosen one (or the first, when the colour is the user's own)
+    private string TabIndexFor(int index)
+    {
+        var chosen = ChosenIndex();
+        if (chosen == -1)
+        {
+            chosen = 0;
+        }
+
+        if (index == chosen)
+        {
+            return "0";
+        }
+        return "-1";
+    }
+
+    // The colour picker wants "#rrggbb" in small letters; a colour we can't read starts it on today's coral
+    private string OwnInputValue
+    {
+        get
+        {
+            if (ColorMath.TryParseHex(Value, out var rgb))
+            {
+                return ColorMath.ToHex(rgb).ToLowerInvariant();
+            }
+            return ThemePalette.DefaultBrand.ToLowerInvariant();
+        }
+    }
+
+    private async Task PickAsync(string colour)
+    {
+        if (IsSame(colour, Value))
+        {
+            return;   // already chosen: nothing changes, so the page isn't told twice
+        }
+
+        Value = colour;   // so the tick moves even if the page doesn't hand the value back
+        await ValueChanged.InvokeAsync(colour);
+    }
+
+    // The device's colour picker was closed with a colour
+    private async Task PickOwnAsync(string picked)
+    {
+        if (!ColorMath.TryParseHex(picked, out var rgb))
+        {
+            return;   // the picker always gives "#rrggbb", but never pass on something we can't read
+        }
+        await PickAsync(ColorMath.ToHex(rgb));   // capitals, like the swatches
+    }
+
+    private async Task HandleKeyDownAsync(KeyboardEventArgs e)
+    {
+        var index = ChosenIndex();
+        if (index == -1)
+        {
+            index = 0;
+        }
+
+        if (e.Key == "ArrowRight" || e.Key == "ArrowDown") index = (index + 1) % _swatches.Count;   // past the last goes round
+        else if (e.Key == "ArrowLeft" || e.Key == "ArrowUp") index = (index - 1 + _swatches.Count) % _swatches.Count;
+        else if (e.Key == "Home") index = 0;
+        else if (e.Key == "End") index = _swatches.Count - 1;
+        else return;
+
+        _focusAfterRender = index;
+        await PickAsync(_swatches[index]);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusAfterRender >= 0 && _focusAfterRender < _buttons.Length)
+        {
+            var index = _focusAfterRender;
+            _focusAfterRender = -1;
+            await _buttons[index].FocusAsync();
+        }
+    }
+}

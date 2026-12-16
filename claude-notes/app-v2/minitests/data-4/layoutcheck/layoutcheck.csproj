@@ -11,5 +11,9 @@
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Settings/LayoutProfileModel.cs" Link="LayoutProfileModel.cs" />
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Settings/LayoutProfilePicker.cs" Link="LayoutProfilePicker.cs" />
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Settings/LayoutCacheRules.cs" Link="LayoutCacheRules.cs" />
+    <!-- P3-2 Step 4 (B-29): the settings-only cache write, run on a real SQLite file -->
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Settings/LayoutCacheWrites.cs" Link="LayoutCacheWrites.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Settings/SettingsCacheEntries.cs" Link="SettingsCacheEntries.cs" />
+    <PackageReference Include="sqlite-net-pcl" Version="1.11.285" />
   </ItemGroup>
 </Project>

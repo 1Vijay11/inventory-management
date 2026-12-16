@@ -107,3 +107,13 @@
     padding-top: var(--space-2);
     border-top: 1px solid var(--color-border-soft);
 }
+
+/* Inside a sheet (Step 7a, B-46): no scroll of its own, the same as Select (the sheet scrolls the whole list). With nothing
+   hidden below, the "there's more" fade and its extra room go too. */
+.ui-modal .ui-multi__list {
+    max-height: none;
+    overflow-y: visible;
+    padding-bottom: 0;
+    mask-image: none;
+    -webkit-mask-image: none;
+}

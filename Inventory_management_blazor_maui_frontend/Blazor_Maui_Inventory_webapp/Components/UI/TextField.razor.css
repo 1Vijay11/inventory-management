@@ -53,6 +53,19 @@
     font-size: var(--text-base);       /* 16 px or more: iPhones don't zoom in */
 }
 
+/* P3-2 Step 5, LongText: the box grows to fit 4 lines instead of 48 px, and the text starts at the top */
+.ui-field__box--long {
+    height: auto;
+    align-items: stretch;
+    padding: var(--space-2) var(--space-3);
+}
+
+.ui-field__input--long {
+    min-height: calc(4 * 1.5em);
+    line-height: 1.5;
+    resize: vertical;
+}
+
 /* Windows' web view (Edge) adds its own "show password" eye inside password boxes, so there were two eyes for a moment.
    Ours is the only one (it works the same on every platform). ::-ms-clear is Edge's matching "x" in text boxes. */
 .ui-field__input::-ms-reveal,

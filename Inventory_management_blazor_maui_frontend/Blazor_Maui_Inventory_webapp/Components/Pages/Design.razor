@@ -13,7 +13,7 @@
    "Back to my theme" (or restarting the app) puts the profile's own theme back.
    Later tasks add every component here, in every state (plan Feature 4). Uses ONLY tokens.css values. *@
 
-<div class="ds-page">
+<div class="ds-page ui-screen">
     <h1 class="ds-title">Design</h1>
     <p class="ds-lead">Every colour and text size the new look uses. Trying a theme here doesn't save it.</p>
 
@@ -188,6 +188,11 @@
             <TextField Label="Price" Type="TextFieldType.Decimal" Prefix="$" @bind-Value="_price" Placeholder="0.00" data-test="field-price" />
             <TextField Label="Category" Value="Plushies" Disabled="true" data-test="field-disabled" />
 
+            <h3 class="ds-subheading">Several lines</h3>
+            <TextField Label="Options" Type="TextFieldType.LongText" @bind-Value="_longText" Hint="One option per line."
+                       data-test="field-long" />
+            <p class="ds-hint">Lines so far: <span data-test="field-long-echo">@LongTextLineCount</span></p>
+
             <h3 class="ds-subheading">6-digit code</h3>
             <CodeInput Label="Code from your email" @bind-Value="_code" data-test="code" />
             <p class="ds-hint">Digits so far: "<span data-test="code-echo">@_code</span>"</p>
@@ -216,6 +221,38 @@
                 <Footer>Don't have an account? <a href="/design" @onclick:preventDefault data-test="auth-link">Create one</a></Footer>
             </AuthCard>
         </div>
+    </section>
+
+    <section class="ds-section" id="ds-settings" aria-labelledby="ds-settings-heading">
+        <h2 class="ds-heading" id="ds-settings-heading">Settings pieces</h2>
+        <p class="ds-hint">These only change this demo, not your theme. Rows opened <span data-test="srow-count">@_settingsRowCount</span> times.</p>
+        <p class="ds-hint">Now: "<span data-test="settings-echo">@_useCategories,@_useSubcategories,@_appearance,@_demoBrand</span>"</p>
+
+        <SettingsGroup Title="Inventory" Where="All your devices" Note="Empty = no low-stock warnings." data-test="sgroup">
+            <Switch @bind-Checked="_useCategories" data-test="switch-categories">Use categories</Switch>
+            <Switch @bind-Checked="_useSubcategories" Hint="Groups products inside a category." data-test="switch-subcategories">Use subcategories</Switch>
+            <Switch Checked="true" Disabled="true" data-test="switch-disabled">Switched off</Switch>
+            <SettingsRow>
+                <TextField Label="Low stock level" Type="TextFieldType.Number" @bind-Value="_lowStock" data-test="srow-field" />
+            </SettingsRow>
+            @* P3-2 Step 5: a switch with no words of its own (the row's label says what it is; AriaLabel is read out) *@
+            <SettingsRow Label="Cost" Hint="Money · Built-in">
+                <Switch @bind-Checked="_bareSwitch" AriaLabel="Show Cost on the product form" data-test="switch-bare" />
+            </SettingsRow>
+        </SettingsGroup>
+        <p class="ds-hint">Cost on the form: "<span data-test="switch-bare-echo">@_bareSwitch</span>"</p>
+
+        <SettingsGroup Title="Look" Where="This device" data-test="sgroup-look">
+            <SettingsRow Label="Brand colour" Stacked="true">
+                <SwatchPicker @bind-Value="_demoBrand" data-test="swatches" />
+            </SettingsRow>
+            <SettingsRow Label="Appearance">
+                <Segmented Items="AppearanceItems" @bind-Value="_appearance" Label="Appearance" data-test="segmented" />
+            </SettingsRow>
+            <SettingsRow Label="This device matches" Value="Desktop" OnClick="CountSettingsRow" data-test="srow-nav" />
+            <SettingsRow Label="A layout with a very, very long name that has to wrap on a phone" Value="Market stall tablet, back room"
+                         Hint="Long words wrap; the value ends in ..." OnClick="CountSettingsRow" data-test="srow-long" />
+        </SettingsGroup>
     </section>
 
     <section class="ds-section" id="ds-choosing" aria-labelledby="ds-choosing-heading">
@@ -531,6 +568,27 @@
         await TryModeAsync(next);
     }
 
+    // ── the Settings pieces section ──
+    private bool _useCategories = true;
+    private bool _useSubcategories;
+    private bool _bareSwitch = true;   // P3-2 Step 5: the words-less switch demo
+    private string _lowStock = "3";
+    private string _appearance = "system";
+    private string _demoBrand = ThemePalette.DefaultBrand;
+    private int _settingsRowCount;
+
+    private readonly List<(string Value, string Label)> AppearanceItems = new()
+    {
+        ("system", "Automatic"),
+        ("light", "Light"),
+        ("dark", "Dark")
+    };
+
+    private void CountSettingsRow()
+    {
+        _settingsRowCount++;
+    }
+
     // ── the Choosing section ──
     private int _menuCount;              // how many times a menu item ran (the live check reads it)
     private string _category = "";
@@ -574,6 +632,10 @@
     private string _name = "";
     private string _password = "";
     private string _price = "";
+    private string _longText = "";    // P3-2 Step 5: the several-lines box demo
+
+    // How many non-empty lines the several-lines box holds (the same splitting the Settings page uses)
+    private int LongTextLineCount => SettingsText.OptionsFromText(_longText).Count;
     private string _code = "";
 
     // What a page does when Save finds this box wrong

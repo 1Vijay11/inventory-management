@@ -41,6 +41,24 @@ public static class ThemePalette
 	}
 
 	/// <summary>
+	/// The name of one of the swatches above, for screen readers and the tooltip ("Coral"). Phase 3.2 (SwatchPicker).
+	/// A colour that isn't one of the 8 gets its hex code back. Keep these in the same order as Swatches when tuning them.
+	/// </summary>
+	public static string SwatchName(string hex)
+	{
+		var names = new List<string> { "Coral", "Blush", "Peach", "Honey", "Sage", "Mint", "Powder blue", "Lilac" };
+		var swatches = Swatches;
+		for (var index = 0; index < swatches.Count; index++)
+		{
+			if (string.Equals(swatches[index], hex, StringComparison.OrdinalIgnoreCase))
+			{
+				return names[index];
+			}
+		}
+		return hex;
+	}
+
+	/// <summary>
 	/// The 31 colours for one brand colour, light or dark. Keys are the CSS variable names without "--" ("color-bg"),
 	/// values are "#RRGGBB". Each call returns a new dictionary, so changing it can't affect anyone else.
 	/// </summary>

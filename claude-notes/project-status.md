@@ -1,6 +1,92 @@
 # Project Status
 
-*Last updated: 2026-12-15 (Phase 3.1 merged into main; 3.2 Settings plan approved, Step 1 next)*
+*Last updated: 2026-12-15 (3.2 Settings page merged into main ✅; next: Phase 3.3)*
+
+## ▶ Now (2026-12-15): 3.2 Settings page merged into main ✅ (not pushed)
+You said Step 7a looks good. One reviewer read the branch diff: no Critical, 2 Important fixed (B-48: a background reload
+finishing in the middle of a save could undo it; B-49: a field switch after two quick taps offline showed the wrong side and
+leaked to the product forms; its check failed first), Minor #1 fixed, 8 Minor written down (flow doc "Known and left").
+Checks: `t_settings_live` offline 11/11 twice, account 27/27, device 26/26, fields 39/39, design 42/42, `t_fields_live` 20/20;
+Windows + Android 0 errors. Still open to watch: B-41 (logo slow to show, seen twice), B-42, B-43.
+**Next:** Phase 3.3 (Home), plan first (see `app-v2/README.md`). Pushing to GitHub waits for your OK.
+
+## ▶ Now (2026-12-15): 3.2 Settings page, Step 7a ✅ (your app test, round 1) on `v2/p3-2-settings`
+From your test: **B-46 fixed** (a select list inside a sheet, e.g. the new field's Kind, couldn't scroll to its end: it now
+opens in place and the sheet is the only scroll box; CSS only, all selects in sheets). **Home sort / show out of stock /
+show discontinued left Settings** (Home has them). **One "Layout" group**: Matches ▸, brand colour, Appearance, Reduce
+motion, page size, rename / new / delete (the theme was already saved per layout; now the page shows it).
+Checks: `t_settings_live fields` 39/39 (the new B-46 rows failed first), `device` 26/26 twice (B-47, a test-only fix),
+`offline` 9/9 (server stopped and started again), `account` 27/27, `design` 42/42, `t_selects_live` 27/27,
+`settingstextcheck` 52/52, uicheck `settings` light + dark at 390 + 1280; Windows + Android 0 errors.
+**Next (you):** look at `/settings` again (anything else from your test?). Then one reviewer on the branch diff, fixes, merge.
+
+## ▶ Now (2026-12-15): 3.2 Settings page, Step 6 ✅ on `v2/p3-2-settings`
+Clean-up: `SettingsTemp.razor` deleted (`/settings-temp` = "nothing at this address"); `/design` has no link now. No
+`app.css` rule was freed (the old page only used Bootstrap); the ~95 old unused classes wait for the Bootstrap removal (Q-C1).
+`uicheck --dark / --reduce-motion` now work on `/settings` (real Look controls, put back afterwards).
+**B-45 fixed:** in dark mode the screen behind `/settings` and `/design` stayed white (Bootstrap's `<body>`). New rule in
+`ui.css`: `body:has(.ui-screen)` takes the theme's page colour; pages in the new look put `ui-screen` on their outer box.
+(Light mode: `/settings` now sits on soft cream instead of white.) New dark-only uicheck check failed first, now passes.
+Checks: uicheck `settings` 390 + 1280 × light / dark / reduce motion / dark + reduce motion all pass (4/4 light, 5/5 dark),
+`design` light + dark, `t_settings_live account` 27/27 (one earlier run 26/27: **B-41 logo seen a 2nd time**), `fields` 33/33,
+cssrules, iconcheck; Windows + Android 0 errors. Flow doc Step 6 section.
+**Next (you): Step 7, your app test** of `/settings` (B-41, B-42, B-43 to look at). Then one reviewer on the branch diff,
+fixes, merge.
+
+## ▶ Now (2026-12-15): 3.2 Settings page, Step 5 ✅ on `v2/p3-2-settings`
+`/settings` gained **Product fields** (new `Components/Settings/ProductFieldsGroup.razor`): one row per field (name + kind +
+"Built-in" opens its sheet; a switch on the right turns it on / off at once), "Add a field" at the end. The sheet: rename,
+options (pick lists, one per line), Move up / down (save at once, off at the ends), Delete for your own fields (the same
+sheet asks first, with the product count). A bad name / options show under their box; offline = toast, sheet stays open.
+The "More settings" row is gone (the old `/settings-temp` page still exists until Step 6). New: `Switch` `AriaLabel` mode
+(words-less), `TextFieldType.LongText`, both on `/design`; `FieldService.CheckLabel` / `CheckOptions` now public.
+Checks: `t_settings_live fields` 33/33 twice, `design` 42/42, `account` 27/27, `offline` 9/9 twice (server stopped),
+`t_fields_live` 20/20, uicheck `settings` 4/4 at 390 + 1280, cssrules, iconcheck; Windows + Android 0 errors.
+New bugs: **B-43** (phone: a toast covers the lowest box of an open sheet for a few seconds; open, your call) and B-44
+(dev server's 1,000 / hour limit hit by test runs; not an app bug). Flow doc Step 5 section.
+**Next (Claude):** Step 6, clean-up (delete `SettingsTemp.razor`, unused `app.css` rules) + light / dark / reduce motion checks.
+
+## ▶ Now (2026-12-15): 3.2 Settings page, Step 4 ✅ on `v2/p3-2-settings`
+`/settings` gained **Look** (8 swatches + your own colour, Automatic / Light / Dark, Reduce motion) and **This device's
+layout** (Matches ▸ sheet = link this device, Rename / New sheets, Home sort, show out of stock / discontinued, page size,
+Delete with a sheet that asks first). Works offline (saved in this device's layout profile, sent later); make / rename /
+delete need the internet. No profile yet (id 0): changes show but aren't kept, with a note. The theme goes on the page
+first, then saves. **B-29 fixed**: a save writes only the settings column (`LayoutCacheWrites`).
+Checks: `layoutcheck` 38/38 + `settingstextcheck` 52/52 (both failed first), `t_settings_live device` 24/24 twice,
+`account` 27/27, uicheck `settings` 4/4 at 390 + 1280; Windows + Android 0 errors. New bug B-42 (dimmed page once after a
+sheet closed, not reproduced). Flow doc Step 4 section.
+`t_settings_live offline` 7/7 twice (server stopped): Look still changes offline and stays after a reload; rename says it
+needs the internet. Server started again: the queued change was sent within ~40 s (server's `updated_at`).
+**Next (Claude):** Step 5, Product fields group + field sheet.
+
+## ▶ Now (2026-12-15): 3.2 Settings page, Step 3 ✅ on `v2/p3-2-settings`
+New `Components/Pages/Settings.razor` (+ `.razor.css`) at `/settings`: **Business** (logo, business name, your name, business
+type) and **Inventory** (use categories, use subcategories, low stock level). Saves as you go (no Save buttons); offline =
+the change goes back + the AD-2 toast; a refused value stays in its box with the reason under it; one save at a time (a
+second change waits, never dropped). The old page moved to `/settings-temp` (opened by a temporary "More settings" row)
+until Steps 4-5. New `SettingsText.ReadLowStock` / `LowStockText` (`settingstextcheck` failed first, now 40/40).
+Checks: `t_settings_live account` 27/27 twice (dev server), uicheck `settings` 4/4 at 390 + 1280 (light), cssrules,
+iconcheck; Windows + Android 0 errors. Bugs B-40 (fixed), B-41 (seen once, not reproduced). Flow doc Step 3 section.
+`t_settings_live offline` 4/4 twice (dev server stopped by the user): switch flips back + toast, typed name goes back,
+bad low stock still refused under the box. Dark / reduce motion on `/settings` are checked in Step 6.
+**Next (Claude):** Step 4, Look + This device's layout (+ B-29).
+
+## ▶ Now (2026-12-15): 3.2 Settings page, Step 2 ✅ on `v2/p3-2-settings`
+The small text helpers moved out of the old Settings page into `Services/offline/SettingsText.cs` (`KindChoices`, `KindName`,
+`OptionsFromText`, `ProductCount`), with no change in what they do; `SettingsTemp.razor` now calls them. New C# check
+`minitests/p3-2/settingstextcheck`: failed first (no class), now 24/24. Windows + Android 0 errors.
+**Next (Claude):** Step 3, the new `Settings.razor` (same `/settings` address) with Business + Inventory, and `t_settings_live`
+part "account" on the dev server.
+
+## ▶ Now (2026-12-15): 3.2 Settings page, Step 1 ✅ on `v2/p3-2-settings` (plan `app-v2/features/P3-2-settings-page-plan.md`)
+New in `Components/UI/`: `Switch` (whole row flips it, role=switch), `SettingsGroup` + `SettingsRow` (grouped list, lines
+between rows, 3 row shapes), `Segmented` (Automatic / Light / Dark as a radio group), `SwatchPicker` (8 swatches + "Your own
+colour" = the device's colour picker). `ThemePalette.SwatchName` gives the swatches names for screen readers. All shown on
+`/design` (#ds-settings); the real `/settings` page is unchanged so far. Checks: `t_settings_live design` 39/39 twice, uicheck
+`/design` 4/4 at 390 + 1280 light / dark / reduce motion, cssrules, iconcheck, themecheck 85/85, t_theme_live 13/13; Windows +
+Android 0 errors. Two bugs seen in screenshots and fixed with a check each (B-38 "Appea / rance", B-39 + on its own line).
+Flow doc `app-v2/flows/P3-2-settings-explained.md`.
+**Next (Claude):** Step 2, `SettingsText` + C# `settingstextcheck` (fails first).
 
 ## ▶ Now (2026-12-15): 3.1 merged ✅ · 3.2 Settings page: plan APPROVED (all picks), Step 1 next on `v2/p3-2-settings`
 You looked at 3.1 and said it's fine. One reviewer read the branch diff and found no Critical or Important problems. Two small fixes, each with a failing check first:

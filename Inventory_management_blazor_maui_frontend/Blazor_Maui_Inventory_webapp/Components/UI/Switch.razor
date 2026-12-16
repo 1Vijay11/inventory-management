@@ -1,0 +1,62 @@
+@* Phase 3.2: an on/off switch with its words ("Use categories"), like iPhone settings: the words on the left, the switch on
+   the right, and the WHOLE ROW is the target (at least 44 px tall).
+   - A real <input type="checkbox" role="switch"> sits inside the <label>, so a tap anywhere on the row flips it, Space flips
+     it, and screen readers say "switch, on". The input itself is invisible; the track and knob drawn next to it show its state.
+   - Built like Checkbox.razor (same invisible-input idea), only the drawing is different.
+   - Hint (optional): a small muted line under the words ("Shown on Home and in markets").
+   - AriaLabel (P3-2 Step 5): a switch with NO words beside it, for a row that has its own button on the left (a product
+     field: its name opens a sheet, the switch turns it on / off). Only the switch is drawn, still a 44 px target, and
+     screen readers read AriaLabel ("Show Cost on the product form, switch, on"). Give it no ChildContent.
+   Anything else written on <Switch ...> (data-test) goes onto the <input>. *@
+
+<label class="@CssClass">
+    @if (!IsBare)
+    {
+        <span class="ui-switch__words">
+            <span class="ui-switch__text">@ChildContent</span>
+            @if (!string.IsNullOrEmpty(Hint))
+            {
+                <span class="ui-switch__hint">@Hint</span>
+            }
+        </span>
+    }
+    <input @attributes="AdditionalAttributes" type="checkbox" role="switch" class="ui-switch__input" disabled="@Disabled"
+           aria-checked="@(Checked ? "true" : "false")" aria-label="@AriaLabel"
+           @bind:get="Checked" @bind:set="HandleChangeAsync" />
+    <span class="ui-switch__track @(Checked ? "is-on" : "")" aria-hidden="true">
+        <span class="ui-switch__knob"></span>
+    </span>
+</label>
+
+@code {
+    [Parameter] public bool Checked { get; set; }
+    [Parameter] public EventCallback<bool> CheckedChanged { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public string? AriaLabel { get; set; }   // only for a switch with no words (see the top)
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string CssClass
+    {
+        get
+        {
+            // ui-row-line: SettingsGroup draws a thin line between two rows that both have it. A bare switch sits INSIDE a
+            // row, so it's not a row itself and gets no line.
+            var text = "ui-switch ui-row-line";
+            if (IsBare) text = "ui-switch ui-switch--bare";
+            if (Disabled) text += " is-disabled";
+            return text;
+        }
+    }
+
+    // No words given, only an AriaLabel: draw just the switch
+    private bool IsBare => ChildContent is null && !string.IsNullOrEmpty(AriaLabel);
+
+    // Called when the switch is flipped (a tap on the row, or Space)
+    private async Task HandleChangeAsync(bool isOn)
+    {
+        Checked = isOn;   // so the switch redraws even if the page doesn't hand the value back
+        await CheckedChanged.InvokeAsync(isOn);
+    }
+}

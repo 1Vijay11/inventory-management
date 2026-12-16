@@ -311,8 +311,11 @@ public class LayoutProfileService : ILayoutProfileService
 			// Queue first, then change the cache (the same order as CategoryService): if the app stops in between, the server
 			// still gets the change and the next refresh shows it. The payload is the WHOLE settings: the last change wins.
 			await _outbox.EnqueueAsync(OutboxOperation.UpdateLayoutProfile, profileId, new UpdateLayoutSettingsRequest { Settings = settings.Copy() });
-			row.SettingsJson = settings.ToJson();
-			await connection.UpdateAsync(row);
+
+			// B-29: only the settings column is written, so a refresh landing since the FindAsync above keeps its new
+			// name and time (writing "row" back would put the old ones over them). "row" is only used to know it exists.
+			var json = settings.ToJson();
+			await connection.RunInTransactionAsync(db => LayoutCacheWrites.SaveSettingsJson(db, profileId, json));
 
 			ProfilesChanged?.Invoke();
 			return (true, null);

@@ -76,6 +76,8 @@ public static class FieldLimits
 	public const int LayoutNameMin = 1;
 	public const int LayoutNameMax = 40;
 	public const int LayoutProfilesMax = 10;
+	public const int PageSizeMin = 10;    // Home's page size (layout_settings.py PAGE_SIZE_MIN / MAX)
+	public const int PageSizeMax = 500;
 
 	// DATA-2: product fields (limits.py has the same numbers; FieldValueRules uses them for the custom values)
 	public const int FieldLabelMin = 1;

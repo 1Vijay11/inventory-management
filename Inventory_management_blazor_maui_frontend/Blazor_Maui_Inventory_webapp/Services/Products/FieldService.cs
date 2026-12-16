@@ -232,7 +232,8 @@ public class FieldService : IFieldService
 
 	// The same rules as the server: "Field name" 1-40 characters, not the same as another field's name (capitals ignored, D14).
 	// Built-in names count too: a custom field can't be called "Cost".
-	private static string? CheckLabel(string clean, List<FieldDefinitionModel> fields, int? exceptId)
+	// Public (P3-2 Step 5) so the field sheet can run it first and put the reason under the NAME box. Null = fine.
+	public static string? CheckLabel(string clean, List<FieldDefinitionModel> fields, int? exceptId)
 	{
 		var problem = FieldLimits.CheckText(clean, "Field name", FieldLimits.FieldLabelMin, FieldLimits.FieldLabelMax);
 		if (problem is not null) return problem;
@@ -249,7 +250,8 @@ public class FieldService : IFieldService
 	}
 
 	// The pick-list options: the same rules as the server's read_choice_list, plus "at least one" (the server's view says that)
-	private static (List<string>? Options, string? Problem) CheckOptions(List<string> choices)
+	// Public (P3-2 Step 5) so the field sheet can run it first and put the reason under the OPTIONS box.
+	public static (List<string>? Options, string? Problem) CheckOptions(List<string> choices)
 	{
 		var (options, problem) = FieldValueRules.CleanOptions(choices);
 		if (problem is not null) return (null, problem);

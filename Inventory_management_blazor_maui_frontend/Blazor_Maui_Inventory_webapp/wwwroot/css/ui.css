@@ -45,3 +45,14 @@
     white-space: nowrap;
     border: 0;
 }
+
+/* ── ui-screen (P3-2 Step 6, B-45): put it on the outer box of a page that is in the new look. While that page is shown,
+   the whole screen behind it (<body>) takes the theme's page colour, so dark mode is dark right to the edges. Without it,
+   Bootstrap keeps <body> white and a dark page's light headings sit on white.
+   Why "body:has(...)" instead of painting body always: today's old pages (Bootstrap, dark text) aren't in the new look yet,
+   and would turn unreadable on a dark screen. Each page rebuilt in Phase 3 adds "ui-screen" to its outer box; once every
+   page has it, this can become a plain "body" rule. ── */
+body:has(.ui-screen) {
+    background-color: var(--color-bg);
+    transition: background-color var(--dur-small) var(--ease-out);
+}

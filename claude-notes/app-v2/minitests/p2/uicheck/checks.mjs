@@ -62,3 +62,17 @@ export function findSpinners() {
   }
   return problems;
 }
+
+// P3-2 Step 6 (B-45): the screen behind the page must be the theme's page colour (--color-bg). In dark mode a white <body>
+// behind a dark page leaves light headings on white. To compare, a throwaway box is painted with --color-bg and its colour
+// read back, so both colours come out in the same "rgb(...)" form.
+export function findWrongPageBackground() {
+  const sample = document.createElement("div");
+  sample.style.backgroundColor = "var(--color-bg)";
+  document.body.appendChild(sample);
+  const wanted = getComputedStyle(sample).backgroundColor;
+  sample.remove();
+  const actual = getComputedStyle(document.body).backgroundColor;
+  if (actual === wanted) return [];
+  return [`the screen behind the page is ${actual}, but the theme's page colour is ${wanted}`];
+}

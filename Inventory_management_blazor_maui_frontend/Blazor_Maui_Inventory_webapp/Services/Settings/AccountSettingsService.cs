@@ -101,7 +101,7 @@ public class AccountSettingsService : IAccountSettingsService
 		// The same checks as the server, so the user hears "no" right away
 		if (settings.LowStockDefault is int lowStock && (lowStock < FieldLimits.LowStockMin || lowStock > FieldLimits.LowStockMax))
 		{
-			return (false, $"Low stock level must be a whole number from {FieldLimits.LowStockMin} to {FieldLimits.LowStockMax:N0}.");
+			return (false, SettingsText.LowStockProblem);   // P3-2 Step 3: the same sentence the Settings page shows under the box
 		}
 
 		// Only the three settings go in the body (updated_at is the server's)

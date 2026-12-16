@@ -1,0 +1,87 @@
+@* Phase 3.2: one row inside a SettingsGroup. Three shapes, picked by what you give it:
+   1. With OnClick: the WHOLE row is one button: the label on the left, then Value in muted text and a chevron (">") on the
+      right. Like iPhone's "Matches: Desktop >". Put no other buttons inside it (buttons can't hold buttons).
+   2. With Label + ChildContent: the label on the left, the control (a Segmented, a small box) on the right.
+      Stacked="true" puts the control under the label instead, full width (for a SwatchPicker, which is too wide for one side).
+   3. ChildContent only (no Label): the content takes the whole row (a TextField, which has its own label above it).
+   Hint (optional): a small muted line under the label.
+   Anything else written on <SettingsRow ...> (data-test) goes onto the row (the button, in shape 1). *@
+
+@if (OnClick.HasDelegate)
+{
+    <button @attributes="AdditionalAttributes" type="button" class="ui-srow ui-srow--button ui-row-line" disabled="@Disabled"
+            @onclick="HandleClickAsync">
+        <span class="ui-srow__words">
+            <span class="ui-srow__label">@Label</span>
+            @if (!string.IsNullOrEmpty(Hint))
+            {
+                <span class="ui-srow__hint">@Hint</span>
+            }
+        </span>
+        @if (!string.IsNullOrEmpty(Value))
+        {
+            <span class="ui-srow__value">@Value</span>
+        }
+        <span class="ui-srow__chevron" aria-hidden="true"><Icon Name="chevron-right" Size="20" /></span>
+    </button>
+}
+else
+{
+    <div @attributes="AdditionalAttributes" class="@RowClass">
+        @if (!string.IsNullOrEmpty(Label))
+        {
+            <span class="ui-srow__words">
+                <span class="ui-srow__label">@Label</span>
+                @if (!string.IsNullOrEmpty(Hint))
+                {
+                    <span class="ui-srow__hint">@Hint</span>
+                }
+            </span>
+        }
+        <div class="ui-srow__control">
+            @ChildContent
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public string? Value { get; set; }          // shape 1: what's chosen now, shown before the chevron
+    [Parameter] public bool Stacked { get; set; }           // shape 2: the control goes under the label
+    [Parameter] public bool Disabled { get; set; }          // shape 1 only
+    [Parameter] public EventCallback OnClick { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private bool _busy;   // one tap at a time while OnClick runs (the double-tap guard, like Button)
+
+    private string RowClass
+    {
+        get
+        {
+            var text = "ui-srow ui-row-line";
+            if (string.IsNullOrEmpty(Label)) text += " ui-srow--whole";
+            else if (Stacked) text += " ui-srow--stacked";
+            return text;
+        }
+    }
+
+    private async Task HandleClickAsync()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            await OnClick.InvokeAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}
