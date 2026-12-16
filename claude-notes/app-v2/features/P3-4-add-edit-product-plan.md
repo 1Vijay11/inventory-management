@@ -407,3 +407,43 @@ tabs' code stays until Step 4). `ProductFormFields.MoreFields` stays until Edit 
 - `t_productform_live` part **"names"**: add (button + Enter), name limits, ✓ hidden until changed, rename with Enter, error under the row, delete sheet Cancel / Delete with the right sentence, deleting a subcategory removes its products on the server. Also **"names-offline"** + **"names-back"**: a category added offline is ticked on the Product tab and stays ticked after the id swap.
 - uicheck `add-product` categories tab at 390 (1 per line) and 1280 (2 per line), light + dark; cssrules, iconcheck, Windows + Android 0 errors.
 - After that I update the notes: flow doc "Step 4" (item 14 ticked), project-status and decisions-log.
+
+## Step 5 in detail (written 2026-12-16, before any code; your "ok" = OK with Q-S8, Q-S9, Q-S10 picks)
+
+*✅ Built 2026-12-16: `t_productform_live edit` 52/52 (failed first), edit-offline 3/3 + edit-back 3/3, Windows + Android 0
+errors. One change while building: on phones only Save sticks to the bottom; Delete waits at the end of the page (both in
+the bar wrapped onto two lines). Flow doc "Step 5".*
+
+**Goal:** `/edit-product/{id}` drawn by the shared `ProductForm` + Step 2 pieces, in the round 2 look. Flow doc items 16–24 all still work. Add Product is not touched. DATA-5 waits for Step 6.
+
+**5a · Layout (round 2, "nearly the old page")**
+- Title = the product's name (theme text colour), same ~720 px card as Add. No tab strip on Edit.
+- Order from `ProductFormLayout` (Edit): Photo & description → Add pattern (+ saved files) → Product details → More fields (Created at read-only).
+- Under the card: "Save changes" (the one coral button, left; sticks to the bottom on phones like Add) and "Delete product" (danger, right).
+
+**5b · The page keeps only its own jobs**
+- Load (16): same cache reads; unknown product = "Couldn't load that product." in the card, with a Back to Home link.
+- One `ProductFormValues` filled from the product, **switched-off field values kept** (17); loaded stock + loaded custom values remembered so Save only sends what changed (18, F3a-2, D6).
+- `ProductFormChecks.Problems` replaces the page's 5 checks (22, own SKU not "taken"); shown after the first Save press; Enter saves.
+- Background refresh (19): photo and pattern rows update by themselves; boxes you are typing in are left alone.
+- `ProductFormFields.MoreFields` deleted (nothing uses it after this).
+
+**5c · Photo and patterns (send at once, as today)**
+- `PhotoPicker`: `OnPhotoReady` uploads straight away (20); `OnRemove` asks in a sheet, then removes.
+- `PatternEditor OnAdd` sends at once; one `PatternRow` per saved file / link: open (token download, 21), ✕ asks in a sheet, then removes.
+
+**5d · Sheets and toasts (no browser boxes left)**
+- Delete product: `Modal` "Delete Bunny? This can't be undone." Cancel / danger Delete (Loading shimmer while it deletes) → Home with a toast "Deleted Bunny".
+- Save (23): Home toast "Saved changes to "Bunny" (SKU BUN-01)."; a failure = Problem toast, you stay with your typing.
+- The `JS` confirm call and the red / green alert boxes go. ~1,004 lines → about 450. Old CSS waits for Step 7.
+
+**Questions (my pick first)**
+- Q-S8 Removing the photo / one pattern: asks in a sheet like today's confirm (pick) / removes at once with an Undo toast.
+- Q-S9 Delete product sentence: plain "This can't be undone." (pick) / also say how many pattern files go with it.
+- Q-S10 Leaving with unsaved typing: nothing, like today (pick) / ask "Leave without saving?".
+
+**Checks (failing first where there's logic)**
+- `t_productform_live` part **"edit"** (written first, fails on the old page): values + switched-off values load, stock untouched unless changed, errors after Save, photo replace / remove sheet, pattern add / open / remove sheet, Save → Home toast, delete sheet Cancel / Delete gone from server.
+- **"edit-offline"** + **"edit-back"**: an edit and a photo made offline reach the server.
+- productformcheck still green; uicheck `edit-product` 390 + 1280 light + dark; cssrules, iconcheck, Windows + Android 0 errors.
+- Then: plan "Step 5 in detail" copied into `claude-notes`, flow doc "Step 5" (16–24 ticked), project-status, decisions-log.

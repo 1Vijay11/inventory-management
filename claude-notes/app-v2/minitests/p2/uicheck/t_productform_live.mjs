@@ -21,7 +21,17 @@
 //                     subcategory's products are deleted with it). Deletes the P34 data.
 //     "names-offline" dev server STOPPED: adds category "P34 Offcat" and ticks it on the Product tab (stays on the page).
 //     "names-back"    server running again: "P34 Offcat" reached the server and is still ticked after the id swap.
-//   Later parts (Steps 5-6): "edit", "price-all".
+//   Step 5 (the real /edit-product/{id}, same dev server and account):
+//     "edit"          makes "P34 Edit" on the server (Cost on, Colour OFF but with a value, an own pick list, a link and a
+//                     file pattern), then: title = its name, Edit order, every value loaded, the switched-off Colour not
+//                     shown, no errors before Save and the sentence after, a pattern's remove sheet (Cancel / Remove), a
+//                     link added, the photo picked (on the server) and its remove sheet, Save -> Home toast, and on the
+//                     server: the new price + description, the stock a "sale elsewhere" changed is NOT put back, Colour +
+//                     the pick list kept. 390: Save at the bottom, no sideways scroll. Delete sheet (Cancel / Delete ->
+//                     Home toast, gone from the server). An unknown id says so. Leaves "P34 Offedit" for the next part.
+//     "edit-offline"  dev server STOPPED: edits "P34 Offedit" (new price) and picks a photo; Home says it was saved.
+//     "edit-back"     server running again: the new price and the photo reached the server. Deletes the P34 data.
+//   Later part (Step 6): "price-all".
 // Run from this folder (the Debug app must be running, signed in):   node t_productform_live.mjs design
 // Exit code: 0 all passed, 1 a check failed, 2 it couldn't check.
 
@@ -39,7 +49,8 @@ async function stop(reason, browser) {
   process.exit(2);
 }
 
-const PARTS = ["design", "add", "add-offline", "add-back", "tabs", "names", "names-offline", "names-back"];
+const PARTS = ["design", "add", "add-offline", "add-back", "tabs", "names", "names-offline", "names-back",
+  "edit", "edit-offline", "edit-back"];
 if (!PARTS.includes(part)) await stop(`unknown part "${part}" (say one of: ${PARTS.join(", ")}).`);
 
 let browser;
@@ -134,6 +145,9 @@ if (part === "tabs") await checkTabs();
 if (part === "names") await checkNames();
 if (part === "names-offline") await checkNamesOffline();
 if (part === "names-back") await checkNamesBack();
+if (part === "edit") await checkEdit();
+if (part === "edit-offline") await checkEditOffline();
+if (part === "edit-back") await checkEditBack();
 
 // ════════════ 1280 px (Windows) ════════════
 await startFresh(1280);
@@ -874,5 +888,245 @@ async function checkNamesBack() {
   await openTab("Categories");
   check("the Categories tab still has it (once)", (await rowNames()).filter((n) => n === "P34 Offcat").length === 1);
   cleanNames();
+  await finish();
+}
+
+// ════════════ Step 5 parts (the real /edit-product/{id}) ════════════
+
+// Throwaway product "P34 Edit": Cost + Created at on, Colour switched OFF but the product has a colour (it must be kept), an own pick
+// list "P34 Yarn" = DK, a link and a file pattern. Also "P34 Offedit" for the offline parts. Remembers how Cost / Colour were.
+function makeEditProduct() {
+  const code = PY_USER + `import json
+from django.db.models import Max
+from django.core.files.base import ContentFile
+from inventory.models import FieldDefinition, Product, PatternFile
+Product.objects.filter(user=u, name__startswith="P34 ").delete()
+FieldDefinition.objects.filter(user=u, label__startswith="P34 ").delete()
+before = {f.key: f.enabled for f in FieldDefinition.objects.filter(user=u, key__in=["cost", "colour", "created_at"])}
+FieldDefinition.objects.filter(user=u, key__in=["cost", "created_at"]).update(enabled=True)
+FieldDefinition.objects.filter(user=u, key="colour").update(enabled=False)
+top = FieldDefinition.objects.filter(user=u).aggregate(m=Max("position"))["m"] or 0
+yarn = FieldDefinition.objects.create(user=u, label="P34 Yarn", kind="choice", choices=["DK", "Chunky"], position=top + 1).id
+p = Product.objects.create(user=u, name="P34 Edit", sku="P34-ED", price="5.00", stock_quantity=4, description="Old desc",
+    cost="2.00", colour="Red", custom_values={str(yarn): "DK"})
+PatternFile.objects.create(product=p, name="P34 Link", url="https://example.com/p34")
+f = PatternFile(product=p, name="P34 File")
+f.file.save("chart.txt", ContentFile(b"Small 10 cm\\n"), save=True)
+off = Product.objects.create(user=u, name="P34 Offedit", price="3.00", stock_quantity=1)
+print(json.dumps({"ids": {"yarn": yarn}, "before": before, "id": p.id, "off": off.id}))`;
+  const made = JSON.parse(django(code));
+  fs.writeFileSync(FIELDS_FILE, JSON.stringify(made));
+  return made;
+}
+
+// A sale on "another phone": the server's stock changes behind the page's back
+function setServerStock(name, stock) {
+  django(PY_USER + `from inventory.models import Product
+Product.objects.filter(user=u, name=${JSON.stringify(name)}).update(stock_quantity=${stock})
+print("ok")`);
+}
+
+function productId(name) {
+  return Number(django(PY_USER + `from inventory.models import Product
+p = Product.objects.filter(user=u, name=${JSON.stringify(name)}).first()
+print(p.id if p else 0)`));
+}
+
+// Opens /edit-product/{id} until the page shows that product (the app learns about it with its background refresh)
+// extra(): something else that must show (e.g. a field the app hears about with the same refresh)
+async function openEdit(id, name, width = 1280, extra = async () => true) {
+  await page.setViewportSize({ width, height: width === 1280 ? 900 : 800 });
+  for (let attempt = 0; attempt < 15; attempt++) {
+    await page.goto(`${APP_ORIGIN}/edit-product/${id}`);
+    await page.waitForTimeout(1500);
+    const title = await page.$("h1");
+    if (title !== null && (await title.textContent()).trim() === name && (await page.$(P("product-form"))) !== null && (await extra())) return true;
+    await page.goto(`${APP_ORIGIN}/home`);
+    await page.waitForTimeout(2000);
+  }
+  return false;
+}
+
+// The remove sheet (photo / pattern): its words, then Cancel or Remove
+async function removeSheet(answer) {
+  await page.waitForSelector(P("edit-remove-text"), { timeout: 3000 }).catch(() => {});
+  const text = (await textOr(P("edit-remove-text"))).trim();
+  await page.click(P(answer === "yes" ? "edit-remove-yes" : "edit-remove-cancel"));
+  await page.waitForTimeout(800);
+  return text;
+}
+
+// ── part "edit" ──
+async function checkEdit() {
+  const made = makeEditProduct();
+  const yarn = String(made.ids.yarn);
+  try {
+    const ready = await openEdit(made.id, "P34 Edit", 1280,
+      async () => (await page.$(pbox(yarn))) !== null && (await page.$(pbox("created_at"))) !== null);
+    check("/edit-product shows P34 Edit in the new form", ready);
+    if (!ready) return await finish();
+
+    check("no old alert boxes / old card", (await page.$(".alert, .form-card")) === null);
+    const sections = await page.$$eval(".pf-section__title", (list) => list.map((el) => el.textContent.trim()).join(" | "));
+    check(`Edit order (got ${sections})`, sections === "Photo & description | Add pattern | Product details | More fields");
+    check("no tab strip on Edit", (await page.$(".ui-tabs")) === null);
+
+    // every value loaded
+    check(`name (got ${await page.inputValue(P("pf-name"))})`, (await page.inputValue(P("pf-name"))) === "P34 Edit");
+    if ((await page.$(P("pf-sku"))) !== null) check(`SKU P34-ED (got ${await page.inputValue(P("pf-sku"))})`, (await page.inputValue(P("pf-sku"))) === "P34-ED");
+    const price = await page.inputValue(P("pf-price"));
+    check(`price 5 (got ${price})`, Number(price) === 5);
+    check(`quantity 4 (got ${await page.inputValue(P("pf-stock"))})`, (await page.inputValue(P("pf-stock"))) === "4");
+    check(`description (got ${await page.inputValue(P("pf-description"))})`, (await page.inputValue(P("pf-description"))) === "Old desc");
+    const cost = await page.inputValue(`${pbox("cost")} input`).catch(() => "(no Cost box)");
+    check(`Cost 2 (got ${cost})`, Number(cost) === 2);
+    const yarnText = (await textOr(`${pbox(yarn)} .ui-dropdown__trigger`)).trim();
+    check(`own pick list shows DK (got "${yarnText}")`, yarnText.includes("DK"));
+    check("switched-off Colour has no box", (await page.$(pbox("colour"))) === null);
+    check("Created at shows (Edit only)", (await page.$(pbox("created_at"))) !== null);
+    check("2 saved patterns", (await page.$$(P("pattern-row"))).length === 2);
+    check("the saved file can be opened (a button)", (await page.$(`${P("pattern-row")}:has-text("P34 File") button.pr-link`)) !== null);
+    check("the link opens in the browser", (await page.$(`${P("pattern-row")}:has-text("P34 Link") a.pr-link`)) !== null);
+
+    // errors: none before Save; an empty name + Save = the sentence, still here
+    check("no errors before Save", (await page.$$(".ui-field__error, .ui-select__error")).length === 0);
+    await page.fill(P("pf-name"), "");
+    await page.click(P("edit-save"));
+    await page.waitForTimeout(500);
+    check(`empty name: its problem shows (got "${await problemAt("name")}")`, (await problemAt("name")).startsWith("Product name"));
+    check("   still on the edit page", new URL(page.url()).pathname === `/edit-product/${made.id}`);
+    await page.fill(P("pf-name"), "P34 Edit");
+    await page.waitForTimeout(250);
+    check("typing the name back clears it", (await problemAt("name")) === "");
+
+    // a pattern's remove sheet: Cancel keeps it, Remove takes it off (on the server too)
+    await page.click(`${P("pattern-row")}:has-text("P34 Link") ${P("pattern-remove")}`);
+    const words = await removeSheet("cancel");
+    check(`remove sheet asks (got "${words}")`, words.includes("P34 Link"));
+    check("   Cancel keeps it", (await page.$$(P("pattern-row"))).length === 2);
+    await page.click(`${P("pattern-row")}:has-text("P34 Link") ${P("pattern-remove")}`);
+    await removeSheet("yes");
+    check("   Remove takes it off the page", (await page.$$(P("pattern-row"))).length === 1);
+
+    // a link added at once
+    await addLink("P34 New", "https://example.com/new");
+    check("a new link shows at once", (await page.$(`${P("pattern-row")}:has-text("P34 New")`)) !== null);
+
+    // the photo: picked = sent at once; its X asks first
+    await page.setInputFiles(P("photo-input"), { name: "edit.png", mimeType: "image/png", buffer: PNG_4x4 });
+    await page.waitForTimeout(2000);
+    check("a picked photo shows", (await page.$(".pp-image")) !== null);
+    const withPhoto = await waitForServer("P34 Edit", (p) => p.image && p.patterns.join(",") === "P34 File,P34 New");
+    check(`server: photo + patterns P34 File, P34 New (got ${withPhoto?.image}, ${withPhoto?.patterns.join(", ")})`,
+      withPhoto !== null && withPhoto.image && withPhoto.patterns.join(",") === "P34 File,P34 New");
+    await page.click(P("photo-remove"));
+    const photoWords = await removeSheet("cancel");
+    check(`photo remove sheet asks (got "${photoWords}")`, photoWords !== "");
+    check("   Cancel keeps the photo", (await page.$(".pp-image")) !== null);
+    await page.click(P("photo-remove"));
+    await removeSheet("yes");
+    check("   Remove takes it off", (await page.$(".pp-image")) === null);
+    const noPhoto = await waitForServer("P34 Edit", (p) => !p.image);
+    check("server: no photo any more", noPhoto !== null && !noPhoto.image);
+
+    // a sale on another phone, then Save: the stock is NOT put back (F3a-2)
+    setServerStock("P34 Edit", 9);
+    await page.fill(P("pf-price"), "7.25");
+    await page.fill(P("pf-description"), "New desc");
+    await page.waitForTimeout(250);
+
+    // 1280: Save under the card, Delete on the same line
+    const saveTop = await page.$eval(P("edit-save"), (el) => el.getBoundingClientRect().top);
+    const cardBottom = await page.$eval(P("product-form"), (el) => el.getBoundingClientRect().bottom);
+    check("1280: Save sits under the card", saveTop >= cardBottom);
+    const deleteTop = await page.$eval(P("edit-delete"), (el) => el.getBoundingClientRect().top);
+    check("1280: Delete product on the same line", Math.abs(deleteTop - saveTop) < 4);
+
+    await page.click(P("edit-save"));
+    const toast = await homeToast();
+    check(`Home says "Saved changes to "P34 Edit" (SKU P34-ED)." (got "${toast}")`, toast === `Saved changes to "P34 Edit" (SKU P34-ED).`);
+    const saved = await waitForServer("P34 Edit", (p) => p.price === "7.25");
+    check("the change reached the server", saved !== null && saved.price === "7.25");
+    if (saved !== null) {
+      check(`description New desc (got "${saved.desc}")`, saved.desc === "New desc");
+      check(`stock still 9, not put back to 4 (got ${saved.stock})`, saved.stock === 9);
+      check(`switched-off Colour kept: Red (got "${saved.colour}")`, saved.colour === "Red");
+      check(`Cost kept: 2.00 (got ${saved.cost})`, saved.cost === "2.00");
+      check(`own pick list kept: DK (got ${saved.custom[yarn]})`, saved.custom[yarn] === "DK");
+    }
+
+    // 390: Save sticks to the bottom, no sideways scroll
+    const phone = await openEdit(made.id, "P34 Edit", 390);
+    check("390: the page opens", phone);
+    const saveBottom = await page.$eval(P("edit-save"), (el) => el.getBoundingClientRect().bottom);
+    check(`390: Save is on screen at the bottom before scrolling (bottom ${Math.round(saveBottom)} of 800)`, saveBottom <= 800 && saveBottom > 680);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+    check(`390: no sideways scroll (${wide} px)`, wide <= 390);
+    const saveHigh = await page.$eval(P("edit-save"), (el) => el.getBoundingClientRect().height);
+    const deleteHigh = await page.$eval(P("edit-delete"), (el) => el.getBoundingClientRect().height);
+    check(`390: Save and Delete each on one line (${Math.round(saveHigh)} / ${Math.round(deleteHigh)} px high)`, saveHigh < 56 && deleteHigh < 56);
+    const deleteBelow = await page.$eval(P("edit-delete"), (el) => el.getBoundingClientRect().top);
+    check("390: Delete waits at the end of the page (not in the bar)", deleteBelow > 800);
+
+    // delete: the sheet, Cancel keeps it, Delete -> Home toast, gone from the server
+    await openEdit(made.id, "P34 Edit");
+    await page.click(P("edit-delete"));
+    await page.waitForSelector(P("edit-delete-text"), { timeout: 3000 }).catch(() => {});
+    const deleteWords = (await textOr(P("edit-delete-text"))).trim();
+    check(`delete sheet: "This can't be undone." (got "${deleteWords}")`, deleteWords === "This can't be undone.");
+    const sheetTitle = (await textOr(".ui-modal__title")).trim();
+    check(`   titled "Delete P34 Edit?" (got "${sheetTitle}")`, sheetTitle === "Delete P34 Edit?");
+    await page.click(P("edit-delete-cancel"));
+    await page.waitForTimeout(500);
+    check("   Cancel: still here", new URL(page.url()).pathname === `/edit-product/${made.id}`);
+    await page.click(P("edit-delete"));
+    await page.waitForSelector(P("edit-delete-yes"), { timeout: 3000 }).catch(() => {});
+    await page.click(P("edit-delete-yes"));
+    const deleted = await homeToast();
+    check(`Home says "Deleted "P34 Edit"." (got "${deleted}")`, deleted === `Deleted "P34 Edit".`);
+    let gone = serverProduct("P34 Edit");
+    for (let attempt = 0; attempt < 30 && gone !== null; attempt++) {
+      await page.waitForTimeout(2000);
+      gone = serverProduct("P34 Edit");
+    }
+    check("gone from the server", gone === null);
+
+    // an id nobody has
+    await page.goto(`${APP_ORIGIN}/edit-product/987654321`);
+    await page.waitForTimeout(1500);
+    const missing = (await textOr(P("edit-not-found"))).trim();
+    check(`unknown id: "Couldn't load that product." (got "${missing}")`, missing.startsWith("Couldn't load that product."));
+
+    // for the offline parts: make sure the app has "P34 Offedit" in its cache
+    check("P34 Offedit is ready for edit-offline", await openEdit(made.off, "P34 Offedit"));
+  } catch (error) {
+    cleanUp();
+    throw error;
+  }
+  await finish();
+}
+
+// ── part "edit-offline": the dev server must be STOPPED ──
+async function checkEditOffline() {
+  const made = JSON.parse(fs.readFileSync(FIELDS_FILE, "utf-8"));
+  const ready = await openEdit(made.off, "P34 Offedit");
+  if (!ready) await stop("P34 Offedit doesn't open (run part \"edit\" first).", browser);
+  await page.fill(P("pf-price"), "8");
+  await page.setInputFiles(P("photo-input"), { name: "off.png", mimeType: "image/png", buffer: PNG_4x4 });
+  await page.waitForTimeout(2000);
+  check("offline: the picked photo shows", (await page.$(".pp-image")) !== null);
+  await page.click(P("edit-save"));
+  const toast = await homeToast();
+  check(`offline: Home says "Saved changes to "P34 Offedit"..." (got "${toast}")`, toast.startsWith(`Saved changes to "P34 Offedit"`));
+  await finish();
+}
+
+// ── part "edit-back": the server is running again ──
+async function checkEditBack() {
+  await page.goto(`${APP_ORIGIN}/home`);   // any page: the app notices it's back online and sends its outbox
+  const saved = await waitForServer("P34 Offedit", (p) => p.price === "8.00" && p.image);
+  check(`the offline price reached the server (got ${saved?.price})`, saved !== null && saved.price === "8.00");
+  check("the offline photo reached the server", saved !== null && saved.image);
+  cleanUp();
   await finish();
 }

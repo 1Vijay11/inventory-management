@@ -1,6 +1,18 @@
 # Project Status
 
-*Last updated: 2026-12-16 (3.4 Step 4)*
+*Last updated: 2026-12-16 (3.4 Step 5)*
+
+## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 5 ✅ (Edit Product rebuilt) on `v2/p3-4-add-edit-product`
+`/edit-product/{id}` is on the shared `ProductForm`: the product's name as the title, Photo & description → Add pattern →
+Product details → More fields, "Save changes" (coral) + "Delete product". The photo and patterns are still sent at once;
+removing either, and deleting the product, ask in a sheet (Q-S8, Q-S9). Toasts instead of the red / green lines, a Home
+toast after Delete. Phones: only Save sticks to the bottom, Delete is at the end of the page (both in the bar wrapped).
+`EditProduct.razor` 1,004 → 607 lines + new `EditProduct.razor.css`; `ProductFormFields.MoreFields` deleted.
+Bug **B-61** written down (a rate-limited change freezes background refreshes, like B-60; hit after a day of live tests).
+Checks: `t_productform_live edit` 52/52 (failed first), `edit-offline` 3/3 + `edit-back` 3/3, `design` 58/58, `add` 35/35,
+`tabs` 8/8, `names` 32/32; productformcheck 80/80, data-2 formcheck 23/23; uicheck edit-product 390 / 1280 light + dark;
+cssrules; iconcheck; Windows + Android 0 errors.
+**Next (Claude):** Step 6, the DATA-5 "change the other prices too?" sheet: design into the plan first, for your OK.
 
 ## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 4 ✅ (Categories / Subcategories tabs) on `v2/p3-4-add-edit-product`
 Both tabs are one new component, `Components/Products/NameListEditor.razor`: "New category" + Add (Enter too), then one row

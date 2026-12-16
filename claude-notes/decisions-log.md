@@ -5,6 +5,20 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-16 — P3-4 Step 5 (Edit Product) (user: "ok" = Q-S8, Q-S9, Q-S10 picks)
+- **Q-S8: removing the photo or one pattern asks first in a sheet** (like the old confirm box), no Undo toast.
+- **Q-S9: the delete sheet just says "This can't be undone."** (no pattern count).
+- **Q-S10: leaving with unsaved typing doesn't ask** (like today).
+- *Claude's calls while building (all can change):*
+- **Phones: only Save sticks to the bottom; Delete product sits at the end of the page.** *Why:* with both in the bar each
+  label broke onto two lines, and Delete was right under the thumb. Windows keeps both on one line (Save left, Delete right).
+- **One sheet for "remove photo" and "remove pattern"** (which one = `_removePattern`, null = photo). *Why:* same words and
+  buttons, one Modal instead of two.
+- **A Home toast after Delete** ("Deleted "Bunny"."). *Why:* the page goes away, so something should say it worked.
+- **A small "Back to Inventory" link above the title** (the old page had one; there's no back arrow on Windows).
+- **`ProductFormFields.MoreFields` deleted**, and data-2 formcheck's 2 rows for it dropped (productformcheck covers the same
+  rules through `ProductFormLayout`). *Why:* the plan said it goes once Edit stops using it; nothing else did.
+
 ## 2026-12-16 — P3-4 Step 4 design (user: "ok" = Q-S5, Q-S6, Q-S7 picks)
 - **Q-S5: each row shows how many products use it** (like the mockup).
 - **Q-S6: deleting a subcategory that's on the server names the cost on the button** ("Delete Keychains and 4 products"),

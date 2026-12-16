@@ -8,7 +8,7 @@ namespace Blazor_Maui_Inventory_webapp.Services.Products;
 //   Edit: Photo & description -> Add pattern -> Product details -> More fields
 //         (Edit is also how you VIEW a product, so the photo and description come first, like the old page)
 // A box whose field is switched off is left out; a section with nothing left in it isn't shown at all.
-// Replaces ProductFormFields.MoreFields once both pages are rebuilt (Steps 3 + 5).
+// Replaced ProductFormFields.MoreFields (removed in Step 5, once both pages used this).
 // Checked by claude-notes/app-v2/minitests/p3-4/productformcheck.
 public static class ProductFormLayout
 {

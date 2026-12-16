@@ -2,467 +2,127 @@
 @inject IProductService ProductService
 @inject ICategoryService CategoryService
 @inject ISubCategoryService SubCategoryService
+@inject IAccountSettingsService AccountSettings
 @inject LogService LogService
 @inject NavigationManager Nav
-@inject IJSRuntime JS
 @inject IImageCacheService ImageCache
 @inject PendingPageMessage PendingMessage
-@inject IAppStateService AppState
 @inject IFieldService Fields
+@inject IToastService Toasts
 @implements IDisposable
 @using NLog
-@using Microsoft.AspNetCore.Components.Forms
-@using Microsoft.AspNetCore.Components.Web
+@using System.Globalization
+@using System.Linq
 
-<div class="add-products-wrapper">
+@* P3-4 Step 5: Edit Product on the shared ProductForm (Components/Products/), like Add Product (Step 3). This page only
+   loads, keeps what's typed, saves and deletes. Differences from Add:
+   - The order is Photo & description, Add pattern, Product details, More fields (ProductFormLayout, IsEdit = true).
+   - The photo and patterns are sent AT ONCE (the product already exists), not on Save.
+   - Every value is loaded, also of switched-off fields, so Save sends them back unchanged (nothing is wiped).
+   - Removing the photo or a pattern, and deleting the product, ask first in a sheet (no browser boxes). *@
 
-    <div class="dashboard-header mb-4">
-        <a href="/home" class="edit-back-link">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-            Back to Inventory
-        </a>
-    </div>
+<div class="editp-page ui-screen">
+    <a href="/home" class="editp-back" data-test="edit-back">Back to Inventory</a>
 
     @if (_loading)
     {
-        <p>Loading...</p>
+        @* the cache answers in a moment: nothing to show meanwhile (no spinners) *@
     }
-    else if (_error is not null)
+    else if (_product is null)
     {
-        <p class="text-danger">@_error</p>
+        <h1 class="editp-title" tabindex="-1">Edit product</h1>
+        <p class="editp-missing" data-test="edit-not-found">@_loadProblem</p>
     }
-    else if (_product is not null)
+    else
     {
-        <div class="form-card mb-0">
-            <div class="edit-section">
+        @* The name as it was loaded (not as you type it): the page is about this product *@
+        <h1 class="editp-title" tabindex="-1">@_product.Name</h1>
 
-                <div class="edit-hero-row">
-                    <div class="edit-hero-left">
-                        @* DATA-2 (D11): the four old blocks follow their switch in the Product fields settings. A hidden block
-                           keeps its value: Save sends what was loaded. *@
-                        @if (Fields.IsOn("photo"))
-                        {
-                        <div class="edit-image-frame">
-                            <label for="id_image" style="cursor:pointer; display:block; width:220px; height:220px;">
-                                @if (_imageUrl is null)
-                                {
-                                    <div class="edit-image__placeholder">
-                                        <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
-                                            <rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" stroke-width="1.5" />
-                                            <circle cx="8.5" cy="8.5" r="1.5" stroke="currentColor" stroke-width="1.5" />
-                                            <path d="M21 15l-5-5L5 21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                                        </svg>
-                                        <span>Click to add image</span>
-                                    </div>
-                                }
-                                else
-                                {
-                                    <img src="@_imageUrl" alt="@_product.Name" class="edit-image" />
-                                }
-                            </label>
-                            <InputFile id="id_image" accept="image/*" class="edit-image__input" OnChange="OnImageSelected" />
-                            @if (_imageUrl is not null)
-                            {
-                                <button type="button" class="edit-image__remove" title="Remove image" @onclick="HandleRemoveImage" disabled="@_imageBusy">
-                                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none">
-                                        <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
-                                    </svg>
-                                </button>
-                            }
-                        </div>
-                        @if (!string.IsNullOrEmpty(_imageError))
-                        {
-                            <p class="form-error">@_imageError</p>
-                        }
-                        }
-                        <h2 class="edit-product-title">@_product.Name</h2>
-                    </div>
-
-                    @if (Fields.IsOn("description"))
-                    {
-                    <div class="edit-hero-right">
-                        <p class="edit-section__label">Description</p>
-                        <textarea class="form-input form-textarea"
-                                  placeholder="Yarn colour, hook size, time to make..." maxlength="@FieldLimits.DescriptionMax" @bind="_description"></textarea>
-                    </div>
-                    }
-                </div>
-
-                @if (Fields.IsOn("patterns"))
-                {
-                @* ── Existing pattern files ── *@
-                <div class="edit-pattern-files" style="margin-bottom: 2rem;">
+        <ProductForm Sections="_sections" Values="_values" Problems="Problems" Fields="_allFields"
+                     Categories="_categories" SubCategories="_subCategories" SuggestedSku="@_suggestedSku"
+                     OnChange="FormChanged" OnEnter="SaveAsync">
+            <Photo>
+                @* Edit sends the photo at once (the product already exists) *@
+                <PhotoPicker ImageUrl="@_imageUrl" Error="@_photoProblem" Busy="_photoBusy"
+                             OnPhotoReady="UploadPhotoAsync" OnRemove="AskRemovePhoto" />
+            </Photo>
+            <Patterns>
+                <PatternEditor @bind-Notes="_values.PatternNotes" @bind-Notes:after="FormChanged"
+                               NotesError="@Problem("patterns")" OnAdd="AddPatternAsync">
                     @foreach (var pattern in _patterns)
                     {
-                        <div class="pattern-item" @key="pattern.Id">
-                            <div class="pattern-item__info">
-                                @if (pattern.IsLink)
-                                {
-                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" class="pattern-item__icon">
-                                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                                        <path d="M15 3h6v6M10 14L21 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                                    </svg>
-                                }
-                                else
-                                {
-                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" class="pattern-item__icon">
-                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z"
-                                              stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
-                                        <path d="M14 2v6h6" stroke="currentColor" stroke-width="1.5" />
-                                    </svg>
-                                }
-                                @if (string.IsNullOrEmpty(pattern.File ?? pattern.Url))
-                                {
-                                    @* A file that hasn't been uploaded yet has nothing to open *@
-                                    <span class="pattern-item__name">@pattern.Name <small>(uploads when you're back online)</small></span>
-                                }
-                                else if (!string.IsNullOrEmpty(pattern.File))
-                                {
-                                    @* K3: a private file → download it with the login token, then open it in the default app *@
-                                    <a href="" @onclick="() => OpenPatternFile(pattern)" @onclick:preventDefault class="pattern-item__name">
-                                        @(_patternOpening == pattern.Id ? $"{pattern.Name} (opening…)" : pattern.Name)
-                                    </a>
-                                }
-                                else if (FieldLimits.IsWebLink(pattern.Url))
-                                {
-                                    @* A link pattern: opens in the browser, as before *@
-                                    <a href="@pattern.Url" target="_blank" rel="noopener" class="pattern-item__name">@pattern.Name</a>
-                                }
-                                else
-                                {
-                                    @* F5e: a stored link that isn't http(s) (e.g. "javascript:...", saved before the checks existed)
-                                       is shown as plain text, never as something you can click *@
-                                    <span class="pattern-item__name">@pattern.Name <small>(@pattern.Url is not a web link, so it can't be opened)</small></span>
-                                }
-                            </div>
-                            <button type="button" class="pattern-item__delete-btn" @onclick="() => HandleDeletePattern(pattern.Id)" disabled="@_patternDeleting.Contains(pattern.Id)">
-                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none">
-                                    <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                                </svg>
-                                Remove
-                            </button>
-                        </div>
+                        var saved = pattern;   // a copy for the clicks below
+                        <PatternRow @key="saved.Id" Name="@saved.Name" IsLink="@saved.IsLink" Url="@saved.Url"
+                                    HasFile="@(!string.IsNullOrEmpty(saved.File))" Waiting="@IsWaiting(saved)"
+                                    Opening="@(_patternOpening == saved.Id)" Removing="@(_patternRemoving == saved.Id)"
+                                    OnOpen="() => OpenPatternAsync(saved)" OnRemove="() => AskRemovePattern(saved)" />
                     }
-                </div>
+                </PatternEditor>
+            </Patterns>
+        </ProductForm>
 
-                @* ── Add Pattern ── *@
-                <p class="edit-section__label">Add Pattern</p>
-
-                <div class="pattern-type-toggle" style="margin-bottom: 1rem;">
-                    <button type="button" class="pattern-type-btn @(_patternType == "file" ? "active" : "")" @onclick="ShowPatternFileMode">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z"
-                                  stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
-                            <path d="M14 2v6h6" stroke="currentColor" stroke-width="1.5" />
-                        </svg>
-                        File
-                    </button>
-                    <button type="button" class="pattern-type-btn @(_patternType == "link" ? "active" : "")" @onclick="ShowPatternLinkMode">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                            <path d="M15 3h6v6M10 14L21 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                        </svg>
-                        Link
-                    </button>
-                    <button type="button" class="pattern-type-btn @(_patternType == "notes" ? "active" : "")" @onclick="ShowPatternNotesMode">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                            <path d="M11 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                            <path d="M9 12h6M9 16h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                        </svg>
-                        Notes
-                    </button>
-                </div>
-
-                @if (_patternType == "file")
-                {
-                    <div class="pattern-upload-row">
-                        <div class="form-group" style="margin:0; flex:1;">
-                            <label class="form-label">File name</label>
-                            <input class="form-input" type="text" maxlength="@FieldLimits.PatternNameMax" @bind="_pendingPatternName" @bind:event="oninput"
-                                   placeholder="e.g. Main pattern pdf...">
-                            </div>
-                            <div class="form-group" style="margin:0; flex:1;">
-                                <label class="form-label">File</label>
-                                <InputFile class="form-input" accept="@UploadRules.PatternFileAccept" OnChange="OnPatternFileSelected" />
-                            </div>
-                        </div>
-                    }
-                else if (_patternType == "link")
-                    {
-                        <div class="pattern-upload-row">
-                            <div class="form-group" style="margin:0; flex:1;">
-                                <label class="form-label">Link name</label>
-                                <input class="form-input" type="text" maxlength="@FieldLimits.PatternNameMax" @bind="_pendingLinkName" @bind:event="oninput"
-                                       placeholder="e.g. Main pattern Website, YouTube tutorial...">
-                                </div>
-                                <div class="form-group" style="margin:0; flex:1;">
-                                    <label class="form-label">URL</label>
-                                    <input class="form-input" type="url" maxlength="@FieldLimits.WebLinkMax" @bind="_pendingLinkUrl" @bind:event="oninput" placeholder="https://...">
-                                    </div>
-                                </div>
-                            }
-                else
-                            {
-                                <div>
-                                    <textarea class="form-input form-textarea"
-                                              placeholder="Hook size, yarn weight, stitch count..." maxlength="@FieldLimits.DescriptionMax" @bind="_patternDescription"></textarea>
-                                </div>
-                            }
-
-                            @if (_patternType != "notes")
-                            {
-                                <button type="button" class="pattern-add-btn" style="margin-bottom: 2rem;" @onclick="HandleAddPattern" disabled="@_addingPattern">
-                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-                                        <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                                    </svg>
-                                    <span>@(_patternType == "file" ? "Add file" : "Add link")</span>
-                                </button>
-                            }
-                            @if (!string.IsNullOrEmpty(_patternError))
-                            {
-                                <p class="form-error">@_patternError</p>
-                            }
-                }
-
-                            @* ── Product Details ── *@
-                            <p class="edit-section__label">Product Details</p>
-
-                            <div class="form-grid">
-
-                                <div class="form-group form-group--full">
-                                    <label class="form-label" for="id_name">Product Name</label>
-                                    <input class="form-input" type="text" id="id_name" maxlength="@FieldLimits.ProductNameMax" @bind="_name" @bind:event="oninput" @onkeydown="OnProductFieldKeyDown" />
-                                    @if (NameErrorDisplay is not null)
-                                    {
-                                        <p class="form-error">@NameErrorDisplay</p>
-                                    }
-                                </div>
-
-                                @if (Fields.IsOn("sku"))
-                                {
-                                <div class="form-group">
-                                    <label class="form-label" for="id_sku">SKU</label>
-                                    <input class="form-input" type="text" id="id_sku" autocomplete="off" maxlength="50" placeholder="Optional" @bind="_sku" @bind:event="oninput" @onkeydown="OnProductFieldKeyDown" />
-                                    @* DATA-1: optional text. Empty = no SKU. The button fills in the next free one. *@
-                                    @if (_suggestedSku != "" && _sku.Trim() == "")
-                                    {
-                                        <button type="button" class="btn btn-link btn-sm p-0" @onclick="() => _sku = _suggestedSku">Use @_suggestedSku</button>
-                                    }
-                                    @if (SkuErrorDisplay is not null)
-                                    {
-                                        <p class="form-error">@SkuErrorDisplay</p>
-                                    }
-                                </div>
-                                }
-
-                                <div class="form-group">
-                                    <label class="form-label" for="id_price">Price ($)</label>
-                                    <input class="form-input" type="number" step="0.01" min="0" max="@FieldLimits.PriceMax" id="id_price" @bind="_price" @bind:event="oninput" @onkeydown="OnProductFieldKeyDown" />
-                                    @if (PriceErrorDisplay is not null)
-                                    {
-                                        <p class="form-error">@PriceErrorDisplay</p>
-                                    }
-                                </div>
-
-                                <div class="form-group">
-                                    <label class="form-label" for="id_stock_quantity">Quantity</label>
-                                    <input class="form-input" type="number" min="0" max="@FieldLimits.StockMax" id="id_stock_quantity" @bind="_stock" @bind:event="oninput" @onkeydown="OnProductFieldKeyDown" />
-                                    @if (StockErrorDisplay is not null)
-                                    {
-                                        <p class="form-error">@StockErrorDisplay</p>
-                                    }
-                                </div>
-
-                                <div class="form-group">
-                                    <label class="form-label">Discontinued</label>
-                                    <label class="filter-bar__toggle" style="margin:0;">
-                                        <input type="checkbox" @bind="_discontinued" />
-                                        <span class="filter-bar__toggle-track">
-                                            <span class="filter-bar__toggle-thumb"></span>
-                                        </span>
-                                    </label>
-                                </div>
-
-                                <div class="form-group form-group--categories">
-                                    <label class="form-label">Categories</label>
-                                    <div class="category-checkbox-grid">
-                                        @foreach (var cat in _categories)
-                                        {
-                                            <label class="category-checkbox">
-                                                <input type="checkbox" checked="@_selectedCategoryIds.Contains(cat.Id)"
-                                                       @onchange="e => ToggleCategory(cat.Id, e)" />
-                                                <span>@cat.Name</span>
-                                            </label>
-                                        }
-                                    </div>
-                                </div>
-
-                                <div class="form-group form-group--categories">
-                                    <label class="form-label" for="id_subCategory">Subcategory</label>
-                                    <select class="form-input form-select-input" id="id_subCategory" @bind="_selectedSubCategoryId">
-                                        <option value="">No subcategory</option>
-                                        @foreach (var sub in _subCategories)
-                                        {
-                                            <option value="@sub.Id">@sub.Name</option>
-                                        }
-                                    </select>
-                                </div>
-
-                            </div>
-
-                            @* ── DATA-2: More fields (the new built-ins that are switched on + your own fields, in their order) ── *@
-                            @if (_moreFields.Count > 0)
-                            {
-                                <p class="edit-section__label" style="margin-top: 1.5rem;">More fields</p>
-                                <div class="form-grid">
-                                    @foreach (var field in _moreFields)
-                                    {
-                                        var key = ProductFormFields.ValueKey(field);
-                                        <FieldEditor Field="field" @bind-Value="_fieldValues[key]" Error="@FieldErrorDisplay(field)" />
-                                    }
-                                </div>
-                            }
-                        </div>
-                    </div>
-
-                    @if (!string.IsNullOrEmpty(_saveError))
-                    {
-                        <p class="form-error">@_saveError</p>
-                    }
-                    @if (!string.IsNullOrEmpty(_saveSuccess))
-                    {
-                        <p class="text-success">@_saveSuccess</p>
-                    }
-
-                    <div class="edit-form-footer">
-                        <button type="button" class="form-submit" @onclick="HandleSaveChanges" disabled="@_saving">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"
-                                      stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
-                                <path d="M17 21v-8H7v8M7 3v5h8" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
-                            </svg>
-                            Save Changes
-                        </button>
-                        <button type="button" class="form-delete" @onclick="HandleDeleteProduct" disabled="@_deleting">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                                <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" stroke="currentColor" stroke-width="2"
-                                      stroke-linecap="round" stroke-linejoin="round" />
-                            </svg>
-                            Delete Product
-                        </button>
-                    </div>
-                }
+        @* The one coral button, and Delete. Windows: one line under the card, Save left, Delete right.
+           Phones: only Save sticks to the bottom of the screen (like Add); Delete waits at the end of the page, so the two
+           don't squeeze each other onto two lines and Delete is never one slip of the thumb away. *@
+        <div class="editp-actions">
+            <div class="editp-save">
+                <Button Variant="ButtonVariant.Primary" Icon="save" Loading="_saving" OnClick="SaveAsync" data-test="edit-save">Save changes</Button>
             </div>
+            <div class="editp-delete">
+                <Button Variant="ButtonVariant.Danger" Icon="trash-2" Disabled="_saving" OnClick="() => _deleteOpen = true" data-test="edit-delete">Delete product</Button>
+            </div>
+        </div>
+    }
+</div>
+
+@* ── The sheets ── *@
+
+<Modal @bind-Open="_deleteOpen" Title="@($"Delete {_product?.Name}?")">
+    <ChildContent>
+        <p class="editp-sheet-text" data-test="edit-delete-text">This can't be undone.</p>
+    </ChildContent>
+    <Footer>
+        <Button Variant="ButtonVariant.Secondary" Disabled="_deleting" OnClick="() => _deleteOpen = false" data-test="edit-delete-cancel">Cancel</Button>
+        <Button Variant="ButtonVariant.Danger" Icon="trash-2" Loading="_deleting" OnClick="DeleteAsync" data-test="edit-delete-yes">Delete product</Button>
+    </Footer>
+</Modal>
+
+@* One sheet for "remove the photo" and "remove a pattern" (Q-S8: they ask first, like the old confirm box) *@
+<Modal @bind-Open="_removeOpen" Title="@RemoveTitle">
+    <ChildContent>
+        <p class="editp-sheet-text" data-test="edit-remove-text">@RemoveText</p>
+    </ChildContent>
+    <Footer>
+        <Button Variant="ButtonVariant.Secondary" OnClick="() => _removeOpen = false" data-test="edit-remove-cancel">Cancel</Button>
+        <Button Variant="ButtonVariant.Danger" Icon="x" OnClick="RemoveAsync" data-test="edit-remove-yes">Remove</Button>
+    </Footer>
+</Modal>
 
 @code {
-    // The Django product id from the URL (e.g. /edit-product/12) — NOT the SKU.
+    // The Django product id from the URL (e.g. /edit-product/12), NOT the SKU.
     [Parameter] public int ProductId { get; set; }
 
     private Logger? _log;
     private bool _loading = true;
-    private string? _error;
+    private string _loadProblem = "Couldn't load that product.";
     private ProductDetailResponse? _product;
 
+    // ── What the page loads ──
     private List<CategoryModel> _categories = new();
     private List<SubCategoryModel> _subCategories = new();
-    private List<PatternFileResponse> _patterns = new();
-
-    // ── Product Details fields ──
-    private string _name = "";
-    private string _sku = "";   // DATA-1: optional text
-    private decimal? _price;
-    private int? _stock;
-    private int _stockWhenLoaded;   // F3a-2: the stock when the page opened
-    private bool _discontinued;
-    private string _description = "";
-    private string _patternDescription = "";
-    private readonly HashSet<int> _selectedCategoryIds = new();
-    private string _selectedSubCategoryId = "";
-
-    private bool _saving;
-    private string? _saveError;
-    private string? _saveSuccess;
-    private bool _deleting;
-    private bool _hasAttemptedSubmit;
     private string _suggestedSku = "";                                         // DATA-1: from the cache (SkuRules.SuggestNext)
-    private readonly HashSet<string> _existingSkus = new(StringComparer.Ordinal);   // exact text, like the server
+    private readonly HashSet<string> _existingSkus = new(StringComparer.Ordinal);   // other products' SKUs, exact text
+    private List<FieldDefinitionModel> _allFields = new();                     // DATA-2: the account's product fields
+    private List<ProductFormSection> _sections = new();                         // which boxes, in what order (ProductFormLayout)
+    private List<PatternFileResponse> _patterns = new();
+    private string? _imageUrl;                                                  // the photo, from the image cache
 
-    // DATA-2: the account's product fields, the "More fields" boxes, what's in them (text, keyed by ValueKey; ALSO the values
-    // of switched-off fields, so they're kept), and the custom values as loaded (to send only the ones that changed, D6)
-    private List<FieldDefinitionModel> _allFields = new();
-    private List<FieldDefinitionModel> _moreFields = new();
-    private Dictionary<string, string> _fieldValues = new();
-    private Dictionary<string, string> _loadedCustomValues = new();
-
-    // F5e: every limit comes from FieldLimits (the same numbers the service and the server use)
-    private string? ComputeNameError()
-    {
-        return FieldLimits.CheckText(_name, "Product name", FieldLimits.ProductNameMin, FieldLimits.ProductNameMax);
-    }
-
-    private string? ComputeSkuError()
-    {
-        // DATA-1: empty = no SKU, that's allowed. Filled in = at most 50 characters and not used by another product.
-        var sku = _sku.Trim();
-        var problem = FieldLimits.CheckText(sku, "SKU", 0, FieldLimits.SkuMaxLength);
-        if (problem is not null) return problem;
-
-        if (sku != "" && _existingSkus.Contains(sku)) return $"SKU {sku} is already taken. Next available: {_suggestedSku}.";
-        return null;
-    }
-
-    private string? ComputePriceError()
-    {
-        if (_price is null) return "Price is required.";
-        return FieldLimits.CheckMoney(_price.Value, "Price", FieldLimits.PriceMin, FieldLimits.PriceMax);
-    }
-
-    private string? ComputeStockError()
-    {
-        if (_stock is null) return "Stock quantity is required.";
-        return FieldLimits.CheckWholeNumber(_stock.Value, "Stock", FieldLimits.StockMin, FieldLimits.StockMax);
-    }
-
-    // The two big text boxes have no error line of their own, so their problem shows in the red message under the form.
-    // (Their maxlength already stops typing past the limit, so this is only a safety net.)
-    private string? ComputeTextBoxesError()
-    {
-        var problem = FieldLimits.CheckText(_description, "Description", 0, FieldLimits.DescriptionMax);
-        if (problem is not null) return problem;
-
-        return FieldLimits.CheckText(_patternDescription, "Pattern notes", 0, FieldLimits.DescriptionMax);
-    }
-
-    private string? NameErrorDisplay => _hasAttemptedSubmit ? ComputeNameError() : null;
-    private string? SkuErrorDisplay => _hasAttemptedSubmit ? ComputeSkuError() : null;
-    private string? PriceErrorDisplay => _hasAttemptedSubmit ? ComputePriceError() : null;
-    private string? StockErrorDisplay => _hasAttemptedSubmit ? ComputeStockError() : null;
-
-    // DATA-2: the problem under one "More fields" box, after Save was pressed (same sentences as the server)
-    private string? FieldErrorDisplay(FieldDefinitionModel field)
-    {
-        if (!_hasAttemptedSubmit) return null;
-        return ProductFormFields.CheckBox(field, _fieldValues, _loadedCustomValues);
-    }
-
-    private bool AnyFieldError()
-    {
-        foreach (var field in _moreFields)
-        {
-            if (ProductFormFields.CheckBox(field, _fieldValues, _loadedCustomValues) is not null) return true;
-        }
-        return false;
-    }
-
-    private async Task OnProductFieldKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter")
-        {
-            await HandleSaveChanges();
-        }
-    }
+    // ── What's typed, and what was loaded (to send only what changed) ──
+    private ProductFormValues _values = new();
+    private int _stockWhenLoaded;                                               // F3a-2
+    private Dictionary<string, string> _loadedCustomValues = new();             // D6
+    private bool _hasAttemptedSubmit;                                           // errors only show after the first Save press
+    private bool _saving;
 
     protected override async Task OnInitializedAsync()
     {
@@ -479,57 +139,43 @@
             var suggestedSkuTask = ProductService.GetSuggestedSkuAsync();
             var productsTask = ProductService.GetProductsAsync();
             var fieldsTask = Fields.GetFieldsAsync();
+            var settingsTask = AccountSettings.GetSettingsAsync();
 
-            await Task.WhenAll(productTask, categoriesTask, subCategoriesTask, suggestedSkuTask, productsTask, fieldsTask);
-
-            _allFields = fieldsTask.Result;
-            _moreFields = ProductFormFields.MoreFields(_allFields, isEdit: true);
+            await Task.WhenAll(productTask, categoriesTask, subCategoriesTask, suggestedSkuTask, productsTask, fieldsTask, settingsTask);
 
             _product = productTask.Result;
             _categories = categoriesTask.Result;
             _subCategories = subCategoriesTask.Result;
             _suggestedSku = suggestedSkuTask.Result;
             RebuildExistingSkus(productsTask.Result);
+            _allFields = fieldsTask.Result;
+
+            // Which sections and boxes the form shows (fields switched off are gone, the rest in Settings order)
+            _sections = ProductFormLayout.Sections(new ProductFormChoices
+            {
+                IsEdit = true,
+                CategoriesOn = settingsTask.Result.UseCategories,
+                SubcategoriesOn = settingsTask.Result.UseSubcategories,
+                Fields = _allFields,
+            });
 
             if (_product is null)
             {
-                _error = "Couldn't load that product.";
                 _log.Warn("Edit Product page: product {0} came back null.", ProductId);
+                return;
             }
-            else
-            {
-                _name = _product.Name;
-                _sku = _product.Sku;
-                _price = _product.Price;
-                _stock = _product.StockQuantity;
-                _stockWhenLoaded = _product.StockQuantity;   // F3a-2: to tell on save whether the user changed it
-                _discontinued = _product.Discontinued;
-                _description = _product.Description ?? "";
-                _patternDescription = _product.PatternDescription ?? "";
 
-                // DATA-2: every field value, plus a copy of the custom values to compare with on Save
-                _fieldValues = ProductFormFields.ValuesFrom(_product);
-                foreach (var field in _moreFields)
-                {
-                    var key = ProductFormFields.ValueKey(field);
-                    if (!_fieldValues.ContainsKey(key)) _fieldValues[key] = "";   // a box the product has no value for yet
-                }
-                _loadedCustomValues = new Dictionary<string, string>(_product.CustomValues);
+            FillValues(_product);
+            _patterns = _product.Patterns.ToList();
+            _ = LoadImageAsync(_product.Image);   // the photo loads after the page is already showing
 
-                _selectedCategoryIds.Clear();
-                foreach (var cat in _product.Categories) _selectedCategoryIds.Add(cat.Id);
-                _selectedSubCategoryId = _product.SubCategoryId?.ToString() ?? "";
-
-                _patterns = _product.Patterns.ToList();
-                _ = LoadImageAsync(_product.Image);   // the photo loads after the page is already showing
-
-                _log.Info("Edit Product page loaded product {0}.", ProductId);
-            }
+            _log.Info("Edit Product page loaded product {0}.", ProductId);
         }
         catch (Exception ex)
         {
             _log?.Error(ex, "Edit Product page failed to load product {0}.", ProductId);
-            _error = $"Failed to load: {ex.Message}";
+            _product = null;
+            _loadProblem = "Couldn't load that product. Please try again.";
         }
         finally
         {
@@ -537,9 +183,45 @@
         }
     }
 
+    // Puts the product's values in the boxes. EVERY value, also of switched-off fields: a hidden box keeps its value, so
+    // Save sends it back unchanged (nothing is wiped).
+    private void FillValues(ProductDetailResponse product)
+    {
+        _values = new ProductFormValues
+        {
+            Name = product.Name,
+            Sku = product.Sku,
+            PriceText = product.Price.ToString("0.00", CultureInfo.InvariantCulture),
+            StockText = product.StockQuantity.ToString(CultureInfo.InvariantCulture),
+            Discontinued = product.Discontinued,
+            Description = product.Description ?? "",
+            PatternNotes = product.PatternDescription ?? "",
+            SubCategoryId = product.SubCategoryId?.ToString() ?? "",
+            FieldValues = ProductFormFields.ValuesFrom(product),
+        };
+
+        foreach (var category in product.Categories)
+        {
+            _values.CategoryIds.Add(category.Id);
+        }
+
+        // A shown box the product has no value for yet starts empty
+        foreach (var section in _sections)
+        {
+            foreach (var box in section.Boxes)
+            {
+                var field = _allFields.FirstOrDefault(f => ProductFormFields.ValueKey(f) == box);
+                if (field is not null && !_values.FieldValues.ContainsKey(box)) _values.FieldValues[box] = "";
+            }
+        }
+
+        _stockWhenLoaded = product.StockQuantity;                                       // F3a-2: to tell on Save whether you changed it
+        _loadedCustomValues = new Dictionary<string, string>(product.CustomValues);    // D6: to send only the changed ones
+    }
+
     private void RebuildExistingSkus(ProductListResponse? data)
     {
-        // Skips this product itself (matched by id) — otherwise it'd flag its own SKU as a duplicate.
+        // Leaves out this product itself (matched by id), or it would call its own SKU "taken"
         _existingSkus.Clear();
         if (data is null) return;
 
@@ -559,18 +241,9 @@
         }
     }
 
-    private void ToggleCategory(int categoryId, ChangeEventArgs e)
-    {
-        var isChecked = e.Value is bool b && b;
-        if (isChecked) _selectedCategoryIds.Add(categoryId);
-        else _selectedCategoryIds.Remove(categoryId);
-    }
-
-    private async Task<bool> ConfirmAsync(string message) => await JS.InvokeAsync<bool>("confirm", message);
-
     // Something changed in the product cache (e.g. a queued photo / pattern finished uploading).
     // Only the photo and the pattern list can change behind the page's back, so just those are refreshed
-    // (the form fields are left alone, the user may be typing in them).
+    // (the boxes are left alone: you may be typing in them).
     private void OnProductsRefreshed(ProductListResponse refreshedList)
     {
         _ = InvokeAsync(async () =>   // the event can arrive on a background thread, so hop onto the UI thread
@@ -598,76 +271,116 @@
         ProductService.ProductsRefreshed -= OnProductsRefreshed;
     }
 
-    // ── Save / Delete ──
-    private async Task HandleSaveChanges()
+    // ── The form's problems ──
+
+    // What the checks need to know besides what's typed
+    private ProductFormCheckInput CheckInput()
     {
-        _saveError = null;
-        _saveSuccess = null;
-        _hasAttemptedSubmit = true;
-
-        _stock ??= 0;
-
-        if (ComputeNameError() is not null || ComputeSkuError() is not null ||
-            ComputePriceError() is not null || ComputeStockError() is not null || AnyFieldError())
+        var input = new ProductFormCheckInput
         {
-            return;
-        }
+            Sections = _sections,
+            Fields = _allFields,
+            SuggestedSku = _suggestedSku,
+            LoadedCustomValues = _loadedCustomValues,   // an own field value you didn't change is never a problem
+        };
+        foreach (var sku in _existingSkus) input.TakenSkus.Add(sku);
+        return input;
+    }
 
-        _saveError = ComputeTextBoxesError();
-        if (_saveError is not null) return;
+    // box key -> sentence. null until the first Save press, then worked out again on every redraw, so they follow your typing.
+    private Dictionary<string, string>? Problems
+    {
+        get
+        {
+            if (!_hasAttemptedSubmit) return null;
+            return ProductFormChecks.Problems(_values, CheckInput());
+        }
+    }
+
+    private string? Problem(string box)
+    {
+        var problems = Problems;
+        if (problems is null) return null;
+        if (problems.TryGetValue(box, out var problem)) return problem;
+        return null;
+    }
+
+    // Nothing to do: being called is enough to redraw the page (and so the problems)
+    private void FormChanged()
+    {
+    }
+
+    // "(SKU HAT-3)" in messages, or nothing when SKUs are switched off (Q-F6)
+    private string SkuForMessage(string? sku) => Fields.IsOn("sku") ? SkuRules.ForMessage(sku) : "";
+
+    // ── Save ──
+    private async Task SaveAsync()
+    {
+        if (_saving || _product is null) return;   // Enter pressed while a save is still running
+
+        // 1. Check everything. A problem shows under its box (from now on they follow your typing).
+        _hasAttemptedSubmit = true;
+        var problems = ProductFormChecks.Problems(_values, CheckInput());
+        if (problems.Count > 0) return;
+
+        var price = ProductFormChecks.ReadPrice(_values.PriceText);
+        var stock = ProductFormChecks.ReadStock(_values.StockText);   // empty = 0, like before
+        if (price is null || stock is null) return;   // can't happen: the checks above refuse both
 
         _saving = true;
         _log?.Info("Save Changes clicked for product {0}.", ProductId);
 
         try
         {
-            // F3a-2: only send the stock if the user typed a different number.
-            // Otherwise this edit would put back the stock from when the page opened, and undo
-            // sales made since then (on another phone, or still waiting to sync on this one).
+            // 2. F3a-2: only send the stock if you typed a different number. Otherwise this edit would put back the stock
+            //    from when the page opened, and undo sales made since then (on another phone, or still waiting on this one).
             int? stockToSend = null;
-            if (_stock.Value != _stockWhenLoaded)
+            if (stock.Value != _stockWhenLoaded)
             {
-                stockToSend = _stock.Value;
+                stockToSend = stock.Value;
             }
 
             var request = new CreateProductRequest
             {
-                Name = _name.Trim(),
-                Sku = _sku.Trim(),
-                Price = _price.Value,
+                Name = _values.Name.Trim(),
+                Sku = _values.Sku.Trim(),
+                Price = price.Value,
                 StockQuantity = stockToSend,
-                Discontinued = _discontinued,
-                Description = _description,
-                PatternDescription = _patternDescription,
-                Categories = _selectedCategoryIds.ToList(),
-                SubCategory = int.TryParse(_selectedSubCategoryId, out var subId) ? subId : null,
+                Discontinued = _values.Discontinued,
+                Description = _values.Description,
+                PatternDescription = _values.PatternNotes,
+                Categories = new List<int>(_values.CategoryIds),
+                SubCategory = int.TryParse(_values.SubCategoryId, out var subId) ? subId : null,
             };
 
             // DATA-2: the built-in values (hidden ones too, unchanged) and ONLY the custom values that changed (D6)
-            _saveError = ProductFormFields.FillRequest(request, _fieldValues, _allFields, _loadedCustomValues);
-            if (_saveError is not null) return;
+            var fillProblem = ProductFormFields.FillRequest(request, _values.FieldValues, _allFields, _loadedCustomValues);
+            if (fillProblem is not null)
+            {
+                Toasts.Show(fillProblem, ToastTone.Problem);
+                return;
+            }
 
+            // 3. Save it (on this device + the outbox, so it works offline too)
             var (success, updated, error) = await ProductService.UpdateProductAsync(ProductId, request);
-
-            if (success && updated is not null)
+            if (!success || updated is null)
             {
-                PendingMessage.Message = new PageMessage
-                {
-                    Text = $"Saved changes to \"{updated.Name}\"{(Fields.IsOn("sku") ? SkuRules.ForMessage(updated.Sku) : "")}.",
-                    CssTag = "success",
-                };
+                Toasts.Show(error ?? "Something went wrong.", ToastTone.Problem);   // you stay here with what you typed
+                return;
+            }
 
-                Nav.NavigateTo("/home");
-            }
-            else
+            // 4. Back to Home, which shows this as a toast
+            PendingMessage.Message = new PageMessage
             {
-                _saveError = error ?? "Something went wrong.";
-            }
+                Text = $"Saved changes to \"{updated.Name}\"{SkuForMessage(updated.Sku)}.",
+                CssTag = "success",
+            };
+            Nav.NavigateTo("/home");
         }
         catch (Exception ex)
         {
             _log?.Error(ex, "Save Changes threw unexpectedly for product {0}.", ProductId);
-            _saveError = "Something went wrong. Please try again.";
+            Toasts.Show("Something went wrong. Please try again.", ToastTone.Problem);
         }
         finally
         {
@@ -675,30 +388,35 @@
         }
     }
 
-    private async Task HandleDeleteProduct()
+    // ── Delete product (the sheet asked first) ──
+    private bool _deleteOpen;
+    private bool _deleting;
+
+    private async Task DeleteAsync()
     {
-        if (!await ConfirmAsync($"Are you sure you want to delete {_product?.Name}? This cannot be undone."))
-            return;
+        if (_deleting || _product is null) return;
 
         _deleting = true;
-        _log?.Info("Delete Product clicked for product {0}.", ProductId);
+        var name = _product.Name;
+        _log?.Info("Delete Product confirmed for product {0}.", ProductId);
 
         try
         {
             var (success, error) = await ProductService.DeleteProductAsync(ProductId);
-            if (success)
+            if (!success)
             {
-                Nav.NavigateTo("/home");
+                Toasts.Show(error ?? "Something went wrong.", ToastTone.Problem);   // the sheet stays open: try again or Cancel
+                return;
             }
-            else
-            {
-                _saveError = error ?? "Something went wrong.";
-            }
+
+            PendingMessage.Message = new PageMessage { Text = $"Deleted \"{name}\".", CssTag = "success" };
+            _deleteOpen = false;
+            Nav.NavigateTo("/home");
         }
         catch (Exception ex)
         {
             _log?.Error(ex, "Delete Product threw unexpectedly for product {0}.", ProductId);
-            _saveError = "Something went wrong. Please try again.";
+            Toasts.Show("Something went wrong. Please try again.", ToastTone.Problem);
         }
         finally
         {
@@ -706,10 +424,45 @@
         }
     }
 
-    // ── Image ──
-    private string? _imageUrl;
-    private string? _imageError;
-    private bool _imageBusy;
+    // ── The remove sheet (photo or one pattern) ──
+    private bool _removeOpen;
+    private PatternFileResponse? _removePattern;   // null = the sheet is about the photo
+
+    private string RemoveTitle => _removePattern is null ? "Remove photo?" : $"Remove {_removePattern.Name}?";
+
+    private string RemoveText => _removePattern is null
+        ? $"The photo comes off \"{_product?.Name}\"."
+        : $"\"{_removePattern.Name}\" comes off \"{_product?.Name}\".";
+
+    private void AskRemovePhoto()
+    {
+        _removePattern = null;
+        _removeOpen = true;
+    }
+
+    private void AskRemovePattern(PatternFileResponse pattern)
+    {
+        _removePattern = pattern;
+        _removeOpen = true;
+    }
+
+    // "Remove" in the sheet: the sheet closes at once, the photo / row shows it's busy until it's done
+    private async Task RemoveAsync()
+    {
+        _removeOpen = false;
+        if (_removePattern is null)
+        {
+            await RemovePhotoAsync();
+        }
+        else
+        {
+            await RemovePatternAsync(_removePattern);
+        }
+    }
+
+    // ── Photo: sent at once ──
+    private string? _photoProblem;
+    private bool _photoBusy;
 
     // Gets the photo from the on-device image cache (downloading it the first time), then redraws.
     private async Task LoadImageAsync(string? imagePath)
@@ -722,118 +475,103 @@
         }
         catch (ObjectDisposedException)
         {
-            // The user already left this page — nothing to redraw.
+            // You already left this page: nothing to redraw.
         }
     }
 
-    private async Task OnImageSelected(InputFileChangeEventArgs e)
+    // PhotoPicker already shrank and checked it (size, kind, storage left), so it can be sent as it is
+    private async Task UploadPhotoAsync(ShrunkPhoto photo)
     {
-        _imageError = null;
-        _imageBusy = true;
+        _photoProblem = null;
+        _photoBusy = true;
         try
         {
-            var file = e.File;
-            const long maxSize = 15 * 1024 * 1024; // 15 MB, same as the server (K3: big photos are shrunk below first)
-            if (file.Size > maxSize)
-            {
-                _imageError = "Image must be under 15 MB.";
-                return;
-            }
-
-            using var stream = file.OpenReadStream(maxSize);
-            using var ms = new MemoryStream();
-            await stream.CopyToAsync(ms);
-
-            // K3: shrink on the device first (≤1600 px JPEG, upright), so the upload is small. The server shrinks again anyway.
-            var photo = await PhotoShrinker.ShrinkForUploadAsync(ms.ToArray(), file.Name, file.ContentType);
-            _log?.Info("Photo for product {0}: {1} bytes picked, {2} bytes to upload.", ProductId, file.Size, photo.Bytes.Length);
-
-            // Same checks as the server, BEFORE it's queued: a refused photo shows its message here, never as a Sync Issue
-            var photoError = UploadRules.CheckPhoto(photo.Bytes)
-                             ?? UploadRules.CheckStorage(photo.Bytes.Length, AppState.StorageUsedBytes, AppState.StorageLimitBytes);
-            if (photoError is not null)
-            {
-                _imageError = photoError;
-                return;
-            }
-
             var (success, imageUrl, error) = await ProductService.UploadProductImageAsync(ProductId, photo.Bytes, photo.FileName, photo.ContentType);
-            if (success)
+            if (!success)
             {
-                if (_product is not null) _product.Image = imageUrl;             // remember the new server path
-                _imageUrl = await ImageCache.GetImageDataUriAsync(imageUrl);     // saves a copy on the device and shows it
-                _log?.Info("Uploaded new image for product {0}.", ProductId);
+                _photoProblem = error ?? "Something went wrong.";
+                return;
             }
-            else
-            {
-                _imageError = error ?? "Something went wrong.";
-            }
+
+            if (_product is not null) _product.Image = imageUrl;             // remember the new path
+            _imageUrl = await ImageCache.GetImageDataUriAsync(imageUrl);     // keeps a copy on the device and shows it
+            _log?.Info("Uploaded new photo for product {0}.", ProductId);
         }
         catch (Exception ex)
         {
-            _log?.Error(ex, "Selecting/uploading image failed for product {0}.", ProductId);
-            _imageError = "Couldn't read that image. Try a different file.";
+            _log?.Error(ex, "Uploading the photo failed for product {0}.", ProductId);
+            _photoProblem = "Something went wrong. Please try again.";
         }
         finally
         {
-            _imageBusy = false;
+            _photoBusy = false;
         }
     }
 
-    private async Task HandleRemoveImage()
+    private async Task RemovePhotoAsync()
     {
-        if (!await ConfirmAsync("Remove this image?")) return;
-
-        _imageBusy = true;
-        _imageError = null;
+        _photoProblem = null;
+        _photoBusy = true;
         try
         {
             var (success, error) = await ProductService.RemoveProductImageAsync(ProductId);
-            if (success)
+            if (!success)
             {
-                if (_product is not null) _product.Image = null;
-                _imageUrl = null;
-                _log?.Info("Removed image for product {0}.", ProductId);
+                _photoProblem = error ?? "Something went wrong.";
+                return;
             }
-            else
-            {
-                _imageError = error ?? "Something went wrong.";
-            }
+
+            if (_product is not null) _product.Image = null;
+            _imageUrl = null;
+            _log?.Info("Removed the photo of product {0}.", ProductId);
         }
         catch (Exception ex)
         {
-            _log?.Error(ex, "Remove image threw unexpectedly for product {0}.", ProductId);
-            _imageError = "Something went wrong. Please try again.";
+            _log?.Error(ex, "Removing the photo threw unexpectedly for product {0}.", ProductId);
+            _photoProblem = "Something went wrong. Please try again.";
         }
         finally
         {
-            _imageBusy = false;
+            _photoBusy = false;
         }
     }
 
-    // ── Patterns ──
-    private string _patternType = "file"; // "file" | "link" | "notes"
-    private string _pendingPatternName = "";
-    private byte[]? _pendingPatternFileBytes;
-    private string? _pendingPatternFileName;
-    private string? _pendingPatternContentType;
-    private string _pendingLinkName = "";
-    private string _pendingLinkUrl = "";
-    private string? _patternError;
-    private bool _addingPattern;
-    private readonly HashSet<int> _patternDeleting = new();
-    private int? _patternOpening;   // K3: the pattern being downloaded/opened right now (shows "opening…")
+    // ── Patterns: sent at once ──
+    private int? _patternOpening;    // K3: the pattern being downloaded / opened right now
+    private int? _patternRemoving;   // the pattern being removed right now
 
-    // K3: pattern files are private, so the app downloads them with the login token, then opens them in the default app
-    private async Task OpenPatternFile(PatternFileResponse pattern)
+    // A file still waiting on this phone has nothing to open yet
+    private static bool IsWaiting(PatternFileResponse pattern) => string.IsNullOrEmpty(pattern.File ?? pattern.Url);
+
+    // PatternEditor already checked the name / link / file. null = it worked (the editor empties its boxes), or the sentence.
+    private async Task<string?> AddPatternAsync(PatternQueueItem item)
+    {
+        _log?.Info("Add Pattern clicked for product {0}: \"{1}\" ({2}).", ProductId, item.Name, item.Type);
+        try
+        {
+            var (success, pattern, error) = await ProductService.AddPatternAsync(ProductId, item);
+            if (!success || pattern is null) return error ?? "Something went wrong.";
+
+            _patterns.Add(pattern);
+            StateHasChanged();   // the editor's button was pressed, so only the editor would redraw otherwise
+            return null;
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Add Pattern threw unexpectedly for product {0}.", ProductId);
+            return "Something went wrong. Please try again.";
+        }
+    }
+
+    // K3: pattern files are private, so the app downloads them with the sign-in token, then opens them in the default app
+    private async Task OpenPatternAsync(PatternFileResponse pattern)
     {
         if (_patternOpening is not null || string.IsNullOrEmpty(pattern.File)) return;   // one at a time
-        _patternError = null;
         _patternOpening = pattern.Id;
         try
         {
             var (success, error) = await ProductService.OpenPatternFileAsync(pattern.File, pattern.Name);
-            if (!success) _patternError = error;
+            if (!success) Toasts.Show(error ?? "Couldn't open that file.", ToastTone.Problem);
         }
         finally
         {
@@ -841,165 +579,29 @@
         }
     }
 
-    private void ShowPatternFileMode() => _patternType = "file";
-    private void ShowPatternLinkMode() => _patternType = "link";
-    private void ShowPatternNotesMode() => _patternType = "notes";
-
-    private async Task OnPatternFileSelected(InputFileChangeEventArgs e)
+    private async Task RemovePatternAsync(PatternFileResponse pattern)
     {
-        _patternError = null;
-        _pendingPatternFileBytes = null;   // forget any earlier pick, so a refused file can never be added
+        _patternRemoving = pattern.Id;
+        _log?.Info("Remove Pattern confirmed: id {0} for product {1}.", pattern.Id, ProductId);
         try
         {
-            var file = e.File;
-            if (file.Size > UploadRules.MaxPatternFileBytes)
+            var (success, error) = await ProductService.DeletePatternAsync(ProductId, pattern.Id);
+            if (!success)
             {
-                _patternError = "That file is too big. The limit is 25 MB.";
-                return;
-            }
-            using var stream = file.OpenReadStream(UploadRules.MaxPatternFileBytes);
-            using var ms = new MemoryStream();
-            await stream.CopyToAsync(ms);
-            var bytes = ms.ToArray();
-
-            // Same checks as the server, BEFORE it can be queued: a refused file shows its message here, never as a Sync Issue
-            var error = UploadRules.CheckPatternFile(bytes, file.Name)
-                        ?? UploadRules.CheckStorage(bytes.Length, AppState.StorageUsedBytes, AppState.StorageLimitBytes);
-            if (error is not null)
-            {
-                _patternError = error;
-                _log?.Info("Pattern file \"{0}\" refused before upload: {1}", file.Name, error);
+                Toasts.Show(error ?? "Something went wrong.", ToastTone.Problem);
                 return;
             }
 
-            _pendingPatternFileBytes = bytes;
-            _pendingPatternFileName = file.Name;
-            _pendingPatternContentType = file.ContentType;
+            _patterns = _patterns.Where(p => p.Id != pattern.Id).ToList();
         }
         catch (Exception ex)
         {
-            _log?.Error(ex, "Selecting pattern file failed for product {0}.", ProductId);
-            _patternError = "Couldn't read that file. Try a different one.";
-        }
-    }
-
-    private async Task HandleAddPattern()
-    {
-        _patternError = null;
-
-        PatternQueueItem item;
-
-        if (_patternType == "file")
-        {
-            if (string.IsNullOrWhiteSpace(_pendingPatternName))
-            {
-                _patternError = "Please enter a file name.";
-                return;
-            }
-            // F5e: the name's size limit
-            _patternError = FieldLimits.CheckText(_pendingPatternName, "Pattern name", FieldLimits.PatternNameMin, FieldLimits.PatternNameMax);
-            if (_patternError is not null) return;
-            if (_pendingPatternFileBytes is null)
-            {
-                _patternError = "Please choose a file.";
-                return;
-            }
-
-            item = new PatternQueueItem
-            {
-                Name = _pendingPatternName.Trim(),
-                Type = "file",
-                FileBytes = _pendingPatternFileBytes,
-                FileName = _pendingPatternFileName,
-                ContentType = _pendingPatternContentType,
-            };
-        }
-        else
-        {
-            if (string.IsNullOrWhiteSpace(_pendingLinkName))
-            {
-                _patternError = "Please enter a link name.";
-                return;
-            }
-            if (string.IsNullOrWhiteSpace(_pendingLinkUrl))
-            {
-                _patternError = "Please enter a URL.";
-                return;
-            }
-            // F5e: the name's size limit, and the link must be http(s) and at most 500 characters
-            _patternError = FieldLimits.CheckText(_pendingLinkName, "Pattern name", FieldLimits.PatternNameMin, FieldLimits.PatternNameMax);
-            if (_patternError is not null) return;
-            _patternError = FieldLimits.CheckWebLink(_pendingLinkUrl);
-            if (_patternError is not null) return;
-
-            item = new PatternQueueItem
-            {
-                Name = _pendingLinkName.Trim(),
-                Type = "link",
-                Url = _pendingLinkUrl.Trim(),
-            };
-        }
-
-        _addingPattern = true;
-        _log?.Info("Add Pattern clicked for product {0}: \"{1}\" ({2}).", ProductId, item.Name, item.Type);
-
-        try
-        {
-            var (success, pattern, error) = await ProductService.AddPatternAsync(ProductId, item);
-            if (success && pattern is not null)
-            {
-                _patterns.Add(pattern);
-
-                _pendingPatternName = "";
-                _pendingPatternFileBytes = null;
-                _pendingPatternFileName = null;
-                _pendingPatternContentType = null;
-                _pendingLinkName = "";
-                _pendingLinkUrl = "";
-            }
-            else
-            {
-                _patternError = error ?? "Something went wrong.";
-            }
-        }
-        catch (Exception ex)
-        {
-            _log?.Error(ex, "Add Pattern threw unexpectedly for product {0}.", ProductId);
-            _patternError = "Something went wrong. Please try again.";
+            _log?.Error(ex, "Remove Pattern threw unexpectedly for id {0}, product {1}.", pattern.Id, ProductId);
+            Toasts.Show("Something went wrong. Please try again.", ToastTone.Problem);
         }
         finally
         {
-            _addingPattern = false;
-        }
-    }
-
-    private async Task HandleDeletePattern(int patternId)
-    {
-        if (!await ConfirmAsync("Remove this pattern?")) return;
-
-        _patternDeleting.Add(patternId);
-        _log?.Info("Delete Pattern clicked: id {0} for product {1}.", patternId, ProductId);
-
-        try
-        {
-            var (success, error) = await ProductService.DeletePatternAsync(ProductId, patternId);
-            if (success)
-            {
-                _patterns = _patterns.Where(p => p.Id != patternId).ToList();
-            }
-            else
-            {
-                _patternError = error ?? "Something went wrong.";
-            }
-        }
-        catch (Exception ex)
-        {
-            _log?.Error(ex, "Delete Pattern threw unexpectedly for id {0}, product {1}.", patternId, ProductId);
-            _patternError = "Something went wrong. Please try again.";
-        }
-        finally
-        {
-            _patternDeleting.Remove(patternId);
+            _patternRemoving = null;
         }
     }
 }

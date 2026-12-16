@@ -240,3 +240,53 @@ under that row. Delete now asks first (Q-P4). The old green / red lines are toas
 on the old page; then 30/32 = B-59), `names-offline` 3/3 (server stopped) + `names-back` 4/4 (reached the server, still
 ticked after the id swap), `tabs` 8/8, `design` 58/58, `add` 35/35. uicheck `add-product --click` Categories tab at 390 /
 1280, light + dark. cssrules, iconcheck, Windows + Android 0 errors. `AddProduct.razor` 768 → 565 lines.
+
+## Step 5 · Edit Product on the shared pieces (2026-12-16) ✅
+
+`/edit-product/{id}` is now drawn by the same `ProductForm` as Add (Step 3). The page keeps only its own jobs: load, keep
+what's typed, save, delete, and send the photo / patterns. `EditProduct.razor` 1,004 → 607 lines (more than the plan's ~450: most of what's left
+is comments and the photo / pattern methods). New `EditProduct.razor.css`. `ProductFormFields.MoreFields` is gone (nothing
+used it any more; `ProductFormLayout` does that job, checked by productformcheck).
+
+```
+ EditProduct.razor
+   OnInitializedAsync   cache reads, all at once: product, categories, subcategories, suggested SKU, product list, fields,
+                        account settings  ->  ProductFormLayout.Sections(IsEdit = true)
+                        product null = "Couldn't load that product." (+ Back to Inventory)
+   FillValues(product)  every value into _values (ProductFormValues), ALSO of switched-off fields
+                        _stockWhenLoaded (F3a-2), _loadedCustomValues (D6)
+   <ProductForm Sections Values Problems ...>
+      Photo:    <PhotoPicker OnPhotoReady = UploadPhotoAsync (sent at once)  OnRemove = AskRemovePhoto (sheet)>
+      Patterns: <PatternEditor OnAdd = AddPatternAsync (sent at once)>
+                   one <PatternRow> per saved pattern: OnOpen = OpenPatternAsync (K3 download), OnRemove = AskRemovePattern
+   Save changes  -> SaveAsync: ProductFormChecks -> request (stock only if you changed it, custom values only if changed,
+                    hidden built-ins sent back unchanged) -> UpdateProductAsync (outbox) -> Home toast
+   Delete product -> sheet "Delete Bunny?" / "This can't be undone." -> DeleteProductAsync -> Home toast "Deleted "Bunny"."
+   OnProductsRefreshed  a queued photo / pattern finished in the background: only the photo + pattern rows refresh
+```
+
+**Why the photo and patterns are sent at once, not on Save:** the product already exists, so there's nothing to wait for
+(same as before 3.4). Add keeps them until Save because the product doesn't exist yet. That's why `PhotoPicker` and
+`PatternEditor` only hand the ready item to the page: each page decides when to send.
+
+**One sheet for two removes:** the photo's ✕ and a pattern's ✕ open the same `Modal`. `_removePattern` says which one
+(`null` = the photo). Remove closes the sheet at once; the photo / row shows it's busy until the service answers. A failure:
+the photo's sentence under the photo, a pattern's as a toast.
+
+**Save and Delete:** Windows = one line under the card, Save left, Delete right (like before). Phones = only Save sticks to
+the bottom of the screen (like Add); Delete waits at the end of the page. First try had both in the sticky bar: on a phone
+each label broke onto two lines, and Delete sat right next to the thumb. (`.editp-actions` is `display: contents` on phones,
+because a sticky box only sticks inside its own parent.)
+
+**Items 16–24 ✓:** 16 loads from the cache, unknown id says so · 17 switched-off values kept (checked: Colour switched off,
+still "Red" after Save) · 18 stock only sent when changed (checked: a "sale elsewhere" set the server to 9, Save kept 9) and
+own values only when changed · 19 background photo / pattern refresh, boxes left alone · 20 photo sent at once, remove asks
+(now a sheet) · 21 open a file with the token, remove asks (sheet), add sends at once · 22 same checks, own SKU not "taken",
+Enter saves · 23 Save → Home toast, a failure is a toast and you stay · 24 Delete asks in a sheet → Home toast.
+New: a Home toast after Delete; the browser's confirm boxes and the red / green lines are gone.
+
+**Checks:** `t_productform_live edit` 52/52 (failed first on the old page). `edit-offline` 3/3 (server stopped: new price +
+photo) + `edit-back` 3/3 (both reached the server). `design` 58/58, `add` 35/35, `tabs` 8/8, `names` 32/32 still pass.
+productformcheck 80/80, data-2 formcheck 23/23 (its 2 `MoreFields` rows moved to productformcheck), uicheck
+`edit-product/1096` 390 + 1280 light + dark, cssrules, iconcheck; Windows + Android 0 errors.
+**B-61** written down (rate-limited changes also freeze background refreshes, like B-60).
