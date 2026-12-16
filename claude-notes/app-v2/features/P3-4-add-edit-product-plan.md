@@ -99,6 +99,29 @@ whose **price changed** and which **is in a subcategory with other products**, a
 - Only the price changes on the others; nothing else.
 - No prompt on Add Product, or when the price didn't change.
 
+## Round 2 after the mockups (user, 2026-12-16): these REPLACE §3 B and §3 D where they differ
+
+*Categories / Subcategories tabs: "perfect", unchanged (§3 A, §3 C).*
+
+- **Look = the old page's**, made with the new tokens: a narrower tinted card (about 720 px on Windows), coral headings in
+  capitals with a line after them (PRODUCT DETAILS, MORE FIELDS...), labels in capitals, **at most two boxes in a row**,
+  Name and SKU side by side, Price and Quantity side by side (SKU off = Name takes the row). Upright text, no italics
+  (design rule), the four allowed weights.
+- **Add Product, top to bottom:** Product details (Name + SKU, Price + Quantity, Discontinued, Categories, Subcategory) →
+  More fields (your own fields + the extra built-ins, Settings order) → Photo & description (the old hero: photo box left,
+  description right) → Pattern files (the old File / Link / Notes panel). Replaces Q-P2.
+- **Edit Product = nearly the old page** (it's also the "view product" page): Photo + name and Description on top → Add pattern
+  (+ saved files) → Product details → More fields → Save changes (left) / Delete product (right) under the card.
+- **Photo: no "Add / Change photo" button.** The photo box itself is the button (click = file picker, like before). Windows:
+  "Change photo" and a ✕ (remove) show when the mouse is over it (or it has keyboard focus). Phones have no hover: a small
+  camera badge on the photo, and the ✕ always shows.
+- **Categories = the old tick pills** (round tick, whole pill is the target), not a dropdown. Subcategory and your own pick
+  lists use the styled `Select` (FIX-11).
+- **Switched off = gone:** categories off → no Categories tab and no Categories box; subcategories off → no Subcategories tab
+  and no Subcategory box; both off → no tab strip.
+- Mockup: `design/product-form-mockups.html` round 2; `check-product-mockups.mjs` 35/35 (order of sections, two per row,
+  hover photo, switched-off fields, plus round 1's checks).
+
 ## 4. New code and why it's split this way
 
 Both pages repeat the same ~600 lines of form today. Like Home's `Services/Home/`, the rules move into plain C# (testable by a

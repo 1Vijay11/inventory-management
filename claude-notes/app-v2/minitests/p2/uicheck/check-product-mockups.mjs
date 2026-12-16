@@ -52,12 +52,41 @@ const editWin = page.locator('.device.win[data-screen="edit"]');
 await addPhone.locator('[data-act="add"]').click();
 check((await addPhone.locator(".errtext").count()) === 3, "Add (phone) with empty boxes shows 3 errors");
 
-// 3b. the Categories dropdown opens and a tick sticks
-await addWin.locator(".select.multi .box").click();
-await addWin.locator('.select.multi .opt[data-v="Gifts"]').click();
-check((await addWin.locator(".pills .pill").count()) === 1, "Categories dropdown: picking Gifts adds a pill");
+// 3b. round 2 (user, 2026-12-16): categories are the old tick pills; a tap ticks one
+const gifts = addWin.locator(".chip", { hasText: "Gifts" });
+await gifts.click();
+check(await gifts.evaluate((c) => c.classList.contains("on")), "Categories: tapping the Gifts pill ticks it");
+await addWin.locator(".select .box").first().click();
+check((await addWin.locator(".select.open").count()) === 1, "Subcategory dropdown opens");
 await addWin.locator(".page-title").click();
 check((await addWin.locator(".select.open").count()) === 0, "a click outside closes the dropdown");
+
+// 3b2. the order: Add = details, more fields, photo & description, patterns; Edit = photo & description first
+async function headings(device) { return device.evaluate((d) => Array.from(d.querySelectorAll(".sec-h")).map((h) => h.textContent.trim())); }
+const addOrder = (await headings(addWin)).join(" / ");
+check(addOrder === "Product details / More fields / Photo & description / Pattern files (optional)", "Add order: " + addOrder);
+const editOrder = (await headings(editWin)).join(" / ");
+check(editOrder === "Photo & description / Add pattern / Product details / More fields", "Edit order: " + editOrder);
+check((await addWin.locator(".grid2").first().evaluate((g) => getComputedStyle(g).gridTemplateColumns.split(" ").length)) === 2,
+  "Windows: at most 2 boxes in a row");
+check(await addWin.evaluate((d) => { const n = d.querySelector('[data-name="name"]'); const sku = n.nextElementSibling;
+  return sku && sku.querySelector("label").textContent === "SKU" && n.getBoundingClientRect().top === sku.getBoundingClientRect().top; }),
+  "SKU sits next to Product name");
+
+check(await addWin.evaluate((d) => { const price = d.querySelector('[data-name="price"]'); const qty = d.querySelector('[data-name="stock"]');
+  return price.getBoundingClientRect().top === qty.getBoundingClientRect().top; }), "Windows: Price and Quantity share a row");
+check(await addWin.evaluate((d) => { const boxes = Array.from(d.querySelectorAll(".pcard .grid2 > .field, .pcard .grid2 > .pair > .field"));
+  const perRow = {}; for (const b of boxes) { const t = Math.round(b.getBoundingClientRect().top); perRow[t] = (perRow[t] || 0) + 1; }
+  return Object.values(perRow).every((n) => n <= 2); }), "Windows: never more than 2 boxes on one line");
+
+// 3b3. no photo buttons: the photo is the button; on Windows "Change photo" shows on hover
+check((await page.locator(".device .btn", { hasText: /photo/i }).count()) === 0, "no Add / Change photo buttons anywhere");
+const editPhoto = editWin.locator(".pframe");
+check((await editPhoto.locator(".over").evaluate((o) => getComputedStyle(o).opacity)) === "0", "Edit (Windows): Change photo hidden before hover");
+await editPhoto.hover();
+await page.waitForTimeout(250);
+check((await editPhoto.locator(".over").evaluate((o) => getComputedStyle(o).opacity)) === "1", "Edit (Windows): Change photo shows on hover");
+check(await editPhone.locator(".pbadge").isVisible(), "Edit (phone): the camera badge shows (no hover on phones)");
 
 // 3c. Categories tab: 1 per row on the phone, 2 on Windows
 async function rowsPerLine(device) {
@@ -92,6 +121,21 @@ check((await editPhone.locator(".sheet .list > div").count()) === 3, "the sheet 
 check((await editPhone.locator(".sheet").innerText()).includes("$7.00"), "the sheet shows the new price $7.00");
 await page.waitForTimeout(350);
 await page.screenshot({ path: "shots/p3-4-mockup-price-sheet.png", clip: await editPhone.boundingBox() });
+
+// 3g. switched off in Settings = gone: SKU off → Name takes the row; categories off → no tab, no pills
+await page.locator('[data-flag="sku"]').click();
+check((await addWin.locator('.field label', { hasText: /^SKU$/ }).count()) === 0, "SKU off: no SKU box");
+check(await addWin.evaluate((d) => { const n = d.querySelector('[data-name="name"]'); return getComputedStyle(n).gridColumnStart === "1" && getComputedStyle(n).gridColumnEnd === "-1"; }),
+  "SKU off: Product name takes the whole row");
+await page.locator('[data-flag="categories"]').click();
+check((await addWin.locator('.tab', { hasText: /^Categories$/ }).count()) === 0, "Categories off: no Categories tab");
+check((await addWin.locator(".chips").count()) === 0, "Categories off: no Categories pills");
+check((await namesWin.locator('.tab.on', { hasText: "Subcategories" }).count()) === 1, "Categories off: the names frame shows Subcategories");
+await page.locator('[data-flag="subcategories"]').click();
+check((await addWin.locator(".tabs").count()) === 0, "both off: no tab strip at all");
+check((await addWin.locator('.field', { hasText: "Subcategory" }).count()) === 0, "Subcategories off: no Subcategory box");
+for (const flag of ["sku", "categories", "subcategories"]) await page.locator(`[data-flag="${flag}"]`).click();   // back on for the screenshots
+await page.evaluate(() => document.querySelectorAll(".device .scroll").forEach((b) => (b.scrollTop = 0)));
 
 // 4. screenshots, light then dark
 await page.screenshot({ path: "shots/p3-4-mockup-light.png", fullPage: true });

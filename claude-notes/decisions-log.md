@@ -5,6 +5,14 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-16 — P3-4 mockups round 2 (user)
+- Categories / Subcategories tabs: perfect as they are.
+- Add / Edit go back to the old page's look (tinted card, coral capital headings, capital labels, max 2 boxes a row; SKU next
+  to Name). Add order: details → more fields → photo & description → patterns. Edit: like the old page, photo + description on
+  top. No photo buttons: click the photo; Windows shows Change / remove on hover, phones a camera badge. Categories / subcategories
+  switched off = their tab and box disappear. Plan "Round 2" section.
+- Claude's calls: categories = the old tick pills (the user liked the old look) rather than a dropdown; phones keep the sticky Save.
+
 ## 2026-12-16 — P3-4 plan + Step 0 mockups
 - Plan `app-v2/features/P3-4-add-edit-product-plan.md` written. You said "continue", taken as OK with **all my picks
   Q-P1…Q-P7** (CSV tab out; fixed top block then Settings order; Save sticks to the bottom on phones; category delete asks

@@ -12,7 +12,7 @@
     --text: #2C1A0E; --muted: #7F5646; --accent: #E8927C; --accent-hover: #E2836B; --on-accent: #2C1A0E;
     --accent-soft: #FDF1EE; --accent-text: #A64B35; --accent-line: #E8B4A8; --focus: #A64B35; --bar: #FFECEB;
     --danger: #B3261E; --danger-soft: #FBE9E7; --tag: #FAF0F0; --tag-border: #F2DCC4; --toast: #2C1A0E; --on-toast: #FFF6F2;
-    --glow: rgba(232,146,124,.30);
+    --glow: rgba(232,146,124,.30); --tint: #FFF9F7;
     --shadow-1: 0 0 0 1px rgba(120,60,40,.06), 0 1px 2px rgba(120,60,40,.06), 0 4px 12px rgba(120,60,40,.05);
     --shadow-3: 0 0 0 1px rgba(120,60,40,.06), 0 8px 24px rgba(120,60,40,.14), 0 2px 6px rgba(120,60,40,.08);
     --ease: cubic-bezier(.2,.8,.2,1); --ease-sheet: cubic-bezier(.32,.72,0,1);
@@ -22,7 +22,7 @@
     --text: #F7EBE5; --muted: #CDB2A6; --accent: #EE9C86; --accent-hover: #F2AA96; --on-accent: #2C1A0E;
     --accent-soft: #33271F; --accent-text: #F3A992; --accent-line: #7A4A3C; --focus: #F3A992; --bar: #2B201C;
     --danger: #F4A49C; --danger-soft: #3F201D; --tag: #33251F; --tag-border: #4B3A2D; --toast: #F7EBE5; --on-toast: #2C1A0E;
-    --glow: rgba(238,156,134,.22);
+    --glow: rgba(238,156,134,.22); --tint: #281E1B;
     --shadow-1: 0 0 0 1px rgba(255,235,225,.06), 0 1px 2px rgba(0,0,0,.4);
     --shadow-3: 0 0 0 1px rgba(255,235,225,.08), 0 12px 32px rgba(0,0,0,.55);
   }
@@ -192,24 +192,97 @@
   .ctl { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 999px; border: none;
          background: var(--tag); color: var(--text); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
   .ctl.on { background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 0 0 0 1.5px var(--accent-line); }
+
+  /* ═══ Round 2 (user, 2026-12-16): the OLD page's look, made with the new tokens ═══
+     A narrower tinted card, coral headings in capitals with a line after them, labels in capitals,
+     at most two boxes in a row, the photo + description "hero" and the pattern panel as before. */
+  .win .content { max-width: 720px; }
+  .pcard { background: var(--tint); border-radius: 18px; box-shadow: var(--shadow-1); padding: 24px 16px; }
+  .win .pcard { padding: 32px; }
+  .sec + .sec { margin-top: 32px; padding-top: 32px; border-top: 1px solid var(--border-soft); }
+  .sec-h { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; font-family: "Nunito", system-ui; font-weight: 700;
+           font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); }
+  .sec-h::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 16px; }
+  .phone .grid2 { grid-template-columns: 1fr; }
+  .grid2 .full { grid-column: 1 / -1; }
+  .grid2 .pair { display: contents; }
+  .phone .grid2 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pcard .field label.lbl, .pcard .lbl-caps { display: block; font-size: 13px; font-weight: 600; letter-spacing: .06em;
+           text-transform: uppercase; color: var(--accent-text); margin-bottom: 4px; }
+  .pcard .box { background: var(--surface); }
+  /* categories: the old tick pills, now with the round tick (whole pill is the target) */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; max-width: 100%; padding: 0 14px 0 10px; border-radius: 999px;
+          border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 15px; font-weight: 500;
+          cursor: pointer; transition: background-color .18s, border-color .18s, color .18s, transform .1s; }
+  .chip:active { transform: scale(.96); }
+  .chip span.n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chip .tick svg { width: 14px; height: 14px; opacity: 0; }
+  .chip.on { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-text); }
+  .chip.on .tick { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .chip.on .tick svg { opacity: 1; }
+  .discrow { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+  .discrow .lbl-caps { margin: 0; }
+  .discrow.on .sw { background: var(--accent); } .discrow.on .sw::after { transform: translateX(20px); }
+  /* the hero: photo on the left, description on the right (phone: stacked) */
+  .hero { display: grid; grid-template-columns: 220px 1fr; gap: 24px; align-items: start; }
+  .phone .hero { grid-template-columns: 1fr; gap: 16px; }
+  .hero textarea.box { height: 220px; }
+  .phone .hero textarea.box { height: 140px; }
+  .pframe { position: relative; display: grid; place-items: center; aspect-ratio: 1; width: 100%; border-radius: 18px; overflow: hidden;
+            border: 2px dashed var(--tag-border); background: var(--tag); color: var(--muted); cursor: pointer; font: inherit; padding: 0;
+            transition: border-color .18s; }
+  .phone .pframe { width: 200px; margin: 0 auto; }
+  .pframe:hover { border-color: var(--accent-line); }
+  .pframe .empty { display: grid; justify-items: center; gap: 8px; font-size: 15px; }
+  .pframe .empty svg { width: 28px; height: 28px; }
+  .pframe.has { border: none; background: linear-gradient(135deg, #F6D3C8, #EBC1D0); }
+  html[data-theme="dark"] .pframe.has { background: linear-gradient(135deg, #6B4438, #5C3D4A); }
+  /* Windows: change / remove show when the mouse is over the photo (or it has keyboard focus) */
+  .pframe .over { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 8px;
+                  background: rgba(44,26,14,.48); color: #FFF6F2; font-weight: 600; font-size: 15px; opacity: 0; transition: opacity .18s; }
+  .pframe .over svg { width: 24px; height: 24px; }
+  .pframe:hover .over, .pframe:focus-visible .over { opacity: 1; }
+  .premove { position: absolute; top: 8px; right: 8px; z-index: 2; width: 36px; height: 36px; border-radius: 999px; border: none;
+             display: grid; place-items: center; background: rgba(44,26,14,.6); color: #FFF6F2; cursor: pointer; opacity: 0; transition: opacity .18s; }
+  .pwrap { position: relative; }
+  .pwrap:hover .premove, .premove:focus-visible { opacity: 1; }
+  /* phones have no hover: a small camera badge says "tap to change", and the remove button always shows */
+  .phone .pframe .over { display: none; }
+  .pbadge { display: none; }
+  .phone .pframe.has .pbadge { display: grid; position: absolute; right: 8px; bottom: 8px; width: 36px; height: 36px; border-radius: 999px;
+                               place-items: center; background: rgba(44,26,14,.6); color: #FFF6F2; }
+  .phone .pwrap { width: 200px; margin: 0 auto; }
+  .phone .premove { opacity: 1; }
+  .pname { margin: 12px 0 0; text-align: center; font-family: "Nunito", system-ui; font-weight: 700; font-size: 20px; color: var(--accent-text); }
+  .ppanel { padding: 16px; border-radius: 14px; background: var(--tag); }
+  .ppanel .box { background: var(--surface); }
+  .ppanel .btn.secondary { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--border); }
+  .btn.soft { background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 0 0 0 1.5px var(--accent-line); height: 44px; padding: 0 16px; }
+  .pfoot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--border-soft); }
+  .phone .pfoot { flex-direction: column; align-items: stretch; }
 </style>
 </head>
 <body>
 <h1>Add / Edit Product</h1>
-<p class="lead">Phase 3.4 mockups. The same form on a phone (390 px) and on Windows. Click the tabs, the dropdowns, the
-switches, Save, and the delete buttons. The example account has SKU, Photo, Description, Patterns, Cost and two of your own
-fields switched on in Settings, in that order. Nothing here is app code.</p>
+<p class="lead">Phase 3.4 mockups, round 2. The same form on a phone (390 px) and on Windows, now in the <b>old page's
+look</b> (your call): tinted card, coral headings in capitals, labels in capitals, at most two boxes in a row. Click around.
+The buttons below turn the account's settings on and off, to show what disappears. Nothing here is app code.</p>
 <div class="controls">
   <button class="ctl" id="themeBtn">Dark mode</button>
-  <button class="ctl" id="photoBtn">Q-P2 option B: photo big at the top</button>
+  <button class="ctl on" data-flag="categories">Categories on</button>
+  <button class="ctl on" data-flag="subcategories">Subcategories on</button>
+  <button class="ctl on" data-flag="sku">SKU on</button>
 </div>
 
 <section class="block">
   <h2>1 · Add product <span class="pick">plan §3 A–C</span></h2>
-  <p class="why">Tabs as wide as the card (FIX-6), no CSV tab (Q-P1). Name, Price, Stock, Categories, Subcategory and
-  Discontinued at the top, then every switched-on field in Settings order, with a thin line between the two parts (Q-P2).
-  Categories and Subcategory are the app's styled dropdowns (FIX-11). On the phone Save sticks to the bottom (Q-P3).
-  Press <b>Add product</b> with the name empty to see the errors.</p>
+  <p class="why">Top to bottom: <b>Product details</b> (the normal fields: Name + SKU, Price + Quantity, Discontinued,
+  Categories, Subcategory), then <b>More fields</b> (your own fields and the extra built-ins, in Settings order), then
+  <b>Photo &amp; description</b> and <b>Pattern files</b> at the very bottom, looking like before. Click the empty photo box
+  to pick a picture. Turn SKU off and Name takes the whole row. Turn Categories / Subcategories off and their tab and box go.
+  Press <b>Add product</b> with the boxes empty to see the errors.</p>
   <div class="frames">
     <div><div class="frame-label">PHONE · 390 PX</div><div class="device phone" data-screen="add"></div></div>
     <div><div class="frame-label">WINDOWS · 1000 PX</div><div class="device win" data-screen="add"></div></div>
@@ -228,9 +301,11 @@ fields switched on in Settings, in that order. Nothing here is app code.</p>
 
 <section class="block">
   <h2>3 · Edit product + the DATA-5 question <span class="pick">plan §3 D–E</span></h2>
-  <p class="why">"Mini keychain" sits in the subcategory "Keychains" with 3 other products. Change its price (it's $6.00) and
-  press <b>Save</b>: a sheet asks whether the other 3 get the new price too, and lists them. Save without changing the price
-  and nothing is asked. Delete product asks in a sheet, not the browser's box. Messages are toasts.</p>
+  <p class="why">Nearly the same as your old page: photo + name and the description on top (Edit is also how you view a
+  product), then Add pattern with the saved files, Product details, More fields, and Save / Delete under the card.
+  <b>No "Change photo" button</b>: on Windows hover over the photo (click it to pick a new one, ✕ removes it); on a phone a
+  small camera badge says "tap to change". "Mini keychain" is in "Keychains" with 3 other products: change its price ($6.00)
+  and press <b>Save changes</b> to see the DATA-5 question.</p>
   <div class="frames">
     <div><div class="frame-label">PHONE · 390 PX</div><div class="device phone" data-screen="edit"></div></div>
     <div><div class="frame-label">WINDOWS · 1000 PX</div><div class="device win" data-screen="edit"></div></div>
@@ -249,14 +324,15 @@ const ICON = {
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   back: '<path d="m15 18-6-6 6-6"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>'
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>'
 };
 function icon(name) { return '<svg class="i" viewBox="0 0 24 24">' + ICON[name] + '</svg>'; }
 
 const CATEGORIES = [ ["Plushies", 12], ["Keychains", 8], ["Gifts", 5], ["Seasonal", 3], ["Baby", 4], ["Home decor", 2] ];
 const SUBCATS = ["No subcategory", "Keychains", "Bunnies", "Coasters"];
 const SIBLINGS = [ ["Star keychain", "6.00"], ["Heart keychain", "6.50"], ["Moon keychain", "5.50"] ];
-let photoTop = false;
+const ON = { categories: true, subcategories: true, sku: true };   // the account's settings, flipped by the buttons at the top
 
 // ── Small builders, one per kind of box ──
 function textField(label, value, opts) {
@@ -266,7 +342,7 @@ function textField(label, value, opts) {
   if (opts.money) inner = '<div class="prefix"><span>$</span><input id="' + id + '" class="box" inputmode="decimal" value="' + value + '" data-key="' + (opts.key || '') + '"></div>';
   else if (opts.long) inner = '<textarea id="' + id + '" class="box" placeholder="' + (opts.ph || '') + '">' + value + '</textarea>';
   else inner = '<input id="' + id + '" class="box" value="' + value + '" placeholder="' + (opts.ph || '') + '" data-key="' + (opts.key || '') + '">';
-  return '<div class="field ' + (opts.span || 'span-2') + '" data-name="' + (opts.key || '') + '"><label class="lbl" for="' + id + '">' + label + '</label>' + inner +
+  return '<div class="field ' + (opts.span !== undefined ? opts.span : 'span-2') + '" data-name="' + (opts.key || '') + '"><label class="lbl" for="' + id + '">' + label + '</label>' + inner +
          (opts.hint ? '<div class="hint">' + opts.hint + '</div>' : '') + '</div>';
 }
 function selectField(label, options, chosen, multi, span) {
@@ -276,51 +352,81 @@ function selectField(label, options, chosen, multi, span) {
     const on = multi ? chosen.indexOf(name) >= 0 : chosen === name;
     rows += '<div class="opt' + (on ? ' on' : '') + '" data-v="' + name + '"><span class="tick">' + icon('check') + '</span>' + name + '</div>';
   });
-  return '<div class="field ' + (span || 'span-2') + '"><label class="lbl">' + label + '</label>' +
+  return '<div class="field ' + (span !== undefined ? span : 'span-2') + '"><label class="lbl">' + label + '</label>' +
          '<div class="select' + (multi ? ' multi' : '') + '"><button type="button" class="box"><span class="val"></span>' + icon('chev').replace('class="i"', 'class="i chev"') + '</button>' +
          '<div class="menu">' + rows + '</div></div>' + (multi ? '<div class="pills"></div>' : '') + '</div>';
 }
 function switchField(title, hint, on) {
   return '<div class="field span-4"><div class="switchrow' + (on ? ' on' : '') + '" role="switch"><div><div class="t">' + title + '</div><div class="h">' + hint + '</div></div><span class="sw"></span></div></div>';
 }
-function photoField(has, big) {
-  return '<div class="field span-4"><label class="lbl">Photo</label><div class="photo' + (big ? ' big' : '') + '"><div class="pic' + (has ? ' has' : '') + '">' + (has ? '' : icon('image')) + '</div>' +
-         '<div><button class="btn secondary">' + (has ? 'Change photo' : 'Add a photo') + '</button>' + (has ? '<div><button class="linkbtn">Remove</button></div>' : '<div class="hint">JPG or PNG, up to 10 MB</div>') + '</div></div></div>';
+function chipsField(chosen) {
+  let h = '';
+  CATEGORIES.forEach(function (c) {
+    const on = chosen.indexOf(c[0]) >= 0;
+    h += '<button type="button" class="chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '"><span class="tick">' + icon('check') + '</span><span class="n">' + c[0] + '</span></button>';
+  });
+  return '<div class="field full"><span class="lbl-caps">Categories</span><div class="chips">' + h + '</div></div>';
 }
-function patternsField(saved) {
+function discontinuedField() {
+  return '<div class="field full"><div class="discrow" role="switch" aria-checked="false"><span class="lbl-caps">Discontinued</span><span class="sw"></span></div></div>';
+}
+function photoBlock(isEdit) {
+  let frame;
+  if (isEdit) {
+    frame = '<div class="pwrap"><button type="button" class="pframe has" aria-label="Change photo"><span class="over">' + icon('image') + 'Change photo</span>' +
+            '<span class="pbadge">' + icon('camera') + '</span></button><button type="button" class="premove" aria-label="Remove photo">' + icon('x') + '</button></div>' +
+            '<p class="pname">Mini keychain</p>';
+  } else {
+    frame = '<button type="button" class="pframe" aria-label="Add a photo"><span class="empty">' + icon('image') + '<span>Click to add image</span></span>' +
+            '<span class="over">' + icon('image') + 'Change photo</span><span class="pbadge">' + icon('camera') + '</span></button>';
+  }
+  return '<div class="hero"><div>' + frame + '</div><div class="field"><label class="lbl">Description</label>' +
+         '<textarea class="box" placeholder="Yarn colour, hook size, time to make…">' + (isEdit ? 'Tiny amigurumi, 6 cm. Safety eyes, stuffed firm.' : '') + '</textarea></div></div>';
+}
+function patternBlock(saved) {
   let list = '';
   saved.forEach(function (p) {
     list += '<div class="prow">' + icon(p[1]) + '<span class="n">' + p[0] + '</span><button class="iconbtn danger" aria-label="Remove ' + p[0] + '">' + icon('x') + '</button></div>';
   });
-  return '<div class="field span-4"><label class="lbl">Patterns</label>' +
-    '<div class="seg"><button class="on">File</button><button>Link</button><button>Notes</button></div>' +
-    '<div class="addrow"><input class="box" placeholder="Name, e.g. Main pattern"><button class="btn secondary">Choose file</button></div>' + list + '</div>';
+  return '<div class="seg"><button class="on">File</button><button>Link</button><button>Notes</button></div>' +
+    '<div class="ppanel"><div class="grid2">' + textField('File name', '', { span: '', ph: 'e.g. Main pattern, Size chart…' }) +
+    '<div class="field"><label class="lbl">File</label><button class="btn secondary" style="width:100%;height:48px">Choose file</button></div></div></div>' +
+    '<div style="margin-top:12px"><button class="btn soft">' + icon('plus') + 'Add file</button></div>' + list;
 }
+function section(title, inner) { return '<div class="sec"><h2 class="sec-h">' + title + '</h2>' + inner + '</div>'; }
 
-// ── The product form (Add and Edit draw the same thing) ──
+// ── The product form. Add and Edit use the same pieces, in a different order (user, 2026-12-16) ──
+function detailsSection(v) {
+  let h = '<div class="grid2">';
+  h += textField(ON.sku ? 'Product name' : 'Product name', v.name, { span: ON.sku ? '' : 'full', key: 'name', ph: 'e.g. Bunny' });
+  if (ON.sku) h += textField('SKU', v.sku, { span: '', ph: 'e.g. KEY-05', hint: v.sku ? '' : '<button class="linkbtn">Use KEY-05</button>' });
+  h += '<div class="pair">' + textField('Price ($)', v.price, { span: '', money: true, key: 'price', ph: '0.00' }) + textField('Quantity', v.stock, { span: '', key: 'stock', ph: '0' }) + '</div>';
+  h += discontinuedField();
+  if (ON.categories) h += chipsField(v.cats);
+  if (ON.subcategories) h += selectField('Subcategory', SUBCATS, v.sub, false, 'full');
+  return section('Product details', h + '</div>');
+}
+function moreSection(v, isEdit) {
+  let h = '<div class="grid2">';
+  h += textField('Cost', v.cost, { span: '', money: true, ph: '0.00' });
+  h += selectField('Yarn weight', ["Lace", "Fingering", "Sport", "DK", "Worsted", "Bulky"], v.weight, false, '');
+  h += textField('Hook size', v.hook, { span: '', ph: 'e.g. 3 mm' });
+  if (isEdit) h += textField('Created at', '12 Nov 2026', { span: '' });
+  return section('More fields', h + '</div>');
+}
 function productForm(isEdit) {
   const v = isEdit
-    ? { name: "Mini keychain", price: "6.00", stock: "14", sku: "KEY-04", cats: ["Keychains", "Gifts"], sub: "Keychains", desc: "Tiny amigurumi, 6 cm.", cost: "1.20", weight: "DK", hook: "3 mm" }
-    : { name: "", price: "", stock: "", sku: "", cats: [], sub: "No subcategory", desc: "", cost: "", weight: "", hook: "" };
-  let h = '<div class="form">';
-  if (photoTop) h += photoField(isEdit, true);
-  h += textField('Name', v.name, { span: 'span-2', key: 'name', ph: 'e.g. Bunny' });
-  h += '<div class="pair">' + textField('Price', v.price, { span: 'span-1', money: true, key: 'price' }) + textField('Stock', v.stock, { span: 'span-1', key: 'stock' }) + '</div>';
-  h += selectField('Categories', CATEGORIES, v.cats, true, 'span-2');
-  h += selectField('Subcategory', SUBCATS, v.sub, false, 'span-2');
-  h += switchField('Discontinued', 'Hidden from Home unless "Show discontinued" is on', false);
-  h += '<div class="divider"></div>';
-  // switched-on fields, in Settings order
-  h += textField('SKU', v.sku, { span: 'span-2', ph: 'Optional', hint: isEdit ? '' : '<button class="linkbtn">Use KEY-05</button>' });
-  if (!photoTop) h += photoField(isEdit, false);
-  h += textField('Description', v.desc, { span: 'span-4', long: true, ph: 'Yarn colour, hook size, time to make…' });
-  h += patternsField(isEdit ? [["Main pattern.pdf", "file"], ["YouTube tutorial", "link"]] : []);
-  h += textField('Cost', v.cost, { span: 'span-1', money: true });
-  h += selectField('Yarn weight', ["Lace", "Fingering", "Sport", "DK", "Worsted", "Bulky"], v.weight, false, 'span-1');
-  h += textField('Hook size', v.hook, { span: 'span-2', ph: '' });
-  if (isEdit) h += textField('Created at', '12 Nov 2026', { span: 'span-2' });
-  h += '</div>';
-  return h;
+    ? { name: "Mini keychain", price: "6.00", stock: "14", sku: "KEY-04", cats: ["Keychains", "Gifts"], sub: "Keychains", cost: "1.20", weight: "DK", hook: "3 mm" }
+    : { name: "", price: "", stock: "", sku: "", cats: [], sub: "No subcategory", cost: "", weight: "", hook: "" };
+  if (isEdit) {
+    // Edit = also the "view product" page: the photo and description come first, like the old page
+    return '<div class="pcard">' + section('Photo &amp; description', photoBlock(true)) +
+      section('Add pattern', patternBlock([["Main pattern.pdf", "file"], ["YouTube tutorial", "link"]])) +
+      detailsSection(v) + moreSection(v, true) + '</div>';
+  }
+  // Add: the normal fields first, then your own fields, then photo / description / patterns at the very bottom
+  return '<div class="pcard">' + detailsSection(v) + moreSection(v, false) +
+    section('Photo &amp; description', photoBlock(false)) + section('Pattern files (optional)', patternBlock([])) + '</div>';
 }
 
 function topbar(dev, current) {
@@ -331,16 +437,24 @@ function sheetShell() { return '<div class="shade"></div><div class="sheet"><div
 
 function drawAdd(dev, tab) {
   const phone = dev.classList.contains('phone');
+  // The tabs that exist: Categories / Subcategories only when they're switched on; none at all = no tab strip
+  const tabs = ['product'];
+  if (ON.categories) tabs.push('categories');
+  if (ON.subcategories) tabs.push('subcategories');
+  if (tabs.indexOf(tab) < 0) tab = (dev.dataset.screen === 'names' && tabs.length > 1) ? tabs[1] : 'product';   // its tab was switched off
   let body = '';
   if (tab === 'product') {
-    body = '<div class="card">' + productForm(false) + (phone ? '' : '<div class="actions"><span></span><button class="btn primary" data-act="add">' + icon('plus') + 'Add product</button></div>') + '</div>';
+    body = productForm(false) + (phone ? '' : '<div class="pfoot"><button class="btn primary" data-act="add">' + icon('plus') + 'Add product</button><span></span></div>');
   } else {
     body = namesCard(dev, tab === 'categories' ? 'category' : 'subcategory');
   }
-  dev.innerHTML = topbar(dev) + '<div class="scroll"><div class="content"><h1 class="page-title">Add product</h1>' +
-    '<div class="tabs" role="tablist">' + ['product', 'categories', 'subcategories'].map(function (t) {
+  let strip = '';
+  if (tabs.length > 1) {
+    strip = '<div class="tabs" role="tablist">' + tabs.map(function (t) {
       return '<button class="tab' + (t === tab ? ' on' : '') + '" data-tab="' + t + '">' + (t === 'product' ? 'Product' : t === 'categories' ? 'Categories' : 'Subcategories') + '</button>';
-    }).join('') + '</div>' + body + '</div></div>' +
+    }).join('') + '</div>';
+  }
+  dev.innerHTML = topbar(dev) + '<div class="scroll"><div class="content"><h1 class="page-title">Add product</h1>' + strip + body + '</div></div>' +
     (phone && tab === 'product' ? '<div class="sticky"><button class="btn primary full" data-act="add">' + icon('plus') + 'Add product</button></div>' : '') + sheetShell();
   dev.dataset.tab = tab;
   wire(dev);
@@ -358,14 +472,16 @@ function namesCard(dev, kind) {
     '<p class="sub-h">Your ' + (kind === 'category' ? 'categories' : 'subcategories') + '</p><div class="names">' + rows + '</div></div>';
 }
 
-function drawNames(dev) { drawAdd(dev, 'categories'); }
+function drawNames(dev) { drawAdd(dev, ON.categories ? 'categories' : 'subcategories'); }
 
 function drawEdit(dev) {
   const phone = dev.classList.contains('phone');
-  const buttons = '<button class="btn danger" data-act="delete">' + icon('trash') + 'Delete</button><button class="btn primary' + (phone ? ' full' : '') + '" data-act="save">Save</button>';
-  dev.innerHTML = topbar(dev, 'edit') + '<div class="scroll"><div class="content"><button class="back">' + icon('back') + 'Inventory</button><h1 class="page-title">Edit product</h1>' +
-    '<div class="card">' + productForm(true) + (phone ? '<div class="actions"><button class="btn danger full" data-act="delete">' + icon('trash') + 'Delete product</button></div>' : '<div class="actions">' + buttons + '</div>') + '</div></div></div>' +
-    (phone ? '<div class="sticky"><button class="btn primary full" data-act="save">Save</button></div>' : '') + sheetShell();
+  // Like the old page: Save changes on the left, Delete product on the right, under the card
+  dev.innerHTML = topbar(dev, 'edit') + '<div class="scroll"><div class="content"><button class="back">' + icon('back') + 'Back to Inventory</button>' +
+    productForm(true) +
+    '<div class="pfoot">' + (phone ? '' : '<button class="btn primary" data-act="save">Save changes</button>') +
+    '<button class="btn danger" data-act="delete">' + icon('trash') + 'Delete product</button></div></div></div>' +
+    (phone ? '<div class="sticky"><button class="btn primary full" data-act="save">Save changes</button></div>' : '') + sheetShell();
   wire(dev);
 }
 
@@ -407,7 +523,12 @@ function wire(dev) {
     show();
   });
   dev.onclick = function () { dev.querySelectorAll('.select.open').forEach(function (x) { x.classList.remove('open'); }); };
-  dev.querySelectorAll('.switchrow').forEach(function (r) { r.onclick = function () { r.classList.toggle('on'); }; });
+  dev.querySelectorAll('.switchrow, .discrow').forEach(function (r) { r.onclick = function () { r.classList.toggle('on'); r.setAttribute('aria-checked', r.classList.contains('on')); }; });
+  dev.querySelectorAll('.chip').forEach(function (c) { c.onclick = function () { c.classList.toggle('on'); c.setAttribute('aria-pressed', c.classList.contains('on')); }; });
+  // the photo box is the button: a click opens the file picker (here: pretends a photo was picked)
+  dev.querySelectorAll('.pframe').forEach(function (f) { f.onclick = function () {
+    f.classList.add('has'); const e = f.querySelector('.empty'); if (e) e.remove(); toast(dev, 'The file picker opens here.'); }; });
+  dev.querySelectorAll('.premove').forEach(function (b) { b.onclick = function () { b.parentNode.querySelector('.pframe').classList.remove('has'); b.remove(); toast(dev, 'Photo removed (saved when you press Save).'); }; });
   dev.querySelectorAll('.seg button').forEach(function (b) { b.onclick = function () { b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on'); }; });
   dev.querySelector('.shade').onclick = function () { closeSheet(dev); };
 
@@ -450,7 +571,8 @@ function wire(dev) {
 
 function drawAll() {
   document.querySelectorAll('.device').forEach(function (dev) {
-    if (dev.dataset.screen === 'add') drawAdd(dev, 'product');
+    dev.classList.remove('sheet-open');   // a redraw starts with every sheet closed
+    if (dev.dataset.screen === 'add') drawAdd(dev, dev.dataset.tab || 'product');
     if (dev.dataset.screen === 'names') drawNames(dev);
     if (dev.dataset.screen === 'edit') drawEdit(dev);
   });
@@ -460,7 +582,11 @@ document.getElementById('themeBtn').onclick = function () {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   this.classList.toggle('on', dark); this.textContent = dark ? 'Light mode' : 'Dark mode';
 };
-document.getElementById('photoBtn').onclick = function () { photoTop = !photoTop; this.classList.toggle('on', photoTop); drawAll(); };
+document.querySelectorAll('[data-flag]').forEach(function (b) { b.onclick = function () {
+  const key = b.dataset.flag; ON[key] = !ON[key];
+  b.classList.toggle('on', ON[key]); b.textContent = b.textContent.replace(/ (on|off)$/, ON[key] ? ' on' : ' off');
+  drawAll();
+}; });
 drawAll();
 </script>
 </body>
