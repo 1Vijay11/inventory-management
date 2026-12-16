@@ -1830,3 +1830,14 @@ adds, real 404s block until resolved, discarding warns that the product's market
   happened to be in, so a refresh could reshuffle equal prices.
 - **Products inside a subcategory group are still not sorted** (same as before); revisit with the new table in Step 4.
 
+## 2026-12-15: P3-3 Step 3
+- **Step 3 design OK'd with my picks Q-H8…Q-H11:** "Low at" shows the product's own level only; cost / profit cards show "—"
+  when no shown product has a cost; short header titles ("Value", "Low at", "Added"); dates in the device's short format.
+- **`HomeSort` takes the offered columns instead of `skuOn`.** *Why:* "SKU off" and "Cost off" and "own field deleted" become
+  one rule (a column that isn't offered sorts by name), instead of a special case per field.
+- **Sort uses offered columns, not shown ones.** *Why:* hiding a column shouldn't quietly change the order you saved.
+- **Empty values go last both ways for every column** (like no-SKU already did). *Why:* sorting by cost the dearest way
+  shouldn't put every product with no cost at the top.
+- **The plan's "cost of stock column" on group rows was dropped**: there is no such column; group rows fill name, price,
+  stock and value only.
+

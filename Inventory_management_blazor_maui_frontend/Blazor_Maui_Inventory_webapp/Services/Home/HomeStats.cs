@@ -1,0 +1,240 @@
+using System.Globalization;
+using Blazor_Maui_Inventory_webapp.Models.Products;
+
+namespace Blazor_Maui_Inventory_webapp.Services.Home;
+
+// Phase 3.3 (HOME-1, HOME-2): every stat card Home can show, and its number.
+//   Offered -> the cards you can pick right now (cost / profit only with the Cost field on, ...)
+//   Cards   -> this device's saved cards, in its order, at most 6, each with its Value worked out
+// Two kinds of card (plan Q-H2):
+//   - totals (value, units, products, cost, profit) follow search + filters, like the old page: "what is this set worth?"
+//   - status counts (low, out, discontinued, categories) always count everything
+// Plain C#, no MAUI, so homecheck can test every card.
+public static class HomeStats
+{
+	public const int MaxCards = 6;   // Q-H6: more would push the table off the first screen
+
+	private const string ShownHint = "of what's shown";
+	private const string EverythingHint = "in your inventory";
+
+	// ═══════════════════════════════════════════════════════════════
+	//  Which cards
+	// ═══════════════════════════════════════════════════════════════
+
+	// builtInsOn = the built-in field keys switched on in Settings (the same set HomeColumns.Offered gets)
+	public static List<HomeStatCard> Offered(HashSet<string> builtInsOn, bool categoriesOn, bool subcategoriesOn)
+	{
+		var cards = new List<HomeStatCard>();
+		cards.Add(Make("total_value", "Stock value", false, ""));
+		cards.Add(Make("total_stock", "Units", false, ""));
+		cards.Add(Make("total_items", "Products", false, ""));
+		cards.Add(Make("low_stock", "Low stock", true, "low"));
+		cards.Add(Make("out_of_stock", "Out of stock", true, "out"));
+		cards.Add(Make("discontinued", "Discontinued", true, "discontinued"));
+		if (categoriesOn) cards.Add(Make("categories", "Categories", true, ""));
+		if (subcategoriesOn) cards.Add(Make("subcategories", "Subcategories", true, ""));
+		if (builtInsOn.Contains("cost"))
+		{
+			cards.Add(Make("total_cost", "Cost of stock", false, ""));
+			cards.Add(Make("potential_profit", "Profit if all sold", false, ""));
+		}
+		return cards;
+	}
+
+	// The saved keys in their saved order, each with its number. A key that isn't offered (Cost off, a key from a newer app)
+	// is skipped here only; the saved list keeps it. categoryCount / subcategoryCount come from the cache's lists, so a
+	// category with no products still counts.
+	public static List<HomeStatCard> Cards(List<string> savedKeys, List<HomeStatCard> offered, List<ProductListItem> allRows,
+		HomeFilterChoices choices, int categoryCount, int subcategoryCount)
+	{
+		var cards = new List<HomeStatCard>();
+
+		foreach (var key in savedKeys)
+		{
+			if (cards.Count == MaxCards) break;
+			if (FindCard(cards, key) is not null) continue;   // listed twice: show it once
+
+			var offeredCard = FindCard(offered, key);
+			if (offeredCard is null) continue;
+
+			// A fresh copy, so filling in Value never changes the offered list
+			var card = Make(offeredCard.Key, offeredCard.Label, offeredCard.CountsEverything, offeredCard.OnlyFilter);
+			card.Value = ValueFor(key, allRows, choices, categoryCount, subcategoryCount);
+			cards.Add(card);
+		}
+
+		return cards;
+	}
+
+	// ═══════════════════════════════════════════════════════════════
+	//  Each card's number
+	// ═══════════════════════════════════════════════════════════════
+
+	private static string ValueFor(string key, List<ProductListItem> allRows, HomeFilterChoices choices, int categoryCount, int subcategoryCount)
+	{
+		if (key == "total_value") return Money(TotalValue(ShownProducts(allRows, choices)));
+		if (key == "total_stock") return Whole(TotalStock(ShownProducts(allRows, choices)));
+		if (key == "total_items") return Whole(HomeFilter.VisibleRows(allRows, choices).Count);   // a group counts 1, like the old page
+		if (key == "low_stock") return Whole(CountLow(AllProducts(allRows), choices.LowStockDefault));
+		if (key == "out_of_stock") return Whole(CountOut(AllProducts(allRows)));
+		if (key == "discontinued") return Whole(CountDiscontinued(AllProducts(allRows)));
+		if (key == "categories") return Whole(categoryCount);
+		if (key == "subcategories") return Whole(subcategoryCount);
+		if (key == "total_cost") return MoneyOrDash(TotalCost(ShownProducts(allRows, choices)));
+		if (key == "potential_profit") return MoneyOrDash(TotalProfit(ShownProducts(allRows, choices)));
+		return "";
+	}
+
+	private static decimal TotalValue(List<ProductListItem> products)
+	{
+		decimal total = 0;
+		foreach (var product in products) total += product.TotalValue;
+		return total;
+	}
+
+	private static int TotalStock(List<ProductListItem> products)
+	{
+		var total = 0;
+		foreach (var product in products) total += product.StockQuantity;
+		return total;
+	}
+
+	// Discontinued products aren't counted low or out (Q-H1): they're not meant to be restocked
+	private static int CountLow(List<ProductListItem> products, int? accountDefault)
+	{
+		var count = 0;
+		foreach (var product in products)
+		{
+			if (product.Discontinued) continue;
+			if (StockLevels.IsLow(product, accountDefault)) count++;
+		}
+		return count;
+	}
+
+	private static int CountOut(List<ProductListItem> products)
+	{
+		var count = 0;
+		foreach (var product in products)
+		{
+			if (product.Discontinued) continue;
+			if (StockLevels.IsOut(product)) count++;
+		}
+		return count;
+	}
+
+	private static int CountDiscontinued(List<ProductListItem> products)
+	{
+		var count = 0;
+		foreach (var product in products)
+		{
+			if (product.Discontinued) count++;
+		}
+		return count;
+	}
+
+	// cost × stock, only over products that have a cost. null = no product had one (shown as "—", Q-H9).
+	private static decimal? TotalCost(List<ProductListItem> products)
+	{
+		decimal? total = null;
+		foreach (var product in products)
+		{
+			if (product.Cost is null) continue;
+			total = (total ?? 0) + product.Cost.Value * product.StockQuantity;
+		}
+		return total;
+	}
+
+	// (price − cost) × stock, only over products that have a cost
+	private static decimal? TotalProfit(List<ProductListItem> products)
+	{
+		decimal? total = null;
+		foreach (var product in products)
+		{
+			if (product.Cost is null) continue;
+			total = (total ?? 0) + (product.Price - product.Cost.Value) * product.StockQuantity;
+		}
+		return total;
+	}
+
+	// ═══════════════════════════════════════════════════════════════
+	//  Which products a card looks at
+	// ═══════════════════════════════════════════════════════════════
+
+	// The products search + filters leave. Inside a group only its VISIBLE products, not the group's full total
+	// (the old page's VisibleTotals, moved here).
+	private static List<ProductListItem> ShownProducts(List<ProductListItem> allRows, HomeFilterChoices choices)
+	{
+		var products = new List<ProductListItem>();
+		foreach (var row in HomeFilter.VisibleRows(allRows, choices))
+		{
+			if (row.Type == "subcategory")
+			{
+				products.AddRange(HomeFilter.VisibleChildren(row, choices));
+			}
+			else
+			{
+				products.Add(row);
+			}
+		}
+		return products;
+	}
+
+	// Every product, the ones inside groups too, ignoring search and filters
+	private static List<ProductListItem> AllProducts(List<ProductListItem> allRows)
+	{
+		var products = new List<ProductListItem>();
+		foreach (var row in allRows)
+		{
+			if (row.Type == "subcategory")
+			{
+				products.AddRange(row.Children);
+			}
+			else
+			{
+				products.Add(row);
+			}
+		}
+		return products;
+	}
+
+	// ═══════════════════════════════════════════════════════════════
+	//  Small helpers
+	// ═══════════════════════════════════════════════════════════════
+
+	private static HomeStatCard Make(string key, string label, bool countsEverything, string onlyFilter)
+	{
+		return new HomeStatCard
+		{
+			Key = key,
+			Label = label,
+			Hint = countsEverything ? EverythingHint : ShownHint,
+			CountsEverything = countsEverything,
+			OnlyFilter = onlyFilter,
+		};
+	}
+
+	private static HomeStatCard? FindCard(List<HomeStatCard> cards, string key)
+	{
+		foreach (var card in cards)
+		{
+			if (card.Key == key) return card;
+		}
+		return null;
+	}
+
+	private static string Money(decimal amount)
+	{
+		return amount.ToString("C", CultureInfo.CurrentCulture);
+	}
+
+	private static string MoneyOrDash(decimal? amount)
+	{
+		if (amount is null) return "—";
+		return Money(amount.Value);
+	}
+
+	private static string Whole(int number)
+	{
+		return number.ToString(CultureInfo.CurrentCulture);
+	}
+}

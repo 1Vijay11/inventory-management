@@ -15,6 +15,13 @@
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Home/HomeSort.cs" Link="HomeSort.cs" />
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Products/ProductListBuilder.cs" Link="ProductListBuilder.cs" />
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Products/SkuRules.cs" Link="SkuRules.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Home/HomeColumn.cs" Link="HomeColumn.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Home/HomeColumns.cs" Link="HomeColumns.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Home/HomeStatCard.cs" Link="HomeStatCard.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Home/HomeStats.cs" Link="HomeStats.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Products/FieldValueRules.cs" Link="FieldValueRules.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/offline/FieldLimits.cs" Link="FieldLimits.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Products/FieldDefinitionModel.cs" Link="FieldDefinitionModel.cs" />
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Products/ProductListItem.cs" Link="ProductListItem.cs" />
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Products/ProductListResponse.cs" Link="ProductListResponse.cs" />
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Products/ProductDetailResponse.cs" Link="ProductDetailResponse.cs" />

@@ -600,7 +600,14 @@ else if (_data is not null)
     private void SortRows()
     {
         if (_data is null) return;
-        _data.Products = HomeSort.Sort(_data.Products, _sortKey, _skuOn);
+
+        // Step 3: Sort takes the columns on offer. Today's page only sorts by name / SKU / price / stock, so for now it only
+        // needs to know whether SKUs are on (off = the SKU column isn't offered = sort by name). Step 4 passes the full list.
+        var builtInsOn = new HashSet<string>();
+        if (_skuOn) builtInsOn.Add("sku");
+        var offered = HomeColumns.Offered(builtInsOn, new List<FieldDefinitionModel>(), true, true);
+
+        _data.Products = HomeSort.Sort(_data.Products, _sortKey, offered);
     }
 
     private void ApplySort(string sortKey)

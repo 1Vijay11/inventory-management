@@ -1,6 +1,15 @@
 # Project Status
 
-*Last updated: 2026-12-15 (3.3 Home: Step 2 ✅ on `v2/p3-3-home`)*
+*Last updated: 2026-12-15 (3.3 Home: Step 3 ✅ on `v2/p3-3-home`)*
+
+## ▶ Now (2026-12-15): 3.3 Home page, Step 3 ✅ on `v2/p3-3-home`
+You OK'd the Step 3 design (picks Q-H8…Q-H11). New in `Services/Home/`: `HomeColumn` + `HomeColumns` (14 built-in columns + your
+own fields; offered only when their field is on; Name always first; each cell's text; widths for sideways scroll),
+`HomeStatCard` + `HomeStats` (10 cards; totals follow search + filters, status counts count everything, discontinued not
+counted low / out, "—" with no costs, at most 6). `HomeSort` sorts by any column (empty values last both ways; `skuOn` gone:
+a column not offered = by name). Nothing visible changed yet. Checks: `homecheck` 179/179 (failed first), `t_home_same`
+4/4; Windows + Android 0 errors. Flow doc Step 3 section.
+**Next (Claude):** Step 4, the new Home page (§3 A–D, default columns / cards, no picker sheets yet) + `t_home_live` "page".
 
 ## ▶ Now (2026-12-15): 3.3 Home page, Step 2 ✅ on `v2/p3-3-home`
 Home's search / filters / sort moved out of `Home.razor` into `Services/Home/HomeFilter.cs`, `HomeFilterChoices.cs`,

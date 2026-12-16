@@ -1,11 +1,17 @@
 // Phase 3.3: checks the Home page's logic without opening the app.
 // Step 1: the list builder carries every product field to the Home list, and the low / out of stock rule (StockLevels).
 // Step 2: HomeFilter (search + filters) and HomeSort, moved out of Home.razor, plus only-low-stock and the price range.
+// Step 3: HomeColumns (every column + its text), HomeSort by any column, HomeStats (every stat card).
 // Run: dotnet run      Exit code: 0 all passed, 1 a check failed.
+using System.Globalization;
 using Blazor_Maui_Inventory_webapp.Models.Categories;
 using Blazor_Maui_Inventory_webapp.Models.Products;
 using Blazor_Maui_Inventory_webapp.Services.Home;
 using Blazor_Maui_Inventory_webapp.Services.Products;
+
+// One fixed culture, so "$" and dates read the same on every machine
+CultureInfo.CurrentCulture = new CultureInfo("en-US");
+CultureInfo.CurrentUICulture = new CultureInfo("en-US");
 
 var passed = 0;
 var total = 0;
@@ -271,19 +277,316 @@ var a = Item("apple", 5, price: 3m, sku: "sku10");
 var b = Item("Banana", 1, price: 3m, sku: "sku2");
 var c = Item("cherry", 9, price: 1m);
 var sortRows = new List<ProductListItem> { c, b, a };
+// Step 3: Sort takes the columns on offer instead of "SKUs on?": SKUs off = the sku column isn't offered
+var allBuiltInsOn = new HashSet<string> { "sku", "cost", "colour", "size", "low_stock_level", "created_at" };
+var offeredAll = HomeColumns.Offered(allBuiltInsOn, new List<FieldDefinitionModel>(), true, true);
+var noSkuOn = new HashSet<string>(allBuiltInsOn);
+noSkuOn.Remove("sku");
+var offeredSkuOff = HomeColumns.Offered(noSkuOn, new List<FieldDefinitionModel>(), true, true);
 
-Check($"sort name -> {Names(HomeSort.Sort(sortRows, "name", true))}", Names(HomeSort.Sort(sortRows, "name", true)) == "apple, Banana, cherry");
-Check($"sort -name -> {Names(HomeSort.Sort(sortRows, "-name", true))}", Names(HomeSort.Sort(sortRows, "-name", true)) == "cherry, Banana, apple");
-Check($"sort price, equal prices by name -> {Names(HomeSort.Sort(sortRows, "price", true))}", Names(HomeSort.Sort(sortRows, "price", true)) == "cherry, apple, Banana");
-Check($"sort -price, equal prices still by name -> {Names(HomeSort.Sort(sortRows, "-price", true))}", Names(HomeSort.Sort(sortRows, "-price", true)) == "apple, Banana, cherry");
-Check($"sort stock -> {Names(HomeSort.Sort(sortRows, "stock_quantity", true))}", Names(HomeSort.Sort(sortRows, "stock_quantity", true)) == "Banana, apple, cherry");
-Check($"sort -stock -> {Names(HomeSort.Sort(sortRows, "-stock_quantity", true))}", Names(HomeSort.Sort(sortRows, "-stock_quantity", true)) == "cherry, apple, Banana");
-Check($"sort sku: natural order, no SKU last -> {Names(HomeSort.Sort(sortRows, "sku", true))}", Names(HomeSort.Sort(sortRows, "sku", true)) == "Banana, apple, cherry");
-Check($"sort -sku: SKUs flip, no SKU still last -> {Names(HomeSort.Sort(sortRows, "-sku", true))}", Names(HomeSort.Sort(sortRows, "-sku", true)) == "apple, Banana, cherry");
-Check($"sort sku with SKUs off -> by name -> {Names(HomeSort.Sort(sortRows, "sku", false))}", Names(HomeSort.Sort(sortRows, "sku", false)) == "apple, Banana, cherry");
-Check($"sort by an unknown key -> by name -> {Names(HomeSort.Sort(sortRows, "nonsense", true))}", Names(HomeSort.Sort(sortRows, "nonsense", true)) == "apple, Banana, cherry");
-Check($"empty sort key -> order unchanged -> {Names(HomeSort.Sort(sortRows, "", true))}", Names(HomeSort.Sort(sortRows, "", true)) == "cherry, Banana, apple");
+Check($"sort name -> {Names(HomeSort.Sort(sortRows, "name", offeredAll))}", Names(HomeSort.Sort(sortRows, "name", offeredAll)) == "apple, Banana, cherry");
+Check($"sort -name -> {Names(HomeSort.Sort(sortRows, "-name", offeredAll))}", Names(HomeSort.Sort(sortRows, "-name", offeredAll)) == "cherry, Banana, apple");
+Check($"sort price, equal prices by name -> {Names(HomeSort.Sort(sortRows, "price", offeredAll))}", Names(HomeSort.Sort(sortRows, "price", offeredAll)) == "cherry, apple, Banana");
+Check($"sort -price, equal prices still by name -> {Names(HomeSort.Sort(sortRows, "-price", offeredAll))}", Names(HomeSort.Sort(sortRows, "-price", offeredAll)) == "apple, Banana, cherry");
+Check($"sort stock -> {Names(HomeSort.Sort(sortRows, "stock_quantity", offeredAll))}", Names(HomeSort.Sort(sortRows, "stock_quantity", offeredAll)) == "Banana, apple, cherry");
+Check($"sort -stock -> {Names(HomeSort.Sort(sortRows, "-stock_quantity", offeredAll))}", Names(HomeSort.Sort(sortRows, "-stock_quantity", offeredAll)) == "cherry, apple, Banana");
+Check($"sort sku: natural order, no SKU last -> {Names(HomeSort.Sort(sortRows, "sku", offeredAll))}", Names(HomeSort.Sort(sortRows, "sku", offeredAll)) == "Banana, apple, cherry");
+Check($"sort -sku: SKUs flip, no SKU still last -> {Names(HomeSort.Sort(sortRows, "-sku", offeredAll))}", Names(HomeSort.Sort(sortRows, "-sku", offeredAll)) == "apple, Banana, cherry");
+Check($"sort sku with SKUs off -> by name -> {Names(HomeSort.Sort(sortRows, "sku", offeredSkuOff))}", Names(HomeSort.Sort(sortRows, "sku", offeredSkuOff)) == "apple, Banana, cherry");
+Check($"sort by an unknown key -> by name -> {Names(HomeSort.Sort(sortRows, "nonsense", offeredAll))}", Names(HomeSort.Sort(sortRows, "nonsense", offeredAll)) == "apple, Banana, cherry");
+Check($"empty sort key -> order unchanged -> {Names(HomeSort.Sort(sortRows, "", offeredAll))}", Names(HomeSort.Sort(sortRows, "", offeredAll)) == "cherry, Banana, apple");
 Check("Sort returns a new list (the one passed in is left alone)", Names(sortRows) == "cherry, Banana, apple");
+
+// ===== Step 3a: HomeColumns.Offered + ToShow =====
+
+string Keys(List<HomeColumn> columns)
+{
+    var keys = new List<string>();
+    foreach (var column in columns) keys.Add(column.Key);
+    return string.Join(", ", keys);
+}
+
+FieldDefinitionModel OwnField(int id, string label, string kind, bool enabled = true)
+{
+    return new FieldDefinitionModel { Id = id, Label = label, Kind = kind, Enabled = enabled, IsBuiltin = false };
+}
+
+// Own fields arrive in their Settings order (FieldService sorts them); a built-in in the list is ignored (built-ins come from builtInsOn)
+var ownFields = new List<FieldDefinitionModel>
+{
+    OwnField(18, "Kit price", FieldValueRules.KindMoney),
+    OwnField(17, "Yarn", FieldValueRules.KindText),
+    OwnField(19, "Hidden one", FieldValueRules.KindText, enabled: false),
+    new FieldDefinitionModel { Id = 2, Key = "cost", Label = "Cost", Kind = FieldValueRules.KindMoney, Enabled = true, IsBuiltin = true },
+};
+var everything = HomeColumns.Offered(allBuiltInsOn, ownFields, true, true);
+var allKeys = "name, sku, price, stock_quantity, total_value, categories, subcategory, discontinued, cost, profit, colour, size, "
+    + "low_stock_level, created_at, field_18, field_17";
+Check($"Offered, everything on -> {Keys(everything)}", Keys(everything) == allKeys);
+
+HashSet<string> OnWithout(string key)
+{
+    var on = new HashSet<string>(allBuiltInsOn);
+    on.Remove(key);
+    return on;
+}
+bool Has(List<HomeColumn> columns, string key)
+{
+    foreach (var column in columns) if (column.Key == key) return true;
+    return false;
+}
+var noOwn = new List<FieldDefinitionModel>();
+Check("Offered: SKU off -> no sku column", !Has(HomeColumns.Offered(OnWithout("sku"), noOwn, true, true), "sku"));
+var costOff = HomeColumns.Offered(OnWithout("cost"), noOwn, true, true);
+Check("Offered: Cost off -> no cost and no profit column", !Has(costOff, "cost") && !Has(costOff, "profit"));
+Check("Offered: Colour off -> no colour column", !Has(HomeColumns.Offered(OnWithout("colour"), noOwn, true, true), "colour"));
+Check("Offered: Size off -> no size column", !Has(HomeColumns.Offered(OnWithout("size"), noOwn, true, true), "size"));
+Check("Offered: Low stock level off -> no low_stock_level column", !Has(HomeColumns.Offered(OnWithout("low_stock_level"), noOwn, true, true), "low_stock_level"));
+Check("Offered: Date added off -> no created_at column", !Has(HomeColumns.Offered(OnWithout("created_at"), noOwn, true, true), "created_at"));
+Check("Offered: categories off -> no categories column", !Has(HomeColumns.Offered(allBuiltInsOn, noOwn, false, true), "categories"));
+Check("Offered: subcategories off -> no subcategory column", !Has(HomeColumns.Offered(allBuiltInsOn, noOwn, true, false), "subcategory"));
+Check("Offered: a disabled own field is left out", !Has(everything, "field_19"));
+
+HomeColumn Column(string key)
+{
+    foreach (var column in everything) if (column.Key == key) return column;
+    throw new Exception("no column " + key);
+}
+Check("own field title = the field's name", Column("field_17").Title == "Yarn");
+Check("own field keeps its kind", Column("field_18").FieldKind == FieldValueRules.KindMoney);
+Check("money sits on the right, text on the left", Column("price").AlignEnd && !Column("name").AlignEnd);
+Check("categories can't be sorted, everything else can", !Column("categories").Sortable && Column("cost").Sortable && Column("field_17").Sortable);
+Check("sort kinds: sku / number / date / text", Column("sku").SortAs == "sku" && Column("price").SortAs == "number"
+    && Column("created_at").SortAs == "date" && Column("colour").SortAs == "text" && Column("field_18").SortAs == "number");
+Check("short titles (Q-H10): Value, Low at, Added", Column("total_value").Title == "Value" && Column("low_stock_level").Title == "Low at"
+    && Column("created_at").Title == "Added");
+
+var shown = HomeColumns.ToShow(new List<string> { "price", "name", "field_17", "nonsense", "price", "sku" }, everything);
+Check($"ToShow: saved order, Name first, unknown + doubled skipped -> {Keys(shown)}", Keys(shown) == "name, price, field_17, sku");
+var noName = HomeColumns.ToShow(new List<string> { "price", "stock_quantity" }, everything);
+Check($"ToShow: Name added when missing -> {Keys(noName)}", Keys(noName) == "name, price, stock_quantity");
+var savedWithSku = new List<string> { "name", "sku", "price" };
+var skuOffShown = HomeColumns.ToShow(savedWithSku, HomeColumns.Offered(OnWithout("sku"), noOwn, true, true));
+Check($"ToShow: SKU off -> skipped -> {Keys(skuOffShown)}", Keys(skuOffShown) == "name, price");
+Check("ToShow: ...but the saved list still has it (turning SKU on brings it back)", savedWithSku.Contains("sku"));
+
+var phoneDefault = HomeColumns.ToShow(new List<string> { "name", "sku", "price", "stock_quantity" }, everything);
+Check($"TableWidth of the phone default -> {HomeColumns.TableWidth(phoneDefault)}", HomeColumns.TableWidth(phoneDefault) == 530);
+
+// ===== Step 3b: HomeColumns.TextFor =====
+
+var addedAt = new DateTime(2026, 12, 1, 15, 0, 0, DateTimeKind.Utc);   // mid-day, so the local date is the 1st everywhere nearby
+var full = new ProductListItem
+{
+    Type = "product", Name = "Bunny", Sku = "BUN-01", Price = 18m, StockQuantity = 4, TotalValue = 72m, Discontinued = true,
+    Categories = new List<string> { "Plushies", "Gifts" }, Cost = 6.5m, Colour = "Pink", Size = "L", LowStockLevel = 3,
+    CreatedAt = addedAt,
+    CustomValues = new Dictionary<string, string> { { "17", "Chunky" }, { "18", "4.5" } },
+};
+var bare = new ProductListItem { Type = "product", Name = "Plain", Price = 2m, StockQuantity = 0, TotalValue = 0m };
+
+string Text(string key, ProductListItem row, string? groupName = null)
+{
+    return HomeColumns.TextFor(Column(key), row, groupName);
+}
+Check($"name -> {Text("name", full)}", Text("name", full) == "Bunny");
+Check($"sku -> {Text("sku", full)}", Text("sku", full) == "BUN-01");
+Check($"price -> {Text("price", full)}", Text("price", full) == "$18.00");
+Check($"stock -> {Text("stock_quantity", full)}", Text("stock_quantity", full) == "4");
+Check($"value -> {Text("total_value", full)}", Text("total_value", full) == "$72.00");
+Check($"categories joined -> {Text("categories", full)}", Text("categories", full) == "Plushies, Gifts");
+Check($"subcategory of a product in a group -> {Text("subcategory", full, "Keychains")}", Text("subcategory", full, "Keychains") == "Keychains");
+Check("subcategory of a standalone product -> empty", Text("subcategory", full) == "");
+Check($"discontinued -> {Text("discontinued", full)}", Text("discontinued", full) == "Yes");
+Check("not discontinued -> empty", Text("discontinued", bare) == "");
+Check($"cost -> {Text("cost", full)}", Text("cost", full) == "$6.50");
+Check("no cost -> empty", Text("cost", bare) == "");
+Check($"profit = price - cost -> {Text("profit", full)}", Text("profit", full) == "$11.50");
+Check("no cost -> no profit", Text("profit", bare) == "");
+Check($"colour -> {Text("colour", full)}", Text("colour", full) == "Pink");
+Check($"size -> {Text("size", full)}", Text("size", full) == "L");
+Check($"low at: own level -> {Text("low_stock_level", full)}", Text("low_stock_level", full) == "3");
+Check("low at: no own level -> empty (it uses the account's, Q-H8)", Text("low_stock_level", bare) == "");
+Check($"added: the device's short date -> {Text("created_at", full)}", Text("created_at", full) == "12/1/2026");
+Check("added: none -> empty", Text("created_at", bare) == "");
+Check($"own text field -> {Text("field_17", full)}", Text("field_17", full) == "Chunky");
+Check($"own money field 4.5 -> {Text("field_18", full)}", Text("field_18", full) == "$4.50");
+Check("own field with no value -> empty", Text("field_17", bare) == "");
+
+var kinds = new List<FieldDefinitionModel>
+{
+    OwnField(30, "Ready", FieldValueRules.KindYesNo),
+    OwnField(31, "Due", FieldValueRules.KindDate),
+    OwnField(32, "Weight", FieldValueRules.KindDecimal),
+    OwnField(33, "Pieces", FieldValueRules.KindWholeNumber),
+    OwnField(34, "Notes", FieldValueRules.KindLongText),
+    OwnField(35, "Shape", FieldValueRules.KindChoice),
+    OwnField(36, "Price 2", FieldValueRules.KindMoney),
+};
+var kindColumns = HomeColumns.Offered(allBuiltInsOn, kinds, true, true);
+HomeColumn KindColumn(string key)
+{
+    foreach (var column in kindColumns) if (column.Key == key) return column;
+    throw new Exception("no column " + key);
+}
+var kindRow = new ProductListItem
+{
+    Type = "product", Name = "K",
+    CustomValues = new Dictionary<string, string>
+    {
+        { "30", "true" }, { "31", "2026-12-31" }, { "32", "4.5" }, { "33", "12" }, { "34", "Long words" }, { "35", "Round" },
+        { "36", "not money" },
+    },
+};
+Check("yes/no true -> Yes", HomeColumns.TextFor(KindColumn("field_30"), kindRow, null) == "Yes");
+kindRow.CustomValues["30"] = "false";
+Check("yes/no false -> No", HomeColumns.TextFor(KindColumn("field_30"), kindRow, null) == "No");
+Check($"date -> {HomeColumns.TextFor(KindColumn("field_31"), kindRow, null)}", HomeColumns.TextFor(KindColumn("field_31"), kindRow, null) == "12/31/2026");
+Check("decimal -> as saved", HomeColumns.TextFor(KindColumn("field_32"), kindRow, null) == "4.5");
+Check("whole number -> as saved", HomeColumns.TextFor(KindColumn("field_33"), kindRow, null) == "12");
+Check("long text -> as saved", HomeColumns.TextFor(KindColumn("field_34"), kindRow, null) == "Long words");
+Check("pick list -> as saved", HomeColumns.TextFor(KindColumn("field_35"), kindRow, null) == "Round");
+Check("a money value that can't be read -> shown as saved, no crash", HomeColumns.TextFor(KindColumn("field_36"), kindRow, null) == "not money");
+Check("widths by kind: long text 200, yes/no 100, date 120, number 90",
+    KindColumn("field_34").Width == 200 && KindColumn("field_30").Width == 100 && KindColumn("field_31").Width == 120
+    && KindColumn("field_32").Width == 90);
+
+var groupForText = new ProductListItem
+{
+    Type = "subcategory", Name = "Keychains", Price = 6m, StockQuantity = 11, TotalValue = 67m,
+    Children = new List<ProductListItem> { full },
+};
+Check("group row: name", Text("name", groupForText) == "Keychains");
+Check("group row: price = cheapest (already on the row)", Text("price", groupForText) == "$6.00");
+Check("group row: stock = sum", Text("stock_quantity", groupForText) == "11");
+Check("group row: value = sum", Text("total_value", groupForText) == "$67.00");
+Check("group row: other cells empty (sku, cost, profit, discontinued, subcategory)",
+    Text("sku", groupForText) == "" && Text("cost", groupForText) == "" && Text("profit", groupForText) == ""
+    && Text("discontinued", groupForText) == "" && Text("subcategory", groupForText) == "");
+
+// ===== Step 3c: HomeSort by any column =====
+
+ProductListItem SortItem(string name, decimal? cost, string colour, string yarn, string pieces, DateTime? added2)
+{
+    var item = Item(name, 1);
+    item.Cost = cost;
+    item.Colour = colour;
+    item.CreatedAt = added2;
+    if (yarn != "") item.CustomValues["17"] = yarn;
+    if (pieces != "") item.CustomValues["40"] = pieces;
+    return item;
+}
+var day1 = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+var day2 = new DateTime(2026, 6, 1, 12, 0, 0, DateTimeKind.Utc);
+var s1 = SortItem("one", 5m, "red", "chunky", "9", day2);
+var s2 = SortItem("two", null, "", "", "", null);
+var s3 = SortItem("three", 2m, "Blue", "Aran", "10", day1);
+var sortSet = new List<ProductListItem> { s1, s2, s3 };
+var sortFields = new List<FieldDefinitionModel> { OwnField(17, "Yarn", FieldValueRules.KindText), OwnField(40, "Pieces", FieldValueRules.KindWholeNumber) };
+var sortOffered = HomeColumns.Offered(allBuiltInsOn, sortFields, true, true);
+string SortNames(string key)
+{
+    return Names(HomeSort.Sort(sortSet, key, sortOffered));
+}
+Check($"cost, empty last -> {SortNames("cost")}", SortNames("cost") == "three, one, two");
+Check($"-cost, empty still last -> {SortNames("-cost")}", SortNames("-cost") == "one, three, two");
+Check($"colour, capitals ignored, empty last -> {SortNames("colour")}", SortNames("colour") == "three, one, two");
+Check($"-colour, empty still last -> {SortNames("-colour")}", SortNames("-colour") == "one, three, two");
+Check($"added (dates), empty last -> {SortNames("created_at")}", SortNames("created_at") == "three, one, two");
+Check($"-added -> {SortNames("-created_at")}", SortNames("-created_at") == "one, three, two");
+Check($"own text field -> {SortNames("field_17")}", SortNames("field_17") == "three, one, two");
+Check($"own number field as numbers (9 before 10) -> {SortNames("field_40")}", SortNames("field_40") == "one, three, two");
+Check($"-own number field -> {SortNames("-field_40")}", SortNames("-field_40") == "three, one, two");
+Check($"profit (price - cost) -> {SortNames("profit")}", SortNames("profit") == "one, three, two");
+Check($"a column not offered (field_99) -> by name -> {SortNames("field_99")}", SortNames("field_99") == "one, three, two");
+var offeredNoCost = HomeColumns.Offered(OnWithout("cost"), sortFields, true, true);
+Check("cost off -> sort by cost = by name", Names(HomeSort.Sort(sortSet, "cost", offeredNoCost)) == "one, three, two");
+
+// ===== Step 3d: HomeStats =====
+
+ProductListItem StatItem(string name, decimal price, int stock, decimal? cost = null, bool discontinued = false, int? lowLevel = null)
+{
+    var item = Item(name, stock, price: price, discontinued: discontinued, lowLevel: lowLevel);
+    item.TotalValue = price * stock;
+    item.Cost = cost;
+    return item;
+}
+var p1 = StatItem("Apple", 10m, 2, cost: 4m, lowLevel: 3);        // low
+var p2 = StatItem("Pear", 5m, 0);                                 // out
+var p3 = StatItem("Old", 8m, 1, discontinued: true, lowLevel: 5);  // discontinued, low (not counted low)
+var p4 = StatItem("Old empty", 8m, 0, discontinued: true);         // discontinued, out (not counted out)
+var g1 = StatItem("Key red", 3m, 4, cost: 1m);
+var g2 = StatItem("Key blue", 3m, 1, lowLevel: 2);                 // low, inside a group
+var statGroup = new ProductListItem
+{
+    Type = "subcategory", Name = "Keychains", Price = 3m, StockQuantity = 5, TotalValue = 15m,
+    Children = new List<ProductListItem> { g1, g2 },
+};
+var statRows = new List<ProductListItem> { p1, p2, p3, p4, statGroup };
+var offeredCards = HomeStats.Offered(allBuiltInsOn, true, true);
+var allCardKeys = new List<string> { "total_value", "total_stock", "total_items", "low_stock", "out_of_stock", "discontinued",
+    "categories", "subcategories", "total_cost", "potential_profit" };
+
+string CardKeys(List<HomeStatCard> cards)
+{
+    var keys = new List<string>();
+    foreach (var card in cards) keys.Add(card.Key);
+    return string.Join(", ", keys);
+}
+Check($"Offered cards, everything on -> {CardKeys(offeredCards)}", CardKeys(offeredCards) == string.Join(", ", allCardKeys));
+var cardsNoCost = HomeStats.Offered(OnWithout("cost"), true, true);
+Check("Offered cards: Cost off -> no cost / profit cards", CardKeys(cardsNoCost) == "total_value, total_stock, total_items, low_stock, out_of_stock, discontinued, categories, subcategories");
+bool HasCard(List<HomeStatCard> cards, string key)
+{
+    foreach (var card in cards) if (card.Key == key) return true;
+    return false;
+}
+Check("Offered cards: categories off -> no categories card", !HasCard(HomeStats.Offered(allBuiltInsOn, false, true), "categories"));
+Check("Offered cards: subcategories off -> no subcategories card", !HasCard(HomeStats.Offered(allBuiltInsOn, true, false), "subcategories"));
+
+Dictionary<string, HomeStatCard> CardsBy(List<string> keys, HomeFilterChoices choices)
+{
+    var byKey = new Dictionary<string, HomeStatCard>();
+    foreach (var card in HomeStats.Cards(keys, offeredCards, statRows, choices, 4, 2)) byKey[card.Key] = card;
+    return byKey;
+}
+// Default choices hide discontinued products (Show discontinued is off), so "shown" = Apple, Pear, Keychains group
+var first6 = allCardKeys.GetRange(0, 6);
+var last4 = allCardKeys.GetRange(6, 4);
+var cardsA = CardsBy(first6, Choices());
+var cardsB = CardsBy(last4, Choices());
+Check($"total_value, shown rows -> {cardsA["total_value"].Value}", cardsA["total_value"].Value == "$35.00");
+Check($"total_stock, shown rows -> {cardsA["total_stock"].Value}", cardsA["total_stock"].Value == "7");
+Check($"total_items, a group counts 1 -> {cardsA["total_items"].Value}", cardsA["total_items"].Value == "3");
+Check($"low_stock, everything, discontinued skipped -> {cardsA["low_stock"].Value}", cardsA["low_stock"].Value == "2");
+Check($"out_of_stock, everything, discontinued skipped -> {cardsA["out_of_stock"].Value}", cardsA["out_of_stock"].Value == "1");
+Check($"discontinued, everything (even while hidden) -> {cardsA["discontinued"].Value}", cardsA["discontinued"].Value == "2");
+Check($"categories = the count passed in -> {cardsB["categories"].Value}", cardsB["categories"].Value == "4");
+Check($"subcategories = the count passed in -> {cardsB["subcategories"].Value}", cardsB["subcategories"].Value == "2");
+Check($"total_cost, only products with a cost -> {cardsB["total_cost"].Value}", cardsB["total_cost"].Value == "$12.00");
+Check($"potential_profit -> {cardsB["potential_profit"].Value}", cardsB["potential_profit"].Value == "$20.00");
+
+var searchApple = Search("apple");
+var cardsSearch = CardsBy(first6, searchApple);
+Check($"search hides rows -> total_value follows it -> {cardsSearch["total_value"].Value}", cardsSearch["total_value"].Value == "$20.00");
+Check($"search hides rows -> total_items follows it -> {cardsSearch["total_items"].Value}", cardsSearch["total_items"].Value == "1");
+Check("search hides rows -> low / out / discontinued don't change", cardsSearch["low_stock"].Value == "2"
+    && cardsSearch["out_of_stock"].Value == "1" && cardsSearch["discontinued"].Value == "2");
+var searchKey = CardsBy(first6, Search("blue"));
+Check($"search inside a group: only the matching product counts -> {searchKey["total_value"].Value}", searchKey["total_value"].Value == "$3.00");
+var cardsPear = CardsBy(last4, Search("pear"));
+Check("no shown product has a cost -> cost card says — (Q-H9)", cardsPear["total_cost"].Value == "—");
+Check("no shown product has a cost -> profit card says —", cardsPear["potential_profit"].Value == "—");
+
+Check("hints: shown vs everything", cardsA["total_value"].Hint == "of what's shown" && cardsA["low_stock"].Hint == "in your inventory");
+Check("status cards know their 'only' filter (Q-H3)", cardsA["low_stock"].OnlyFilter == "low" && cardsA["out_of_stock"].OnlyFilter == "out"
+    && cardsA["discontinued"].OnlyFilter == "discontinued" && cardsA["total_value"].OnlyFilter == "");
+
+var ordered = HomeStats.Cards(new List<string> { "low_stock", "nonsense", "total_value", "total_cost" }, cardsNoCost, statRows, Choices(), 4, 2);
+Check($"Cards: saved order kept, unknown and not-offered skipped -> {CardKeys(ordered)}", CardKeys(ordered) == "low_stock, total_value");
+var seven = HomeStats.Cards(new List<string> { "total_value", "total_stock", "total_items", "low_stock", "out_of_stock", "discontinued", "categories" },
+    offeredCards, statRows, Choices(), 4, 2);
+Check($"Cards: at most 6 (Q-H6) -> {seven.Count}", seven.Count == 6);
 
 Console.WriteLine();
 Console.WriteLine($"{passed}/{total} passed");

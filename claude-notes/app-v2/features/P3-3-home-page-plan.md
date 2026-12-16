@@ -220,7 +220,7 @@ files (no copies) and checks them. New namespace `Blazor_Maui_Inventory_webapp.S
   ties broken by name so the order never reshuffles. Step 3 adds the new columns' keys.
 - `homecheck` rows for each of §1 items 5–8 written against today's behaviour **before** the move, then the new filters.
 
-**Step 3 · `HomeColumns` + `HomeStats`** (exact design written 2026-12-15 after Step 2; **waiting for your OK**)
+**Step 3 · `HomeColumns` + `HomeStats`** (exact design written 2026-12-15 after Step 2; **OK'd 2026-12-15, built ✅**)
 
 Both are plain C# in `Services/Home/` with no MAUI and no UI types (so `homecheck` can link them). The page turns a `HomeColumn`
 into the `Table`'s `TableColumn` in Step 4 (one small method there).
