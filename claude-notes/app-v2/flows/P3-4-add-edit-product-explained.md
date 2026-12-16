@@ -182,3 +182,61 @@ sticky`), so a long form never hides it.
 **Checks:** `t_productform_live add` 35/35 (every kind saved and read back from the server, photo + 2 patterns, a 3rd
 removed, taken SKU, Use, Enter, errors, Home toast, phone Save at the bottom, no sideways scroll), `tabs` 8/8, `add-offline`
 2/2 with the server stopped + `add-back` 5/5 once it was back, `design` 58/58; uicheck light + dark at 390 / 1280.
+
+## Step 4 · the Categories / Subcategories tabs (2026-12-16) ✅
+
+The two tabs are the same shape, so **one component draws both**: `Components/Products/NameListEditor.razor`
+(`IsSubcategory` picks the words). The rules it needs (rows, counts, the delete sheet's words) are plain C# in
+`Services/Products/NameListRows.cs`, so the console check can test them. The page keeps the checks and service calls it
+always had.
+
+```
+ AddProduct.razor
+   _categoryRows / _subCategoryRows   from RebuildNameRowsAsync():
+        GetCachedProductsAsync()  (the phone's cache: works offline)
+        NameListRows.ForCategories / ForSubcategories  -> rows A to Z (capitals ignored), each with its product count
+        StateHasChanged()  (B-59: see below)
+      called: after loading, when a tab is opened, after every add / rename / delete, on CategoriesRefreshed /
+      SubCategoriesRefreshed (the id swap)
+   <NameListEditor IsSubcategory Rows OnAdd OnRename OnDelete>
+        "New category" box + Add (Enter too)  -> OnAdd(text)        page: name limits -> CreateCategoryAsync -> toast
+                                                                    "Added "Plushies"." -> null (the box empties)
+        each row: name box, "12 products" under it, ✓ only when the name changed (Enter too)
+                                              -> OnRename(id, text) page: limits -> EditCategoryAsync -> null, or the
+                                                                    sentence (shown under THAT row)
+        trash -> the sheet (Modal): title "Delete Plushies?", NameListRows.DeleteWarning(...), Cancel / Delete
+                                              -> OnDelete(id)       page: DeleteCategoryAsync -> toast "Deleted ...";
+                                                                    a failure is a toast, the row stays
+```
+
+**Why a sentence comes back instead of the editor showing it itself:** only the page knows the name limits and talks to
+the services; only the editor knows which box the problem belongs under. `null` = it worked, text = put this under the box.
+
+**The delete sheet's four cases** (`DeleteWarning`), because the server treats them differently:
+- nothing uses it: "No products use it."
+- a category: "12 products use it. They keep everything else." (they only lose that one tick)
+- a subcategory the server has: "This also deletes its 4 products. This can't be undone." The **button** says it too:
+  "Delete Keychains and 4 products" (Q-S6). (`Product.subCategory` is `on_delete=CASCADE` on the server.)
+- a phone-only subcategory (negative id): "Its 4 products stay, they just lose the subcategory." (the server never had it)
+
+**Id swap (item 2):** a category added offline has id -2. When the sync engine gives it its real id, the page gets
+`CategoriesRefreshed`, keeps the same pills ticked by name (as before), rebuilds the rows, and the editor moves anything
+typed in that row to the new id (matched by the old name: `MoveTypingToNewIds`).
+
+**Deleting something ticked on the Product tab:** it's taken out of `_values` too (a deleted category can't be sent with
+the new product). New in Step 4.
+
+**B-59 (found by the live check):** the editor calls the page's methods as plain `Func`s, and Blazor only redraws the
+component whose button was pressed. So the page changed its rows but never passed them down, until some background refresh
+redrew it by luck. `RebuildNameRowsAsync` now ends with `StateHasChanged()`.
+
+**Look (FIX-7):** the same tinted card as the product form; 1 row per line on phones, 2 on Windows (768 px and wider). Each
+row's label ("Rename Plushies") is for screen readers only: the box already shows the name.
+
+**Item 14 ✓:** add (name limits, the button waits while it saves), name box + ✓ + delete per row, Enter saves, the problem
+under that row. Delete now asks first (Q-P4). The old green / red lines are toasts.
+
+**Checks:** productformcheck 80/80 (16 new `NameListRows` rows, failed first). `t_productform_live names` 32/32 (failed first
+on the old page; then 30/32 = B-59), `names-offline` 3/3 (server stopped) + `names-back` 4/4 (reached the server, still
+ticked after the id swap), `tabs` 8/8, `design` 58/58, `add` 35/35. uicheck `add-product --click` Categories tab at 390 /
+1280, light + dark. cssrules, iconcheck, Windows + Android 0 errors. `AddProduct.razor` 768 → 565 lines.

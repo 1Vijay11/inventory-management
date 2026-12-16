@@ -60,3 +60,8 @@
         width: auto;
     }
 }
+
+/* P3-4 Step 4: the Categories / Subcategories card, with room under it at the end of the page */
+.addp-names {
+    padding-bottom: var(--space-7);
+}

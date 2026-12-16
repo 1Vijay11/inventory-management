@@ -1,0 +1,123 @@
+/* P3-4 Step 4: the Categories / Subcategories tab (mockup "Categories tab"). Only tokens.css values.
+   The same tinted card as the product form (ProductForm.razor.css .pf-card): scoped styles don't reach across components,
+   so the few card rules are repeated here. The page decides how wide it is (720 px at most on Windows). */
+.nle {
+    padding: var(--space-5) var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--color-card-1);
+    box-shadow: var(--shadow-1);
+    font-family: var(--font-body);
+    font-style: normal;
+}
+
+@media (min-width: 768px) {
+    .nle {
+        padding: var(--space-6);
+    }
+}
+
+/* Labels like the product form's: small coral capitals. The line height is fixed (16 px) so the Add button can line up
+   with the box under the label (see .nle-add ::deep .ui-button). */
+.nle ::deep .ui-field__label {
+    display: block;
+    font-size: var(--text-xs);
+    line-height: var(--space-4);
+    font-weight: var(--weight-strong);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--color-accent-text);
+}
+
+.nle ::deep .ui-field {
+    margin-bottom: 0;
+}
+
+/* ── "New category" box + Add, side by side ── */
+.nle-add {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+}
+
+.nle-add ::deep .ui-field {
+    flex: 1;
+    min-width: 0;
+}
+
+/* down by the label's line + the gap under it, so the button sits level with the box (48 px, like the box) */
+.nle-add ::deep .ui-button {
+    flex-shrink: 0;
+    margin-top: calc(var(--space-4) + var(--space-1));
+}
+
+/* "YOUR CATEGORIES ———": the form's section title */
+.nle-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: var(--space-6) 0 var(--space-4);
+    font-family: var(--font-head);
+    font-weight: var(--weight-head);
+    font-size: var(--text-sm);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--color-accent-text);
+}
+
+.nle-title::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--color-border);
+}
+
+/* ── the rows: 1 per line on phones, 2 on Windows (FIX-7) ── */
+.nle-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+}
+
+@media (min-width: 768px) {
+    .nle-list {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.nle-row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+.nle-row ::deep .ui-field {
+    flex: 1;
+    min-width: 0;   /* a long name never pushes the row wider than the card */
+}
+
+/* Each row's label ("Rename Plushies") is for screen readers only: the box already shows the name. */
+.nle-row ::deep .ui-field__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* ✓ and trash, centred on the 48 px box */
+.nle-row__buttons {
+    display: flex;
+    align-items: center;
+    height: 48px;
+    flex-shrink: 0;
+}
+
+.nle-sheet-text {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-base);
+    line-height: 1.5;
+}

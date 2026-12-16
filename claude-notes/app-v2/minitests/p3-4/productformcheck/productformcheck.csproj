@@ -2,6 +2,7 @@
   <!-- Phase 3.4: links the app's own Add / Edit Product logic (no copies) and checks it: which sections and boxes the form
        shows and in what order (ProductFormLayout), and the DATA-5 subcategory price question (SubcategoryPrices).
        Step 2: the problem under each box (ProductFormChecks).
+       Step 4: the Categories / Subcategories tab rows and delete words (NameListRows).
        Run: dotnet run -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -25,5 +26,7 @@
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Products/CreateProductRequest.cs" Link="CreateProductRequest.cs" />
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Products/PatternFileResponse.cs" Link="PatternFileResponse.cs" />
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Categories/CategoryModel.cs" Link="CategoryModel.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/SubCategories/SubCategoryModel.cs" Link="SubCategoryModel.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Products/NameListRows.cs" Link="NameListRows.cs" />
   </ItemGroup>
 </Project>

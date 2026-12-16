@@ -1,6 +1,7 @@
 // Phase 3.4: checks the Add / Edit Product logic without opening the app.
 // Step 1: ProductFormLayout (which sections and boxes, in what order) and SubcategoryPrices (the DATA-5 question).
 // Step 2: ProductFormChecks (the problem under each box, the same sentences as before).
+// Step 4: NameListRows (the Categories / Subcategories tabs: rows, counts, the delete sheet's words).
 // Run: dotnet run      Exit code: 0 all passed, 1 a check failed.
 
 var passed = 0;
@@ -334,6 +335,72 @@ Check("Edit: an unchanged value of an unknown kind is no problem", !ProductFormC
 var changed = GoodValues();
 changed.FieldValues["19"] = "4";
 Check("Edit: a changed value of an unknown kind is refused", ProductFormChecks.Problems(changed, editInput).ContainsKey("19"));
+
+// ===== 4 · NameListRows (Step 4: the Categories / Subcategories tabs) =====
+
+ProductDetailResponse InCategories(int id, int? subId, params int[] categoryIds)
+{
+    var product = new ProductDetailResponse { Id = id, Name = "P" + id, Price = 5m, SubCategoryId = subId };
+    foreach (var categoryId in categoryIds) product.Categories.Add(new CategoryModel { Id = categoryId, Name = "C" + categoryId });
+    return product;
+}
+
+var nameCache = new List<ProductDetailResponse>
+{
+    InCategories(1, 9, 5, 6),
+    InCategories(2, 9, 5),
+    InCategories(-4, 9, -2),        // made offline: phone-only product in a phone-only category
+    InCategories(3, -7),            // in a phone-only subcategory, no categories
+    InCategories(4, null),          // nothing at all
+};
+var categoryList = new List<CategoryModel>
+{
+    new CategoryModel { Id = 6, Name = "plushies" },     // small p: sorting must ignore capitals
+    new CategoryModel { Id = 5, Name = "Gifts" },
+    new CategoryModel { Id = -2, Name = "Seasonal" },
+    new CategoryModel { Id = 8, Name = "Baby" },
+};
+var categoryRows = NameListRows.ForCategories(categoryList, nameCache);
+
+string RowText(List<NameListRow> rows)
+{
+    var parts = new List<string>();
+    foreach (var row in rows) parts.Add(row.Name + " " + row.ProductCount);
+    return string.Join(", ", parts);
+}
+
+Check("category rows: A to Z ignoring capitals, with counts  (got " + RowText(categoryRows) + ")",
+    RowText(categoryRows) == "Baby 0, Gifts 2, plushies 1, Seasonal 1");
+Check("category rows keep their ids", categoryRows.Count == 4 && categoryRows[1].Id == 5 && categoryRows[3].Id == -2);
+
+var subList = new List<SubCategoryModel>
+{
+    new SubCategoryModel { Id = 9, Name = "Keychains" },
+    new SubCategoryModel { Id = -7, Name = "Coasters" },
+    new SubCategoryModel { Id = 4, Name = "bunnies" },
+};
+var subRows = NameListRows.ForSubcategories(subList, nameCache);
+Check("subcategory rows: A to Z ignoring capitals, with counts (phone-only ids count)  (got " + RowText(subRows) + ")",
+    RowText(subRows) == "bunnies 0, Coasters 1, Keychains 3");
+
+Check("warning: no products", NameListRows.DeleteWarning(false, 8, 0) == "No products use it.");
+Check("warning: no products (subcategory)", NameListRows.DeleteWarning(true, 4, 0) == "No products use it.");
+Check("warning: category with 12  (got " + NameListRows.DeleteWarning(false, 6, 12) + ")",
+    NameListRows.DeleteWarning(false, 6, 12) == "12 products use it. They keep everything else.");
+Check("warning: category with 1", NameListRows.DeleteWarning(false, 6, 1) == "1 product uses it. It keeps everything else.");
+Check("warning: subcategory on the server with 4  (got " + NameListRows.DeleteWarning(true, 9, 4) + ")",
+    NameListRows.DeleteWarning(true, 9, 4) == "This also deletes its 4 products. This can't be undone.");
+Check("warning: subcategory on the server with 1", NameListRows.DeleteWarning(true, 9, 1) == "This also deletes its 1 product. This can't be undone.");
+Check("warning: phone-only subcategory with 4  (got " + NameListRows.DeleteWarning(true, -7, 4) + ")",
+    NameListRows.DeleteWarning(true, -7, 4) == "Its 4 products stay, they just lose the subcategory.");
+Check("warning: phone-only subcategory with 1", NameListRows.DeleteWarning(true, -7, 1) == "Its 1 product stays, it just loses the subcategory.");
+
+Check("button: category = Delete", NameListRows.DeleteButtonLabel(false, 6, "Plushies", 12) == "Delete");
+Check("button: server subcategory with products names them  (got " + NameListRows.DeleteButtonLabel(true, 9, "Keychains", 4) + ")",
+    NameListRows.DeleteButtonLabel(true, 9, "Keychains", 4) == "Delete Keychains and 4 products");
+Check("button: server subcategory with 1 product", NameListRows.DeleteButtonLabel(true, 9, "Keychains", 1) == "Delete Keychains and 1 product");
+Check("button: empty subcategory = Delete", NameListRows.DeleteButtonLabel(true, 9, "Keychains", 0) == "Delete");
+Check("button: phone-only subcategory = Delete", NameListRows.DeleteButtonLabel(true, -7, "Coasters", 4) == "Delete");
 
 Console.WriteLine();
 Console.WriteLine($"{passed}/{total} passed");

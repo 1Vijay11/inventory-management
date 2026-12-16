@@ -1,6 +1,19 @@
 # Project Status
 
-*Last updated: 2026-12-16 (3.4 Step 2)*
+*Last updated: 2026-12-16 (3.4 Step 4)*
+
+## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 4 ✅ (Categories / Subcategories tabs) on `v2/p3-4-add-edit-product`
+Both tabs are one new component, `Components/Products/NameListEditor.razor`: "New category" + Add (Enter too), then one row
+per name (1 per line on phones, 2 on Windows: FIX-7) with "12 products" under the box, a ✓ only once the name changed, and
+a trash button that asks in a sheet first (Q-P4). Deleting a subcategory the server has says it deletes its products, on
+the button too (Q-S6). Add = toast + the box empties (Q-S7). Rules in `Services/Products/NameListRows.cs`. The page keeps its
+checks and service calls; `AddProduct.razor` 768 → 565 lines (no more JS confirm box). uicheck got a `--click` option.
+Bugs: **B-59** (new rows only showed after a refresh) found + fixed; **B-60** written down (one refused change in Sync
+Issues stops every background refresh).
+Checks: productformcheck 80/80 (16 new rows failed first), `t_productform_live names` 32/32 (failed first), `names-offline`
+3/3 + `names-back` 4/4, `tabs` 8/8, `design` 58/58, `add` 35/35; uicheck Categories tab 390 / 1280 light + dark; cssrules;
+iconcheck; Windows + Android 0 errors.
+**Next (Claude):** Step 5, Edit Product rebuilt (+ delete sheet, toasts): design into the plan first, for your OK.
 
 ## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 3 ✅ (Add Product's Product tab) on `v2/p3-4-add-edit-product`
 `/add-product` is in the new look: title "Add product", the Phase 2 tab strip (no CSV tab; Categories / Subcategories only

@@ -5,6 +5,25 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-16 — P3-4 Step 4 design (user: "ok" = Q-S5, Q-S6, Q-S7 picks)
+- **Q-S5: each row shows how many products use it** (like the mockup).
+- **Q-S6: deleting a subcategory that's on the server names the cost on the button** ("Delete Keychains and 4 products"),
+  because the server deletes those products too. Categories and phone-only subcategories get a plain "Delete".
+- **Q-S7: after Add, a toast "Added Plushies"** and the box empties (no green line).
+- *Claude's calls while building (all can change):*
+- **Counts come from `GetCachedProductsAsync()`**, not the grouped product list the page loads for SKUs (the plan said that
+  one). *Why:* the cached products carry category ids and the subcategory id; the grouped list only has category names.
+- **The editor gets the page's methods as `Func`s that return null or a sentence** (like `PatternEditor.OnAdd`). *Why:* the
+  page knows the rules and services, the editor knows which box the sentence goes under. Cost: the page must redraw itself
+  (B-59).
+- **Delete also gives a toast** ("Deleted "Plushies"."), and a deleted category / subcategory is taken off the Product tab's
+  ticks. *Why:* the sheet closes, so something should say it happened; a deleted id can't be sent with the new product.
+- **Each row's label is for screen readers only** ("Rename Plushies"). *Why:* the box shows the name; a visible label on
+  every row would double the list's height.
+- **uicheck `--click "<selector>"`** presses something (a tab) before checking. *Why:* the Categories tab has no address of
+  its own; the app shouldn't get a test-only one.
+- **B-60 not fixed here** (one refused change stops every background refresh). *Why:* outside 3.4, and it needs your call.
+
 ## 2026-12-16 — P3-4 Step 2 (user: "continue with both picks" = Q-S1, Q-S2; the rest are Claude's calls, all can change)
 - **Q-S1: date fields open the system's own calendar** (`TextFieldType.Date`). *Why:* not a browser dropdown, and it always
   gives "2026-12-31", the form the server wants.

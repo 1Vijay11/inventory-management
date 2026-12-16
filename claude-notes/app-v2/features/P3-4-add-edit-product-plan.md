@@ -365,3 +365,45 @@ tabs' code stays until Step 4). `ProductFormFields.MoreFields` stays until Edit 
 - Part **"tabs"**: no CSV tab, strip as wide as the card, categories / subcategories off hide their tabs (and boxes).
 - uicheck `add-product` 390 + 1280, light + dark; productformcheck still 64/64; cssrules, iconcheck, Windows + Android 0 errors.
 - Then: flow doc "Step 3" (items 1–13 ticked), project-status, decisions-log.
+
+## Step 4 in detail (written 2026-12-16, before any code; your "ok" = OK with Q-S5, Q-S6, Q-S7 picks)
+
+**Goal:** both tabs on `/add-product` get the new look from the mockup ("perfect", round 2). Flow doc item 14 still works. Product tab and Edit Product are not touched.
+
+**4a · One component, used twice: `Components/Products/NameListEditor.razor`**
+- The two tabs are the same shape, so one component does both. `Kind` = "category" or "subcategory" sets the words.
+- Top: a "New category" `TextField` + an "Add" `Button` (the one coral button on this tab). Enter in the box adds too.
+- Below: "Your categories", then one row per name: a name `TextField`, "12 products" in small text, a ✓ that only shows once the name has changed, and a trash `IconButton`.
+- **FIX-7:** 1 row per line on phones, 2 per line on Windows (768 px and wider), in the same ~720 px card as the Product tab.
+- Each row's problem (too short, name taken, the server's sentence) shows under that row's box, like today.
+- The component only draws the rows and remembers what you typed. The **page** still makes the service calls (create / edit / delete), so the save code sits where it does today, just without the old markup.
+
+**4b · Plain C# rules: `Services/Products/NameListRows.cs` (testable, like `SubcategoryPrices`)**
+- `Build(names, cachedProducts)`: the rows sorted by name, each with how many products use it. Counted from the product list the page already loads, so no new cache read and it works offline.
+- `DeleteWarning(kind, id, count)`: the sentence for the sheet. There are 4 cases, because the server treats them differently:
+  - no products: "Delete Plushies?"
+  - category: "12 products use it. They keep everything else."
+  - subcategory on the server: "This also deletes its 4 products. This can't be undone."
+  - subcategory that's only on this phone (negative id): "Its 4 products stay, they just lose the subcategory."
+- These sentences are today's, moved out of the page.
+
+**4c · Delete asks in a sheet (Q-P4)**
+- The trash button opens a `Modal` (a bottom sheet on phones, a dialog on Windows) with that sentence and two buttons: Cancel and a danger "Delete". The browser's `confirm` box goes.
+- While it deletes, the Delete button shows its Loading shimmer. A failure is a toast and the row stays.
+
+**4d · Id swaps (item 2)**
+- The page already listens for refreshes. Rows and counts are rebuilt from the fresh list. A rename you typed but haven't saved on a phone-only row moves to its new id (matched by the old name), so the swap doesn't lose your typing.
+
+**4e · Old code goes**
+- The old tab markup, the ~280 lines of `Handle...Category / Subcategory` code that is repeated twice, the `JS` confirm call and the green / red alert boxes. `AddProduct.razor` should come out around 500 lines. The old CSS waits for Step 7.
+
+**Questions (my pick first)**
+- **Q-S5 Product count on each row:** show it, like the mockup (pick) / leave it out.
+- **Q-S6 Deleting a subcategory deletes its products on the server:** say so in red and name the button "Delete Keychains and 4 products" (pick) / the same plain "Delete" as categories.
+- **Q-S7 After Add:** a toast "Added Plushies", and the box empties (pick) / the old green line above the box.
+
+**Checks (failing first where there's logic)**
+- `productformcheck`: new `NameListRows` rows (sorting, counts incl. phone-only ids, all 4 warning cases). These fail first.
+- `t_productform_live` part **"names"**: add (button + Enter), name limits, ✓ hidden until changed, rename with Enter, error under the row, delete sheet Cancel / Delete with the right sentence, deleting a subcategory removes its products on the server. Also **"names-offline"** + **"names-back"**: a category added offline is ticked on the Product tab and stays ticked after the id swap.
+- uicheck `add-product` categories tab at 390 (1 per line) and 1280 (2 per line), light + dark; cssrules, iconcheck, Windows + Android 0 errors.
+- After that I update the notes: flow doc "Step 4" (item 14 ticked), project-status and decisions-log.

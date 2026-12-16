@@ -13,7 +13,15 @@
 //     "add-offline"  dev server STOPPED: adds "P34 Offline" with a photo + a link; Home says it was added.
 //     "add-back"     server running again: that product, its photo and link reached the server. Deletes the P34 data.
 //     "tabs"         categories / subcategories switched off on the server: their tabs and boxes go; both off = no strip.
-//   Later parts (Steps 4-6): "names", "edit", "price-all".
+//   Step 4 (the Categories / Subcategories tabs on /add-product, same dev server and account):
+//     "names"         makes "P34 Cat" (1 product) and "P34 Sub" (2 products) on the server, then: 2 rows per line at 1280
+//                     and 1 at 390, the product counts, Add (button + Enter, the box empties, toast), the too-short
+//                     sentence, the ✓ only once a name changed, rename with Enter (on the server too), the problem under
+//                     its row, the delete sheet's words + button (Cancel keeps it; a category's products stay; a
+//                     subcategory's products are deleted with it). Deletes the P34 data.
+//     "names-offline" dev server STOPPED: adds category "P34 Offcat" and ticks it on the Product tab (stays on the page).
+//     "names-back"    server running again: "P34 Offcat" reached the server and is still ticked after the id swap.
+//   Later parts (Steps 5-6): "edit", "price-all".
 // Run from this folder (the Debug app must be running, signed in):   node t_productform_live.mjs design
 // Exit code: 0 all passed, 1 a check failed, 2 it couldn't check.
 
@@ -31,7 +39,7 @@ async function stop(reason, browser) {
   process.exit(2);
 }
 
-const PARTS = ["design", "add", "add-offline", "add-back", "tabs"];
+const PARTS = ["design", "add", "add-offline", "add-back", "tabs", "names", "names-offline", "names-back"];
 if (!PARTS.includes(part)) await stop(`unknown part "${part}" (say one of: ${PARTS.join(", ")}).`);
 
 let browser;
@@ -123,6 +131,9 @@ if (part === "add") await checkAdd();
 if (part === "add-offline") await checkAddOffline();
 if (part === "add-back") await checkAddBack();
 if (part === "tabs") await checkTabs();
+if (part === "names") await checkNames();
+if (part === "names-offline") await checkNamesOffline();
+if (part === "names-back") await checkNamesBack();
 
 // ════════════ 1280 px (Windows) ════════════
 await startFresh(1280);
@@ -625,7 +636,7 @@ async function checkTabs() {
     check(`the strip is as wide as the card (${Math.round(strip)} / ${Math.round(card)} px)`, Math.abs(strip - card) < 2);
     await page.click(`.ui-tabs__tab:text-is("Categories")`);
     await page.waitForTimeout(400);
-    check("Categories tab: the form goes, the category list shows", (await page.$(P("product-form"))) === null && (await page.$("#tab-categories")) !== null);
+    check("Categories tab: the form goes, the category list shows", (await page.$(P("product-form"))) === null && (await page.$(P("names-cat"))) !== null);
     await page.click(`.ui-tabs__tab:text-is("Product")`);
     await page.waitForTimeout(400);
 
@@ -642,5 +653,226 @@ async function checkTabs() {
     setUseLists(true, true);
   }
   await openUntil(async () => (await page.$(".ui-tabs")) !== null);
+  await finish();
+}
+
+// ════════════ Step 4 parts (the Categories / Subcategories tabs) ════════════
+
+// Puts the server back: no P34 categories, subcategories or products
+function cleanNames() {
+  django(PY_USER + `from inventory.models import Category, SubCategory, Product
+Product.objects.filter(user=u, name__startswith="P34 ").delete()
+Category.objects.filter(user=u, name__startswith="P34 ").delete()
+SubCategory.objects.filter(user=u, name__startswith="P34 ").delete()
+print("ok")`);
+}
+
+// "P34 Cat" with 1 product, "P34 Sub" with 2 products
+function makeNames() {
+  cleanNames();
+  django(PY_USER + `from inventory.models import Category, SubCategory, Product
+c = Category.objects.create(user=u, name="P34 Cat")
+s = SubCategory.objects.create(user=u, name="P34 Sub")
+p = Product.objects.create(user=u, name="P34 CatP", price=2, stock_quantity=1)
+p.categories.add(c)
+Product.objects.create(user=u, name="P34 SubA", price=2, stock_quantity=1, subCategory=s)
+Product.objects.create(user=u, name="P34 SubB", price=2, stock_quantity=1, subCategory=s)
+print("ok")`);
+}
+
+// What the server has: { cats: [...], subs: [...], products: [...] } (P34 ones only)
+function serverNames() {
+  return JSON.parse(django(PY_USER + `import json
+from inventory.models import Category, SubCategory, Product
+print(json.dumps({"cats": sorted(c.name for c in Category.objects.filter(user=u, name__startswith="P34 ")),
+    "subs": sorted(s.name for s in SubCategory.objects.filter(user=u, name__startswith="P34 ")),
+    "products": sorted(p.name for p in Product.objects.filter(user=u, name__startswith="P34 "))}))`));
+}
+
+async function waitForNames(test) {
+  for (let attempt = 0; attempt < 45; attempt++) {
+    const names = serverNames();
+    if (test(names)) return names;
+    await page.waitForTimeout(2000);
+  }
+  return serverNames();
+}
+
+// (function, not const: the parts run from the top of the file, before a const down here exists)
+function row(name) {
+  return `[data-test="names-row"][data-name="${name}"]`;
+}
+function rowNames() {
+  return page.$$eval('[data-test="names-row"]', (list) => list.map((el) => el.dataset.name));
+}
+
+async function openTab(label) {
+  await page.click(`.ui-tabs__tab:text-is("${label}")`);
+  await page.waitForTimeout(500);
+}
+
+async function lastToast() {
+  try {
+    await page.waitForSelector(".ui-toast__text", { timeout: 5000 });
+    const all = await page.$$eval(".ui-toast__text", (list) => list.map((el) => el.textContent.trim()));
+    return all[all.length - 1];
+  } catch {
+    return "(no toast)";
+  }
+}
+
+async function textOr(selector) {
+  const el = await page.$(selector);
+  return el === null ? "" : (await el.textContent()).trim();
+}
+
+// ── part "names" ──
+async function checkNames() {
+  setUseLists(true, true);
+  makeNames();
+  try {
+    // the app shows its cache first: open again until the server's P34 rows are in
+    const ready = await openUntil(async () => {
+      if ((await page.$(".ui-tabs")) === null) return false;
+      await openTab("Categories");
+      return (await page.$(row("P34 Cat"))) !== null;
+    });
+    if (!ready) await stop("the Categories tab never showed P34 Cat (old page, or the app didn't refresh).", browser);
+
+    // ── Categories tab, 1280 px: 2 per line ──
+    const names = await rowNames();
+    const sorted = [...names].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+    check(`rows A to Z (got ${names.join(", ")})`, names.join("|") === sorted.join("|"));
+    if (names.length >= 2) {
+      const boxes = await page.$$eval('[data-test="names-row"]', (list) => list.slice(0, 2).map((el) => el.getBoundingClientRect()));
+      check("1280 px: 2 rows per line", Math.abs(boxes[0].top - boxes[1].top) < 2 && boxes[1].left > boxes[0].right - 2);
+    }
+    check(`P34 Cat says "1 product" (got "${await textOr(`${row("P34 Cat")} .ui-field__hint`)}")`,
+      (await textOr(`${row("P34 Cat")} .ui-field__hint`)) === "1 product");
+    check("no ✓ before you type", (await page.$(`${row("P34 Cat")} [data-test="names-save"]`)) === null);
+
+    // ── Add ──
+    await page.fill(P("names-new"), " ");
+    await page.click(P("names-add"));
+    await page.waitForTimeout(400);
+    const shortProblem = await textOr(`[data-test="names-cat"] .nle-add .ui-field__error`);
+    check(`empty name: a problem under the box (got "${shortProblem}")`, shortProblem.startsWith("Category name"));
+
+    await page.fill(P("names-new"), "P34 New");
+    await page.click(P("names-add"));
+    await page.waitForSelector(row("P34 New"), { timeout: 5000 }).catch(() => {});
+    check("Add: the row shows", (await page.$(row("P34 New"))) !== null);
+    check(`Add: toast "Added "P34 New"." (got "${await lastToast()}")`, (await lastToast()) === `Added "P34 New".`);
+    check("Add: the box empties", (await page.inputValue(P("names-new"))) === "");
+    check("Add: the problem went", (await page.$(`[data-test="names-cat"] .nle-add .ui-field__error`)) === null);
+
+    await page.fill(P("names-new"), "P34 Enter");
+    await page.press(P("names-new"), "Enter");
+    await page.waitForSelector(row("P34 Enter"), { timeout: 5000 }).catch(() => {});
+    check("Enter in the new box adds too", (await page.$(row("P34 Enter"))) !== null);
+
+    // ── Rename ──
+    await page.fill(`${row("P34 New")} input`, "P34 Renamed");
+    await page.waitForTimeout(300);
+    check("✓ shows once the name changed", (await page.$(`${row("P34 New")} [data-test="names-save"]`)) !== null);
+    await page.press(`${row("P34 New")} input`, "Enter");
+    await page.waitForSelector(row("P34 Renamed"), { timeout: 5000 }).catch(() => {});
+    check("Enter renames: the row has the new name", (await page.$(row("P34 Renamed"))) !== null && (await page.$(row("P34 New"))) === null);
+    check("   and the ✓ went", (await page.$(`${row("P34 Renamed")} [data-test="names-save"]`)) === null);
+    const renamed = await waitForNames((n) => n.cats.includes("P34 Renamed"));
+    check(`the server has P34 Renamed (got ${renamed.cats.join(", ")})`, renamed.cats.includes("P34 Renamed") && !renamed.cats.includes("P34 New"));
+
+    await page.fill(`${row("P34 Renamed")} input`, "");
+    await page.click(`${row("P34 Renamed")} [data-test="names-save"]`);
+    await page.waitForTimeout(400);
+    const rowProblem = await textOr(`${row("P34 Renamed")} .ui-field__error`);
+    check(`empty rename: the problem under that row (got "${rowProblem}")`, rowProblem.startsWith("Category name"));
+    await page.fill(`${row("P34 Renamed")} input`, "P34 Renamed");   // back as it was: the ✓ goes again
+    await page.waitForTimeout(300);
+    check("typing the old name back hides the ✓", (await page.$(`${row("P34 Renamed")} [data-test="names-save"]`)) === null);
+
+    // ── Delete a category: asks first, products stay ──
+    await page.click(`${row("P34 Cat")} [data-test="names-delete"]`);
+    await page.waitForSelector(P("names-delete-text"), { timeout: 3000 }).catch(() => {});
+    check(`sheet title "Delete P34 Cat?" (got "${await textOr(".ui-modal__title")}")`, (await textOr(".ui-modal__title")) === "Delete P34 Cat?");
+    check(`sheet words (got "${await textOr(P("names-delete-text"))}")`,
+      (await textOr(P("names-delete-text"))) === "1 product uses it. It keeps everything else.");
+    check(`button "Delete" (got "${await textOr(P("names-delete-yes"))}")`, (await textOr(P("names-delete-yes"))) === "Delete");
+    await page.click(P("names-delete-cancel"));
+    await page.waitForTimeout(600);
+    check("Cancel: the row stays", (await page.$(row("P34 Cat"))) !== null && (await page.$(".ui-modal")) === null);
+    await page.click(`${row("P34 Cat")} [data-test="names-delete"]`);
+    await page.waitForSelector(P("names-delete-yes"), { timeout: 3000 }).catch(() => {});
+    await page.click(P("names-delete-yes"));
+    await page.waitForTimeout(800);
+    check("Delete: the row goes", (await page.$(row("P34 Cat"))) === null);
+    const afterCat = await waitForNames((n) => !n.cats.includes("P34 Cat"));
+    check("the server deleted P34 Cat", !afterCat.cats.includes("P34 Cat"));
+    check("   and its product P34 CatP is still there", afterCat.products.includes("P34 CatP"));
+
+    // ── Subcategories tab: deleting takes its products too, and says so ──
+    await openTab("Subcategories");
+    check(`P34 Sub says "2 products" (got "${await textOr(`${row("P34 Sub")} .ui-field__hint`)}")`,
+      (await textOr(`${row("P34 Sub")} .ui-field__hint`)) === "2 products");
+    await page.click(`${row("P34 Sub")} [data-test="names-delete"]`);
+    await page.waitForSelector(P("names-delete-text"), { timeout: 3000 }).catch(() => {});
+    check(`sub sheet words (got "${await textOr(P("names-delete-text"))}")`,
+      (await textOr(P("names-delete-text"))) === "This also deletes its 2 products. This can't be undone.");
+    check(`sub button names the cost (got "${await textOr(P("names-delete-yes"))}")`,
+      (await textOr(P("names-delete-yes"))) === "Delete P34 Sub and 2 products");
+    await page.click(P("names-delete-yes"));
+    await page.waitForTimeout(800);
+    check("sub Delete: the row goes", (await page.$(row("P34 Sub"))) === null);
+    const afterSub = await waitForNames((n) => !n.subs.includes("P34 Sub"));
+    check("the server deleted P34 Sub", !afterSub.subs.includes("P34 Sub"));
+    check(`   and its 2 products (left: ${afterSub.products.join(", ")})`,
+      !afterSub.products.includes("P34 SubA") && !afterSub.products.includes("P34 SubB"));
+
+    // ── 390 px: 1 per line ──
+    await openTab("Categories");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(600);
+    const phone = await page.$$eval('[data-test="names-row"]', (list) => list.slice(0, 2).map((el) => el.getBoundingClientRect()));
+    const listWidth = await page.$eval(".nle-list", (el) => el.getBoundingClientRect().width);
+    check("390 px: 1 row per line, as wide as the list",
+      phone.length === 2 && phone[1].top > phone[0].bottom - 2 && Math.abs(phone[0].width - listWidth) < 2);
+    const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    check(`390 px: nothing sticks out (page ${pageWidth} px)`, pageWidth <= 390);
+  } finally {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    cleanNames();
+  }
+  await finish();
+}
+
+// ── part "names-offline": the dev server must be STOPPED. Leaves the page open for "names-back". ──
+async function checkNamesOffline() {
+  await openAddProduct();
+  if ((await page.$(".ui-tabs")) === null) await stop("no tab strip on /add-product.", browser);
+  await openTab("Categories");
+  if ((await page.$(P("names-new"))) === null) await stop("no new-category box (old page?).", browser);
+  await page.fill(P("names-new"), "P34 Offcat");
+  await page.click(P("names-add"));
+  await page.waitForSelector(row("P34 Offcat"), { timeout: 5000 }).catch(() => {});
+  check("offline: the row shows", (await page.$(row("P34 Offcat"))) !== null);
+  await openTab("Product");
+  const pill = '[data-test="cat-chip"][title="P34 Offcat"]';
+  if ((await page.$(pill)) !== null) await page.click(pill);
+  await page.waitForTimeout(300);
+  check("offline: ticked on the Product tab", (await page.getAttribute(pill, "aria-pressed").catch(() => null)) === "true");
+  await finish();
+}
+
+// ── part "names-back": the server is running again; the page is still open from "names-offline" ──
+async function checkNamesBack() {
+  const pill = '[data-test="cat-chip"][title="P34 Offcat"]';
+  if ((await page.$(pill)) === null) await stop("the P34 Offcat pill isn't on the page (run names-offline first, don't navigate).", browser);
+  const names = await waitForNames((n) => n.cats.includes("P34 Offcat"));
+  check("P34 Offcat reached the server", names.cats.includes("P34 Offcat"));
+  await page.waitForTimeout(4000);   // the id swap reaches the page through CategoriesRefreshed
+  check("still ticked after the id swap", (await page.getAttribute(pill, "aria-pressed").catch(() => null)) === "true");
+  await openTab("Categories");
+  check("the Categories tab still has it (once)", (await rowNames()).filter((n) => n === "P34 Offcat").length === 1);
+  cleanNames();
   await finish();
 }

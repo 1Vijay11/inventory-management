@@ -1,0 +1,253 @@
+@using Microsoft.AspNetCore.Components.Web
+
+@* P3-4 Step 4: the Categories tab and the Subcategories tab on Add Product (they're the same shape, so one component, two
+   uses; IsSubcategory picks the words). Mockup: app-v2/design/product-form-mockups.html, "Categories tab".
+   - Top: "New category" box + the Add button (the one coral button on this tab). Enter in the box adds too.
+   - Below: one row per name (1 per line on phones, 2 on Windows: FIX-7). The name box, "12 products" under it,
+     a ✓ that only shows once the name changed (Enter saves too), and the trash button.
+   - Trash opens a sheet that says what deleting will do (NameListRows.DeleteWarning) before anything happens (Q-P4).
+   This component only draws and remembers what you typed. The PAGE does the checks and the service calls (OnAdd, OnRename,
+   OnDelete), the same code it had before Step 4. *@
+
+<div class="nle" data-test="@(IsSubcategory ? "names-sub" : "names-cat")">
+    <div class="nle-add">
+        <TextField Label="@(IsSubcategory ? "New subcategory" : "New category")" @bind-Value="_newName"
+                   Placeholder="@(IsSubcategory ? "e.g. Keychains" : "e.g. Plushies")" MaxLength="@FieldLimits.CategoryNameMax"
+                   Error="@_newNameProblem" @onkeydown="OnNewNameKeyDown" data-test="names-new" />
+        <Button Variant="ButtonVariant.Primary" Icon="plus" Loading="_adding" OnClick="AddAsync" data-test="names-add">Add</Button>
+    </div>
+
+    @if (Rows.Count > 0)
+    {
+        <h2 class="nle-title">@(IsSubcategory ? "Your subcategories" : "Your categories")</h2>
+        <div class="nle-list">
+            @foreach (var row in Rows)
+            {
+                var rowId = row.Id;   // a copy for the clicks below
+                <div class="nle-row" data-test="names-row" data-name="@row.Name">
+                    <TextField Label="@($"Rename {row.Name}")" Value="@TypedName(row)" ValueChanged="text => _edits[rowId] = text"
+                               Hint="@ProductCountText(row.ProductCount)" Error="@RowProblem(rowId)"
+                               MaxLength="@FieldLimits.CategoryNameMax" @onkeydown="e => OnRowKeyDown(rowId, e)" data-test="names-box" />
+                    <div class="nle-row__buttons">
+                        @if (IsChanged(row))
+                        {
+                            <IconButton Icon="check" Label="@($"Save {row.Name}")" Disabled="_saving.Contains(rowId)"
+                                        OnClick="() => RenameAsync(rowId)" data-test="names-save" />
+                        }
+                        <IconButton Icon="trash-2" Label="@($"Delete {row.Name}")" Variant="ButtonVariant.Danger"
+                                    OnClick="() => AskDelete(row)" data-test="names-delete" />
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@* The delete question (a bottom sheet on phones, a dialog on Windows) *@
+<Modal @bind-Open="_deleteOpen" Title="@($"Delete {_deleteRow?.Name}?")">
+    <ChildContent>
+        <p class="nle-sheet-text" data-test="names-delete-text">
+            @(_deleteRow is null ? "" : NameListRows.DeleteWarning(IsSubcategory, _deleteRow.Id, _deleteRow.ProductCount))
+        </p>
+    </ChildContent>
+    <Footer>
+        <Button Variant="ButtonVariant.Secondary" Disabled="_deleting" OnClick="() => _deleteOpen = false" data-test="names-delete-cancel">Cancel</Button>
+        <Button Variant="ButtonVariant.Danger" Icon="trash-2" Loading="_deleting" OnClick="DeleteAsync" data-test="names-delete-yes">
+            @(_deleteRow is null ? "Delete" : NameListRows.DeleteButtonLabel(IsSubcategory, _deleteRow.Id, _deleteRow.Name, _deleteRow.ProductCount))
+        </Button>
+    </Footer>
+</Modal>
+
+@code {
+    [Parameter] public bool IsSubcategory { get; set; }
+    [Parameter] public List<NameListRow> Rows { get; set; } = new();   // from NameListRows, already A to Z
+
+    // Each one returns null when it worked, or the sentence to show (under the box it belongs to).
+    [Parameter] public Func<string, Task<string?>>? OnAdd { get; set; }
+    [Parameter] public Func<int, string, Task<string?>>? OnRename { get; set; }
+    // Delete returns true when it worked. A failure is the page's toast, so there's nothing to show here.
+    [Parameter] public Func<int, Task<bool>>? OnDelete { get; set; }
+
+    // The "New ..." box
+    private string _newName = "";
+    private string? _newNameProblem;
+    private bool _adding;
+
+    // What's typed in each row, by id (only rows you've typed in), and each row's problem
+    private readonly Dictionary<int, string> _edits = new();
+    private readonly Dictionary<int, string> _problems = new();
+    private readonly HashSet<int> _saving = new();
+
+    // The delete sheet
+    private bool _deleteOpen;
+    private bool _deleting;
+    private NameListRow? _deleteRow;
+
+    // The rows we drew last time, so an id swap can be spotted (see OnParametersSet)
+    private List<NameListRow> _lastRows = new();
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(Rows, _lastRows)) return;
+        MoveTypingToNewIds();
+        _lastRows = Rows;
+    }
+
+    // When the sync engine gives a phone-only name its real id (-2 -> 31), the rows come back with the new id. Anything typed
+    // in that row (or its problem) is moved to the new id, matched by the old name, so the swap doesn't lose your typing.
+    // Typing for a row that's gone (deleted somewhere else) is dropped.
+    private void MoveTypingToNewIds()
+    {
+        var oldIds = new List<int>(_edits.Keys);
+        foreach (var oldId in _problems.Keys)
+        {
+            if (!oldIds.Contains(oldId)) oldIds.Add(oldId);
+        }
+
+        foreach (var oldId in oldIds)
+        {
+            if (FindRow(Rows, oldId) is not null) continue;   // still there with the same id: nothing to do
+
+            var newId = NewIdFor(oldId);
+            if (_edits.TryGetValue(oldId, out var typed))
+            {
+                _edits.Remove(oldId);
+                if (newId is not null) _edits[newId.Value] = typed;
+            }
+            if (_problems.TryGetValue(oldId, out var problem))
+            {
+                _problems.Remove(oldId);
+                if (newId is not null) _problems[newId.Value] = problem;
+            }
+        }
+    }
+
+    // The new id of a row that had oldId last time: the row with the same name now. null = it's gone.
+    private int? NewIdFor(int oldId)
+    {
+        var oldRow = FindRow(_lastRows, oldId);
+        if (oldRow is null) return null;
+
+        foreach (var row in Rows)
+        {
+            if (string.Equals(row.Name, oldRow.Name, StringComparison.OrdinalIgnoreCase)) return row.Id;
+        }
+        return null;
+    }
+
+    private static NameListRow? FindRow(List<NameListRow> rows, int id)
+    {
+        foreach (var row in rows)
+        {
+            if (row.Id == id) return row;
+        }
+        return null;
+    }
+
+    // What the row's box shows: what you typed, or the saved name when you haven't typed in it
+    private string TypedName(NameListRow row)
+    {
+        return _edits.TryGetValue(row.Id, out var typed) ? typed : row.Name;
+    }
+
+    private bool IsChanged(NameListRow row)
+    {
+        return TypedName(row) != row.Name;
+    }
+
+    private string? RowProblem(int id)
+    {
+        return _problems.TryGetValue(id, out var problem) ? problem : null;
+    }
+
+    private static string ProductCountText(int count)
+    {
+        return count == 1 ? "1 product" : $"{count} products";
+    }
+
+    // ── Add ──
+
+    private async Task OnNewNameKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await AddAsync();
+    }
+
+    private async Task AddAsync()
+    {
+        if (_adding || OnAdd is null) return;
+        _adding = true;
+        try
+        {
+            _newNameProblem = await OnAdd(_newName);
+            if (_newNameProblem is null) _newName = "";   // added: the box empties for the next one (Q-S7)
+        }
+        finally
+        {
+            _adding = false;
+        }
+    }
+
+    // ── Rename ──
+
+    private async Task OnRowKeyDown(int id, KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await RenameAsync(id);
+    }
+
+    private async Task RenameAsync(int id)
+    {
+        var row = FindRow(Rows, id);
+        if (row is null || OnRename is null) return;
+        if (!IsChanged(row)) return;              // Enter in a box you didn't change: nothing to save
+        if (_saving.Contains(id)) return;         // already saving this one
+
+        _saving.Add(id);
+        try
+        {
+            var problem = await OnRename(id, TypedName(row));
+            if (problem is null)
+            {
+                _edits.Remove(id);                // saved: the box shows the (new) saved name again
+                _problems.Remove(id);
+            }
+            else
+            {
+                _problems[id] = problem;
+            }
+        }
+        finally
+        {
+            _saving.Remove(id);
+        }
+    }
+
+    // ── Delete ──
+
+    private void AskDelete(NameListRow row)
+    {
+        _deleteRow = row;
+        _deleteOpen = true;
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_deleteRow is null || OnDelete is null || _deleting) return;
+        var id = _deleteRow.Id;
+
+        _deleting = true;
+        try
+        {
+            var deleted = await OnDelete(id);
+            if (deleted)
+            {
+                _edits.Remove(id);
+                _problems.Remove(id);
+            }
+            _deleteOpen = false;                  // worked or not, the sheet closes (a failure is the page's toast)
+        }
+        finally
+        {
+            _deleting = false;
+        }
+    }
+}
