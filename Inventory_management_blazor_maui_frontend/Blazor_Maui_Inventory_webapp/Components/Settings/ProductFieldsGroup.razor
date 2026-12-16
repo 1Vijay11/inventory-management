@@ -1,0 +1,511 @@
+@implements IDisposable
+@inject IFieldService Fields
+@inject IToastService Toasts
+@inject LogService LogService
+@using NLog
+
+@* Phase 3.2 Step 5: the "Product fields" group of the Settings page (DATA-2: which boxes Add / Edit Product show, in which
+   order, and your own extra fields). Its own file because it only talks to IFieldService and shares nothing with the other
+   groups, and Settings.razor was already ~1,080 lines (Q-F1).
+
+   Each field is one row:
+   - the LEFT part is a button (name, kind, "Built-in") that opens the field's sheet;
+   - the RIGHT part is a words-less Switch that turns the field on / off at once (Q-F2).
+   The sheet: rename, options (pick lists), Move up / Move down (these save at once, Q-F3), Delete (your own fields only).
+   "Delete" doesn't open a second sheet: the same sheet changes to the question (two sheets swapping in one tap is where
+   the page once stayed dimmed, B-42). "Add a field" opens a second sheet with empty boxes.
+
+   Every change changes the form on every device, so it needs the internet (AD-2). Offline, a switch flips back and a
+   toast says why; a sheet stays open so nothing typed is lost. A name or options problem shows under its own box. *@
+
+<SettingsGroup Title="Product fields" Where="All your devices · needs the internet to change"
+               Note="Which boxes the product form shows, in this order." data-test="group-fields">
+    @if (_loading)
+    {
+        <div class="fields-loading" aria-busy="true" aria-label="Loading fields">
+            <Skeleton Height="44px" />
+            <Skeleton Height="44px" />
+            <Skeleton Height="44px" />
+        </div>
+    }
+    else
+    {
+        @foreach (var field in _fields)
+        {
+            <div class="fields-row ui-row-line" data-test="field-row" data-field-id="@field.Id">
+                <button type="button" class="fields-row__open" @onclick="() => OpenEditSheet(field)" data-test="field-open">
+                    <span class="fields-row__words">
+                        <span class="fields-row__name" data-test="field-name">@field.Label</span>
+                        <span class="fields-row__kind">
+                            <span>@KindLine(field)</span>
+                            @if (field.IsBuiltin)
+                            {
+                                <Badge Text="Built-in" data-test="field-builtin" />
+                            }
+                        </span>
+                    </span>
+                    <span class="fields-row__chevron" aria-hidden="true"><Icon Name="chevron-right" Size="20" /></span>
+                </button>
+                <Switch Checked="@field.Enabled" CheckedChanged="on => SetOnAsync(field, on)"
+                        AriaLabel="@($"Show {field.Label} on the product form")" data-test="field-switch" />
+            </div>
+        }
+        <SettingsRow Label="Add a field" OnClick="OpenAddSheet" data-test="field-add" />
+    }
+</SettingsGroup>
+
+@* ── The field's sheet. Two faces: the boxes (rename, options, move, delete), or the delete question. ── *@
+<Modal @bind-Open="_editOpen" Title="@EditTitle">
+    <ChildContent>
+        @if (_askingDelete)
+        {
+            <p class="fields-sheet-text" data-test="field-delete-text">@_deleteText</p>
+        }
+        else
+        {
+            <div class="fields-sheet">
+                <TextField Label="Name" @bind-Value="_editName" MaxLength="@FieldLimits.FieldLabelMax" Error="@_editNameError"
+                           data-test="field-edit-name" />
+                @if (EditField?.Kind == FieldValueRules.KindChoice)
+                {
+                    <TextField Label="Options" Type="TextFieldType.LongText" @bind-Value="_editOptions" Error="@_editOptionsError"
+                               Hint="One option per line." data-test="field-edit-options" />
+                }
+
+                <div class="fields-sheet__moves">
+                    <Button Size="ButtonSize.Small" Icon="arrow-up" Disabled="@(_sheetBusy || EditIsFirst)" OnClick="() => MoveAsync(true)"
+                            data-test="field-move-up">Move up</Button>
+                    <Button Size="ButtonSize.Small" Icon="arrow-down" Disabled="@(_sheetBusy || EditIsLast)" OnClick="() => MoveAsync(false)"
+                            data-test="field-move-down">Move down</Button>
+                </div>
+
+                @* Built-in fields can be switched off, renamed and moved, never deleted (Q-S4) *@
+                @if (EditField is not null && !EditField.IsBuiltin)
+                {
+                    <div class="fields-sheet__delete">
+                        <Button Variant="ButtonVariant.Danger" Size="ButtonSize.Small" Disabled="@_sheetBusy" OnClick="AskDeleteAsync"
+                                data-test="field-delete">Delete this field</Button>
+                    </div>
+                }
+            </div>
+        }
+    </ChildContent>
+    <Footer>
+        @if (_askingDelete)
+        {
+            <Button Variant="ButtonVariant.Secondary" Disabled="@_sheetBusy" OnClick="CancelDelete">Cancel</Button>
+            <Button Variant="ButtonVariant.Danger" Loading="@_sheetBusy" OnClick="DeleteAsync" data-test="field-delete-yes">Delete</Button>
+        }
+        else
+        {
+            <Button Variant="ButtonVariant.Secondary" Disabled="@_sheetBusy" OnClick="CloseEditSheet">Cancel</Button>
+            <Button Variant="ButtonVariant.Primary" Loading="@_sheetBusy" OnClick="SaveEditAsync" data-test="field-edit-save">Save</Button>
+        }
+    </Footer>
+</Modal>
+
+@* ── "Add a field" ── *@
+<Modal @bind-Open="_addOpen" Title="Add a field">
+    <ChildContent>
+        <div class="fields-sheet">
+            <TextField Label="Name" @bind-Value="_addName" MaxLength="@FieldLimits.FieldLabelMax" Error="@_addNameError"
+                       Placeholder="e.g. Yarn weight" data-test="field-add-name" />
+            <Select Label="Kind" Options="KindOptions" @bind-Value="_addKind" data-test="field-add-kind" />
+            @if (_addKind == FieldValueRules.KindChoice)
+            {
+                <TextField Label="Options" Type="TextFieldType.LongText" @bind-Value="_addOptions" Error="@_addOptionsError"
+                           Hint="One option per line." data-test="field-add-options" />
+            }
+        </div>
+    </ChildContent>
+    <Footer>
+        <Button Variant="ButtonVariant.Secondary" Disabled="@_sheetBusy" OnClick="CloseAddSheet">Cancel</Button>
+        <Button Variant="ButtonVariant.Primary" Loading="@_sheetBusy" OnClick="AddAsync" data-test="field-add-save">Add</Button>
+    </Footer>
+</Modal>
+
+@code {
+    private Logger? _log;
+    private bool _loading = true;
+    private bool _disposed;
+
+    // The field list as the cache has it now, in form order
+    private List<FieldDefinitionModel> _fields = new();
+
+    // One save at a time (the same idea as Settings.razor): a second change waits for the first instead of being dropped.
+    // While a save runs, a background refresh doesn't redraw (it would show the old value for a moment).
+    private readonly SemaphoreSlim _oneSaveAtATime = new SemaphoreSlim(1, 1);
+    private int _savesRunning;
+    private bool _sheetBusy;   // a sheet's change is being sent: its buttons wait
+
+    // The field's sheet. Only the id is kept: the field itself is looked up in _fields, so a move or a refresh shows at once.
+    private bool _editOpen;
+    private int _editId;
+    private string _editName = "";
+    private string _editOptions = "";
+    private string? _editNameError;
+    private string? _editOptionsError;
+    private bool _askingDelete;     // the sheet shows the delete question instead of the boxes
+    private string _deleteText = "";
+
+    // The "Add a field" sheet
+    private bool _addOpen;
+    private string _addName = "";
+    private string _addKind = FieldValueRules.KindText;
+    private string _addOptions = "";
+    private string? _addNameError;
+    private string? _addOptionsError;
+
+    // The field the sheet is about (null = it was deleted meanwhile, e.g. on another device)
+    private FieldDefinitionModel? EditField
+    {
+        get
+        {
+            // (not called "field": inside a property that word means something else since C# 14)
+            foreach (var candidate in _fields)
+            {
+                if (candidate.Id == _editId) return candidate;
+            }
+            return null;
+        }
+    }
+
+    // The sheet's title: the field's name, or the question when deleting
+    private string EditTitle
+    {
+        get
+        {
+            if (_askingDelete) return "Delete this field?";
+            return EditField?.Label ?? "Field";
+        }
+    }
+
+    // Move up / Move down are off at the ends (D22)
+    private bool EditIsFirst => _fields.Count == 0 || _fields[0].Id == _editId;
+    private bool EditIsLast => _fields.Count == 0 || _fields[_fields.Count - 1].Id == _editId;
+
+    private List<(string Value, string Label)> KindOptions
+    {
+        get
+        {
+            var options = new List<(string Value, string Label)>();
+            foreach (var choice in SettingsText.KindChoices)
+            {
+                options.Add(choice);
+            }
+            return options;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _log = LogService.GetLogger("ProductFieldsGroup");
+        Fields.Changed += OnFieldsChanged;
+        await LoadAsync();
+        _loading = false;
+    }
+
+    // Reads the list from the cache (FieldService refreshes it from the server in the background).
+    // It never touches the boxes of an open sheet: what you're typing stays.
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _fields = await Fields.GetFieldsAsync();
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Loading the product fields failed.");
+            Toasts.Show("Couldn't load your product fields.", ToastTone.Problem);
+        }
+    }
+
+    // A background refresh (or a change from this group) brought a new list. "async void" is only OK for event handlers, so
+    // everything is inside try/catch. The service may call this from a background thread: InvokeAsync moves it to the page's.
+    private async void OnFieldsChanged()
+    {
+        try
+        {
+            await InvokeAsync(async () =>
+            {
+                if (_disposed || _savesRunning > 0) return;
+                await LoadAsync();
+                StateHasChanged();
+            });
+        }
+        catch (Exception ex)
+        {
+            _log?.Debug(ex, "Couldn't redraw the product fields.");
+        }
+    }
+
+    // The small grey line under a field's name: "Money", or "Pick list · 3 options"
+    private static string KindLine(FieldDefinitionModel field)
+    {
+        var line = SettingsText.KindName(field.Kind);
+        if (field.Kind == FieldValueRules.KindChoice)
+        {
+            if (field.Choices.Count == 1) line += " · 1 option";
+            else line += $" · {field.Choices.Count} options";
+        }
+        return line;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  The switch on each row: on / off at once (the field's values are kept either way)
+    // ═══════════════════════════════════════════════════════════════
+
+    private async Task SetOnAsync(FieldDefinitionModel field, bool on)
+    {
+        field.Enabled = on;   // shows at once
+        await RunOneAtATimeAsync(async () =>
+        {
+            var (success, error) = await Fields.UpdateAsync(field.Id, new UpdateFieldRequest { Enabled = on });
+            if (success)
+            {
+                await LoadAsync();
+                if (on) Toasts.Show($"{field.Label} is on the product form now.", ToastTone.Success);
+                else Toasts.Show($"{field.Label} is off the product form. Its values are kept.", ToastTone.Success);
+            }
+            else
+            {
+                field.Enabled = !on;   // flips back
+                Toasts.Show(error ?? "Couldn't save that.", ToastTone.Problem);
+            }
+        });
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  The field's sheet: rename + options (one Save), move (at once), delete (asks first)
+    // ═══════════════════════════════════════════════════════════════
+
+    private void OpenEditSheet(FieldDefinitionModel field)
+    {
+        _editId = field.Id;
+        _editName = field.Label;
+        _editOptions = string.Join("\n", field.Choices);
+        _editNameError = null;
+        _editOptionsError = null;
+        _askingDelete = false;
+        _editOpen = true;
+    }
+
+    private void CloseEditSheet()
+    {
+        _editOpen = false;
+    }
+
+    private async Task SaveEditAsync()
+    {
+        if (_sheetBusy) return;
+        var field = EditField;
+        if (field is null)
+        {
+            _editOpen = false;
+            Toasts.Show("That field no longer exists.", ToastTone.Problem);
+            return;
+        }
+
+        // Step 1: what changed? Nothing = just close.
+        var cleanName = _editName.Trim();
+        var nameChanged = cleanName != field.Label;
+        List<string>? newOptions = null;
+        if (field.Kind == FieldValueRules.KindChoice)
+        {
+            var typed = SettingsText.OptionsFromText(_editOptions);
+            if (!SameOptions(typed, field.Choices)) newOptions = typed;
+        }
+        if (!nameChanged && newOptions is null)
+        {
+            _editOpen = false;
+            return;
+        }
+
+        // Step 2: the phone's checks first, so each reason goes under its own box
+        _editNameError = null;
+        _editOptionsError = null;
+        if (nameChanged) _editNameError = FieldService.CheckLabel(cleanName, _fields, exceptId: field.Id);
+        if (newOptions is not null)
+        {
+            var (_, optionsProblem) = FieldService.CheckOptions(newOptions);
+            _editOptionsError = optionsProblem;
+        }
+        if (_editNameError is not null || _editOptionsError is not null) return;
+
+        // Step 3: send only what changed, in one change
+        var changes = new UpdateFieldRequest();
+        if (nameChanged) changes.Label = cleanName;
+        if (newOptions is not null) changes.Choices = newOptions;
+
+        _sheetBusy = true;
+        await RunOneAtATimeAsync(async () =>
+        {
+            var (success, error) = await Fields.UpdateAsync(field.Id, changes);
+            if (success)
+            {
+                await LoadAsync();
+                _editOpen = false;
+                Toasts.Show("Field saved.", ToastTone.Success);
+            }
+            else
+            {
+                // Offline: the sheet stays open so nothing typed is lost. Anything else the phone didn't catch: also a toast.
+                Toasts.Show(error ?? "Couldn't save that.", ToastTone.Problem);
+            }
+        });
+        _sheetBusy = false;
+    }
+
+    // The options as typed vs as saved: the same options in the same order?
+    private static bool SameOptions(List<string> typed, List<string> saved)
+    {
+        if (typed.Count != saved.Count) return false;
+        for (var i = 0; i < typed.Count; i++)
+        {
+            if (typed[i] != saved[i]) return false;
+        }
+        return true;
+    }
+
+    // Saves at once (Q-F3); the sheet stays open so you can tap again, and the list behind it moves too
+    private async Task MoveAsync(bool up)
+    {
+        if (_sheetBusy) return;
+        var id = _editId;
+        _sheetBusy = true;
+        await RunOneAtATimeAsync(async () =>
+        {
+            var (success, error) = await Fields.MoveAsync(id, up);
+            if (success)
+            {
+                await LoadAsync();
+                Toasts.Show("Moved.", ToastTone.Success);
+            }
+            else
+            {
+                Toasts.Show(error ?? "Couldn't move it.", ToastTone.Problem);
+            }
+        });
+        _sheetBusy = false;
+    }
+
+    // D13: first ask, with how many products have a value for it (counted on the phone, works offline)
+    private async Task AskDeleteAsync()
+    {
+        var field = EditField;
+        if (field is null || _sheetBusy) return;
+        var count = await Fields.CountValuesAsync(field.Id);
+        _deleteText = $"Delete {field.Label}? This removes it from {SettingsText.ProductCount(count)}.";
+        _askingDelete = true;
+    }
+
+    private void CancelDelete()
+    {
+        _askingDelete = false;   // back to the boxes
+    }
+
+    private async Task DeleteAsync()
+    {
+        var field = EditField;
+        if (field is null || _sheetBusy) return;
+        var name = field.Label;
+        _sheetBusy = true;
+        await RunOneAtATimeAsync(async () =>
+        {
+            var (success, error) = await Fields.DeleteAsync(field.Id);
+            if (success)
+            {
+                await LoadAsync();
+                _editOpen = false;
+                Toasts.Show($"Deleted \"{name}\".", ToastTone.Success);
+            }
+            else
+            {
+                Toasts.Show(error ?? "Couldn't delete it.", ToastTone.Problem);   // offline: the question stays
+            }
+        });
+        _sheetBusy = false;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  "Add a field"
+    // ═══════════════════════════════════════════════════════════════
+
+    private void OpenAddSheet()
+    {
+        _addName = "";
+        _addKind = FieldValueRules.KindText;
+        _addOptions = "";
+        _addNameError = null;
+        _addOptionsError = null;
+        _addOpen = true;
+    }
+
+    private void CloseAddSheet()
+    {
+        _addOpen = false;
+    }
+
+    private async Task AddAsync()
+    {
+        if (_sheetBusy) return;
+        var cleanName = _addName.Trim();
+        var kind = _addKind;
+
+        // The phone's checks first, so each reason goes under its own box
+        _addNameError = FieldService.CheckLabel(cleanName, _fields, exceptId: null);
+        _addOptionsError = null;
+        List<string>? options = null;
+        if (kind == FieldValueRules.KindChoice)
+        {
+            options = SettingsText.OptionsFromText(_addOptions);
+            var (_, optionsProblem) = FieldService.CheckOptions(options);
+            _addOptionsError = optionsProblem;
+        }
+        if (_addNameError is not null || _addOptionsError is not null) return;
+
+        _sheetBusy = true;
+        await RunOneAtATimeAsync(async () =>
+        {
+            var (success, error) = await Fields.CreateAsync(cleanName, kind, options);
+            if (success)
+            {
+                await LoadAsync();
+                _addOpen = false;
+                Toasts.Show($"Added \"{cleanName}\".", ToastTone.Success);
+            }
+            else
+            {
+                // Offline (the sheet stays open), or e.g. "You can have at most 30 custom fields."
+                Toasts.Show(error ?? "Couldn't add it.", ToastTone.Problem);
+            }
+        });
+        _sheetBusy = false;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  Small helpers
+    // ═══════════════════════════════════════════════════════════════
+
+    // Waits for any save still running, then runs this one (see _oneSaveAtATime)
+    private async Task RunOneAtATimeAsync(Func<Task> save)
+    {
+        _savesRunning++;
+        await _oneSaveAtATime.WaitAsync();
+        try
+        {
+            await save();
+        }
+        finally
+        {
+            _oneSaveAtATime.Release();
+            _savesRunning--;
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Fields.Changed -= OnFieldsChanged;
+    }
+}

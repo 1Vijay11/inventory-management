@@ -7,5 +7,6 @@ public enum TextFieldType
 	Password,   // hidden letters, with the eye button to show them (wishlist DS-15)
 	Email,      // the email keyboard (with @)
 	Number,     // whole numbers: the number keyboard
-	Decimal     // money and other numbers with a point: the number keyboard with "."
+	Decimal,    // money and other numbers with a point: the number keyboard with "."
+	LongText    // P3-2 Step 5: several lines (a <textarea>), e.g. a pick list's options, one per line
 }

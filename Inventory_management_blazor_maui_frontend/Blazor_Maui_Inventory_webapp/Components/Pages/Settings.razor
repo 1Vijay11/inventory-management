@@ -6,14 +6,14 @@
 @inject IImageCacheService ImageCache
 @inject IAppStateService AppState
 @inject IToastService Toasts
-@inject NavigationManager Nav
 @inject LogService LogService
 @using NLog
 
 @* Phase 3.2: the real Settings page (plan app-v2/features/P3-2-settings-page-plan.md, flow doc flows/P3-2-settings-explained.md).
    Step 3 = the two "All your devices" groups: Business and Inventory.
    Step 4 = the two "This device" groups: Look and This device's layout (saved in this device's layout profile).
-   Product fields come in Step 5; until then they stay on the old page (/settings-temp), reached from the last row here.
+   Step 5 = Product fields, in its own component (Components/Settings/ProductFieldsGroup.razor): it has its own sheets and
+   its own saving, and only talks to the field service.
 
    How saving works (Q-S1, like iPhone settings, no Save buttons):
    - a switch or a pick saves the moment it changes;
@@ -170,10 +170,8 @@
             </SettingsRow>
         </SettingsGroup>
 
-        @* TEMPORARY (Steps 3-5): the part not moved here yet. Step 6 removes this group and the old page. *@
-        <SettingsGroup Title="More settings" Where="On the old page until it moves here" data-test="group-old">
-            <SettingsRow Label="Product fields" OnClick="OpenOldPage" data-test="open-old-settings" />
-        </SettingsGroup>
+        @* ── Product fields (DATA-2, Step 5): its own file, Components/Settings/ProductFieldsGroup.razor ── *@
+        <ProductFieldsGroup />
     }
 </div>
 
@@ -1065,11 +1063,6 @@
         if (_disposed || _savedTick != box) return;   // left the page, or another box saved since
         _savedTick = null;
         StateHasChanged();
-    }
-
-    private void OpenOldPage()
-    {
-        Nav.NavigateTo("/settings-temp");
     }
 
     public void Dispose()

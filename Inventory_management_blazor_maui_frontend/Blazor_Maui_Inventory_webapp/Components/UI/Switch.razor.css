@@ -16,6 +16,19 @@
     -webkit-tap-highlight-color: transparent;
 }
 
+/* P3-2 Step 5: a switch with no words (AriaLabel). The label is the tap target: 44 px tall and a little wider than
+   the track, so a slightly-off tap still counts. */
+.ui-switch--bare {
+    flex: none;
+    justify-content: center;
+    min-width: 52px;
+    padding: var(--space-1);
+}
+
+.ui-switch--bare .ui-switch__input {
+    right: var(--space-1);
+}
+
 .ui-switch__words {
     display: flex;
     flex-direction: column;

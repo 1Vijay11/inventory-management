@@ -11,7 +11,10 @@
 //                                     theme shows at once and is still there after the app reloads, Home's items, rename,
 //                                     a change made on the server (like a matched device), new layout, pick, delete.
 //                                     Puts everything back. (C11, "no layout yet", needs a brand-new offline device: by hand.)
-// A later step adds the part "fields" (plan app-v2/features/P3-2-settings-page-plan.md).
+//   node t_settings_live.mjs fields   Step 5: the Product fields group on /settings, against the LOCAL dev server: switch on /
+//                                     off, rename, refused names under the box, add each of the 8 kinds, pick-list options,
+//                                     move up / down, delete with the product count. Only throwaway "P35 ..." fields are
+//                                     added (all deleted at the end); a built-in field is switched and renamed, then put back.
 // The app window must not be minimised (a minimised window draws no frames, and every click waits for one).
 // Exit code: 0 all passed, 1 a check failed, 2 it couldn't check.
 
@@ -29,7 +32,7 @@ async function stop(reason, browser) {
   process.exit(2);
 }
 
-const parts = { design: checkDesign, account: checkAccount, offline: checkOffline, device: checkDevice };
+const parts = { design: checkDesign, account: checkAccount, offline: checkOffline, device: checkDevice, fields: checkFields };
 if (!parts[part]) await stop(`say which part to run: ${Object.keys(parts).join(", ")}`);
 
 let browser;
@@ -110,6 +113,14 @@ const pageTheme = () => page.evaluate(() => ({
   reduceMotion: document.documentElement.getAttribute("data-reduce-motion"),
   accent: document.documentElement.style.getPropertyValue("--color-accent").trim(),
 }));
+
+// Step 5 (part "fields"): the test only adds fields whose names start with FIELD_PREFIX
+const FIELD_PREFIX = "P35 ";
+const fieldNames = () => page.$$eval(sel("field-name"), (names) => names.map((n) => n.textContent.trim()));
+const rowOf = (name) => `${sel("field-row")}:has(${sel("field-name")}:text-is("${name}"))`;
+const fieldIsOn = async (name) => (await page.getAttribute(`${rowOf(name)} ${sel("field-switch")}`, "aria-checked")) === "true";
+const kindLine = async (name) => (await page.textContent(`${rowOf(name)} .fields-row__kind`)).trim();
+const sheetOpen = async () => (await page.$(".ui-modal:not(.is-closing)")) !== null;
 
 
 await page.setViewportSize({ width: 390, height: 844 });
@@ -326,6 +337,29 @@ async function checkDesign() {
   check(`dark: the chosen segment uses the coral text colour [${darkChosen}]`, darkChosen === (await tokenColour("--color-accent-text")));
   await press("mode-light");
 
+  // ── Step 5: a switch with no words of its own (AriaLabel) ──
+  const bare = sel("switch-bare");
+  const bareEcho = async () => (await page.textContent(sel("switch-bare-echo"))).trim();
+  const bareInfo = await page.$eval(bare, (input) => {
+    const label = input.closest("label");
+    const box = label.getBoundingClientRect();
+    return {
+      name: input.getAttribute("aria-label"), words: label.querySelector(".ui-switch__words") !== null,
+      size: `${Math.round(box.width)}x${Math.round(box.height)}`, big: box.width >= 44 && box.height >= 44,
+      line: label.classList.contains("ui-row-line"),
+    };
+  });
+  check(`Step 5 words-less switch: read out as "${bareInfo.name}", no words drawn, target ${bareInfo.size} (>= 44), not a row of its own`,
+    bareInfo.name === "Show Cost on the product form" && !bareInfo.words && bareInfo.big && !bareInfo.line);
+  await page.click(`label:has(${bare})`);
+  await page.waitForTimeout(400);
+  check(`   a tap flips it off [${await bareEcho()}], aria-checked "${await page.getAttribute(bare, "aria-checked")}"`,
+    (await bareEcho()) === "False" && (await page.getAttribute(bare, "aria-checked")) === "false");
+  await page.focus(bare);
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(400);
+  check(`   Space flips it back on [${await bareEcho()}]`, (await bareEcho()) === "True");
+
   // put everything back the way it started, so a second run gives the same answers
   await page.focus(sel("switch-subcategories"));
   await page.keyboard.press("Space");
@@ -359,8 +393,9 @@ async function pickType(label) {
 
 async function checkAccount() {
   await openSettings();
-  check("the page has the Business, Inventory and More settings groups",
-    (await page.$(sel("group-business"))) !== null && (await page.$(sel("group-inventory"))) !== null && (await page.$(sel("group-old"))) !== null);
+  check("the page has the Business, Inventory and Product fields groups (the temporary More settings group is gone)",
+    (await page.$(sel("group-business"))) !== null && (await page.$(sel("group-inventory"))) !== null
+    && (await page.$(sel("group-fields"))) !== null && (await page.$(sel("group-old"))) === null);
   check("no Save button anywhere on the page (Q-S1: saves as you go)",
     (await page.$$eval(".settings-page button", (b) => b.filter((x) => /save/i.test(x.textContent)).length)) === 0);
 
@@ -521,6 +556,23 @@ async function checkOffline() {
   await page.waitForTimeout(500);
   await page.click(`${switchLabel("look-reduce-motion")} .ui-switch__text`);   // back as it was (sent when the server is back)
   await page.waitForTimeout(1500);
+
+  // Step 5: product fields need the internet. A field switch flips back; a sheet stays open with what was typed.
+  const firstSwitch = `${sel("field-row")} >> nth=0 >> ${sel("field-switch")}`;
+  const fieldOn = (await page.getAttribute(firstSwitch, "aria-checked")) === "true";
+  await page.click(`${sel("field-row")} >> nth=0 >> label.ui-switch`);
+  await page.waitForTimeout(4000);
+  check(`Step 5: a field switch flips back by itself [${(await page.getAttribute(firstSwitch, "aria-checked")) === "true"}] and a toast says why [${(await toastTexts()).join(" / ")}]`,
+    ((await page.getAttribute(firstSwitch, "aria-checked")) === "true") === fieldOn && (await toastTexts()).includes(OFFLINE_SENTENCE));
+  await page.click(`${sel("field-row")} >> nth=0 >> ${sel("field-open")}`);
+  await page.waitForTimeout(600);
+  await page.fill(sel("field-edit-name"), "Typed offline");
+  await page.click(sel("field-edit-save"));
+  await page.waitForTimeout(4000);
+  check(`   Save in a field's sheet: the toast says so, the sheet stays open with the name typed ["${await boxValue("field-edit-name")}"]`,
+    (await toastTexts()).includes(OFFLINE_SENTENCE) && (await boxValue("field-edit-name")) === "Typed offline");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(500);
 }
 
 // ── Part "device" (Step 4): Look + This device's layout on the real /settings, against the local dev server ──
@@ -700,4 +752,188 @@ async function checkDevice() {
   const endLayouts = await layoutNames();
   check(`put back as it started [${JSON.stringify(end)}, ${JSON.stringify(endLayouts)}]`,
     JSON.stringify(end) === JSON.stringify(start) && JSON.stringify(endLayouts) === JSON.stringify(startLayouts));
+}
+
+
+// ── Part "fields" (Step 5): the Product fields group on the real /settings, against the local dev server ──
+async function openField(name) {
+  await page.click(`${rowOf(name)} ${sel("field-open")}`);
+  await page.waitForTimeout(600);
+}
+async function flipField(name) {
+  await page.click(`${rowOf(name)} label.ui-switch`);
+  await page.waitForTimeout(2000);   // the change goes to the server
+}
+async function saveSheet(button) {
+  await page.click(sel(button));
+  await page.waitForTimeout(2500);
+}
+async function closeSheet() {
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(500);
+}
+// Opens "Add a field", types a name, picks a kind, types options (pick lists), presses Add
+async function addField(name, kindLabel, options) {
+  // On a phone, while a sheet is open the last toast floats over the sheet's lower boxes (B-43): wait for it to fade, as a person would
+  // (the mouse moves off first: a toast under the mouse waits until it leaves, on purpose)
+  await page.mouse.move(5, 200);
+  await page.waitForSelector(".ui-toast__text", { state: "detached", timeout: 15000 }).catch(() => {});
+  await page.click(sel("field-add"));
+  await page.waitForTimeout(600);
+  await page.fill(sel("field-add-name"), name);
+  await page.click(sel("field-add-kind"));
+  await page.waitForTimeout(400);
+  await page.click(`.ui-dropdown:has(${sel("field-add-kind")}) [role="option"]:has(.ui-select__text:text-is("${kindLabel}"))`);
+  await page.waitForTimeout(400);
+  if (options !== undefined) await page.fill(sel("field-add-options"), options);
+  await saveSheet("field-add-save");
+}
+// Deletes every left-over "P35 ..." field (from this run, or a run that stopped half way)
+async function deleteTestFields() {
+  for (const name of await fieldNames()) {
+    if (!name.startsWith(FIELD_PREFIX)) continue;
+    await openField(name);
+    await page.click(sel("field-delete"));
+    await page.waitForTimeout(600);
+    await saveSheet("field-delete-yes");
+  }
+}
+
+async function checkFields() {
+  await openSettings();
+  await page.waitForSelector(sel("group-fields"), { timeout: 10000 });
+  await deleteTestFields();
+  await openSettings();
+  const startNames = await fieldNames();
+  console.log(`     starting fields: ${JSON.stringify(startNames)}`);
+  check(`the Product fields group lists the fields [${startNames.length}] and ends with "Add a field"`,
+    startNames.length > 0 && (await page.$(sel("field-add"))) !== null);
+
+  // ── D22: a built-in field: switch, Built-in badge, no Delete ──
+  const builtin = startNames.includes("Cost") ? "Cost" : startNames[0];
+  const startOn = await fieldIsOn(builtin);
+  check(`"${builtin}" shows the Built-in badge`, (await page.$(`${rowOf(builtin)} ${sel("field-builtin")}`)) !== null);
+  await flipField(builtin);
+  check(`D22 switch: "${builtin}" flipped at once [${await fieldIsOn(builtin)}], toast [${(await toastTexts()).join(" / ")}]`,
+    (await fieldIsOn(builtin)) === !startOn);
+  await openSettings();
+  check(`   still flipped after a reload [${await fieldIsOn(builtin)}]`, (await fieldIsOn(builtin)) === !startOn);
+  await flipField(builtin);
+  await openSettings();
+  check(`   flipped back [${await fieldIsOn(builtin)}]`, (await fieldIsOn(builtin)) === startOn);
+
+  await openField(builtin);
+  check("a built-in field's sheet has no Delete (Q-S4)", (await page.$(sel("field-delete"))) === null);
+
+  // ── refused names show under the box, the sheet stays open ──
+  const other = startNames.find((n) => n !== builtin);
+  await page.fill(sel("field-edit-name"), other.toUpperCase());
+  await saveSheet("field-edit-save");
+  check(`a name another field has ("${other.toUpperCase()}") is refused under the box [${await errorUnder("field-edit-name")}], the sheet stays open`,
+    (await errorUnder("field-edit-name")).includes("already exists") && (await sheetOpen()));
+  const maxLength = await page.getAttribute(sel("field-edit-name"), "maxlength");
+  check(`   the box takes at most 40 letters (maxlength ${maxLength}), so too long can't be typed`, maxLength === "40");
+  await page.fill(sel("field-edit-name"), "   ");
+  await saveSheet("field-edit-save");
+  check(`   an empty name is refused under the box [${await errorUnder("field-edit-name")}]`, (await errorUnder("field-edit-name")) !== "");
+
+  // ── D22 rename (a built-in can be renamed), then put back ──
+  const renamed = `${FIELD_PREFIX}Renamed`;
+  await page.fill(sel("field-edit-name"), renamed);
+  await saveSheet("field-edit-save");
+  await openSettings();
+  check(`D22 rename: "${builtin}" is now "${renamed}" after a reload, the sheet closed`,
+    (await fieldNames()).includes(renamed) && !(await fieldNames()).includes(builtin));
+  await openField(renamed);
+  await page.fill(sel("field-edit-name"), builtin);
+  await saveSheet("field-edit-save");
+  await openSettings();
+  check(`   renamed back to "${builtin}"`, (await fieldNames()).includes(builtin));
+
+  // ── D25: add each of the 8 kinds ──
+  const kinds = [
+    ["Short text", "Short text"], ["Long text", "Long text"], ["Whole number", "Whole number"],
+    ["Number with decimals", "Number with decimals"], ["Money", "Money"], ["Yes / no", "Yes / no"], ["Date", "Date"],
+  ];
+  for (const [label, line] of kinds) {
+    const name = `${FIELD_PREFIX}${label.replace(/[^A-Za-z]/g, "")}`;
+    await addField(name, label);
+    const shown = (await fieldNames()).includes(name);
+    check(`D25 add "${label}": a new row [${shown}], kind line "${shown ? await kindLine(name) : "-"}", "your own" (no Built-in badge)`,
+      shown && (await kindLine(name)) === line && (await page.$(`${rowOf(name)} ${sel("field-builtin")}`)) === null);
+  }
+
+  // ── D23 + D25: a pick list. Empty options are refused under the options box. ──
+  const pick = `${FIELD_PREFIX}Yarn`;
+  await addField(pick, "Pick list", "\n  \n");
+  check(`a pick list with no options is refused under the options box [${await errorUnder("field-add-options")}], the sheet stays open`,
+    (await errorUnder("field-add-options")) === "A pick list needs at least one option." && (await sheetOpen()));
+  await page.fill(sel("field-add-options"), "Fine\nDK\n\nChunky\n");
+  await saveSheet("field-add-save");
+  check(`D25 add "Pick list" with 3 options (blank lines skipped): "${await kindLine(pick)}"`, (await kindLine(pick)) === "Pick list · 3 options");
+  await openField(pick);
+  await page.fill(sel("field-edit-options"), "Fine\nDK");
+  await saveSheet("field-edit-save");
+  await openSettings();
+  check(`D23 options edited and still there after a reload: "${await kindLine(pick)}"`, (await kindLine(pick)) === "Pick list · 2 options");
+  await openField(pick);
+  check(`   the sheet shows them one per line ["${(await boxValue("field-edit-options")).replace(/\n/g, "|")}"]`,
+    (await boxValue("field-edit-options")) === "Fine\nDK");
+
+  // ── D22 move: Move up (saves at once, the sheet stays open), then down; off at the ends ──
+  const before = await fieldNames();
+  await page.click(sel("field-move-up"));
+  await page.waitForTimeout(2500);
+  const afterUp = await fieldNames();
+  check(`Move up: "${pick}" went up one [${afterUp.indexOf(pick)} was ${before.indexOf(pick)}] and the sheet stayed open`,
+    afterUp.indexOf(pick) === before.indexOf(pick) - 1 && (await sheetOpen()));
+  await page.click(sel("field-move-down"));
+  await page.waitForTimeout(2500);
+  await closeSheet();
+  await openSettings();
+  check(`Move down: back where it was after a reload [${(await fieldNames()).indexOf(pick)}]`, (await fieldNames()).indexOf(pick) === before.indexOf(pick));
+  await openField(pick);
+  check(`   it's the last field: Move down is off, Move up is on`,
+    (await page.isDisabled(sel("field-move-down"))) && !(await page.isDisabled(sel("field-move-up"))));
+  await closeSheet();
+  await openField((await fieldNames())[0]);
+  check(`   the first field: Move up is off`, await page.isDisabled(sel("field-move-up")));
+  await closeSheet();
+
+  // ── D24: delete asks first, with the product count, then the row is gone ──
+  const doomed = `${FIELD_PREFIX}Date`;
+  await openField(doomed);
+  await page.click(sel("field-delete"));
+  await page.waitForTimeout(600);
+  const question = (await page.textContent(sel("field-delete-text"))).trim();
+  check(`D24 Delete asks first [${question}]`, question === `Delete ${doomed}? This removes it from 0 products.`);
+  await page.click(`.ui-modal:not(.is-closing) button:has-text("Cancel")`);
+  await page.waitForTimeout(400);
+  check("   Cancel goes back to the boxes", (await page.$(sel("field-edit-name"))) !== null);
+  await page.click(sel("field-delete"));
+  await page.waitForTimeout(600);
+  await saveSheet("field-delete-yes");
+  await openSettings();
+  check(`   Delete: "${doomed}" is gone after a reload`, !(await fieldNames()).includes(doomed));
+
+  // ── 44 px and no sideways scroll, phone and Windows (with a sheet open too) ──
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.waitForTimeout(400);
+    const small = await page.evaluate(findSmallTargets, sel("group-fields"));
+    const sideways = await page.evaluate(findSidewaysScroll);
+    await openField(pick);
+    const smallInSheet = await page.evaluate(findSmallTargets, ".ui-modal__panel");
+    await closeSheet();
+    check(`at ${width} px: every target >= 44 px [${small.concat(smallInSheet).join("; ")}] and no sideways scroll [${sideways.join("; ")}]`,
+      small.length === 0 && smallInSheet.length === 0 && sideways.length === 0);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  // ── put everything back: the test fields go ──
+  await deleteTestFields();
+  await openSettings();
+  const endNames = await fieldNames();
+  check(`put back as it started [${JSON.stringify(endNames)}]`, JSON.stringify(endNames) === JSON.stringify(startNames)
+    && (await fieldIsOn(builtin)) === startOn);
 }
