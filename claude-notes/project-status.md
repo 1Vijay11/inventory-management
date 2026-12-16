@@ -1,6 +1,17 @@
 # Project Status
 
-*Last updated: 2026-12-16 (3.4 plan + mockups)*
+*Last updated: 2026-12-16 (3.4 Step 2)*
+
+## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 2 ✅ (shared form pieces) on `v2/p3-4-add-edit-product`
+On `/design` ("Product form"), not yet on the real pages: `ProductForm`, `CategoryPicker`, `PhotoPicker`, `PatternEditor`,
+`PatternRow` (`Components/Products/`), `FieldEditor` restyled (the old pages' More fields already show the new boxes).
+`ProductFormValues` + `ProductFormChecks` (the 5 checks both pages repeated). Q-S1: date = the system's calendar
+(`TextFieldType.Date`); Q-S2: checks moved now. `Segmented` can show icons. 6 Lucide icons added. Bug **B-57** (dark date icon)
+found + fixed.
+Checks: productformcheck 64/64 (new rows failed first), `t_productform_live design` 58/58, uicheck design 390 / 1280 light +
+dark, `t_settings_live design` 42/42 + `device` 26/26, cssrules (+ Components/Products), iconcheck, Windows + Android 0 errors
+(Android built into a scratch folder: Visual Studio holds `obj/.../android`).
+**Next (Claude):** Step 3, Add Product's Product tab rebuilt with these pieces (design written into the plan first, then your OK).
 
 ## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 1 ✅ on `v2/p3-4-add-edit-product`
 Nothing visible yet. New in `Services/Products/`: `ProductFormLayout` (+ `ProductFormChoices`, `ProductFormSection`): which

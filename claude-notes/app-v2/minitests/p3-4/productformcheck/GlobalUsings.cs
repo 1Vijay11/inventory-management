@@ -3,3 +3,4 @@
 global using Blazor_Maui_Inventory_webapp.Models.Products;
 global using Blazor_Maui_Inventory_webapp.Models.Categories;
 global using Blazor_Maui_Inventory_webapp.Services.Products;
+global using Blazor_Maui_Inventory_webapp.Services.Offline;

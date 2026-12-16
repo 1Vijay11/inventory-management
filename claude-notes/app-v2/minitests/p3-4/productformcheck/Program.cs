@@ -1,5 +1,6 @@
 // Phase 3.4: checks the Add / Edit Product logic without opening the app.
 // Step 1: ProductFormLayout (which sections and boxes, in what order) and SubcategoryPrices (the DATA-5 question).
+// Step 2: ProductFormChecks (the problem under each box, the same sentences as before).
 // Run: dotnet run      Exit code: 0 all passed, 1 a check failed.
 
 var passed = 0;
@@ -218,6 +219,121 @@ bare.PatternDescription = null;
 var bareRequest = SubcategoryPrices.PriceOnlyRequest(bare, 4m);
 Check("request from a product with no description: both texts \"\" (what Edit Product sends too)",
     bareRequest.Description == "" && bareRequest.PatternDescription == "");
+
+// ===== 2a · ProductFormChecks (Step 2: the checks both pages repeated, now in one place) =====
+
+ProductFormValues GoodValues()
+{
+    var values = new ProductFormValues { Name = "Bunny", Sku = "", PriceText = "6.00", StockText = "3" };
+    values.FieldValues["17"] = "DK";
+    values.FieldValues["18"] = "3 mm";
+    values.FieldValues["cost"] = "1.20";
+    return values;
+}
+
+ProductFormCheckInput CheckInput(bool isEdit, List<FieldDefinitionModel> fields)
+{
+    var input = new ProductFormCheckInput
+    {
+        Sections = ProductFormLayout.Sections(Choices(isEdit, fields)),
+        Fields = fields,
+        SuggestedSku = "KEY-05",
+    };
+    input.TakenSkus.Add("KEY-01");
+    return input;
+}
+
+string Problem(Dictionary<string, string> problems, string key)
+{
+    return problems.TryGetValue(key, out var text) ? text : "(none)";
+}
+
+var addInput = CheckInput(false, MockupFields());
+Check("good values: no problems", ProductFormChecks.Problems(GoodValues(), addInput).Count == 0);
+
+var noName = GoodValues();
+noName.Name = "  ";
+Check("empty name: the too-short sentence, like before  (got " + Problem(ProductFormChecks.Problems(noName, addInput), "name") + ")",
+    Problem(ProductFormChecks.Problems(noName, addInput), "name") == $"Product name must be at least {FieldLimits.ProductNameMin} characters.");
+
+var longName = GoodValues();
+longName.Name = new string('a', FieldLimits.ProductNameMax + 1);
+Check("name too long: refused", Problem(ProductFormChecks.Problems(longName, addInput), "name") ==
+    $"Product name must be {FieldLimits.ProductNameMax} characters or fewer.");
+
+var takenSku = GoodValues();
+takenSku.Sku = " KEY-01 ";
+Check("SKU taken: names the next free one  (got " + Problem(ProductFormChecks.Problems(takenSku, addInput), "sku") + ")",
+    Problem(ProductFormChecks.Problems(takenSku, addInput), "sku") == "SKU KEY-01 is already taken. Next available: KEY-05.");
+
+var freeSku = GoodValues();
+freeSku.Sku = "KEY-05";
+Check("SKU free: fine", !ProductFormChecks.Problems(freeSku, addInput).ContainsKey("sku"));
+
+var skuOffFields = MockupFields();
+skuOffFields[0].Enabled = false;
+Check("SKU off: a taken SKU is no problem (its box isn't shown)",
+    !ProductFormChecks.Problems(takenSku, CheckInput(false, skuOffFields)).ContainsKey("sku"));
+
+var noPrice = GoodValues();
+noPrice.PriceText = "";
+Check("empty price: \"Price is required.\"", Problem(ProductFormChecks.Problems(noPrice, addInput), "price") == "Price is required.");
+
+var wordPrice = GoodValues();
+wordPrice.PriceText = "abc";
+Check("price \"abc\": the price range sentence  (got " + Problem(ProductFormChecks.Problems(wordPrice, addInput), "price") + ")",
+    Problem(ProductFormChecks.Problems(wordPrice, addInput), "price") == "Price must be from 0.00 to 9,999.99.");
+
+var bigPrice = GoodValues();
+bigPrice.PriceText = "10000";
+Check("price 10000: too big", Problem(ProductFormChecks.Problems(bigPrice, addInput), "price") == "Price must be from 0.00 to 9,999.99.");
+
+var shortPrice = GoodValues();
+shortPrice.PriceText = "6.5";
+Check("price \"6.5\": fine", !ProductFormChecks.Problems(shortPrice, addInput).ContainsKey("price"));
+Check("ReadPrice(\"6.5\") = 6.5", ProductFormChecks.ReadPrice("6.5") == 6.5m);
+Check("ReadPrice(\"abc\") = null", ProductFormChecks.ReadPrice("abc") is null);
+
+var noStock = GoodValues();
+noStock.StockText = "";
+Check("empty quantity: fine (counts as 0, like today)", !ProductFormChecks.Problems(noStock, addInput).ContainsKey("stock"));
+Check("ReadStock(\"\") = 0", ProductFormChecks.ReadStock("") == 0);
+Check("ReadStock(\" 12 \") = 12", ProductFormChecks.ReadStock(" 12 ") == 12);
+
+var halfStock = GoodValues();
+halfStock.StockText = "2.5";
+Check("quantity \"2.5\": refused  (got " + Problem(ProductFormChecks.Problems(halfStock, addInput), "stock") + ")",
+    Problem(ProductFormChecks.Problems(halfStock, addInput), "stock") == "Stock must be a whole number from 0 to 1,000,000.");
+
+var minusStock = GoodValues();
+minusStock.StockText = "-1";
+Check("quantity -1: refused", Problem(ProductFormChecks.Problems(minusStock, addInput), "stock") == "Stock must be a whole number from 0 to 1,000,000.");
+
+var badCost = GoodValues();
+badCost.FieldValues["cost"] = "abc";
+Check("More fields: a bad Cost shows under the cost box", ProductFormChecks.Problems(badCost, addInput).ContainsKey("cost"));
+
+var longDescription = GoodValues();
+longDescription.Description = new string('a', FieldLimits.DescriptionMax + 1);
+Check("description too long: under the description box",
+    Problem(ProductFormChecks.Problems(longDescription, addInput), "description") == $"Description must be {FieldLimits.DescriptionMax} characters or fewer.");
+
+var longNotes = GoodValues();
+longNotes.PatternNotes = new string('a', FieldLimits.DescriptionMax + 1);
+Check("pattern notes too long: under the patterns box",
+    Problem(ProductFormChecks.Problems(longNotes, addInput), "patterns") == $"Pattern notes must be {FieldLimits.DescriptionMax} characters or fewer.");
+
+// Edit: an own value that wasn't changed is never a problem (the DATA-2 review fix), even one the app can't check
+var newerFields = MockupFields();
+newerFields.Add(Field(19, "", "Rating", "stars", true, 11));
+var editInput = CheckInput(true, newerFields);
+editInput.LoadedCustomValues["19"] = "5";
+var unchanged = GoodValues();
+unchanged.FieldValues["19"] = "5";
+Check("Edit: an unchanged value of an unknown kind is no problem", !ProductFormChecks.Problems(unchanged, editInput).ContainsKey("19"));
+var changed = GoodValues();
+changed.FieldValues["19"] = "4";
+Check("Edit: a changed value of an unknown kind is refused", ProductFormChecks.Problems(changed, editInput).ContainsKey("19"));
 
 Console.WriteLine();
 Console.WriteLine($"{passed}/{total} passed");

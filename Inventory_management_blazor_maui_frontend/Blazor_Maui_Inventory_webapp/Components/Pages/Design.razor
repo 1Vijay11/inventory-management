@@ -395,6 +395,52 @@
         </Modal>
     </section>
 
+    @* P3-4 Step 2: the product form's pieces, with made-up data. Nothing is saved. *@
+    <section class="ds-section" id="ds-product-form" aria-labelledby="ds-product-form-heading">
+        <h2 class="ds-heading" id="ds-product-form-heading">Product form</h2>
+        <p class="ds-hint">The Add / Edit Product form with made-up data and one field of every kind. Nothing is saved.</p>
+
+        <div class="ds-pf-switches">
+            <Switch Checked="_pfEdit" CheckedChanged="SetPfEdit" data-test="pf-demo-edit">Edit (photo first)</Switch>
+            <Switch Checked="_pfSkuOn" CheckedChanged="SetPfSkuOn" data-test="pf-demo-sku">SKU on</Switch>
+            <Switch Checked="_pfCategoriesOn" CheckedChanged="SetPfCategoriesOn" data-test="pf-demo-cats">Categories on</Switch>
+            <Switch Checked="_pfSubcategoriesOn" CheckedChanged="SetPfSubcategoriesOn" data-test="pf-demo-subs">Subcategories on</Switch>
+            <Switch @bind-Checked="_pfShowErrors" data-test="pf-demo-errors">Show errors (as after Save)</Switch>
+        </div>
+
+        <div class="ds-pf">
+            <ProductForm Sections="_pfSections" Values="_pfValues" Problems="PfProblems" Fields="_pfFields"
+                         Categories="_pfCategories" SubCategories="_pfSubCategories" SuggestedSku="KEY-05"
+                         OnChange="PfChanged" OnEnter="PfEnter">
+                <Photo>
+                    <PhotoPicker ImageUrl="@_pfPhotoUrl" OnPhotoReady="PfPhotoReady" OnRemove="PfRemovePhoto" />
+                </Photo>
+                <Patterns>
+                    <PatternEditor @bind-Notes="_pfValues.PatternNotes" @bind-Notes:after="PfChanged"
+                                   NotesError="@PfProblem("patterns")" OnAdd="PfAddPatternAsync">
+                        @if (_pfEdit)
+                        {
+                            <PatternRow Name="Main pattern.pdf" HasFile="true" OnOpen="@(() => PfOpened("Main pattern.pdf"))"
+                                        OnRemove="@(() => PfOpened("removed Main pattern.pdf"))" />
+                            <PatternRow Name="YouTube tutorial" IsLink="true" Url="https://www.youtube.com/" OnRemove="@(() => PfOpened("removed YouTube tutorial"))" />
+                            <PatternRow Name="Size chart" Waiting="true" OnRemove="@(() => PfOpened("removed Size chart"))" />
+                            <PatternRow Name="Old link" IsLink="true" Url="ftp://example.com/chart" OnRemove="@(() => PfOpened("removed Old link"))" />
+                        }
+                        @for (var index = 0; index < _pfQueued.Count; index++)
+                        {
+                            var number = index;   // a copy for the click below (the loop's counter changes)
+                            var pattern = _pfQueued[index];
+                            <PatternRow Name="@pattern.Name" IsLink="@(pattern.Type == "link")" Url="@pattern.Url"
+                                        OnRemove="() => _pfQueued.RemoveAt(number)" />
+                        }
+                    </PatternEditor>
+                </Patterns>
+            </ProductForm>
+        </div>
+        <p class="ds-hint ds-row--top-gap">Enter pressed <span data-test="pf-enter-count">@_pfEnterCount</span> times.
+            Last pattern action: "<span data-test="pf-pattern-echo">@_pfPatternEcho</span>".</p>
+    </section>
+
     <section class="ds-section" aria-labelledby="ds-colours-heading">
         <h2 class="ds-heading" id="ds-colours-heading">Colours</h2>
         <p class="ds-hint">Brand @_shown.Brand. Each box shows the colour on screen now; the numbers are its light and dark values.</p>
@@ -740,6 +786,7 @@
         _shown = AppTheme.Current;
         WorkOutLabels();
         AppTheme.Changed += OnThemeChanged;
+        RebuildPfSections();   // the Product form section starts as an Add form
     }
 
     private void WorkOutLabels()
@@ -807,6 +854,180 @@
             _log?.Warn(ex, "Couldn't put the profile's theme back on /design.");
             _problem = "Couldn't read your layout profile. Restart the app to get your theme back.";
         }
+    }
+
+    // ── the Product form section (P3-4 Step 2) ──
+    private bool _pfEdit;
+    private bool _pfSkuOn = true;
+    private bool _pfCategoriesOn = true;
+    private bool _pfSubcategoriesOn = true;
+    private bool _pfShowErrors;
+    private int _pfEnterCount;
+    private string _pfPatternEcho = "";
+    private string? _pfPhotoUrl;
+    private readonly List<PatternQueueItem> _pfQueued = new();
+
+    private List<ProductFormSection> _pfSections = new();
+    private ProductFormValues _pfValues = new();
+    private readonly List<FieldDefinitionModel> _pfFields = PfDemoFields();
+
+    private readonly List<CategoryModel> _pfCategories = new()
+    {
+        new CategoryModel { Id = 1, Name = "Plushies" },
+        new CategoryModel { Id = 2, Name = "Keychains" },
+        new CategoryModel { Id = 3, Name = "Gifts" },
+        new CategoryModel { Id = 4, Name = "Seasonal" },
+        new CategoryModel { Id = 5, Name = "A category with a very long name that won't fit on a phone" },
+    };
+
+    private readonly List<SubCategoryModel> _pfSubCategories = new()
+    {
+        new SubCategoryModel { Id = 9, Name = "Keychains" },
+        new SubCategoryModel { Id = 10, Name = "Bunnies" },
+        new SubCategoryModel { Id = 11, Name = "Coasters" },
+    };
+
+    // One field of every kind, in Settings order (built-ins have a Key, own fields don't)
+    private static List<FieldDefinitionModel> PfDemoFields()
+    {
+        return new List<FieldDefinitionModel>
+        {
+            new FieldDefinitionModel { Id = 1, Key = "sku", Label = "SKU", Kind = "text", Enabled = true, IsBuiltin = true },
+            new FieldDefinitionModel { Id = 2, Key = "description", Label = "Description", Kind = "long_text", Enabled = true, IsBuiltin = true },
+            new FieldDefinitionModel { Id = 3, Key = "photo", Label = "Photo", Kind = "photo", Enabled = true, IsBuiltin = true },
+            new FieldDefinitionModel { Id = 17, Label = "Yarn weight", Kind = "choice", Enabled = true,
+                                       Choices = new List<string> { "Lace", "Fingering", "DK", "Worsted", "Bulky" } },
+            new FieldDefinitionModel { Id = 4, Key = "patterns", Label = "Patterns", Kind = "patterns", Enabled = true, IsBuiltin = true },
+            new FieldDefinitionModel { Id = 18, Label = "Hook size", Kind = "text", Enabled = true },
+            new FieldDefinitionModel { Id = 6, Key = "cost", Label = "Cost", Kind = "money", Enabled = true, IsBuiltin = true },
+            new FieldDefinitionModel { Id = 5, Key = "low_stock_level", Label = "Low stock level", Kind = "whole_number", Enabled = true, IsBuiltin = true },
+            new FieldDefinitionModel { Id = 19, Label = "Gift wrapped", Kind = "yes_no", Enabled = true },
+            new FieldDefinitionModel { Id = 20, Label = "Made on", Kind = "date", Enabled = true },
+            new FieldDefinitionModel { Id = 21, Label = "Hours to make", Kind = "decimal", Enabled = true },
+            new FieldDefinitionModel { Id = 22, Label = "Pieces", Kind = "whole_number", Enabled = true },
+            new FieldDefinitionModel { Id = 23, Label = "Care notes", Kind = "long_text", Enabled = true },
+            new FieldDefinitionModel { Id = 9, Key = "created_at", Label = "Created at", Kind = "date", Enabled = true, IsBuiltin = true },
+            new FieldDefinitionModel { Id = 24, Label = "Rating", Kind = "stars", Enabled = true },   // a kind only a newer app knows
+        };
+    }
+
+    // The problems, worked out again on every redraw (so they follow your typing), only once "Show errors" is on
+    private Dictionary<string, string>? PfProblems
+    {
+        get
+        {
+            if (!_pfShowErrors) return null;
+            var input = new ProductFormCheckInput
+            {
+                Sections = _pfSections,
+                Fields = _pfFields,
+                SuggestedSku = "KEY-05",
+                LoadedCustomValues = _pfEdit ? PfEditValues().FieldValues : new Dictionary<string, string>(),
+            };
+            input.TakenSkus.Add("KEY-01");   // try typing KEY-01 into SKU
+            return ProductFormChecks.Problems(_pfValues, input);
+        }
+    }
+
+    private string? PfProblem(string box)
+    {
+        var problems = PfProblems;
+        if (problems is null) return null;
+        if (problems.TryGetValue(box, out var problem)) return problem;
+        return null;
+    }
+
+    // What an Edit form starts with (an old pick-list value, a value of an unknown kind, a Created at)
+    private static ProductFormValues PfEditValues()
+    {
+        var values = new ProductFormValues
+        {
+            Name = "Mini keychain", Sku = "KEY-04", PriceText = "6.00", StockText = "14",
+            Description = "Tiny amigurumi, 6 cm. Safety eyes, stuffed firm.",
+            CategoryIds = new List<int> { 2, 3 }, SubCategoryId = "9",
+        };
+        values.FieldValues["17"] = "Chunky";       // taken out of the pick list after it was saved
+        values.FieldValues["18"] = "3 mm";
+        values.FieldValues["cost"] = "1.20";
+        values.FieldValues["created_at"] = "2026-11-12";
+        values.FieldValues["24"] = "5";
+        return values;
+    }
+
+    private void RebuildPfSections()
+    {
+        // The demo's own switches stand in for the account's settings
+        foreach (var field in _pfFields)
+        {
+            if (field.Key == "sku") field.Enabled = _pfSkuOn;
+        }
+        _pfSections = ProductFormLayout.Sections(new ProductFormChoices
+        {
+            IsEdit = _pfEdit,
+            CategoriesOn = _pfCategoriesOn,
+            SubcategoriesOn = _pfSubcategoriesOn,
+            Fields = _pfFields,
+        });
+    }
+
+    private void SetPfEdit(bool on)
+    {
+        _pfEdit = on;
+        _pfValues = on ? PfEditValues() : new ProductFormValues();
+        _pfQueued.Clear();
+        RebuildPfSections();
+    }
+
+    private void SetPfSkuOn(bool on)
+    {
+        _pfSkuOn = on;
+        RebuildPfSections();
+    }
+
+    private void SetPfCategoriesOn(bool on)
+    {
+        _pfCategoriesOn = on;
+        RebuildPfSections();
+    }
+
+    private void SetPfSubcategoriesOn(bool on)
+    {
+        _pfSubcategoriesOn = on;
+        RebuildPfSections();
+    }
+
+    // Nothing to do: being called is enough to redraw the page (and so the problems)
+    private void PfChanged()
+    {
+    }
+
+    private void PfEnter()
+    {
+        _pfEnterCount++;
+    }
+
+    private void PfPhotoReady(ShrunkPhoto photo)
+    {
+        _pfPhotoUrl = $"data:{photo.ContentType};base64,{Convert.ToBase64String(photo.Bytes)}";
+    }
+
+    private void PfRemovePhoto()
+    {
+        _pfPhotoUrl = null;
+    }
+
+    // Like Add Product: the pattern only goes into the list (null = it worked)
+    private Task<string?> PfAddPatternAsync(PatternQueueItem pattern)
+    {
+        _pfQueued.Add(pattern);
+        _pfPatternEcho = $"added {pattern.Name}";
+        StateHasChanged();
+        return Task.FromResult<string?>(null);
+    }
+
+    private void PfOpened(string what)
+    {
+        _pfPatternEcho = what;
     }
 
     public void Dispose()

@@ -321,3 +321,22 @@
     outline-offset: 2px;
     border-radius: var(--radius-sm);
 }
+
+/* P3-4: the Product form section. The switches in two columns on Windows; the form as wide as on the real page (720 px). */
+.ds-pf-switches {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-1) var(--space-5);
+    max-width: 720px;
+    margin-bottom: var(--space-4);
+}
+
+@media (min-width: 768px) {
+    .ds-pf-switches {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.ds-pf {
+    max-width: 720px;
+}

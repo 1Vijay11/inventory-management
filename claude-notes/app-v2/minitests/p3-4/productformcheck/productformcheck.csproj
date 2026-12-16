@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Phase 3.4: links the app's own Add / Edit Product logic (no copies) and checks it: which sections and boxes the form
        shows and in what order (ProductFormLayout), and the DATA-5 subcategory price question (SubcategoryPrices).
+       Step 2: the problem under each box (ProductFormChecks).
        Run: dotnet run -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -13,6 +14,9 @@
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Products/ProductFormChoices.cs" Link="ProductFormChoices.cs" />
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Products/ProductFormSection.cs" Link="ProductFormSection.cs" />
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Products/SubcategoryPrices.cs" Link="SubcategoryPrices.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Products/ProductFormValues.cs" Link="ProductFormValues.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Products/ProductFormChecks.cs" Link="ProductFormChecks.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Products/ProductFormCheckInput.cs" Link="ProductFormCheckInput.cs" />
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Products/ProductFormFields.cs" Link="ProductFormFields.cs" />
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Products/FieldValueRules.cs" Link="FieldValueRules.cs" />
     <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/offline/FieldLimits.cs" Link="FieldLimits.cs" />

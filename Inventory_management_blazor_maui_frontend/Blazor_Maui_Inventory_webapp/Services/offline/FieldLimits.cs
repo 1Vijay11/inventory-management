@@ -301,12 +301,13 @@ public static class FieldLimits
 	}
 
 	// Numbers in sentences always look the same, whatever language the phone is set to: 1,000,000 and 9,999.99
-	private static string FormatWholeNumber(int number)
+	// (public since P3-4: ProductFormChecks uses them for "abc" typed in Price / Quantity, so it reads like the range sentence)
+	public static string FormatWholeNumber(int number)
 	{
 		return number.ToString("N0", CultureInfo.InvariantCulture);
 	}
 
-	private static string FormatMoney(decimal amount)
+	public static string FormatMoney(decimal amount)
 	{
 		return amount.ToString("N2", CultureInfo.InvariantCulture);
 	}

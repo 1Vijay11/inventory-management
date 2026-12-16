@@ -91,3 +91,55 @@ Nothing visible changed. Three small plain-C# classes in `Services/Products/` (n
 
 **Check:** `minitests/p3-4/productformcheck` (links the app's files, no copies). It failed first (the classes didn't exist),
 now **42/42**. Windows + Android build 0 errors (built into scratch folders: the Debug app and Visual Studio hold the normal ones).
+
+## Step 2 · the shared form pieces (2026-12-16) ✅
+
+Still nothing changes on the real pages except one thing: their More fields boxes are now the Phase 2 boxes (the old pages
+already used `FieldEditor`). Everything else is on `/design` ("Product form"), with made-up data; Steps 3 + 5 put it into
+Add / Edit Product.
+
+**Who does what.** The page owns the data and the saving; the pieces only draw and check what's typed:
+
+```
+ page (Add / Edit, Steps 3 + 5)
+   ├─ ProductFormLayout.Sections(...)   which sections / boxes, in what order          (Step 1)
+   ├─ ProductFormValues                 what's typed, as text, changed in place by the form
+   ├─ ProductFormChecks.Problems(...)   box key -> sentence, after the first Save press
+   └─ <ProductForm Sections Values Problems Fields Categories SubCategories SuggestedSku OnChange OnEnter>
+         ├─ TextField / Select / Switch  Name, SKU (+ "Use KEY-05"), Price ($), Quantity, Discontinued, Subcategory
+         ├─ <CategoryPicker>             the tick pills (the shared Chip)
+         ├─ <FieldEditor> per More field TextField / Select / calendar box / read-only, by the field's kind
+         ├─ Photo slot    -> the page puts <PhotoPicker OnPhotoReady OnRemove> here
+         └─ Patterns slot -> the page puts <PatternEditor OnAdd> with its <PatternRow>s here
+```
+
+- **`ProductFormValues`** (plain class): name, SKU, price text, quantity text, discontinued, description, pattern notes,
+  category ids, subcategory id ("" = none), and the More fields values. Price and quantity are kept as typed (text), because
+  the boxes are text boxes now and "abc" has to be kept to say what's wrong with it.
+- **`ProductFormChecks`** (plain class): the five checks both pages had their own copy of, in one place. Only the boxes that are
+  on the form are checked. Same sentences as before; `ReadPrice` / `ReadStock` turn the text into numbers for Save (empty
+  quantity = 0, as before). One difference: description / pattern notes problems now show **under their box**, not in the red
+  message at the top. `FieldLimits.FormatMoney` / `FormatWholeNumber` became public so "abc" in Price gets the same sentence as
+  a price out of range ("Price must be from 0.00 to 9,999.99.").
+- **`ProductForm`**: draws the sections. Every change calls `OnChange`, so the page draws again and the problems follow your
+  typing. Widths are CSS only: each box is "pair" (Price, Quantity: half everywhere), "half" (half on Windows, whole on
+  phones) or "full". Labels in the card become small coral capitals (`::deep` on the pieces' own labels, so they look normal
+  everywhere else).
+- **`CategoryPicker`**: one `Chip` per category; ticking makes a new list and hands it back.
+- **`FieldEditor`**: no browser control left: Yes / No and pick lists are `Select` ("Not set" first, so empty stays different
+  from "no"); a date is the new `TextFieldType.Date` (Q-S1: the system's own calendar, always "2026-12-31").
+- **`PhotoPicker`**: the box is the button. The real file input lies invisibly over the whole box, so a click, a tap or
+  Tab + Enter opens the picker with no JavaScript. It reads, shrinks and checks the photo (the code both pages had, word for
+  word) and hands the ready photo to the page; Add keeps it until Save, Edit sends it at once. Mouse: "Change photo" + X on
+  hover / keyboard focus. Finger (`hover: none`): camera badge, X always there.
+- **`PatternEditor`**: File / Link / Notes (`Segmented`, which can now show an icon per option), the same checks and sentences
+  as before, then `OnAdd(pattern)`. `OnAdd` is a plain `Func` that answers null (it worked, the boxes empty) or a sentence
+  (shown, the boxes keep what you typed), because Edit's upload can fail and an EventCallback can't answer.
+- **`PatternRow`**: one pattern. The name opens it when it can (saved file, web link), says "(uploads when you're back
+  online)" for a waiting file, and is plain text for a non-web link, as on Edit Product today.
+
+**Checks:** `productformcheck` 64/64 (22 new rows, failed first: no classes); `t_productform_live.mjs design` 58/58 (order,
+switched-off boxes, widths at 390 / 1280, pills, Use SKU, Enter, errors follow typing, patterns, photo pick / hover / remove,
+Edit's read-only boxes, dark date box); uicheck design 390 + 1280, light + dark + reduce motion; `t_settings_live design` 42/42
+and `device` 26/26 (Segmented changed); cssrules (now also checks `Components/Products`); iconcheck (6 new Lucide icons:
+image, camera, file, external-link, file-text, upload); old `/add-product` loads, no errors; Windows + Android 0 errors.

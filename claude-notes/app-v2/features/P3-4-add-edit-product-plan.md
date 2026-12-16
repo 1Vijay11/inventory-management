@@ -262,7 +262,10 @@ no `ProductFormLayout`, no `SubcategoryPrices`). Rows:
 Then `MoreFields` callers (both pages) are switched to `ProductFormLayout` in Steps 3 + 5, not now (the old pages keep working
 untouched until they're rebuilt).
 
-## Step 2 in detail (written 2026-12-16, before any code; waiting for your OK)
+## Step 2 in detail (written 2026-12-16, before any code)
+
+*✅ Built 2026-12-16 (your "continue with both picks"): productformcheck 64/64, t_productform_live design 58/58, Windows +
+Android 0 errors. Flow doc "Step 2".*
 
 **Goal:** the form's pieces exist, look like the round 4 mockup and work on `/design`. The two real pages are **not touched**
 (they change in Steps 3 + 5), so nothing you use today moves yet.

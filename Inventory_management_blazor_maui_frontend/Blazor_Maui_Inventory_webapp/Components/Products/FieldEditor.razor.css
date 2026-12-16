@@ -1,0 +1,29 @@
+/* P3-4: the read-only boxes (Created at, a kind only a newer app knows) and the small note line. Only tokens.css values.
+   The "LABEL" look comes from ProductForm (.pf-label). */
+.pf-readonly {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+/* as tall as a text box, so a row with a box beside it lines up */
+.pf-readonly__value {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    min-height: 48px;
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-base);
+}
+
+.pf-note {
+    margin: var(--space-1) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+}
+
+.pf-readonly__value .pf-note {
+    margin: 0;
+}

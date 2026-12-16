@@ -5,6 +5,24 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-16 — P3-4 Step 2 (user: "continue with both picks" = Q-S1, Q-S2; the rest are Claude's calls, all can change)
+- **Q-S1: date fields open the system's own calendar** (`TextFieldType.Date`). *Why:* not a browser dropdown, and it always
+  gives "2026-12-31", the form the server wants.
+- **Q-S2: the checks moved now** into `ProductFormChecks` (+ `ProductFormValues`, `ProductFormCheckInput`). *Why:* the form
+  shows its errors on `/design`, and the two pages stop having two copies.
+- **Price / Quantity are text boxes**; "abc" in Price gets the range sentence ("Price must be from 0.00 to 9,999.99."), not a
+  new one. *Why:* one sentence that says what IS allowed; `FieldLimits.FormatMoney` / `FormatWholeNumber` made public for it.
+- **Description / pattern notes problems show under their own box** (before: the red message at the top). *Why:* the form
+  now has an error line under every box; the sentence is the same.
+- **Only boxes on the form are checked.** *Why:* a hidden box can't be fixed by the user; its value came from the server.
+- **Photo / pattern pieces never save**; they hand the photo / pattern to the page. *Why:* Add and Edit save at different
+  times. `PatternEditor.OnAdd` is a `Func` returning null or a sentence (an EventCallback can't answer).
+- **Hover vs finger is chosen with `@media (hover: ...)`**, not screen width. *Why:* that's what the user asked ("phones have
+  no hover"); a touch laptop gets the always-visible X.
+- **`Segmented` can show icons** (optional `Icons` list). *Why:* the user wanted the old File / Link / Notes icons back (round 3).
+- **cssrules now also checks `Components/Products`.**
+- **Yes / No keeps "Not set"** as its first option (as before), so empty stays different from "no".
+
 ## 2026-12-16 — Page titles follow the theme (user)
 - "Yes, however should match the overall theme": every page title uses `--color-accent-text` (worked out from the brand
   colour; themecheck already proves it is >= 4.5:1 on every background for any brand, light + dark). Done now for Home and

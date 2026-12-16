@@ -1,0 +1,51 @@
+/* P3-4: one pattern in the list. Only tokens.css values. */
+.pr {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 48px;
+    padding: 0 0 0 var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-soft);
+    color: var(--color-accent-text);
+}
+
+.pr + .pr {
+    margin-top: var(--space-2);
+}
+
+.pr-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;   /* a long file name wraps instead of pushing the X off the card */
+    color: var(--color-text);
+    font-size: var(--text-base);
+}
+
+/* the name as a link (a saved file or a web link): coral words, underlined on hover */
+.pr-link {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    text-align: left;
+    color: var(--color-accent-text);
+    font-weight: var(--weight-mid);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.pr-link:hover {
+    text-decoration: underline;
+}
+
+.pr-link:disabled {
+    cursor: default;
+    color: var(--color-text-muted);
+}
+
+.pr-note {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+}

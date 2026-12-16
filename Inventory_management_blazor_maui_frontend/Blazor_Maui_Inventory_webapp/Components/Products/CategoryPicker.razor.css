@@ -1,0 +1,17 @@
+/* P3-4: the category pills. Only tokens.css values. The "CATEGORIES" label's look comes from ProductForm (.pf-label). */
+.pf-cats__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+/* a pill never gets wider than the card (a long name ends in "...") */
+.pf-cats__list ::deep .ui-chip {
+    max-width: 100%;
+}
+
+.pf-cats__empty {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+}

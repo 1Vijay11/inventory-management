@@ -1,0 +1,199 @@
+@* P3-4: the Add / Edit Product form (mockups round 2 + 4). Both pages use it; each page keeps only its own job (load, save,
+   delete). The form only DRAWS:
+   - Sections: what to draw and in what order (ProductFormLayout.Sections; Add and Edit only differ in the order).
+   - Values: what's typed, changed in place as you type (ProductFormValues). OnChange tells the page after every change, so
+     a page showing errors can work them out again (ProductFormChecks) and the sentences follow your typing.
+   - Problems: box key -> sentence. null until the first Save press (errors only show after Save, like before P3-4).
+   - Photo / Patterns: the page puts its PhotoPicker / PatternEditor here, because Add and Edit save those differently.
+   Layout: at most two boxes in a row on Windows (Name + SKU, Price + Quantity, More fields two by two); on phones one per
+   row, except Price + Quantity which stay side by side (both short). That's all CSS: each box says how wide it wants to be.
+   Use: <ProductForm Sections="_sections" Values="_values" Problems="_problems" Fields="_fields" Categories="..."
+                     SubCategories="..." SuggestedSku="..." OnChange="..." OnEnter="SaveAsync">
+            <Photo>...</Photo> <Patterns>...</Patterns>
+        </ProductForm> *@
+
+<div class="pf-card" data-test="product-form">
+    @foreach (var section in Sections)
+    {
+        var headingId = $"{_id}-{section.Key}";
+        <section class="pf-section" data-section="@section.Key" aria-labelledby="@headingId">
+            <h2 class="pf-section__title" id="@headingId">@section.Title</h2>
+
+            @if (section.Key == "photo")
+            {
+                @* The old page's "hero": the photo on the left, the description on the right (phones: one under the other) *@
+                <div class="pf-hero @(section.Boxes.Contains("photo") ? "" : "pf-hero--no-photo")">
+                    @if (section.Boxes.Contains("photo"))
+                    {
+                        <div class="pf-hero__photo" data-box="photo">@Photo</div>
+                    }
+                    @if (section.Boxes.Contains("description"))
+                    {
+                        <div class="pf-hero__text" data-box="description">
+                            <TextField Label="Description" Type="TextFieldType.LongText" @bind-Value="Values.Description"
+                                       @bind-Value:after="ChangedAsync" Error="@ProblemFor("description")"
+                                       Placeholder="Yarn colour, hook size, time to make..." MaxLength="@FieldLimits.DescriptionMax"
+                                       data-test="pf-description" />
+                        </div>
+                    }
+                </div>
+            }
+            else if (section.Key == "patterns")
+            {
+                <div data-box="patterns">@Patterns</div>
+            }
+            else
+            {
+                <div class="pf-grid">
+                    @foreach (var box in section.Boxes)
+                    {
+                        <div class="pf-box @WidthClass(box, section)" data-box="@box">
+                            @if (box == "name")
+                            {
+                                <TextField Label="Product name" @bind-Value="Values.Name" @bind-Value:after="ChangedAsync"
+                                           Error="@ProblemFor("name")" Placeholder="e.g. Bunny" MaxLength="@FieldLimits.ProductNameMax"
+                                           @onkeydown="OnKeyDown" data-test="pf-name" />
+                            }
+                            else if (box == "sku")
+                            {
+                                <TextField Label="SKU" @bind-Value="Values.Sku" @bind-Value:after="ChangedAsync" Error="@ProblemFor("sku")"
+                                           Placeholder="@(SuggestedSku == "" ? "Optional" : $"e.g. {SuggestedSku}")"
+                                           MaxLength="@FieldLimits.SkuMaxLength" autocomplete="off" @onkeydown="OnKeyDown" data-test="pf-sku" />
+                                @* DATA-1: optional. The button fills in the next free SKU (an empty box = no SKU, that's fine). *@
+                                @if (SuggestedSku != "" && Values.Sku.Trim() == "")
+                                {
+                                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="UseSuggestedSkuAsync"
+                                            data-test="pf-use-sku">Use @SuggestedSku</Button>
+                                }
+                            }
+                            else if (box == "price")
+                            {
+                                <TextField Label="Price" Type="TextFieldType.Decimal" Prefix="$" Placeholder="0.00" MaxLength="10"
+                                           @bind-Value="Values.PriceText" @bind-Value:after="ChangedAsync" Error="@ProblemFor("price")"
+                                           @onkeydown="OnKeyDown" data-test="pf-price" />
+                            }
+                            else if (box == "stock")
+                            {
+                                <TextField Label="Quantity" Type="TextFieldType.Number" Placeholder="0" MaxLength="9"
+                                           @bind-Value="Values.StockText" @bind-Value:after="ChangedAsync" Error="@ProblemFor("stock")"
+                                           @onkeydown="OnKeyDown" data-test="pf-stock" />
+                            }
+                            else if (box == "discontinued")
+                            {
+                                <Switch @bind-Checked="Values.Discontinued" @bind-Checked:after="ChangedAsync" data-test="pf-discontinued">Discontinued</Switch>
+                            }
+                            else if (box == "categories")
+                            {
+                                <CategoryPicker Categories="Categories" @bind-Values="Values.CategoryIds" @bind-Values:after="ChangedAsync" />
+                            }
+                            else if (box == "subcategory")
+                            {
+                                <Select Label="Subcategory" Options="SubCategoryOptions" Placeholder="No subcategory"
+                                        @bind-Value="Values.SubCategoryId" @bind-Value:after="ChangedAsync" data-test="pf-subcategory" />
+                            }
+                            else
+                            {
+                                var field = FieldFor(box);
+                                if (field is not null)
+                                {
+                                    <FieldEditor Field="field" Value="@FieldValue(box)" ValueChanged="(text) => SetFieldAsync(box, text)"
+                                                 Error="@ProblemFor(box)" OnEnter="OnEnter" />
+                                }
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public List<ProductFormSection> Sections { get; set; } = new();
+    [Parameter, EditorRequired] public ProductFormValues Values { get; set; } = new();
+    [Parameter] public Dictionary<string, string>? Problems { get; set; }          // null = don't show any yet
+    [Parameter] public List<FieldDefinitionModel> Fields { get; set; } = new();     // to find each More fields box's field
+    [Parameter] public List<CategoryModel> Categories { get; set; } = new();
+    [Parameter] public List<SubCategoryModel> SubCategories { get; set; } = new();
+    [Parameter] public string SuggestedSku { get; set; } = "";
+    [Parameter] public EventCallback OnChange { get; set; }   // something was typed / picked
+    [Parameter] public EventCallback OnEnter { get; set; }    // Enter in a one-line box: Save, like before P3-4
+    [Parameter] public RenderFragment? Photo { get; set; }
+    [Parameter] public RenderFragment? Patterns { get; set; }
+
+    // Each form on a page needs its own heading ids (for aria-labelledby)
+    private readonly string _id = "pf-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+
+    // "No subcategory" first, then the subcategories (their ids as text: the Select works in text)
+    private List<(string Value, string Label)> SubCategoryOptions
+    {
+        get
+        {
+            var options = new List<(string Value, string Label)> { ("", "No subcategory") };
+            foreach (var subCategory in SubCategories)
+            {
+                options.Add((subCategory.Id.ToString(), subCategory.Name));
+            }
+            return options;
+        }
+    }
+
+    // How wide a box is. Phones: full width, except Price + Quantity (half each). Windows: half, except the boxes that need
+    // the whole row (Discontinued, Categories, Subcategory, a long text field, and Name when there's no SKU next to it).
+    private string WidthClass(string box, ProductFormSection section)
+    {
+        if (box == "price" || box == "stock") return "pf-box--pair";
+        if (box == "discontinued" || box == "categories" || box == "subcategory") return "pf-box--full";
+        if (box == "name" && !section.Boxes.Contains("sku")) return "pf-box--full";
+
+        var field = FieldFor(box);
+        if (field is not null && field.Kind == FieldValueRules.KindLongText) return "pf-box--full";
+
+        return "pf-box--half";
+    }
+
+    // The field a More fields box belongs to ("cost" or "17" -> its FieldDefinitionModel)
+    private FieldDefinitionModel? FieldFor(string box)
+    {
+        foreach (var field in Fields)
+        {
+            if (ProductFormFields.ValueKey(field) == box) return field;
+        }
+        return null;
+    }
+
+    private string? ProblemFor(string box)
+    {
+        if (Problems is null) return null;
+        if (Problems.TryGetValue(box, out var problem)) return problem;
+        return null;
+    }
+
+    private string FieldValue(string box)
+    {
+        if (Values.FieldValues.TryGetValue(box, out var text)) return text;
+        return "";
+    }
+
+    private async Task SetFieldAsync(string box, string text)
+    {
+        Values.FieldValues[box] = text;
+        await ChangedAsync();
+    }
+
+    private async Task UseSuggestedSkuAsync()
+    {
+        Values.Sku = SuggestedSku;
+        await ChangedAsync();
+    }
+
+    private async Task ChangedAsync()
+    {
+        await OnChange.InvokeAsync();
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await OnEnter.InvokeAsync();
+    }
+}
