@@ -47,7 +47,14 @@ public static class HomeColumns
 			categories.Sortable = false;
 			columns.Add(categories);
 		}
-		if (subcategoriesOn) columns.Add(Make("subcategory", "Subcategory", TextWidth, false, "text"));
+		if (subcategoriesOn)
+		{
+			// Can't sort: the list's rows are groups and single products, and neither has a subcategory of its own (a group IS
+			// one), so sorting by it changed nothing (user asked, 2026-12-15). The column still shows a product's group.
+			var subcategory = Make("subcategory", "Subcategory", TextWidth, false, "text");
+			subcategory.Sortable = false;
+			columns.Add(subcategory);
+		}
 		columns.Add(Make("discontinued", "Discontinued", ShortTextWidth, false, "text"));
 		if (builtInsOn.Contains("cost"))
 		{

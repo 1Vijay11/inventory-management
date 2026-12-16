@@ -5,7 +5,7 @@
      1. Show (saved for this device, works offline): Show out of stock, Show discontinued. The page saves them in the layout.
      2. Only (memory only): Low stock, Out of stock, Discontinued chips.
      3. Categories (memory only, only when categories are on): a chip each; a product must have EVERY picked one.
-     4. Price (memory only): Min and Max.
+     4. Price (memory only): a slider with two handles (Step 4b, HomePriceSlider).
    Filters work the moment they're tapped (no Apply step), so "Done" only closes. The Modal keeps Clear all / Done in sight
    at the bottom while the middle scrolls (FIX-15); every switch row and chip is a whole tap target (FIX-16). *@
 
@@ -42,8 +42,8 @@
 
             <section class="home-sheet__part" aria-labelledby="sheet-price">
                 <h3 class="home-sheet__heading" id="sheet-price">Price</h3>
-                <HomePriceRange MinPrice="TemporaryFilters.Current.MinPrice" MaxPrice="TemporaryFilters.Current.MaxPrice"
-                                OnChanged="OnChanged" ClearCount="ClearCount" TestName="sheet-price" />
+                <HomePriceSlider MinPrice="TemporaryFilters.Current.MinPrice" MaxPrice="TemporaryFilters.Current.MaxPrice"
+                                 HighestPrice="HighestPrice" OnChanged="OnChanged" TestName="sheet-price" />
             </section>
         </div>
     </ChildContent>
@@ -62,7 +62,7 @@
     [Parameter] public EventCallback<bool> ShowDiscontinuedChanged { get; set; }
     [Parameter] public bool CategoriesOn { get; set; }
     [Parameter] public List<string> CategoryNames { get; set; } = new();
-    [Parameter] public int ClearCount { get; set; }                 // see HomePriceRange
+    [Parameter] public decimal HighestPrice { get; set; }           // the price slider's right end
     [Parameter] public EventCallback OnChanged { get; set; }        // a memory-only filter changed: the page redraws
     [Parameter] public EventCallback OnClearAll { get; set; }       // the page clears the filters (not the Show switches)
 

@@ -1,0 +1,79 @@
+@* Phase 3.3 (Step 4b): a slider with TWO handles, for "from ... to ..." (the price filter). Drag either handle, or Tab to it
+   and use the arrow keys.
+   How it's built: two real <input type="range"> lie on top of each other on one track. Only their round handles take
+   taps (the CSS lets taps through the rest), so each handle is a real slider for the keyboard and screen readers.
+   The handles never pass each other (user, 2026-12-15): drag the high one below the low one and it pushes the low one
+   down with it, and the other way round. So the first handle is always Low and the second always High.
+   Use: <RangeSlider Min="0" Max="38" Step="1" Low="_low" High="_high" OnChange="SetRange" LowLabel="Lowest price"
+                     HighLabel="Highest price" LowText="$5" HighText="$20" />
+   Anything else written on <RangeSlider ...> (data-test) goes onto its outer box. *@
+
+<div @attributes="AdditionalAttributes" class="ui-range" style="@FillStyle">
+    <div class="ui-range__track" aria-hidden="true">
+        <div class="ui-range__fill"></div>
+    </div>
+    <input type="range" class="ui-range__input" min="@Min" max="@Max" step="@Step"
+           aria-label="@LowLabel" aria-valuetext="@LowText"
+           @bind:get="_low" @bind:set="SetLowAsync" @bind:event="oninput" data-handle="low" />
+    <input type="range" class="ui-range__input" min="@Min" max="@Max" step="@Step"
+           aria-label="@HighLabel" aria-valuetext="@HighText"
+           @bind:get="_high" @bind:set="SetHighAsync" @bind:event="oninput" data-handle="high" />
+</div>
+
+@code {
+    [Parameter] public int Min { get; set; }
+    [Parameter] public int Max { get; set; } = 100;
+    [Parameter] public int Step { get; set; } = 1;
+    [Parameter] public int Low { get; set; }
+    [Parameter] public int High { get; set; } = 100;
+    [Parameter] public EventCallback<(int Low, int High)> OnChange { get; set; }
+    [Parameter] public string LowLabel { get; set; } = "Lowest";     // what a screen reader calls the lower handle
+    [Parameter] public string HighLabel { get; set; } = "Highest";
+    [Parameter] public string? LowText { get; set; }                  // what it reads for its value ("$5"); empty = the number
+    [Parameter] public string? HighText { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    // The two handles' values. _low is never above _high.
+    private int _low;
+    private int _high;
+
+    protected override void OnParametersSet()
+    {
+        // The page changed the range (first draw, or "Clear filters"): put the handles there
+        _low = Low;
+        _high = High;
+    }
+
+    private async Task SetLowAsync(int value)
+    {
+        _low = value;
+        if (_low > _high) _high = _low;   // dragged past the high handle: push it up too
+        await TellPageAsync();
+    }
+
+    private async Task SetHighAsync(int value)
+    {
+        _high = value;
+        if (_high < _low) _low = _high;   // dragged below the low handle: push it down too
+        await TellPageAsync();
+    }
+
+    private async Task TellPageAsync()
+    {
+        await OnChange.InvokeAsync((_low, _high));
+    }
+
+    // Where the coral fill starts and ends, as a share of the track ("--low: 13%; --high: 52%")
+    private string FillStyle
+    {
+        get
+        {
+            var size = Max - Min;
+            if (size <= 0) size = 1;
+            var low = (_low - Min) * 100.0 / size;
+            var high = (_high - Min) * 100.0 / size;
+            var culture = System.Globalization.CultureInfo.InvariantCulture;   // CSS needs "12.5", never "12,5"
+            return $"--low: {low.ToString("0.##", culture)}%; --high: {high.ToString("0.##", culture)}%";
+        }
+    }
+}

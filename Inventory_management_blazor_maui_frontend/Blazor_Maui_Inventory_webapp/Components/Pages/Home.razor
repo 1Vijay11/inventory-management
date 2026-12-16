@@ -23,7 +23,7 @@
      HomeColumns  -> which columns, and what each cell says
      HomeRows     -> which lines the table draws (groups open / shut, flat while searching, page size)
    Phone: search + one Filters button that opens a sheet (Components/Home/HomeFilterSheet). Windows (768 px and wider):
-   the same choices in one bar above the table. Both are on the page; the CSS shows the right one.
+   a row of filter buttons under the search (Step 4b), each opening a small panel. Both are on the page; the CSS shows one.
    Step 5 adds the two picker sheets (stat cards, columns). Until then the cards and columns are this device's saved ones. *@
 
 <div class="home-page ui-screen">
@@ -81,11 +81,11 @@
             <div class="home-tools">
                 <div class="home-search">
                     <Icon Name="search" Size="18" />
-                    <input type="search" class="home-search__input" placeholder="Search products" aria-label="Search products"
+                    <input type="search" class="home-search__input" placeholder="Search" aria-label="Search products"
                            maxlength="@FieldLimits.SearchTextMax" autocomplete="off" data-test="home-search"
                            @bind:get="TemporaryFilters.Current.CurrentSearch" @bind:set="SetSearch" @bind:event="oninput" />
                 </div>
-                @* Phone only (the CSS hides it on Windows, where the bar below shows everything) *@
+                @* Phone only (the CSS hides it on Windows, where the filter buttons sit beside the search) *@
                 <div class="home-tools__filters">
                     <Button Icon="sliders-horizontal" OnClick="OpenFilterSheet" aria-label="@FiltersButtonName" data-test="home-filters">
                         Filters
@@ -95,35 +95,50 @@
                         }
                     </Button>
                 </div>
-            </div>
 
-            @* Windows only: the same choices as the sheet, in one bar *@
-            <div class="home-bar" data-test="home-bar">
-                @if (_categoriesOn && _categories.Count > 0)
+                @* Windows only (Step 4b, mockup A + user's changes 2026-12-15): ONE filter bar as wide as the table: the search
+                   fills what's left of the row, then [Categories ▾] [Price ▾] and the two Show switches. Each button's words say
+                   what's on ("Out of stock", "2 filters", "$5 – $20"). Filters work as you tap; the phone has them in its sheet. *@
+                <div class="home-bar" role="group" aria-label="Filters" data-test="home-bar">
+                @* Stock + Categories in ONE drop-down (user, 2026-12-15, "like how we had it before"): the stock choices at the
+                   top, a line, then the categories *@
+                <FilterButton Text="@HomeFilterText.CategoryButtonText(TemporaryFilters.Current, ShowCategoryChoices)"
+                              Active="CategoryButtonOn" Icon="tag" data-test="bar-categories">
+                    <p class="home-bar__hint">Only show</p>
+                    <Checkbox Checked="TemporaryFilters.Current.OnlyLowStock" CheckedChanged="SetOnlyLow" data-test="bar-only-low">Low stock</Checkbox>
+                    <Checkbox Checked="TemporaryFilters.Current.OnlyOutOfStock" CheckedChanged="SetOnlyOut" data-test="bar-only-out">Out of stock</Checkbox>
+                    <Checkbox Checked="TemporaryFilters.Current.OnlyDiscontinued" CheckedChanged="SetOnlyDiscontinued" data-test="bar-only-disc">Discontinued</Checkbox>
+                    @if (ShowCategoryChoices)
+                    {
+                        <hr class="home-bar__line" />
+                        <p class="home-bar__hint">Products in every picked category</p>
+                        @foreach (var name in CategoryNames)
+                        {
+                            <Checkbox Checked="TemporaryFilters.Current.SelectedCategories.Contains(name)"
+                                      CheckedChanged="(on) => SetCategory(name, on)" data-test="bar-category">@name</Checkbox>
+                        }
+                    }
+                </FilterButton>
+                <FilterButton Text="@HomeFilterText.PriceText(TemporaryFilters.Current.MinPrice, TemporaryFilters.Current.MaxPrice)"
+                              Active="PriceFilterOn" Icon="circle-dollar-sign" data-test="bar-price-button">
+                    <HomePriceSlider MinPrice="TemporaryFilters.Current.MinPrice" MaxPrice="TemporaryFilters.Current.MaxPrice"
+                                     HighestPrice="HomeFilterText.HighestPrice(_data.Products)" OnChanged="FiltersChanged" TestName="bar-price" />
+                </FilterButton>
+                @* Show: two switches right in the row (user: "like before"; there's room now) *@
+                <div class="home-bar__show" data-test="bar-show">
+                    <Switch Checked="_showOutOfStock" CheckedChanged="SetShowOutOfStock" data-test="bar-show-out">Out of stock</Switch>
+                    <Switch Checked="_showDiscontinued" CheckedChanged="SetShowDiscontinued" data-test="bar-show-disc">Discontinued</Switch>
+                </div>
+                @if (ActiveFilterCount > 0)
                 {
-                    <div class="home-bar__categories">
-                        <MultiSelect Label="Categories" Options="CategoryOptions" Values="SelectedCategoryList"
-                                     ValuesChanged="SetCategories" Placeholder="Any category" data-test="bar-categories" />
-                    </div>
+                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="ClearFilters" data-test="bar-clear">Clear filters</Button>
                 }
-                <div class="home-bar__only">
-                    <span class="home-bar__label">Only</span>
-                    <HomeOnlyChips OnlyLowStock="TemporaryFilters.Current.OnlyLowStock" OnlyOutOfStock="TemporaryFilters.Current.OnlyOutOfStock"
-                                   OnlyDiscontinued="TemporaryFilters.Current.OnlyDiscontinued" OnChanged="FiltersChanged" TestName="bar-only" />
-                </div>
-                <div class="home-bar__price">
-                    <HomePriceRange MinPrice="TemporaryFilters.Current.MinPrice" MaxPrice="TemporaryFilters.Current.MaxPrice"
-                                    OnChanged="FiltersChanged" ClearCount="_clearCount" TestName="bar-price" />
-                </div>
-                <div class="home-bar__switches">
-                    <Switch Checked="_showOutOfStock" CheckedChanged="SetShowOutOfStock" data-test="bar-show-out">Show out of stock</Switch>
-                    <Switch Checked="_showDiscontinued" CheckedChanged="SetShowDiscontinued" data-test="bar-show-disc">Show discontinued</Switch>
                 </div>
             </div>
 
             <HomeFilterSheet @bind-Open="_filterSheetOpen" ShowOutOfStock="_showOutOfStock" ShowOutOfStockChanged="SetShowOutOfStock"
                              ShowDiscontinued="_showDiscontinued" ShowDiscontinuedChanged="SetShowDiscontinued"
-                             CategoriesOn="_categoriesOn" CategoryNames="CategoryNames" ClearCount="_clearCount"
+                             CategoriesOn="_categoriesOn" CategoryNames="CategoryNames" HighestPrice="HomeFilterText.HighestPrice(_data.Products)"
                              OnChanged="FiltersChanged" OnClearAll="ClearFilters" />
 
             var rows = HomeRows.Build(_data.Products, choices, _openGroupIds, _shownLimit);
@@ -530,7 +545,6 @@
     // ═══════════════════════════════════════════════════════════════
 
     private bool _filterSheetOpen;
-    private int _clearCount;   // goes up on each "Clear all", so the price boxes empty (HomePriceRange)
 
     // The filter rules live in HomeFilter (checked by homecheck). This gathers what they need from the three places the
     // choices are kept: TemporaryFilters (memory only), this device's layout (the Show switches), the account (SKU, low stock).
@@ -602,7 +616,7 @@
         SaveLayout();
     }
 
-    // "Clear all" in the sheet: every memory-only filter off. The Show switches stay (they're this device's settings).
+    // "Clear all" in the sheet / "Clear filters" in the Windows row: every memory-only filter off. The Show switches stay (they're this device's settings).
     private void ClearFilters()
     {
         var filters = TemporaryFilters.Current;
@@ -612,7 +626,6 @@
         filters.SelectedCategories.Clear();
         filters.MinPrice = null;
         filters.MaxPrice = null;
-        _clearCount++;
         _shownLimit = _pageSize;
     }
 
@@ -642,7 +655,7 @@
         _shownLimit = _pageSize;
     }
 
-    // ── the Windows bar's Categories drop-down (a MultiSelect wants a list of (value, label) pairs) ──
+    // ── the Windows filter row (Step 4b) ──
     private List<string> CategoryNames
     {
         get
@@ -653,21 +666,51 @@
         }
     }
 
-    private List<(string Value, string Label)> CategoryOptions
+    private bool StockFilterOn
     {
         get
         {
-            var options = new List<(string Value, string Label)>();
-            foreach (var category in _categories) options.Add((category.Name, category.Name));
-            return options;
+            var filters = TemporaryFilters.Current;
+            return filters.OnlyLowStock || filters.OnlyOutOfStock || filters.OnlyDiscontinued;
         }
     }
 
-    private List<string> SelectedCategoryList => new List<string>(TemporaryFilters.Current.SelectedCategories);
+    // The Categories drop-down lists categories only when they're switched on and there are some (else it's just Stock)
+    private bool ShowCategoryChoices => _categoriesOn && _categories.Count > 0;
 
-    private void SetCategories(List<string> picked)
+    // The Categories button turns coral-soft when a stock choice or (shown) category is ticked
+    private bool CategoryButtonOn => StockFilterOn || (ShowCategoryChoices && TemporaryFilters.Current.SelectedCategories.Count > 0);
+
+    private bool PriceFilterOn => TemporaryFilters.Current.MinPrice is not null || TemporaryFilters.Current.MaxPrice is not null;
+
+    private void SetCategory(string name, bool on)
     {
-        TemporaryFilters.Current.SelectedCategories = new HashSet<string>(picked);
+        if (on)
+        {
+            TemporaryFilters.Current.SelectedCategories.Add(name);
+        }
+        else
+        {
+            TemporaryFilters.Current.SelectedCategories.Remove(name);
+        }
+        _shownLimit = _pageSize;
+    }
+
+    private void SetOnlyLow(bool on)
+    {
+        TemporaryFilters.Current.OnlyLowStock = on;
+        _shownLimit = _pageSize;
+    }
+
+    private void SetOnlyOut(bool on)
+    {
+        TemporaryFilters.Current.OnlyOutOfStock = on;
+        _shownLimit = _pageSize;
+    }
+
+    private void SetOnlyDiscontinued(bool on)
+    {
+        TemporaryFilters.Current.OnlyDiscontinued = on;
         _shownLimit = _pageSize;
     }
 

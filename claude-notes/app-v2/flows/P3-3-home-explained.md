@@ -265,6 +265,39 @@ switching Cost on adds its column). Each re-reads what it needs and redraws.
 - uicheck `home` 4/4 at 390 + 1280, `design` 4/4, `t_cards_live` 21/21, `t_selects_live` 27/27, cssrules, iconcheck;
   Windows + Android 0 errors.
 
+## Step 4b: the Windows filter bar + price slider
+
+You said the first bar was "a mess" (4 kinds of control, wrapping into uneven lines) and the price boxes should be a slider.
+The final look, picked over mockups (`app-v2/design/home-toolbar-mockups.html`, option A) and four rounds of your changes:
+
+```
+Windows:  [ Search..................... ] [Categories ▾] [Price ▾]  Out of stock (o)  Discontinued (o)   Clear filters
+Phone:    [ Search ........ ] [Filters 2]   -> the sheet (Show, Only, Categories, Price slider)
+```
+
+- **One bar, as wide as the table.** `.home-tools` holds the search and `.home-bar`; on Windows the search has `flex: 1 1
+  240px` so it fills whatever the buttons leave. Under 240 px the buttons wrap below it instead of squashing it.
+- **`UI/FilterButton`**: a `Dropdown` whose button is a soft filled pill with an icon in front. `Text` says what's on, `Active`
+  turns it coral-soft. The panel's contents are whatever you put inside it; filters work as you tap (no Apply). A long name
+  wraps inside the panel instead of making it scroll sideways.
+- **Categories ▾** holds the stock choices too (you asked for the old Home's layout): "Only show" Low / Out / Discontinued,
+  a line (`.home-bar__line`), then the categories. Its words come from `HomeFilterText.CategoryButtonText`: nothing on =
+  "Categories"; one thing = its name; more = "2 filters"; categories switched off = "Stock" (the panel then has stock only).
+- **Show** = the two switches right in the bar (they're this device's settings, kept in the layout, not cleared by Clear filters).
+- **Price ▾ = `Home/HomePriceSlider`** (also in the phone sheet), built on **`UI/RangeSlider`**: two real `<input type=range>`
+  on one track, so each handle works with a mouse, a finger, the arrow keys and a screen reader ("Lowest price" / "Highest
+  price"). The handles **push each other** (drag the high one under the low one and the low one comes down with it).
+  Left end $0, right end `HomeFilterText.SliderTop` = the dearest price rounded UP to a whole dollar ($1,234.56 -> $1,235),
+  so the slider moves in $1 steps. A handle at its end = no limit (`FromSlider` gives null), so the default filters nothing and
+  a dearer product added later still shows. Gone: `HomePriceRange` (the two boxes), `ReadPrice`, `PriceProblem`, `StepFor`.
+- **Sort headers (every `Table`)**: each pill is at least 96 px with its words in the middle, like the old site, so "SKU" is
+  as easy to hit as "Subcategory". **Subcategory can't be sorted**: the list's rows are groups and single products, and
+  neither has a subcategory of its own (a group IS one), so every row compared "" and the list never moved.
+
+Checks: `homecheck` 227/227 (slider top, button words, subcategory not sortable: written first, failed first);
+`t_home_live page` 66/66 (one bar, panel order, the push both ways, arrow keys, Show switches, slider top = server's dearest
+rounded up); uicheck home + design at 390 / 1280; Windows + Android build 0 errors.
+
 ### Known and left (for Step 5 / 6 or your test)
 
 - On a phone the default columns (530 px) don't fit, so price and stock need a sideways scroll. Step 5's column sheet fixes it

@@ -180,6 +180,38 @@ empty states; uicheck `/home` at 390 + 1280.
 (Services/Home), `Chip` (UI), `HomeOnlyChips` + `HomePriceRange` (Components/Home, shared by the sheet and the Windows bar),
 `HomeStatCard.ShortValue` (phone money: "$9,999", then "$67.1K").*
 
+**Step 4b · Tidy Windows filter row + price slider** (user, 2026-12-15, after seeing Step 4: "so many options all over the
+place, nothing organized"; "max and min price ... a slider instead of typing"). **OK'd 2026-12-15: filter bar (not the top bar), row of buttons, slider $0 to dearest, slider only.**
+**✅ Built 2026-12-15, CHANGED from the plan below after you saw it** (mockup A, then your changes): the search sits IN the
+bar and fills it; Stock moved inside Categories ▾ (at the top, a line, then the categories); Show = two switches in the bar
+(no drop-down); slider top = dearest price rounded up to a whole dollar, $1 steps; handles push each other (never cross);
+Subcategory not sortable; sort header pills even (96 px, centred). The flow doc "Step 4b" has the final version.
+
+*What's wrong now:* the Windows bar has 4 kinds of control in a wrapping row (a drop-down, 3 chips, 2 text boxes, 2 switches),
+each with its own label height, so it wraps into two uneven lines, and nothing says which filters are on.
+
+*New Windows row (pick Q-H12 = B):* one tidy line under the search, every filter a small **button that opens a panel**, and
+the button's words say what's on:
+```
+[Search products.........................]
+[Categories ▾] [Stock ▾] [Price ▾] [Show ▾]                Clear filters
+ "2 categories"  "Low, Out"  "$5 – $20"
+```
+- Categories ▾ = the round-tick list (today's MultiSelect). Stock ▾ = Low / Out / Discontinued (ticks). Price ▾ = the slider.
+  Show ▾ = the two Show switches (this device). A button with something on turns coral-soft (like a chip that's on).
+- "Clear filters" only shows when a filter is on. Phone keeps its Filters button + sheet (same sections, slider inside).
+
+*Price slider (replaces the Min / Max boxes, phone and Windows):* one bar with two handles. Left end = $0, right end = your
+dearest product's price (rounded up to a whole dollar). A handle at its end = no limit, so the default is "Any price". The two
+values show above it ("$5 – $20", or "Any price"). Built from two real `<input type="range">` on one track, so each handle works
+with arrow keys and screen readers ("Lowest price, 5 dollars"). Steps of $1 (prices under $100), $5 (up to $1,000), else $10.
+The handles can't cross. `HomeFilterText` gets `SliderTop(highestPrice)` + `StepFor(top)` (homecheck rows first); the
+"min over max" line goes away (it can't happen). `ReadPrice` stays unused → removed.
+
+*New pieces:* `UI/RangeSlider` (two handles, on `/design`), `UI/FilterButton` (button + panel, built on `Dropdown`),
+`Home/HomePriceSlider` (replaces `HomePriceRange`). Checks: homecheck rows, `t_home_live page` updated (bar → buttons, price by
+keyboard on the slider), uicheck 390 + 1280.
+
 **Step 5 · The two picker sheets + HOME-8** (+ the server line and its test). Test: `t_home_live` part "pickers": turn a column off
 / on / move it, a stat card on / off / move, marker switch; each survives a reload, works offline, and a second window on the same
 profile follows; `layoutcheck` still green; Django test for `mark_stock`.

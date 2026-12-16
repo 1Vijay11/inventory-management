@@ -1,7 +1,7 @@
 @inject ITemporaryFilterService TemporaryFilters
 
 @* Phase 3.3 (HOME-6, HOME-7): the three "only" filters as chips: Low stock (new), Out of stock, Discontinued. Used in the
-   phone's filter sheet and in the Windows filter bar. Memory only (TemporaryFilters), like before: they reset when the app
+   phone's filter sheet (the Windows row uses ticks in its Stock ▾ panel instead, Step 4b). Memory only (TemporaryFilters), like before: they reset when the app
    closes (plan Q5). With Low and Out both on, a product shows if it is either (HomeFilter: "needs restocking").
    The three on / off values come IN as parameters (the page reads them from TemporaryFilters): Blazor only redraws a
    component when one of its parameters changed, so without them a stat card tap wouldn't show on the chips. *@

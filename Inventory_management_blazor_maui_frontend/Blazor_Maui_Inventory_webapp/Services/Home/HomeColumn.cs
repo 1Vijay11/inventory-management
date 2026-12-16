@@ -9,7 +9,7 @@ public class HomeColumn
 	public string Title { get; set; } = "";      // what the header says: "Price", "Yarn weight"
 	public int Width { get; set; }               // in px (see the width kinds in HomeColumns)
 	public bool AlignEnd { get; set; }           // numbers and money sit on the right, so their digits line up
-	public bool Sortable { get; set; } = true;   // the header sorts (every column but categories)
+	public bool Sortable { get; set; } = true;   // the header sorts (every column but categories and subcategory)
 
 	// How HomeSort compares two rows in this column: "text", "number", "date" or "sku"
 	public string SortAs { get; set; } = "text";

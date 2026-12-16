@@ -356,6 +356,9 @@ Check("own field title = the field's name", Column("field_17").Title == "Yarn");
 Check("own field keeps its kind", Column("field_18").FieldKind == FieldValueRules.KindMoney);
 Check("money sits on the right, text on the left", Column("price").AlignEnd && !Column("name").AlignEnd);
 Check("categories can't be sorted, everything else can", !Column("categories").Sortable && Column("cost").Sortable && Column("field_17").Sortable);
+// Step 4b (user asked what Subcategory sort does): nothing useful. A top-level row has no subcategory of its own (a group IS
+// one, a single product isn't in one), so every row compared "" and the list stayed in name order. Off, like categories.
+Check("subcategory can't be sorted (every top-level row would compare empty)", !Column("subcategory").Sortable);
 Check("sort kinds: sku / number / date / text", Column("sku").SortAs == "sku" && Column("price").SortAs == "number"
     && Column("created_at").SortAs == "date" && Column("colour").SortAs == "text" && Column("field_18").SortAs == "number");
 Check("short titles (Q-H10): Value, Low at, Added", Column("total_value").Title == "Value" && Column("low_stock_level").Title == "Low at"
@@ -658,22 +661,45 @@ hideOutRows.ShowOutOfStock = false;
 var withOut = new List<ProductListItem> { P(1, "Apple"), P(9, "Gone", 0) };
 Check("Rows: uses the filters (out of stock hidden)", RowNames(HomeRows.Build(withOut, hideOutRows, noneOpen, 100)) == "Apple");
 
-var price = HomeFilterText.ReadPrice("12.50");
-Check("ReadPrice: 12.50 -> 12.50", price.Ok && price.Price == 12.50m);
-price = HomeFilterText.ReadPrice("");
-Check("ReadPrice: empty -> ok, no limit", price.Ok && price.Price is null);
-price = HomeFilterText.ReadPrice("  7 ");
-Check("ReadPrice: spaces around -> 7", price.Ok && price.Price == 7m);
-price = HomeFilterText.ReadPrice("$5");
-Check("ReadPrice: a $ typed in front -> 5", price.Ok && price.Price == 5m);
-Check("ReadPrice: letters -> not ok", !HomeFilterText.ReadPrice("abc").Ok);
-Check("ReadPrice: below 0 -> not ok", !HomeFilterText.ReadPrice("-3").Ok);
-Check("ReadPrice: 1,000 -> 1000 (the device's own way of writing numbers)", HomeFilterText.ReadPrice("1,000").Price == 1000m);
+// Step 4b: the price slider and the Windows filter buttons' words
+var priced = new List<ProductListItem> { P(1, "Cheap"), ringGroup };
+priced[0].Price = 12.40m;
+ringGroup.Children[1].Price = 37.20m;
+Check($"HighestPrice: looks inside groups too -> {HomeFilterText.HighestPrice(priced)}", HomeFilterText.HighestPrice(priced) == 37.20m);
+Check("HighestPrice: no products -> 0", HomeFilterText.HighestPrice(new List<ProductListItem>()) == 0m);
+// Step 4b (user): the slider ends at the dearest price rounded UP to a whole dollar, and moves in $1 steps
+Check($"SliderTop: $37.20 -> $38 [{HomeFilterText.SliderTop(37.2m)}]", HomeFilterText.SliderTop(37.2m) == 38);
+Check($"SliderTop: $1,234.56 -> $1,235 (not $1,240) [{HomeFilterText.SliderTop(1234.56m)}]", HomeFilterText.SliderTop(1234.56m) == 1235);
+Check($"SliderTop: exactly $2,000 -> $2,000 [{HomeFilterText.SliderTop(2000m)}]", HomeFilterText.SliderTop(2000m) == 2000);
+Check($"SliderTop: no products ($0) -> $1, so the slider still has room [{HomeFilterText.SliderTop(0m)}]", HomeFilterText.SliderTop(0m) == 1);
 
-Check("PriceProblem: min under max -> none", HomeFilterText.PriceProblem(5m, 10m) == "");
-Check("PriceProblem: one end empty -> none", HomeFilterText.PriceProblem(null, 10m) == "" && HomeFilterText.PriceProblem(5m, null) == "");
-Check("PriceProblem: min equal to max -> none", HomeFilterText.PriceProblem(5m, 5m) == "");
-Check("PriceProblem: min over max -> says so", HomeFilterText.PriceProblem(10m, 5m) != "");
+var fromSlider = HomeFilterText.FromSlider(0, 38, 38);
+Check("FromSlider: both handles at their ends -> no limits", fromSlider.Min is null && fromSlider.Max is null);
+fromSlider = HomeFilterText.FromSlider(5, 20, 38);
+Check("FromSlider: 5 and 20 -> min 5, max 20", fromSlider.Min == 5m && fromSlider.Max == 20m);
+fromSlider = HomeFilterText.FromSlider(5, 38, 38);
+Check("FromSlider: right handle at the end -> no highest", fromSlider.Min == 5m && fromSlider.Max is null);
+
+Check("PriceText: no limits -> \"Price\"", HomeFilterText.PriceText(null, null) == "Price");
+Check($"PriceText: both -> {HomeFilterText.PriceText(5m, 20m)}", HomeFilterText.PriceText(5m, 20m) == "$5 – $20");
+Check($"PriceText: only min -> {HomeFilterText.PriceText(5m, null)}", HomeFilterText.PriceText(5m, null) == "From $5");
+Check($"PriceText: only max -> {HomeFilterText.PriceText(null, 20m)}", HomeFilterText.PriceText(null, 20m) == "Up to $20");
+
+// Step 4b (user): Stock sits inside the Categories drop-down (at the top, a line, then the categories), so ONE button says it all
+var bf = new Blazor_Maui_Inventory_webapp.Models.Settings.TemporaryFilterSettings();
+Check("CategoryButtonText: nothing on -> Categories", HomeFilterText.CategoryButtonText(bf, true) == "Categories");
+Check("CategoryButtonText: categories switched off -> Stock (the drop-down only has stock left)", HomeFilterText.CategoryButtonText(bf, false) == "Stock");
+bf.OnlyOutOfStock = true;
+Check($"CategoryButtonText: one stock filter -> its name [{HomeFilterText.CategoryButtonText(bf, true)}]", HomeFilterText.CategoryButtonText(bf, true) == "Out of stock");
+bf.OnlyOutOfStock = false;
+bf.SelectedCategories.Add("Plushies");
+Check($"CategoryButtonText: one category -> its name [{HomeFilterText.CategoryButtonText(bf, true)}]", HomeFilterText.CategoryButtonText(bf, true) == "Plushies");
+bf.OnlyLowStock = true;
+Check($"CategoryButtonText: two things -> 2 filters [{HomeFilterText.CategoryButtonText(bf, true)}]", HomeFilterText.CategoryButtonText(bf, true) == "2 filters");
+Check("CategoryButtonText: categories off -> their picks don't count", HomeFilterText.CategoryButtonText(bf, false) == "Low stock");
+bf.OnlyDiscontinued = true;
+bf.SelectedCategories.Add("Gifts");
+Check($"CategoryButtonText: four -> 4 filters [{HomeFilterText.CategoryButtonText(bf, true)}]", HomeFilterText.CategoryButtonText(bf, true) == "4 filters");
 
 var temp = new Blazor_Maui_Inventory_webapp.Models.Settings.TemporaryFilterSettings();
 Check("ActiveCount: nothing on -> 0", HomeFilterText.ActiveCount(temp, true) == 0);

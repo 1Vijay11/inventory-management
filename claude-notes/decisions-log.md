@@ -5,6 +5,23 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-15 — P3-3 Step 4b: tidy Windows filters + price slider (user)
+- The Windows filter bar was "a mess": it becomes **one row of buttons** (Categories ▾, Stock ▾, Price ▾, Show ▾ + Clear
+  filters), each opening a small panel, each saying what's on. (User picked this over "same as phone".)
+- **Price = a slider with two handles**, $0 to the dearest product, ends = no limit, slider only (no boxes). This changes the
+  plan's earlier pick (number boxes, §3 B). Phone sheet gets the same slider.
+- Then (user): "the search bar feels too long, the options feel plain and out of place". Three mockups; **A picked to try**:
+  search in the same row at a set width, filter buttons as soft filled pills with an icon. (B = search grows on click, C = row
+  inside the table's card: kept in the mockup file in case A doesn't feel right.) Search + buttons 48 px so the row lines up.
+- Then (user): the search fills the bar (it's a filter bar, as wide as the table); Stock goes back inside Categories at the
+  top under a line (like the old Home); Show = two switches in the bar; slider end = dearest price rounded up to a whole
+  dollar. That last one means $1 steps always (a $10 step couldn't land on $1,235); arrow keys still move $1, PgUp/PgDn more.
+- Then (user): handles push each other instead of passing (replaces "may pass"). Subcategory sort removed: every top-level
+  row compared "" (a group IS a subcategory, a single product has none), so it was always name order. Price icon -> round $.
+  Sort header pills fill their header cell (short titles like SKU were hard to hit).
+- Then (user): "on the old website every header was the same size and centred". So instead of filling the cell: every sort
+  pill is at least 96 px with its words centred (old site: the same padding round every word). Long titles grow. Every table.
+
 ## 2026-12-15 — P3-3 Home, Step 4 (Claude's calls while building; all can change)
 - **Phone cards: big money shortened.** Whole dollars under $10,000 ("$9,999"), then "$67.1K" / "$1.2M". Whole dollars alone
   ("$67,116") still didn't fit a third of a phone row (B-52). Windows shows the full amount with cents.

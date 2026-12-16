@@ -60,7 +60,8 @@ New icon = copy its Lucide SVG (same version) into `wwwroot/icons/`; `iconcheck.
   under the name, no pill behind the number.
 - **Sort headers are plain buttons**: one click sorts by that column, the same header again flips the order. Hover shows today's
   soft pill (`--color-bar` + `--color-border`); the sorted one keeps the pill with `--color-accent-line` and an arrow, in
-  `--color-accent-text`. The pill hugs the words; it does not stretch across the column. No dropdown menus on headers.
+  `--color-accent-text`. Every pill is at least 96 px with its words centred (user, 2026-12-15: "like the old site, every
+  header the same size"), so short titles are as easy to hit as long ones. No dropdown menus on headers.
 - **Subcategories** keep their own colour, softer than today: the group row `--color-row-group` with a chevron that turns when open
   and "3 items" in muted text; its products `--color-row-group-child`, name indented (indent the name, not the row, so the columns
   stay lined up). Folding open / shut animates the height (`--dur-page`).
@@ -100,7 +101,12 @@ New icon = copy its Lucide SVG (same version) into `wwwroot/icons/`; `iconcheck.
 - No matches: an empty state ("No matches", what to do, a Clear search button).
 - On / off filters are **chips** (Phase 3.3): round, 44 px tall, a tick + coral-soft when on, `aria-pressed`, never wider than
   their box (a long word ends in "…"). In code: `<Chip Pressed="x" PressedChanged="..." title="full words">Low stock</Chip>`.
-  Shown on `/design` "Choosing". Home's own pieces: `Components/Home/` (filter sheet, only chips, price boxes).
+  Shown on `/design` "Choosing". Home's own pieces: `Components/Home/` (filter sheet, only chips, price slider).
+- A filter in a Windows bar is a **FilterButton** (Phase 3.3): a soft filled pill (`--color-card-1`, no outline) with a coral
+  icon in front and a chevron after; it opens a small panel; its words say what's on; coral-soft + `--color-accent-line` when
+  on. 48 px tall, the same as a search box beside it. `<FilterButton Text=".." Active="x" Icon="tag">...panel...</FilterButton>`.
+- A "from ... to" number is a **RangeSlider** (two handles, they push each other, never cross; each handle is a real range
+  input with its own name). `<RangeSlider Min="0" Max="38" Low=".." High=".." OnChange=".." LowLabel=".." HighLabel=".." />`.
 
 ## Dropdowns, menus, multi-select (Task 10)
 

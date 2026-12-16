@@ -1,0 +1,92 @@
+/* Phase 3.3 (Step 4b). Only tokens.css values. A 6 px track, a coral fill between the handles, two round handles.
+   The two inputs lie on top of each other; only their handles take taps (pointer-events), so both can be dragged. */
+.ui-range {
+    position: relative;
+    height: 44px;   /* the handles' tap height (a finger) */
+    margin: 0 var(--space-3);   /* room so a handle at either end isn't cut off */
+}
+
+.ui-range__track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 6px;
+    margin-top: -3px;
+    border-radius: var(--radius-full);
+    background: var(--color-border);
+}
+
+.ui-range__fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--low);
+    right: calc(100% - var(--high));
+    border-radius: var(--radius-full);
+    background: var(--color-accent);
+}
+
+.ui-range__input {
+    position: absolute;
+    left: calc(var(--space-3) * -1);   /* the handle's centre sits on the track's ends */
+    width: calc(100% + var(--space-3) * 2);
+    top: 0;
+    height: 44px;
+    margin: 0;
+    background: transparent;
+    -webkit-appearance: none;
+    appearance: none;
+    pointer-events: none;   /* the bar itself lets taps through to the other input's handle */
+}
+
+.ui-range__input::-webkit-slider-runnable-track {
+    height: 44px;
+    background: transparent;
+}
+
+.ui-range__input::-moz-range-track {
+    background: transparent;
+}
+
+.ui-range__input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 24px;
+    height: 24px;
+    margin-top: 10px;   /* (44 - 24) / 2: in the middle of the 44 px row */
+    border: 2px solid var(--color-accent);
+    border-radius: var(--radius-full);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-1);
+    cursor: grab;
+    pointer-events: auto;
+    transition: transform var(--dur-press) var(--ease-out);
+}
+
+.ui-range__input::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--color-accent);
+    border-radius: var(--radius-full);
+    background: var(--color-surface);
+    cursor: grab;
+    pointer-events: auto;
+}
+
+/* held: the handle gives a little (the skill's "press" moment) */
+.ui-range__input:active::-webkit-slider-thumb {
+    transform: scale(1.1);
+    cursor: grabbing;
+}
+
+.ui-range__input:focus {
+    outline: none;
+}
+
+.ui-range__input:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 2px var(--color-focus), 0 0 0 6px var(--glow-accent);
+}
+
+.ui-range__input:focus-visible::-moz-range-thumb {
+    box-shadow: 0 0 0 2px var(--color-focus), 0 0 0 6px var(--glow-accent);
+}

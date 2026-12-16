@@ -1,6 +1,22 @@
 # Project Status
 
-*Last updated: 2026-12-15 (3.3 Home: Step 4 ✅ on `v2/p3-3-home`)*
+*Last updated: 2026-12-15 (3.3 Home: Step 4b ✅ on `v2/p3-3-home`)*
+
+## ▶ Now (2026-12-15): 3.3 Home, Step 4b ✅ (the Windows filter bar + price slider), on `v2/p3-3-home`
+You said the Windows bar was "a mess" and asked for a price slider; then settled the look over mockups + 4 rounds of changes.
+**Built:** Windows = ONE filter bar as wide as the table: the search fills the row, then [Categories ▾] [Price ▾] and the two
+Show switches. Categories ▾ = Only show (Low / Out / Discontinued), a line, then the categories (like the old Home); its words
+say what's on ("Out of stock", "2 filters"). Price ▾ = a two-handle slider, $0 to the dearest price rounded up to a whole
+dollar, $1 steps; the handles push each other, never cross. Buttons = soft filled pills with a coral icon (tag, round $). The
+phone's Filters button got the same look; its sheet uses the slider. Subcategory can't be sorted any more (it did nothing).
+Sort headers (every table): even 96 px pills, words centred, like the old site's.
+New: `UI/FilterButton`, `UI/RangeSlider`, `Home/HomePriceSlider` (replaces `HomePriceRange`, deleted). Icons `tag`,
+`circle-dollar-sign`. Mockups: `app-v2/design/home-toolbar-mockups.html`.
+**Checks:** homecheck 227/227; `t_home_live page` 66/66 (rewritten for the bar; it now starts by clearing a stopped run's
+leftovers and waits for THIS run's products); uicheck home + design 390 / 1280; cssrules; iconcheck; t_cards_live 21/21;
+t_selects_live 27/27; Windows + Android build 0 errors.
+**Next:** Step 5 (picker sheets for cards + columns, HOME-8 `home.mark_stock`). Then 6 clean-up / looks, 7 your app test,
+one reviewer on the branch, merge.
 
 ## ▶ Now (2026-12-15): 3.3 Home page, Step 4 ✅ on `v2/p3-3-home`
 **Home is in the new look.** Stat cards (status cards are buttons = the "only" filter, Q-H3; phones show "$67.1K"), search as

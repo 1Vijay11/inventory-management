@@ -2,7 +2,7 @@
 // LOCAL dev server (test data only). One part per run:
 //   node t_home_live.mjs page      Step 4: makes 5 throwaway "P33 ..." products (+ a "P33 Cat" category and a "P33 Group"
 //                                  subcategory) straight in the dev database, then checks the new Home: cards, search (flat
-//                                  matches), every filter in the Windows bar and in the phone's sheet + its count, the stat
+//                                  matches), every filter in the Windows row of buttons (4b) and the phone's sheet + its count, the stat
 //                                  card shortcut, sort by a header (still there after a reload), a row tap opens Edit but a +
 //                                  tap doesn't, stock - / +, a group folding open, page size + Show more, "No matches".
 //                                  Deletes the P33 data and puts the sort back at the end.
@@ -89,6 +89,15 @@ function serverStock(id) {
   return Number(django(`from inventory.models import Product\nprint(Product.objects.get(id=${id}).stock_quantity)`));
 }
 
+// The dearest product on the server (the price slider's top should be this, rounded up to a whole dollar)
+function serverDearest() {
+  return Number(django(`from django.contrib.auth.models import User
+from django.db.models import Max
+from inventory.models import Product
+u = User.objects.get(username=${JSON.stringify(USERNAME)})
+print(Product.objects.filter(user=u).aggregate(top=Max("price"))["top"] or 0)`));
+}
+
 // ── the app ──
 let browser;
 let page;
@@ -137,12 +146,28 @@ async function tap(testName) {
   await page.waitForTimeout(350);
 }
 
-// Brings the P33 products onto the device: the page reads the cache first and refreshes in the background
-async function waitForTestProducts() {
-  for (let attempt = 0; attempt < 10; attempt++) {
+// Brings the P33 products onto the device: the page reads the cache first and refreshes in the background. Waits for
+// THIS run's ids (a run right after another can still show the last run's P33 rows until the next refresh).
+async function waitForTestProducts(ids) {
+  for (let attempt = 0; attempt < 15; attempt++) {
     await openHome();
     await search("P33");
-    if ((await rows()).length >= 4) return true;
+    const shown = await page.$$eval(".home-table tbody tr", (trs) => trs.map((tr) => tr.getAttribute("data-id")));
+    if (!ids || (shown.includes(String(ids.Alpha)) && shown.includes(String(ids.Beta)))) {
+      if ((await rows()).length >= 4) return true;
+    }
+    await page.waitForTimeout(2000);
+  }
+  return false;
+}
+
+// The last run's P33 products were deleted on the server; wait until the app's background refresh has dropped them too,
+// or the "before" counts would already include them
+async function waitForNoTestProducts() {
+  for (let attempt = 0; attempt < 15; attempt++) {
+    await openHome();
+    await search("P33");
+    if (await page.isVisible(sel("home-no-matches"))) return true;
     await page.waitForTimeout(2000);
   }
   return false;
@@ -152,13 +177,39 @@ async function waitForTestProducts() {
 async function clearEverything() {
   await page.setViewportSize({ width: 1280, height: 900 });
   await search("");
-  for (const chip of ["bar-only-low", "bar-only-out", "bar-only-disc"]) {
-    if ((await page.getAttribute(sel(chip), "aria-pressed")) === "true") await tap(chip);
-  }
-  await page.fill(sel("bar-price-min"), "");
-  await page.fill(sel("bar-price-max"), "");
+  if (await page.isVisible(sel("bar-clear"))) await tap("bar-clear");
+}
+
+// Step 4b: the Windows row's filter buttons open a panel. Open it, tick / untick a row by its words, close it again.
+async function tickInPanel(button, rowTest) {
+  await page.click(sel(button));
+  await page.waitForTimeout(300);
+  await page.click(`label:has(${rowTest})`);
+  await page.waitForTimeout(300);
+  await page.keyboard.press("Escape");
   await page.waitForTimeout(300);
 }
+
+// Moves a RangeSlider's two handles (as a drag would: each handle's input gets a new value and an "input" event)
+async function setSlider(testName, low, high) {
+  await page.$eval(sel(testName), (box, values) => {
+    const inputs = box.querySelectorAll("input");
+    inputs[0].value = String(values[0]);
+    inputs[0].dispatchEvent(new Event("input", { bubbles: true }));
+    inputs[1].value = String(values[1]);
+    inputs[1].dispatchEvent(new Event("input", { bubbles: true }));
+  }, [low, high]);
+  await page.waitForTimeout(500);
+}
+// A Show switch in the bar (Windows): flip it only if it isn't already the way we want
+async function setSwitch(testName, on) {
+  if ((await page.isChecked(sel(testName))) !== on) {
+    await page.click(`label:has(${sel(testName)})`);
+    await page.waitForTimeout(400);
+  }
+}
+const buttonText = (testName) => page.innerText(sel(testName)).then((t) => t.trim());
+const buttonActive = (testName) => page.$eval(sel(testName), (b) => b.closest(".ui-filter-button").classList.contains("is-active"));
 
 // Settings' page size box (this device's layout): it saves when you leave the box
 async function setPageSize(size) {
@@ -182,12 +233,18 @@ async function checkPage() {
   await page.setViewportSize({ width: 1280, height: 900 });
   await openHome();
   await clearEverything();
+  // the checks below expect: out-of-stock products shown, discontinued ones hidden
+  await setSwitch("bar-show-out", true);
+  await setSwitch("bar-show-disc", false);
+  deleteTestData();   // a stopped earlier run may have left some
+  check("no P33 products left on the device from an earlier run", await waitForNoTestProducts());
+  await clearEverything();
   const outBefore = Number(await cardValue("out_of_stock"));
   const lowBefore = Number(await cardValue("low_stock"));
 
   const ids = makeTestData();
   check("dev database: 5 P33 products made", Object.keys(ids).length === 5);
-  check("the P33 products reach the app (background refresh)", await waitForTestProducts());
+  check("the P33 products reach the app (background refresh)", await waitForTestProducts(ids));
 
   // ── search: matches flat, discontinued hidden (Show discontinued is off on this layout) ──
   check(`search "P33" -> matches flat, no group row, Gamma (discontinued) hidden [${await rowText()}]`,
@@ -201,42 +258,91 @@ async function checkPage() {
   await search("P33 Group");
   check(`searching a group's name finds its products, flat [${await rowText()}]`, (await rowText()) === "Delta, Echo");
 
-  // ── the Windows bar ──
+  // ── the Windows filter bar (Step 4b): search + [Categories ▾] [Price ▾] + the two Show switches, in one row ──
   await search("P33");
-  check("Windows: the bar shows, the Filters button doesn't", await page.isVisible(sel("home-bar")) && !(await page.isVisible(sel("home-filters"))));
-  await tap("bar-only-low");
-  check(`Only low stock -> Alpha, Echo [${await rowText()}]`, (await rowText()) === "Alpha, Echo");
-  await tap("bar-only-out");
-  check(`+ only out of stock -> low OR out [${await rowText()}]`, (await rowText()) === "Alpha, Beta, Echo");
-  await tap("bar-only-low");
-  await tap("bar-only-out");
-  await tap("bar-only-disc");
-  check(`Only discontinued shows Gamma even with Show discontinued off [${await rowText()}]`, (await rowText()) === "Gamma");
-  await tap("bar-only-disc");
-  await page.fill(sel("bar-price-min"), "5");
-  await page.fill(sel("bar-price-max"), "15");
-  await page.waitForTimeout(400);
-  check(`price 5 to 15 -> Alpha, Echo [${await rowText()}]`, (await rowText()) === "Alpha, Echo");
-  await page.fill(sel("bar-price-min"), "20");
-  await page.fill(sel("bar-price-max"), "10");
-  await page.waitForTimeout(400);
-  check("min over max -> No matches + the line that says why",
-    (await page.isVisible(sel("home-no-matches"))) && (await page.isVisible(sel("bar-price-problem"))));
-  await page.fill(sel("bar-price-min"), "abc");
-  await page.waitForTimeout(400);
-  const priceError = await page.$eval(sel("bar-price-min"), (input) => input.closest(".ui-field").innerText);
-  check(`a price box with letters says what to type [${priceError.replace(/\s+/g, " ")}]`, priceError.includes("Type a price"));
-  await page.fill(sel("bar-price-min"), "");
-  await page.fill(sel("bar-price-max"), "");
-  await page.waitForTimeout(400);
-
-  // categories drop-down: pick "P33 Cat", Apply
+  check("Windows: the filter bar shows, the phone's Filters button doesn't", await page.isVisible(sel("home-bar")) && !(await page.isVisible(sel("home-filters"))));
+  const rowTops = await page.$$eval(".home-search, .home-bar .ui-dropdown__trigger", (els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+  check(`the search and the 2 filter buttons sit in ONE row [tops ${rowTops.join(", ")}]`, rowTops.length === 3 && new Set(rowTops).size === 1);
+  const barRight = await page.$eval(".home-bar", (bar) => Math.round(bar.getBoundingClientRect().right));
+  const tableRight = await page.$eval(".home-table", (t) => Math.round(t.getBoundingClientRect().right));
+  check(`the bar is as wide as the table (the search fills the rest) [${barRight} / ${tableRight}]`, Math.abs(barRight - tableRight) <= 2);
+  check("the Show switches sit in the bar (no Show drop-down)",
+    (await page.isVisible(sel("bar-show-out"))) && (await page.isVisible(sel("bar-show-disc"))));
+  check(`with nothing on the buttons say what they are [${await buttonText("bar-categories")} / ${await buttonText("bar-price-button")}]`,
+    (await buttonText("bar-categories")) === "Categories" && (await buttonText("bar-price-button")) === "Price" && !(await page.isVisible(sel("bar-clear"))));
+  // stock choices are at the top of the Categories drop-down, above a line
   await page.click(sel("bar-categories"));
-  await page.waitForTimeout(400);
-  await page.click(`.ui-multi__row:has-text("P33 Cat")`);
-  await page.click(`.ui-multi__apply button`);
+  await page.waitForTimeout(300);
+  const panelOrder = await page.$$eval(".ui-filter-button__panel [data-test], .ui-filter-button__panel hr", (els) => els.map((e) => e.tagName === "HR" ? "line" : e.getAttribute("data-test")));
+  check(`Categories ▾: Low / Out / Discontinued, a line, then the categories [${panelOrder.slice(0, 5).join(", ")}...]`,
+    panelOrder[0] === "bar-only-low" && panelOrder[1] === "bar-only-out" && panelOrder[2] === "bar-only-disc" && panelOrder[3] === "line" && panelOrder[4] === "bar-category");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+  await tickInPanel("bar-categories", sel("bar-only-low"));
+  check(`Categories ▾ > Low stock -> Alpha, Echo [${await rowText()}]`, (await rowText()) === "Alpha, Echo");
+  check(`   the button says "Low stock", coral, and Clear filters shows [${await buttonText("bar-categories")}]`,
+    (await buttonText("bar-categories")) === "Low stock" && (await buttonActive("bar-categories")) && (await page.isVisible(sel("bar-clear"))));
+  await tickInPanel("bar-categories", sel("bar-only-out"));
+  check(`+ Out of stock -> low OR out [${await rowText()}], button "${await buttonText("bar-categories")}"`,
+    (await rowText()) === "Alpha, Beta, Echo" && (await buttonText("bar-categories")) === "2 filters");
+  await tap("bar-clear");
+  check(`Clear filters: everything back, button says Categories again [${await rowText()}]`,
+    (await rowText()) === "Alpha, Beta, Delta, Echo" && (await buttonText("bar-categories")) === "Categories" && !(await page.isVisible(sel("bar-clear"))));
+  await tickInPanel("bar-categories", sel("bar-only-disc"));
+  check(`Only discontinued shows Gamma even with Show discontinued off [${await rowText()}]`, (await rowText()) === "Gamma");
+  await tap("bar-clear");
+  // the Show switches, right in the bar
+  await setSwitch("bar-show-disc", true);
+  // (in A-Z order to compare: the list itself follows the layout's saved sort, which may not be by name)
+  const shownWithDisc = (await rows()).sort().join(", ");
+  check(`Show discontinued switch on -> Gamma shows too [${shownWithDisc}]`, shownWithDisc === "Alpha, Beta, Delta, Echo, Gamma");
+  await setSwitch("bar-show-disc", false);
+  await setSwitch("bar-show-out", false);
+  check(`Show out of stock switch off -> Beta (0 left) hides [${await rowText()}]`, (await rowText()) === "Alpha, Delta, Echo");
+  await setSwitch("bar-show-out", true);
+
+  // price: a slider with two handles, $0 to the dearest product rounded UP to a whole dollar, $1 steps
+  await page.click(sel("bar-price-button"));
+  await page.waitForTimeout(300);
+  check(`Price ▾ opens a slider that starts at "Any price" [${await page.innerText(sel("bar-price-value"))}]`,
+    (await page.innerText(sel("bar-price-value"))) === "Any price");
+  const sliderTop = await page.getAttribute(`${sel("bar-price")} input[data-handle="high"]`, "max");
+  const dearest = serverDearest();
+  check(`the slider's top = the dearest price rounded up [${sliderTop} for $${dearest}]`, Number(sliderTop) === Math.max(1, Math.ceil(dearest)));
+  await setSlider("bar-price", 10, 20);
+  check(`slider $10 to $20 -> Alpha, Beta [${await rowText()}]`, (await rowText()) === "Alpha, Beta");
+  check(`   the panel and the button say "$10 – $20" [${await page.innerText(sel("bar-price-value"))} / ${await buttonText("bar-price-button")}]`,
+    (await page.innerText(sel("bar-price-value"))) === "$10 – $20" && (await buttonText("bar-price-button")) === "$10 – $20");
+  // drag the HIGH handle below the low one: it pushes the low one down with it (they never cross)
+  await page.$eval(`${sel("bar-price")} input[data-handle="high"]`, (el) => { el.value = "6"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.waitForTimeout(500);
-  check(`category "P33 Cat" -> Alpha, Delta [${await rowText()}]`, (await rowText()) === "Alpha, Delta");
+  check(`the high handle pushes the low one: $6 – $6 -> Echo [${await page.innerText(sel("bar-price-value"))}; ${await rowText()}]`,
+    (await page.innerText(sel("bar-price-value"))) === "$6 – $6" && (await rowText()) === "Echo");
+  await page.$eval(`${sel("bar-price")} input[data-handle="low"]`, (el) => { el.value = "10"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  await page.waitForTimeout(500);
+  check(`the low handle pushes the high one: $10 – $10 -> Alpha [${await page.innerText(sel("bar-price-value"))}; ${await rowText()}]`,
+    (await page.innerText(sel("bar-price-value"))) === "$10 – $10" && (await rowText()) === "Alpha");
+  await page.focus(`${sel("bar-price")} input[data-handle="low"]`);
+  for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowLeft");
+  await page.waitForTimeout(400);
+  check(`a handle moves with the arrow keys, $1 a press (low $10 -> $0 = no lowest) [${await page.innerText(sel("bar-price-value"))}]`,
+    (await page.innerText(sel("bar-price-value"))) === "Up to $10");
+  const handleNames = await page.$$eval(`${sel("bar-price")} input`, (els) => els.map((e) => e.getAttribute("aria-label")).join(" / "));
+  check(`each handle has a name for screen readers [${handleNames}]`, handleNames === "Lowest price / Highest price");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+  await tap("bar-clear");
+  check(`Clear filters puts the price back to "Price" [${await buttonText("bar-price-button")}]`, (await buttonText("bar-price-button")) === "Price");
+
+  // categories: tick "P33 Cat"
+  await page.click(sel("bar-categories"));
+  await page.waitForTimeout(300);
+  await page.click(`label:has(${sel("bar-category")}):has-text("P33 Cat")`);
+  await page.waitForTimeout(300);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+  check(`Categories ▾ > P33 Cat -> Alpha, Delta, button says "P33 Cat" [${await rowText()}]`,
+    (await rowText()) === "Alpha, Delta" && (await buttonText("bar-categories")) === "P33 Cat");
 
   // ── a group folds open (not searching: the category filter keeps the group as a group) ──
   await search("");
@@ -250,18 +356,14 @@ async function checkPage() {
   await page.waitForTimeout(400);
   check(`its name button folds it shut [${await rowText()}]`, (await rowText()) === "Alpha, [Group]");
   // take the category back off
-  await page.click(sel("bar-categories"));
-  await page.waitForTimeout(400);
-  await page.click(`.ui-multi__actions button:has-text("Clear")`);
-  await page.click(`.ui-multi__apply button`);
-  await page.waitForTimeout(500);
+  await tap("bar-clear");
 
   // ── the stat card shortcut (Q-H3) ──
   await search("P33");
   await tap("card-low_stock");
   check(`tapping the Low stock card = only low stock [${await rowText()}]`,
     (await rowText()) === "Alpha, Echo" && (await page.getAttribute(sel("card-low_stock"), "aria-pressed")) === "true");
-  check("   and the bar's Low stock chip shows it", (await page.getAttribute(sel("bar-only-low"), "aria-pressed")) === "true");
+  check(`   and the Categories ▾ button shows it [${await buttonText("bar-categories")}]`, (await buttonText("bar-categories")) === "Low stock" && (await buttonActive("bar-categories")));
   await tap("card-low_stock");
   check(`tapping it again turns it off [${await rowText()}]`, (await rowText()) === "Alpha, Beta, Delta, Echo");
 
@@ -300,6 +402,8 @@ async function checkPage() {
     new URL(page.url()).pathname === `/edit-product/${ids.Alpha}`);
   await openHome();
   await search("P33");
+  const alphaShown = await page.waitForSelector(`${alphaRow} ${sel("product-name")}`, { timeout: 10000 }).then(() => true).catch(() => false);
+  check(`back from Edit: Home shows the products again [${await rowText()}; at ${new URL(page.url()).pathname}]`, alphaShown);
   await page.click(`${alphaRow} ${sel("product-name")}`);
   await page.waitForTimeout(1200);
   check("its name (a real button) opens it too", new URL(page.url()).pathname === `/edit-product/${ids.Alpha}`);
@@ -351,7 +455,11 @@ async function checkPage() {
   check(`Done closes it; the button counts 1 filter [${await page.innerText(sel("home-filter-count")).catch(() => "none")}]`,
     !(await page.isVisible(sel("filter-sheet"))) && (await page.innerText(sel("home-filter-count"))) === "1");
   await tap("home-filters");
+  await setSlider("sheet-price", 10, 20);
+  check(`the sheet's price slider works too [${await rowText()}]`, (await rowText()) === "Alpha");
   await tap("sheet-clear");
+  check(`   Clear all puts it back to "Any price" [${await page.innerText(sel("sheet-price-value"))}]`,
+    (await page.innerText(sel("sheet-price-value"))) === "Any price");
   check(`Clear all: everything back, no count [${await rowText()}]`,
     (await rowText()) === "Alpha, Beta, Delta, Echo" && !(await page.isVisible(sel("home-filter-count"))));
   await page.keyboard.press("Escape");
@@ -393,7 +501,7 @@ async function setupOnly() {
   const ids = makeTestData();
   console.log(JSON.stringify(ids));
   await connect();
-  check("the P33 products reach the app", await waitForTestProducts());
+  check("the P33 products reach the app", await waitForTestProducts(ids));
   await search("");
 }
 

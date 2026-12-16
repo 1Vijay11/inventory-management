@@ -1,0 +1,70 @@
+/* Phase 3.3 (Step 4b). Only tokens.css values. The Dropdown brings the panel's look and motion; this makes its button a
+   soft filled pill (mockup A, user 2026-12-15: the outlined white pills looked "plain and out of place"): a warm fill, no
+   outline, a coral icon in front, a muted chevron after. On = coral-soft with a soft coral outline. */
+.ui-filter-button ::deep .ui-dropdown__trigger {
+    gap: var(--space-2);
+    min-height: 48px;   /* the same height as a search box beside it */
+    max-width: 240px;
+    padding: 0 var(--space-3) 0 var(--space-4);
+    border-color: transparent;
+    border-radius: var(--radius-full);
+    background: var(--color-card-1);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-mid);
+    transition: background-color var(--dur-small) var(--ease-out), border-color var(--dur-small) var(--ease-out),
+        transform var(--dur-press) var(--ease-out);
+}
+
+.ui-filter-button ::deep .ui-dropdown__trigger:hover {
+    background: var(--color-border-soft);
+}
+
+/* press: gives a little (the skill's "press" moment) */
+.ui-filter-button ::deep .ui-dropdown__trigger:active {
+    transform: scale(.96);
+}
+
+.ui-filter-button.is-active ::deep .ui-dropdown__trigger {
+    background: var(--color-accent-soft);
+    border-color: var(--color-accent-line);
+    color: var(--color-accent-text);
+}
+
+.ui-filter-button__icon {
+    display: inline-flex;
+    color: var(--color-accent-text);
+}
+
+.ui-filter-button__chevron {
+    display: inline-flex;
+    margin-left: calc(var(--space-1) * -1);   /* sits close to its words */
+    color: var(--color-text-muted);
+    transition: transform var(--dur-small) var(--ease-out);
+}
+
+.ui-filter-button.is-active .ui-filter-button__chevron {
+    color: var(--color-accent-text);
+}
+
+/* open: the chevron turns up */
+.ui-filter-button ::deep .ui-dropdown__trigger[aria-expanded="true"] .ui-filter-button__chevron {
+    transform: rotate(180deg);
+}
+
+.ui-filter-button__text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;   /* a long category name never makes the button huge */
+    white-space: nowrap;
+}
+
+.ui-filter-button__panel {
+    width: 300px;
+    max-width: calc(100vw - var(--space-6));
+    max-height: 60vh;
+    overflow-x: hidden;   /* a very long name wraps (below) instead of giving the panel a sideways scrollbar */
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    padding: var(--space-2);
+    font-style: normal;
+}

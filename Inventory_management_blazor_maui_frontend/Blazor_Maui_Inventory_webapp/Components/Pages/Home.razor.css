@@ -73,10 +73,11 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    height: 48px;
-    padding: 0 var(--space-3);
+    height: 48px;   /* a text box's height (components.md); the typing area inside stays a 44 px target. The filter
+                       buttons beside it are 48 too, so the row lines up */
+    padding: 0 var(--space-4);
     border: 1.5px solid var(--color-border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-full);   /* round ends, like the filter buttons (mockup A) */
     background: var(--color-surface);
     color: var(--color-text-muted);
     transition: border-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out);
@@ -102,6 +103,19 @@
 
 .home-search__input::placeholder {
     color: var(--color-text-muted);
+}
+
+/* the phone's Filters button: the same soft round pill as the Windows filter buttons (mockup A), 48 px like the search */
+.home-tools__filters ::deep .ui-button {
+    min-height: 48px;
+    border-color: transparent;
+    border-radius: var(--radius-full);
+    background: var(--color-card-1);
+    font-size: var(--text-sm);
+}
+
+.home-tools__filters ::deep .ui-button .ui-icon {
+    color: var(--color-accent-text);
 }
 
 /* the coral number on the Filters button */
@@ -265,38 +279,48 @@
         display: none;
     }
 
-    .home-bar {
-        display: flex;
+    /* Step 4b, mockup A: the search and the filter buttons in ONE row. The search keeps a set width (it was the whole
+       page wide); the buttons follow it and wrap under it only on a narrow window. */
+    .home-tools {
         flex-wrap: wrap;
-        align-items: flex-start;   /* every label on one line; the boxes and chips under them */
-        gap: var(--space-3) var(--space-5);
+        gap: var(--space-3);
         margin-bottom: var(--space-4);
     }
 
-    .home-bar__categories {
-        width: 220px;
+    /* the search fills whatever the buttons leave, so the bar is always as wide as the table (user: "it feels more like a
+       filter bar"); under 240 px it would be too small to type in, so then the buttons wrap under it instead */
+    .home-search {
+        flex: 1 1 240px;
     }
 
-    .home-bar__only {
+    .home-bar {
         display: flex;
-        flex-direction: column;
+        flex-wrap: wrap;
+        align-items: center;
         gap: var(--space-2);
     }
 
-    .home-bar__label {
-        color: var(--color-text);
-        font-size: var(--text-sm);
-        font-weight: var(--weight-strong);
-    }
-
-    .home-bar__price {
-        width: 280px;
-    }
-
-    .home-bar__switches {
+    /* the two Show switches sit in the bar, a little apart from the buttons */
+    .home-bar__show {
         display: flex;
-        gap: var(--space-5);
+        align-items: center;
+        gap: var(--space-4);
+        margin-left: var(--space-2);
     }
+}
+
+/* the line between the stock choices and the categories in the Categories drop-down (global: the panel lives in Dropdown) */
+.home-bar__line {
+    margin: var(--space-2) 0;
+    border: none;
+    border-top: 1px solid var(--color-border-soft);
+}
+
+/* the small muted words above each group in a filter button's panel ("Only show") */
+.home-bar__hint {
+    margin: var(--space-1) var(--space-2) var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
 }
 
 @media (prefers-reduced-motion: reduce) {

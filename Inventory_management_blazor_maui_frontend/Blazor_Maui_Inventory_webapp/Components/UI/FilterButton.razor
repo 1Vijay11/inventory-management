@@ -1,0 +1,33 @@
+@* Phase 3.3 (Step 4b): one filter in a row of filters ("Categories ▾", "Price ▾"). A round button that opens a small panel
+   under it (built on Dropdown, so it grows from the button, Escape or a tap outside closes it). Its words say what's on
+   ("2 categories", "$5 – $20"); when something is on (Active) it turns coral-soft, like a chip that's on.
+   Look (user picked mockup A, 2026-12-15): a soft filled pill with a coral icon in front (Icon = a file in wwwroot/icons/).
+   Filters inside the panel work as you tap (no Apply), so the panel has no buttons of its own.
+   Use: <FilterButton Text="@HomeFilterText.PriceText(min, max)" Active="min != null || max != null"> ...the slider... </FilterButton>
+   Anything else written on <FilterButton ...> (data-test) goes onto the button. *@
+
+<div class="ui-filter-button @(Active ? "is-active" : "")">
+    <Dropdown @attributes="AdditionalAttributes" PopupKind="dialog">
+        <Trigger>
+            @if (!string.IsNullOrEmpty(Icon))
+            {
+                <span class="ui-filter-button__icon"><Blazor_Maui_Inventory_webapp.Components.UI.Icon Name="@Icon" Size="18" /></span>
+            }
+            <span class="ui-filter-button__text">@Text</span>
+            <span class="ui-filter-button__chevron"><Blazor_Maui_Inventory_webapp.Components.UI.Icon Name="chevron-down" Size="16" /></span>
+        </Trigger>
+        <ChildContent>
+            <div class="ui-filter-button__panel">
+                @ChildContent
+            </div>
+        </ChildContent>
+    </Dropdown>
+</div>
+
+@code {
+    [Parameter] public string Text { get; set; } = "";
+    [Parameter] public bool Active { get; set; }
+    [Parameter] public string? Icon { get; set; }   // e.g. "tag" for Categories
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+}
