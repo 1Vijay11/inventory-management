@@ -10,7 +10,8 @@ same subcategory, when to ask, who needs changing, the price-only update. Today'
 the new flow doc `app-v2/flows/P3-4-add-edit-product-explained.md`. Check `minitests/p3-4/productformcheck` failed first, now
 42/42. Windows + Android 0 errors.
 **Next (Claude):** Step 2, the shared form pieces (`ProductForm`, `PhotoPicker`, `PatternEditor`, `CategoryPicker`,
-`FieldEditor` restyled) on `/design`. Open question for you: Home / Settings titles coral too?
+`FieldEditor` restyled) on `/design`.
+Also done: Home + Settings titles now use the theme's text colour (`--color-accent-text`), your call; uicheck home + settings pass.
 
 ## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 0 (mockups) ✅, on `v2/p3-4-add-edit-product`
 Plan `app-v2/features/P3-4-add-edit-product-plan.md` (your "continue" = all picks Q-P1…Q-P7). Mockups:

@@ -48,6 +48,8 @@ Read the one you need before writing code.
 - **Spacing only from the scale**: 4, 8, 12, 16, 24, 32, 48 px.
 - **Type only from the scale**: 13, 15, 16, 18, 20, 28, 44 px.
 - **Every tap target at least 44 x 44 px.** Make the hit area bigger than what you see when it helps (the stepper's + and -).
+- **Page titles use `--color-accent-text`** (user, 2026-12-16): the theme's text colour, so they follow whatever brand colour
+  is picked, light and dark. Never a fixed coral.
 - **Exactly one coral (primary) button per screen.**
 - **Status colours never change with the theme**: green = good, amber = low / warning, red = out / problem.
 - **Motion is short and never blocks a tap**: press 100 ms, small things 150-200 ms, pages and sheets 250-300 ms, rare big

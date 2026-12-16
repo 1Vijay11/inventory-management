@@ -5,6 +5,12 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-16 — Page titles follow the theme (user)
+- "Yes, however should match the overall theme": every page title uses `--color-accent-text` (worked out from the brand
+  colour; themecheck already proves it is >= 4.5:1 on every background for any brand, light + dark). Done now for Home and
+  Settings (one line each); Add / Edit get it in Steps 3 + 5; the design skill says so for every later page.
+  Checked: uicheck home 4/4 light, 5/5 dark, settings 4/4 (blush brand: the titles came out blush, not coral).
+
 ## 2026-12-16 — P3-4 Step 1 (Claude's calls; all can change)
 - `ProductFormLayout` uses the SAME "is this built-in on?" rule as `FieldService.IsOn` (never downloaded = SKU / description /
   photo / patterns on), so a first start offline shows the form as today.
