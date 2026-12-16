@@ -1,6 +1,14 @@
 # Project Status
 
-*Last updated: 2026-12-15 (3.2 Settings page: Steps 1–6 + 7a done on `v2/p3-2-settings`; your look at 7a, then review + merge)*
+*Last updated: 2026-12-15 (3.2 Settings page merged into main ✅; next: Phase 3.3)*
+
+## ▶ Now (2026-12-15): 3.2 Settings page merged into main ✅ (not pushed)
+You said Step 7a looks good. One reviewer read the branch diff: no Critical, 2 Important fixed (B-48: a background reload
+finishing in the middle of a save could undo it; B-49: a field switch after two quick taps offline showed the wrong side and
+leaked to the product forms; its check failed first), Minor #1 fixed, 8 Minor written down (flow doc "Known and left").
+Checks: `t_settings_live` offline 11/11 twice, account 27/27, device 26/26, fields 39/39, design 42/42, `t_fields_live` 20/20;
+Windows + Android 0 errors. Still open to watch: B-41 (logo slow to show, seen twice), B-42, B-43.
+**Next:** Phase 3.3 (Home), plan first (see `app-v2/README.md`). Pushing to GitHub waits for your OK.
 
 ## ▶ Now (2026-12-15): 3.2 Settings page, Step 7a ✅ (your app test, round 1) on `v2/p3-2-settings`
 From your test: **B-46 fixed** (a select list inside a sheet, e.g. the new field's Kind, couldn't scroll to its end: it now

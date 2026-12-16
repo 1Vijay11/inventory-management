@@ -262,6 +262,9 @@
     // switch showing a change that was never saved). Each save then starts from what the one before it saved.
     private readonly SemaphoreSlim _oneSaveAtATime = new SemaphoreSlim(1, 1);
     private int _savesRunning;   // > 0: a background refresh doesn't redraw the page (it would show the old value for a moment)
+    // How many saves were ever started on this page. A reload notes it before reading the cache and checks it again before
+    // showing what it read: if it changed, a save started in between, so what was read may be older than that save (review fix).
+    private int _savesStarted;
 
     // Step 4: this device's layout profile. _savedLayout is what the cache has now (a copy); a failed change goes back to it.
     private LayoutProfileModel? _current;
@@ -328,13 +331,27 @@
 
     // Reads everything from the cache (the services refresh it from the server in the background).
     // A box someone is typing in keeps its text: only a box still showing the OLD saved value takes the new one.
+    // It READS everything first and only then SHOWS it. Reading waits several times (cache, logo file, layout), and a tap can
+    // start and even finish a save during those waits. Showing what was read then would put older values back on the page
+    // AND into _savedSettings / _savedLayout, so the next save would quietly undo that tap. So if any save started while
+    // reading, what was read is thrown away: the save's own values are newer, and the next refresh shows the rest.
     private async Task LoadAsync()
     {
         try
         {
+            var savesBefore = _savesStarted;
+
+            // Step 1: read
             var settings = await AccountSettings.GetSettingsAsync();
             var profile = await AccountSettings.GetProfileAsync();
+            var logoDataUri = await ImageCache.GetImageDataUriAsync(profile.LogoUrl);   // null when there's no logo
+            var current = await LayoutProfiles.GetCurrentAsync();   // the first time on a device this links or makes one
+            var profiles = await LayoutProfiles.GetProfilesAsync();
 
+            // Step 2: a save started while reading? Then this read may be older than it: don't show it.
+            if (_savesStarted != savesBefore) return;
+
+            // Step 3: show it
             if (_lowStockText == SettingsText.LowStockText(_savedSettings.LowStockDefault) || _loading)
             {
                 _lowStockText = SettingsText.LowStockText(settings.LowStockDefault);
@@ -353,9 +370,8 @@
             _useCategories = settings.UseCategories;
             _useSubcategories = settings.UseSubcategories;
             _businessType = profile.BusinessType;
-            _logoDataUri = await ImageCache.GetImageDataUriAsync(profile.LogoUrl);   // null when there's no logo
-
-            await LoadLayoutAsync();
+            _logoDataUri = logoDataUri;
+            ShowLayout(current, profiles);
         }
         catch (Exception ex)
         {
@@ -364,11 +380,18 @@
         }
     }
 
-    // Step 4: this device's layout profile, from the cache. Same rule for the page size box as the boxes above.
+    // Step 4: this device's layout profile, from the cache. Used by the layout sheets after their change (they hold the save
+    // lock, so nothing else can save meanwhile).
     private async Task LoadLayoutAsync()
     {
-        var current = await LayoutProfiles.GetCurrentAsync();   // the first time on a device this links or makes one
+        var current = await LayoutProfiles.GetCurrentAsync();
         var profiles = await LayoutProfiles.GetProfilesAsync();
+        ShowLayout(current, profiles);
+    }
+
+    // Puts a layout profile on the page. Same rule for the page size box as the boxes above.
+    private void ShowLayout(LayoutProfileModel current, List<LayoutProfileModel> profiles)
+    {
         var settings = current.Settings.Copy();
 
         if (_pageSizeText == SettingsText.PageSizeText(_savedLayout.Home.PageSize) || _loading)
@@ -982,13 +1005,21 @@
     }
 
     // Waits for any save still running, then runs this one (see _oneSaveAtATime)
+    // Nothing thrown inside a save escapes (review fix): it's logged and a toast says so, so a sheet's busy buttons always
+    // stop spinning and the page keeps working (the services already turn "no internet" into an answer; this is the rare rest).
     private async Task RunOneAtATimeAsync(Func<Task> save)
     {
         _savesRunning++;
+        _savesStarted++;
         await _oneSaveAtATime.WaitAsync();
         try
         {
             await save();
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "A settings save failed.");
+            Toasts.Show("Couldn't save that.", ToastTone.Problem);
         }
         finally
         {

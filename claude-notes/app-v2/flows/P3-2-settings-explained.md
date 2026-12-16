@@ -509,3 +509,34 @@ The saving code is the same as Step 4 (`SaveThemeAsync`, `SaveLayoutAsync`), onl
   `settingstextcheck` 52/52, uicheck `settings` 390 + 1280 light 4/4 and dark 5/5, `cssrules`; screenshots looked at
   (Layout group, the open Kind list); Windows + Android 0 errors.
 
+## Branch review (2026-12-15): two timing fixes
+
+One reviewer read the branch diff: no Critical, two Important, nine Minor.
+
+**B-48 · a reload that finishes in the middle of a save.** `LoadAsync` used to read a bit, show a bit, read more, show
+more. Between its waits the page is free, so a tap can save and finish. The reload then showed older values over it, and
+the next save started from those older values. Now `LoadAsync` works in three steps:
+1. **read** everything (account settings, business profile, logo, this device's layout, the layout list);
+2. **check** `_savesStarted`: it counts every save ever started on the page (`RunOneAtATimeAsync` adds 1). If the number
+   changed while reading, a save started in between, so what was read may be older: **throw it away** (the save's own
+   values are newer, and the next refresh brings the rest);
+3. **show** it (`ShowLayout` puts the layout part on the page; the layout sheets call it after their own change too).
+`ProductFieldsGroup.LoadAsync` uses the same counter.
+
+**B-49 · the field switch after two quick taps offline.** A failed switch used to set `!on`. Two failed taps in a row then
+ended on the wrong side. Now a failure reads the saved list again (`LoadAsync`). And the group keeps its **own copies** of
+the fields (`CopyOf`): `FieldService` keeps the list it hands out for `IsOn` (the product forms ask it which boxes to show),
+so changing those objects here would have shown a not-yet-saved choice on the product forms.
+
+**Safety net:** `RunOneAtATimeAsync` (both files) now catches anything a save throws, logs it, and shows "Couldn't save
+that." So a sheet's busy buttons always stop (Minor #1).
+
+**Known and left (Minor, written down):** a refresh skipped during a save isn't redone afterwards (the next visit or
+refresh shows it); the three account settings are always sent together (plan choice); `LayoutCacheWrites`' "nothing
+written" answer isn't passed on; the in-sheet dropdown rule applies to every sheet (only selects use dropdowns in sheets
+today); arrow keys in Segmented / SwatchPicker also scroll; the logo's skeleton shows only once its save starts; a failed
+first load shows the "not kept yet" note; saving the business name can store the username as the display name (as before).
+
+Checks: `t_settings_live offline` 11/11 twice (2 new rows failed first), `account` 27/27, `device` 26/26, `fields` 39/39,
+`design` 42/42, `t_fields_live` 20/20; Windows + Android 0 errors.
+

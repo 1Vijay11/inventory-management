@@ -573,6 +573,22 @@ async function checkOffline() {
     (await toastTexts()).includes(OFFLINE_SENTENCE) && (await boxValue("field-edit-name")) === "Typed offline");
   await page.keyboard.press("Escape");
   await page.waitForTimeout(500);
+
+  // Review fix (Important #2): two quick taps on a field switch while offline. Both saves fail; the switch must end up
+  // showing what is SAVED. (Before the fix each failure flipped "the opposite of its own tap", so tap on + tap off ended
+  // showing ON while the saved value was OFF.) Both taps go in one go, so the second waits behind the first like a fast finger.
+  await page.evaluate(() => {
+    const label = document.querySelector('[data-test="field-row"] label.ui-switch');
+    label.click();
+    label.click();
+  });
+  await page.waitForTimeout(6000);   // both saves try and fail
+  const shownAfterTwo = (await page.getAttribute(firstSwitch, "aria-checked")) === "true";
+  check(`two quick taps offline: the switch shows what is saved [${shownAfterTwo}, saved ${fieldOn}]`, shownAfterTwo === fieldOn);
+  await openSettings();
+  await page.waitForTimeout(1000);
+  check(`   still that after a reload [${(await page.getAttribute(firstSwitch, "aria-checked")) === "true"}]`,
+    ((await page.getAttribute(firstSwitch, "aria-checked")) === "true") === fieldOn);
 }
 
 // ── Part "device" (Step 4, Step 7a): the Layout group on the real /settings, against the local dev server ──

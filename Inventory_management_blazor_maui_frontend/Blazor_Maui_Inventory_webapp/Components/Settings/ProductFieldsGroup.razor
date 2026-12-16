@@ -136,6 +136,7 @@
     // While a save runs, a background refresh doesn't redraw (it would show the old value for a moment).
     private readonly SemaphoreSlim _oneSaveAtATime = new SemaphoreSlim(1, 1);
     private int _savesRunning;
+    private int _savesStarted;   // how many saves were ever started (LoadAsync uses it, see there)
     private bool _sheetBusy;   // a sheet's change is being sent: its buttons wait
 
     // The field's sheet. Only the id is kept: the field itself is looked up in _fields, so a move or a refresh shows at once.
@@ -207,11 +208,25 @@
 
     // Reads the list from the cache (FieldService refreshes it from the server in the background).
     // It never touches the boxes of an open sheet: what you're typing stays.
+    // Review fixes:
+    // - It keeps its OWN copies of the fields. The service keeps the list it hands out (FieldService.IsOn reads it for the
+    //   product forms), so changing those objects here (a switch shown on before it's saved) would leak to other pages.
+    // - If a save started while it was reading, what it read may be older than that save, so it's thrown away
+    //   (same rule as Settings.razor's LoadAsync).
     private async Task LoadAsync()
     {
         try
         {
-            _fields = await Fields.GetFieldsAsync();
+            var savesBefore = _savesStarted;
+            var fromCache = await Fields.GetFieldsAsync();
+            if (_savesStarted != savesBefore) return;
+
+            var copies = new List<FieldDefinitionModel>();
+            foreach (var field in fromCache)
+            {
+                copies.Add(CopyOf(field));
+            }
+            _fields = copies;
         }
         catch (Exception ex)
         {
@@ -237,6 +252,23 @@
         {
             _log?.Debug(ex, "Couldn't redraw the product fields.");
         }
+    }
+
+    // A copy of one field, so this page can change what it SHOWS without changing the service's own list
+    private static FieldDefinitionModel CopyOf(FieldDefinitionModel field)
+    {
+        return new FieldDefinitionModel
+        {
+            Id = field.Id,
+            Key = field.Key,
+            Label = field.Label,
+            Kind = field.Kind,
+            Choices = new List<string>(field.Choices),
+            Enabled = field.Enabled,
+            Position = field.Position,
+            IsBuiltin = field.IsBuiltin,
+            UpdatedAt = field.UpdatedAt,
+        };
     }
 
     // The small grey line under a field's name: "Money", or "Pick list · 3 options"
@@ -269,7 +301,9 @@
             }
             else
             {
-                field.Enabled = !on;   // flips back
+                // Back to what is SAVED (read again), not "the opposite of this tap": with two quick taps offline, the second
+                // failure would otherwise flip it to the wrong side (review fix).
+                await LoadAsync();
                 Toasts.Show(error ?? "Couldn't save that.", ToastTone.Problem);
             }
         });
@@ -488,13 +522,21 @@
     // ═══════════════════════════════════════════════════════════════
 
     // Waits for any save still running, then runs this one (see _oneSaveAtATime)
+    // Nothing thrown inside a save escapes (review fix): it's logged and a toast says so, so a sheet's busy buttons always
+    // stop spinning (the service already turns "no internet" into an answer; this is the rare rest).
     private async Task RunOneAtATimeAsync(Func<Task> save)
     {
         _savesRunning++;
+        _savesStarted++;
         await _oneSaveAtATime.WaitAsync();
         try
         {
             await save();
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "A product field save failed.");
+            Toasts.Show("Couldn't save that.", ToastTone.Problem);
         }
         finally
         {

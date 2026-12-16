@@ -1796,3 +1796,15 @@ adds, real 404s block until resolved, discarding warns that the product's market
   *Why (you):* the theme should follow the layout across the account's devices.
 - **Inside a sheet, a dropdown is part of the sheet's scroll, never a second scroll box** (B-46). Applies to every
   `Select` / `MultiSelect` / `Dropdown` inside a `Modal` from now on.
+
+## 2026-12-15: P3-2 branch review + merge
+- **One reviewer on the branch diff** (your rule): no Critical; Important #1 (B-48) and #2 (B-49) fixed; Minor #1 fixed
+  (a save that throws is caught, so busy buttons always stop). The other 8 Minor are written in the flow doc ("Known and
+  left"); none changes what you see in normal use.
+- **A reload shows what it read only if no save started while it was reading** (`_savesStarted`). *Why:* simpler to follow
+  than making reloads wait for the save lock, and it can't leave a switch showing a value the reload overwrote.
+- **The fields group keeps its own copies of the field list.** *Why:* the service's list is what `IsOn` answers from for the
+  product forms; the page must never change it before a save is confirmed.
+- **B-48 has no failing-first check**: the overlap is a few milliseconds between cache reads and can't be triggered on
+  purpose from a live test. Fixed by reading the code; all live parts green.
+- **Merged into main** after Windows + Android 0 errors and every check green (not pushed).
