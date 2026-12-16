@@ -126,7 +126,8 @@ you choose, so the phone **starts** with name, SKU, price, stock (the default th
   (they're not meant to be restocked). (Q-H1) Marker = the stock number's colour: amber low, red out (design rule).
 - **Page size:** shows the first N rows (Settings' page size) then a **Show N more** button. Searching / filtering works over all
   products, not just the shown page.
-- Subcategory group rows: sums in stock / total value / cost of stock columns, the others empty.
+- Subcategory group rows: name, price (cheapest product, like today), stock (sum), value (sum); the others empty.
+  *(Written 2026-12-15, Step 3 design: there is no "cost of stock" column, so that part of the old line was dropped.)*
 
 ### D. Messages
 - `PendingPageMessage` and stock errors become **toasts** (the Phase 2 `ToastHost`), not the old Bootstrap alert boxes.
@@ -219,9 +220,141 @@ files (no copies) and checks them. New namespace `Blazor_Maui_Inventory_webapp.S
   ties broken by name so the order never reshuffles. Step 3 adds the new columns' keys.
 - `homecheck` rows for each of §1 items 5–8 written against today's behaviour **before** the move, then the new filters.
 
-**Step 3 · `HomeColumns` + `HomeStats`** (the exact interfaces get written here before Step 3 starts, once Step 2 shows what the
-page passes around): every column's key / title / field it needs / width kind / sortable / text for a row; every stat card's
-key / label / hint / value. `homecheck` rows from §3 A + C.
+**Step 3 · `HomeColumns` + `HomeStats`** (exact design written 2026-12-15 after Step 2; **waiting for your OK**)
+
+Both are plain C# in `Services/Home/` with no MAUI and no UI types (so `homecheck` can link them). The page turns a `HomeColumn`
+into the `Table`'s `TableColumn` in Step 4 (one small method there).
+
+*What the page hands them.* Built-in fields are switched on / off in Settings, and `FieldService.IsOn(key)` already has the
+"never downloaded yet" fallback. So the page doesn't pass the raw field list for built-ins; it fills a plain
+`HashSet<string> builtInsOn` (a `foreach` over the built-in keys, asking `IsOn`), and passes the own fields as the
+`List<FieldDefinitionModel>` it already has. Categories / subcategories on / off come from `AccountSettingsModel`.
+
+**3a · `Services/Home/HomeColumn.cs`: one column, a plain class**
+
+| Property | Type | Meaning |
+|---|---|---|
+| `Key` | string | what the layout saves: `"price"`, `"field_17"` |
+| `Title` | string | the header: `"Price"`, `"Yarn weight"` |
+| `Width` | int | its width in px (from its width kind, table below) |
+| `AlignEnd` | bool | numbers and money sit on the right |
+| `Sortable` | bool | the header sorts (all but categories) |
+| `SortAs` | string | `"text"`, `"number"`, `"date"`, `"sku"` (how `HomeSort` compares it) |
+| `FieldKind` | string | own fields only: `FieldValueRules.KindMoney`... ("" for built-ins) |
+
+Width kinds: name 180 · short text 100 · text 140 · long text 200 · money 110 · number 90 · stock 140 (fits the - n + stepper) ·
+date 120.
+
+**3b · `Services/Home/HomeColumns.cs` (static)**
+
+```
+List<HomeColumn> Offered(HashSet<string> builtInsOn, List<FieldDefinitionModel> ownFields, bool categoriesOn, bool subcategoriesOn)
+    Every column that can be picked right now, in this fixed order: the built-ins (table below), then own fields in their
+    Settings order. A column whose field is off is left out. Disabled own fields are left out.
+List<HomeColumn> ToShow(List<string> savedKeys, List<HomeColumn> offered)
+    The layout's keys, in its order, turned into columns. Name is always first (added if missing, moved if not first).
+    A key that isn't offered (field off, deleted own field, a key from a newer app) is skipped here but NOT removed from the
+    layout, so turning the field back on brings the column back. A key listed twice shows once.
+string TextFor(HomeColumn column, ProductListItem row, string? groupName)
+    What one cell says. groupName = the subcategory a product sits in (null for a standalone product or a group row).
+    Never throws: a stored own value that can't be read (an old or odd value) is shown as it was saved.
+decimal? NumberFor(HomeColumn column, ProductListItem row)      for SortAs "number" ("" / no value = null)
+DateTime? DateFor(HomeColumn column, ProductListItem row)       for SortAs "date"
+int TableWidth(List<HomeColumn> columns)                        sum of the widths; the page sets it as the table's
+                                                                min-width, so the box scrolls sideways when it doesn't fit
+```
+
+The built-in columns (fixed order = the order the picker sheet lists them):
+
+| Key | Title | Shown when | Width | Sort as | A product row says | A group row says |
+|---|---|---|---|---|---|---|
+| `name` | Name | always | name | text | its name | the group's name |
+| `sku` | SKU | SKU on | short | sku | the SKU or "" | "" |
+| `price` | Price | always | money | number | `$18.00` | cheapest product (today) |
+| `stock_quantity` | Stock | always | stock | number | `4` (the page draws the stepper) | sum |
+| `total_value` | Value | always | money | number | price × stock | sum |
+| `categories` | Categories | categories on | long | (not sortable) | `Plushies, Gifts` (the page draws tags) | "" |
+| `subcategory` | Subcategory | subcategories on | text | text | its group's name, or "" | "" |
+| `discontinued` | Discontinued | always | short | text | `Yes` or "" | "" |
+| `cost` | Cost | Cost on | money | number | `$6.00` or "" | "" |
+| `profit` | Profit | Cost on | money | number | price − cost, "" when no cost | "" |
+| `colour` | Colour | Colour on | text | text | the colour or "" | "" |
+| `size` | Size | Size on | short | text | the size or "" | "" |
+| `low_stock_level` | Low at | Low stock level on | number | number | its **own** level, "" when it uses the default | "" |
+| `created_at` | Added | Date added on | date | date | the device's short date | "" |
+
+Own fields (`field_<id>`, title = the field's name), by kind:
+
+| Kind | Width | Sort as | Shown as |
+|---|---|---|---|
+| text, choice | text | text | as saved |
+| long text | long | text | as saved (the table wraps it) |
+| whole number, decimal | number | number | as saved (`4.5`) |
+| money | money | number | `$4.50` |
+| yes / no | short | text | `Yes` / `No` |
+| date | date | date | the device's short date |
+
+Money uses the device's currency format, like today's page (`ToString("C")`).
+
+**3c · `HomeSort` learns every column**
+- New shape: `Sort(List<ProductListItem> rows, string sortKey, List<HomeColumn> offered)`. The page passes `Offered(...)` (not
+  only the shown columns), so a saved sort keeps working while its column is hidden.
+- It finds the column for the key. Not found (SKU off, field off, unknown key) = by name, same as today's SKU-off rule. So the
+  `skuOn` parameter goes: "SKU off" now simply means the `sku` column isn't offered.
+- Compares by `SortAs`: `sku` = today's natural order, no SKU last both ways; `number` / `date` = as numbers / dates;
+  `text` = ignore capitals. **An empty value always goes last, both ways** (like no-SKU today). Ties = name order (Step 2).
+- The 85 existing `homecheck` rows keep their expected answers; only the call changes to the new shape.
+
+**3d · `Services/Home/HomeStatCard.cs` + `HomeStats.cs`**
+
+`HomeStatCard` (plain class): `Key`, `Label`, `Hint`, `CountsEverything` (bool: false = "of what's shown", true = "in your
+inventory"), `OnlyFilter` (`"low"`, `"out"`, `"discontinued"` or "" = what tapping it turns on, Q-H3), `Value` (text, filled
+by `Cards`).
+
+```
+List<HomeStatCard> Offered(HashSet<string> builtInsOn, bool categoriesOn, bool subcategoriesOn)
+    Every card that can be picked right now, in the order of the §3 A table (cost / profit only when Cost is on, ...).
+List<HomeStatCard> Cards(List<string> savedKeys, List<HomeStatCard> offered, List<ProductListItem> allRows,
+                         HomeFilterChoices choices, int categoryCount, int subcategoryCount)
+    The layout's keys in its order, skipping ones not offered, at most 6 (Q-H6), each with its Value worked out.
+```
+
+How each value is worked out (one small private method per card, plain `foreach`):
+- **Shown** cards walk `HomeFilter.VisibleRows(allRows, choices)`, and inside a group only `HomeFilter.VisibleChildren` (this is
+  today's `VisibleTotals`, moved out of the page).
+  - `total_value` = sum of price × stock · `total_stock` = sum of stock · `total_items` = products, a group counts 1 (today)
+  - `total_cost` = cost × stock, `potential_profit` = (price − cost) × stock, both only over products that have a cost.
+    **No shown product has a cost → "—"**, so it doesn't look like a real $0.00.
+- **Everything** cards walk every product (each group's products too), ignoring search and filters:
+  - `low_stock` = `StockLevels.IsLow`, `out_of_stock` = `StockLevels.IsOut`, both **skipping discontinued** (Q-H1)
+  - `discontinued` = discontinued products
+  - `categories` / `subcategories` = the counts the page passes in (from the cache's category / subcategory lists, so empty
+    categories count too)
+- Hint: "of what's shown" or "in your inventory".
+
+**3e · `homecheck` rows (written first, they fail: no classes)**
+- Columns: `Offered` with everything on (all 14 + own fields in Settings order); with SKU / Cost / categories / subcategories /
+  Date added off (each one gone); a disabled own field gone. `ToShow`: saved order kept, Name forced first, unknown key skipped,
+  a doubled key once, an off field skipped while still in the saved list.
+- `TextFor`: price / value money, empty cost "", profit with and without cost, categories joined, subcategory for a child vs a
+  standalone product, discontinued Yes / "", low level own vs none, date, each own-field kind (money `4.5` → `$4.50`, yes / no,
+  date, a broken stored value shown as saved), group row's cells.
+- `TableWidth` of the phone default (name, sku, price, stock = 180+100+110+140 = 530).
+- Sort: each new column both ways, empty last both ways, own number field as numbers (`9` before `10`), a hidden-but-offered
+  column still sorts, a not-offered key = by name.
+- Stats on a small set (standalone products + a group, some discontinued, one with no cost): every card's value; a search that
+  hides rows changes the shown cards but not low / out / discontinued; discontinued low / out not counted; "—" with no costs;
+  `Cards`: order kept, an off card skipped, a 7th dropped.
+- The check runs with one fixed culture (like `settingstextcheck`) so `$` and dates read the same on every machine.
+
+Nothing visible on Home changes in Step 3 except the sort call (same order as today). `t_home_same` is run again to prove it.
+
+**Picks in this design (say if you want any different):**
+- **Q-H8 · "Low at" column shows the product's own level only** (empty = it uses the account's level). Showing the account's level
+  in every empty row would hide which products have their own.
+- **Q-H9 · Cost / profit cards show "—" when no shown product has a cost**, instead of $0.00.
+- **Q-H10 · Short header titles** ("Value", "Low at", "Added") so columns stay narrow on a phone.
+- **Q-H11 · Dates in the device's own short format** (e.g. 2026-12-15 or 15/12/2026, whatever the phone / Windows is set to).
 
 ## 6. Questions (my pick first) · **answered 2026-12-15: all picks**
 

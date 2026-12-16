@@ -8,7 +8,8 @@ Home's search / filters / sort moved out of `Home.razor` into `Services/Home/Hom
 min / max price (`TemporaryFilterSettings`, cleared by `Reset`). Home reads the account's low stock level (+ its `Changed` event).
 Checks: `homecheck` 85/85 (failed first), new `t_home_same.mjs` 4/4 (old app vs new app: same rows, same order, same cards);
 Windows + Android 0 errors. Flow doc Step 2 section.
-**Next (Claude):** Step 3, `HomeColumns` + `HomeStats` (interfaces written into the plan first).
+**Next (Claude):** Step 3, `HomeColumns` + `HomeStats`. Exact design now written into the plan ("Step 3 · HomeColumns +
+HomeStats", sections 3a–3e, picks Q-H8…Q-H11). **Waiting for your OK before any code.**
 
 ## ▶ Now (2026-12-15): 3.3 Home page, Step 1 ✅ on `v2/p3-3-home` (plan `app-v2/features/P3-3-home-page-plan.md`, all picks)
 Nothing visible yet. Home's list (`ProductListItem`) now carries the DATA-2 fields (low stock level, cost, colour, size, date
