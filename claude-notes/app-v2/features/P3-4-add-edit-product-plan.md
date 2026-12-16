@@ -184,3 +184,78 @@ dark / reduce motion at 390 + 1280.
   Subcategories tab that sets every product in it.
 - **Q-P6 Add vs Edit:** two pages sharing one `ProductForm` (pick) / one page for both.
 - **Q-P7 Leftovers from 3.3:** the 9 Minor items stay written down for later (pick) / fold them into this branch.
+
+## Step 1 in detail (written 2026-12-16 after the mockups were OK'd, before any code)
+
+Nothing visible changes in Step 1. Plain C# in `Services/Products/` (no MAUI, no UI types), so a console check can link the
+app's own files, like `homecheck`.
+
+**1a · Today's behaviour, written down first.** §1's list is expanded from the code of both pages into the flow doc
+`flows/P3-4-add-edit-product-explained.md` ("What the pages do today"), item by item, so Steps 3 + 5 can tick every one off.
+
+**1b · `ProductFormLayout.cs` (static): which sections and boxes show, in what order.** Replaces `ProductFormFields.MoreFields`
+(the rest of `ProductFormFields`, the value checks and `FillRequest`, stays as it is).
+
+```
+class ProductFormChoices          what the page hands in
+    bool IsEdit
+    bool CategoriesOn, SubcategoriesOn      (AccountSettingsModel)
+    List<FieldDefinitionModel> Fields       (FieldService, already in Settings order)
+
+class ProductFormSection          one section of the form
+    string Key        "details", "more", "photo", "patterns"
+    string Title      "Product details", "More fields", "Photo & description", "Pattern files (optional)" / "Add pattern"
+    List<string> Boxes   what to draw, in order: "name", "sku", "price", "stock", "discontinued", "categories",
+                         "subcategory", "photo", "description", "patterns", or a field's ValueKey ("cost", "17")
+
+List<ProductFormSection> Sections(ProductFormChoices choices)
+```
+
+Rules (from the round 2 answers):
+- **details:** name, sku (only when SKU is on), price, stock, discontinued, categories (only when on), subcategory (only when on).
+- **more:** every switched-on field that isn't one of the old blocks (sku / description / photo / patterns), in Settings order.
+  `created_at` only on Edit. No section at all when it would be empty.
+- **photo:** photo (when on) + description (when on); no section when both are off.
+- **patterns:** when Patterns is on. Title "Pattern files (optional)" on Add, "Add pattern" on Edit.
+- **Order:** Add = details, more, photo, patterns. Edit = photo, patterns, details, more.
+- A field the app doesn't know the kind of (a newer app made it) still gets its box (`FieldEditor` shows it read-only, as today).
+
+**1c · `SubcategoryPrices.cs` (static): DATA-5, the question and what "Change all" sends.**
+
+```
+List<ProductDetailResponse> OthersInSubcategory(int productId, int? subCategoryId, List<ProductDetailResponse> cached)
+    The other products in the same subcategory (from the cache, so it works offline). Empty when there's no subcategory.
+    Products with a phone-only (negative) id count too: they're real products waiting to be sent.
+
+bool ShouldAsk(decimal oldPrice, decimal newPrice, int? oldSubCategoryId, int? newSubCategoryId, int othersCount)
+    true only when: the price changed, the product STAYS in the same subcategory (moving it to another one is not
+    "editing that subcategory's price"), and there is at least one other product in it.
+
+List<ProductDetailResponse> NeedChanging(List<ProductDetailResponse> others, decimal newPrice)
+    Only the ones whose price is different (one already at $7.00 isn't sent again). The sheet lists these.
+
+CreateProductRequest PriceOnlyRequest(ProductDetailResponse other, decimal newPrice)
+    The normal update request filled from the cached product with ONLY the price changed: stock left out (null, the
+    F3a-2 rule), custom values left out (null = unchanged, D6), created_at left out. Goes through UpdateProductAsync,
+    so the outbox, offline and the id swap all work as for any edit.
+```
+*Known limit (written down, not fixed):* the update sends the cached name / description / categories of each other product.
+If another device changed one of those a moment ago and this phone hasn't heard yet, that change is overwritten. It's the same
+as editing those products one by one on this phone today, so no new risk; a price-only endpoint would avoid it, but working
+rules §4 say no new endpoint when the app can do it.
+
+**1d · The check: `minitests/p3-4/productformcheck`** (a console app like `homecheck`, linking the app's files; fails first:
+no `ProductFormLayout`, no `SubcategoryPrices`). Rows:
+- Add order is details / more / photo / patterns; Edit order is photo / patterns / details / more.
+- SKU off: no "sku" box. Categories off: no "categories" box. Subcategories off: no "subcategory" box.
+- More fields: in Settings order (an own field at position 3 comes before Cost at position 7), old blocks never in it,
+  created_at only on Edit, switched-off fields left out, nothing left = no section.
+- Photo and Description both off: no photo section; Patterns off: no patterns section; titles differ on Add / Edit.
+- `OthersInSubcategory`: leaves out the product itself, other subcategories and no-subcategory products; keeps negative ids.
+- `ShouldAsk`: same price = no; moved to another subcategory = no; no subcategory = no; alone in it = no; changed + others = yes.
+- `NeedChanging`: one already at the new price is left out.
+- `PriceOnlyRequest`: price is the new one; name / SKU / categories / subcategory / cost... copied; StockQuantity, CustomValues,
+  CreatedAt are null.
+
+Then `MoreFields` callers (both pages) are switched to `ProductFormLayout` in Steps 3 + 5, not now (the old pages keep working
+untouched until they're rebuilt).
