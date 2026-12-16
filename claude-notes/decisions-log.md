@@ -5,6 +5,11 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-16 — P3-4 mockups round 4: page title (user: "seems off")
+- "Add product" title in coral-brown (`--color-accent-text`, same as the headings and tabs) with the old page's short muted line
+  under it ("Add a new product, or manage your categories"). Size unchanged (28 px). Other pages' titles (Home "Inventory",
+  Settings) are still dark: ask the user if they should match.
+
 ## 2026-12-16 — P3-4 mockups round 3 polish (user)
 - The mockup IS the design the pages copy, so polish is done now, not later. Category pills: soft brown text off, coral when
   ticked (no plain black). Tab strip + File / Link / Notes: the old pink strip, coral text, the old icons back (plus, grid, list,

@@ -285,6 +285,12 @@
   .ppanel .btn.secondary { color: var(--accent-text); }
   .ppanel .btn.secondary svg.i { width: 16px; height: 16px; }
   .prow { color: var(--accent-text); } .prow .n { color: var(--text); }
+
+  /* Round 4 (user, 2026-12-16: the title "seems off"): coral-brown like the headings and tabs, with the old page's short
+     line under it, and a little less gap so it belongs to the tabs below */
+  .title-wrap { margin: 0 0 16px; }
+  .title-wrap .page-title { margin: 0; color: var(--accent-text); letter-spacing: -.01em; }
+  .page-sub { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
 </style>
 </head>
 <body>
@@ -483,7 +489,7 @@ function drawAdd(dev, tab) {
       return '<button class="tab' + (t === tab ? ' on' : '') + '" data-tab="' + t + '">' + icon(look[0]) + '<span>' + look[1] + '</span></button>';
     }).join('') + '</div>';
   }
-  dev.innerHTML = topbar(dev) + '<div class="scroll"><div class="content"><h1 class="page-title">Add product</h1>' + strip + body + '</div></div>' +
+  dev.innerHTML = topbar(dev) + '<div class="scroll"><div class="content"><div class="title-wrap"><h1 class="page-title">Add product</h1><p class="page-sub">Add a new product, or manage your categories</p></div>' + strip + body + '</div></div>' +
     (phone && tab === 'product' ? '<div class="sticky"><button class="btn primary full" data-act="add">' + icon('plus') + 'Add product</button></div>' : '') + sheetShell();
   dev.dataset.tab = tab;
   wire(dev);
