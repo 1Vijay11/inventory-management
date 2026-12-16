@@ -218,6 +218,8 @@ profile follows; `layoutcheck` still green; Django test for `mark_stock`.
 
 **Step 6 · Clean-up + looks:** old Home CSS out of `app.css` (`stat-card`, `filter-bar`, `th-*`, `stock-*`... only when nothing
 else uses it, `cssrules` checks), uicheck `/home` light / dark / reduce motion at 390 + 1280.
+*✅ Built 2026-12-16: 51 dead rules out of each of `app.css`'s two copies (768 lines); the rest is still used by Add / Edit
+Product + Market Detail. uicheck can now set dark / reduce motion on any page (via /settings). Flow doc "Step 6".*
 
 **Step 7 · Your app test** (phone + Windows). Then one reviewer on the branch diff, fixes, merge.
 

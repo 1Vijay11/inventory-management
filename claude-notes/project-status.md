@@ -1,6 +1,16 @@
 # Project Status
 
-*Last updated: 2026-12-15 (3.3 Home: Step 5b ✅ on `v2/p3-3-home`)*
+*Last updated: 2026-12-16 (3.3 Home: Step 6 ✅ on `v2/p3-3-home`)*
+
+## ▶ Now (2026-12-16): 3.3 Home, Step 6 ✅ (clean-up + looks), on `v2/p3-3-home`
+**Clean-up:** old Home styles out of `app.css`: 51 rules from each of its two copies (768 lines, deletions only), only rules
+whose every class nothing uses any more. Kept (still used by Add / Edit Product and Market Detail): `dashboard-title`,
+`filter-bar__toggle*`, `existing-item__*`, `table-head`, `th-*`, `product-link`, `sku-badge`, `subcategory-*`.
+**Looks:** no change needed. uicheck now sets dark / reduce motion on any page via `/settings` (and puts the Look back).
+**Checks:** uicheck `home` 390 + 1280 × light 4/4, dark 5/5, reduce motion 4/4, dark + reduce motion 5/5 (screenshots looked
+at); `t_home_live page` 66/66, `pickers` 36/36; cssrules; iconcheck; Windows + Android 0 errors.
+**Next (you): Step 7, your app test** of `/home` (phone + Windows). Then one reviewer on the branch diff, fixes, merge.
+
 
 ## ▶ Now (2026-12-15): 3.3 Home, Step 5b ✅ (your changes to Step 5), on `v2/p3-3-home`
 No card limit, rows kept even (`HomeStats.CardsPerRow`: 6 = 3 + 3, 8 = 4 + 4, same on phone); stat cards pencil on the

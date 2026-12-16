@@ -391,3 +391,32 @@ line, Name ↓ then SKU is the stuck column, 6 = 3 a row, a 7th card = 4 a row);
 request limit, B-44); uicheck home 390 + 1280; cssrules; iconcheck; Windows + Android build 0 errors.
 
 Known: with 5 cards in one phone row, a long label breaks inside the word ("Disconti / nued"). Everything else fits.
+
+## Step 6 (2026-12-16): clean-up + light / dark / reduce motion
+
+**Old Home styles out of `app.css`.** `app.css` holds TWO copies of the old styles (the second, older copy wins; see the note in
+the file). Both copies had a "Home Page" section. A rule went only when **every** class it names is used by no page or
+component any more (searched in every `.razor`, `.cs`, `.js` and `.html` file, as a whole class name). 51 rules out of each
+copy, 768 lines: `stat-card*`, `filter-bar` (search, input, button, badge, menu, apply, search button, toggle label),
+`table-card` (and the table rules hanging under it), `th-btn--static`, `export-btn`, `product-row`, `discontinued-pill` /
+`-row`, `product-link--discontinued`, `price-cell`, `stock-control` / `-btn` / `-value`, `category-tag`, `empty-state*`.
+Comments left with nothing under them went too. Nothing else in the file changed (the diff is deletions only).
+
+**What stays, and why:** these old classes are still used by pages not in the new look yet, so they stay until those pages move:
+- Add / Edit Product: `dashboard-title`, `dashboard-subtitle`, `filter-bar__toggle` (+ `-track`, `-thumb`: their old switch),
+  `existing-item__edit-input`, `existing-item__save`.
+- Market Detail (+ `SoldRowsList`, Market Dashboard): `table-head`, `th-btn`, `th-sort-indicator`, `th-dropdown-*`,
+  `product-link` (+ `--indented`), `sku-badge`, `subcategory-*`.
+The section's heading now says this ("Old Home page styles: what is left").
+
+**Looks.** Home already used only tokens (colours) and the shared timings (`--dur-press`, `--dur-small`, `--dur-page`), which
+reduce motion sets to 0; the group fold-open animation is also switched off by hand under reduce motion. So no CSS change was
+needed for dark or reduce motion; the checks below prove it.
+
+**uicheck learned to check any page in dark / reduce motion.** Before, `--dark` / `--reduce-motion` only worked on `/design`
+and `/settings` (the pages with Look controls). Now, for any other page (e.g. `home`), it opens `/settings`, sets the Look with
+the real controls (writing down what it was), opens the page, checks it, then goes back to `/settings` and puts the Look back.
+
+Checks: uicheck `home` at 390 + 1280 in light (4/4), dark (5/5, including "the screen behind the page is the theme's page
+colour"), reduce motion (4/4) and dark + reduce motion (5/5), plus my own look at the dark + light screenshots;
+`t_home_live page` 66/66, `pickers` 36/36; cssrules; iconcheck (78 uses); Windows + Android build 0 errors.

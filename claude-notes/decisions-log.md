@@ -5,6 +5,13 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-16 — P3-3 Step 6: clean-up (Claude's calls; all can change)
+- An old `app.css` rule is deleted only when **every** class in its selector is used nowhere (whole-name search over
+  `.razor` / `.cs` / `.js` / `.html`). Rules still used by Add / Edit Product + Market Detail stay until those pages move.
+- Both of `app.css`'s copies are cleaned the same way (the second copy wins, so leaving dead rules there would mislead).
+- uicheck `--dark` / `--reduce-motion` on pages without Look controls go through `/settings` (the real controls, put back
+  afterwards) instead of faking `data-mode` (which doesn't apply the dark palette, see P3-2 Step 3).
+
 ## 2026-12-15 — P3-3 Step 5b (user)
 - **No limit on stat cards** (Q-H6 dropped: "idc if it seems overwhelming as the user chooses"). Rows kept even: up to 5 in
   one row, more = fewest rows of at most 5, shared evenly. **Same rule on phones** (user's pick over "phone max 3").
