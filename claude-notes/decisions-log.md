@@ -5,6 +5,13 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-16 — P3-4 Step 1 (Claude's calls; all can change)
+- `ProductFormLayout` uses the SAME "is this built-in on?" rule as `FieldService.IsOn` (never downloaded = SKU / description /
+  photo / patterns on), so a first start offline shows the form as today.
+- DATA-5 doesn't ask when the product moves into / out of / between subcategories: only a new price inside the same one.
+- `PriceOnlyRequest` sends empty description / pattern notes as "" (what Edit Product sends), never null.
+- Edit keeps picking / removing a photo at once (today's behaviour), not on Save.
+
 ## 2026-12-16 — P3-4 mockups round 4: page title (user: "seems off")
 - "Add product" title in coral-brown (`--color-accent-text`, same as the headings and tabs) with the old page's short muted line
   under it ("Add a new product, or manage your categories"). Size unchanged (28 px). Other pages' titles (Home "Inventory",

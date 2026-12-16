@@ -563,7 +563,7 @@ function wire(dev) {
   // the photo box is the button: a click opens the file picker (here: pretends a photo was picked)
   dev.querySelectorAll('.pframe').forEach(function (f) { f.onclick = function () {
     f.classList.add('has'); const e = f.querySelector('.empty'); if (e) e.remove(); toast(dev, 'The file picker opens here.'); }; });
-  dev.querySelectorAll('.premove').forEach(function (b) { b.onclick = function () { b.parentNode.querySelector('.pframe').classList.remove('has'); b.remove(); toast(dev, 'Photo removed (saved when you press Save).'); }; });
+  dev.querySelectorAll('.premove').forEach(function (b) { b.onclick = function () { b.parentNode.querySelector('.pframe').classList.remove('has'); b.remove(); toast(dev, 'Photo removed.'); }; });
   dev.querySelectorAll('.seg button').forEach(function (b) { b.onclick = function () { b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on'); }; });
   dev.querySelector('.shade').onclick = function () { closeSheet(dev); };
 

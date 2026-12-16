@@ -190,6 +190,8 @@ dark / reduce motion at 390 + 1280.
 Nothing visible changes in Step 1. Plain C# in `Services/Products/` (no MAUI, no UI types), so a console check can link the
 app's own files, like `homecheck`.
 
+*✅ Built 2026-12-16: productformcheck 42/42 (failed first), Windows + Android 0 errors. Flow doc "Step 1".*
+
 **1a · Today's behaviour, written down first.** §1's list is expanded from the code of both pages into the flow doc
 `flows/P3-4-add-edit-product-explained.md` ("What the pages do today"), item by item, so Steps 3 + 5 can tick every one off.
 

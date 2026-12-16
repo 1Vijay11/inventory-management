@@ -2,6 +2,16 @@
 
 *Last updated: 2026-12-16 (3.4 plan + mockups)*
 
+## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 1 ✅ on `v2/p3-4-add-edit-product`
+Nothing visible yet. New in `Services/Products/`: `ProductFormLayout` (+ `ProductFormChoices`, `ProductFormSection`): which
+sections / boxes the form shows and in what order (Add: details, more, photo, patterns; Edit: photo, patterns, details, more;
+switched-off fields gone; same "never downloaded" fallback as `FieldService.IsOn`). `SubcategoryPrices` (DATA-5): who's in the
+same subcategory, when to ask, who needs changing, the price-only update. Today's behaviour of both pages (24 items) written into
+the new flow doc `app-v2/flows/P3-4-add-edit-product-explained.md`. Check `minitests/p3-4/productformcheck` failed first, now
+42/42. Windows + Android 0 errors.
+**Next (Claude):** Step 2, the shared form pieces (`ProductForm`, `PhotoPicker`, `PatternEditor`, `CategoryPicker`,
+`FieldEditor` restyled) on `/design`. Open question for you: Home / Settings titles coral too?
+
 ## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 0 (mockups) ✅, on `v2/p3-4-add-edit-product`
 Plan `app-v2/features/P3-4-add-edit-product-plan.md` (your "continue" = all picks Q-P1…Q-P7). Mockups:
 `app-v2/design/product-form-mockups.html` (Add form, Categories tab, Edit + the DATA-5 price sheet, delete sheets; phone +

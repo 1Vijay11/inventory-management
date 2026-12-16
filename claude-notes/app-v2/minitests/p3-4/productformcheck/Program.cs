@@ -1,0 +1,224 @@
+// Phase 3.4: checks the Add / Edit Product logic without opening the app.
+// Step 1: ProductFormLayout (which sections and boxes, in what order) and SubcategoryPrices (the DATA-5 question).
+// Run: dotnet run      Exit code: 0 all passed, 1 a check failed.
+
+var passed = 0;
+var total = 0;
+
+void Check(string name, bool ok)
+{
+    total++;
+    if (ok) passed++;
+    Console.WriteLine($"{(ok ? "PASS" : "FAIL")} {name}");
+}
+
+// A field the way the server sends it
+FieldDefinitionModel Field(int id, string key, string label, string kind, bool enabled, int position)
+{
+    return new FieldDefinitionModel
+    {
+        Id = id, Key = key, Label = label, Kind = kind, Enabled = enabled, Position = position, IsBuiltin = key != "",
+    };
+}
+
+// The account in the mockup: SKU, photo, description, patterns on; an own field at position 3, Cost at 7, Created at on.
+// FieldService hands them over already in Settings order (position), so the list is in that order here too.
+List<FieldDefinitionModel> MockupFields()
+{
+    return new List<FieldDefinitionModel>
+    {
+        Field(1, "sku", "SKU", "text", true, 0),
+        Field(2, "description", "Description", "long_text", true, 1),
+        Field(3, "photo", "Photo", "photo", true, 2),
+        Field(17, "", "Yarn weight", "choice", true, 3),
+        Field(4, "patterns", "Patterns", "patterns", true, 4),
+        Field(5, "low_stock_level", "Low stock level", "whole_number", false, 5),
+        Field(18, "", "Hook size", "text", true, 6),
+        Field(6, "cost", "Cost", "money", true, 7),
+        Field(7, "colour", "Colour", "text", false, 8),
+        Field(8, "size", "Size", "text", false, 9),
+        Field(9, "created_at", "Created at", "date", true, 10),
+    };
+}
+
+ProductFormChoices Choices(bool isEdit, List<FieldDefinitionModel> fields, bool categoriesOn = true, bool subcategoriesOn = true)
+{
+    return new ProductFormChoices
+    {
+        IsEdit = isEdit, CategoriesOn = categoriesOn, SubcategoriesOn = subcategoriesOn, Fields = fields,
+    };
+}
+
+// "details, more, photo" : the section keys in order
+string Order(List<ProductFormSection> sections)
+{
+    var keys = new List<string>();
+    foreach (var section in sections) keys.Add(section.Key);
+    return string.Join(", ", keys);
+}
+
+ProductFormSection? Find(List<ProductFormSection> sections, string key)
+{
+    foreach (var section in sections)
+    {
+        if (section.Key == key) return section;
+    }
+    return null;
+}
+
+string Boxes(ProductFormSection? section)
+{
+    return section is null ? "(no section)" : string.Join(", ", section.Boxes);
+}
+
+// ===== 1b · ProductFormLayout =====
+
+var add = ProductFormLayout.Sections(Choices(false, MockupFields()));
+var edit = ProductFormLayout.Sections(Choices(true, MockupFields()));
+
+Check("Add order: details, more, photo, patterns  (got " + Order(add) + ")", Order(add) == "details, more, photo, patterns");
+Check("Edit order: photo, patterns, details, more  (got " + Order(edit) + ")", Order(edit) == "photo, patterns, details, more");
+
+Check("details boxes: name, sku, price, stock, discontinued, categories, subcategory  (got " + Boxes(Find(add, "details")) + ")",
+    Boxes(Find(add, "details")) == "name, sku, price, stock, discontinued, categories, subcategory");
+
+// More fields: Settings order (own field 17 at 3, own 18 at 6, cost at 7), switched-off ones out, the old blocks never in it
+Check("Add more fields: 17, 18, cost (Settings order, no created_at)  (got " + Boxes(Find(add, "more")) + ")",
+    Boxes(Find(add, "more")) == "17, 18, cost");
+Check("Edit more fields: 17, 18, cost, created_at  (got " + Boxes(Find(edit, "more")) + ")",
+    Boxes(Find(edit, "more")) == "17, 18, cost, created_at");
+
+Check("photo section: photo, description  (got " + Boxes(Find(add, "photo")) + ")", Boxes(Find(add, "photo")) == "photo, description");
+Check("patterns section: patterns  (got " + Boxes(Find(add, "patterns")) + ")", Boxes(Find(add, "patterns")) == "patterns");
+
+Check("titles: details = Product details", Find(add, "details")?.Title == "Product details");
+Check("titles: more = More fields", Find(add, "more")?.Title == "More fields");
+Check("titles: photo = Photo & description", Find(add, "photo")?.Title == "Photo & description");
+Check("titles: patterns on Add = Pattern files (optional)", Find(add, "patterns")?.Title == "Pattern files (optional)");
+Check("titles: patterns on Edit = Add pattern", Find(edit, "patterns")?.Title == "Add pattern");
+
+// SKU off
+var skuOff = MockupFields();
+skuOff[0].Enabled = false;
+Check("SKU off: no sku box  (got " + Boxes(Find(ProductFormLayout.Sections(Choices(false, skuOff)), "details")) + ")",
+    Boxes(Find(ProductFormLayout.Sections(Choices(false, skuOff)), "details")) == "name, price, stock, discontinued, categories, subcategory");
+
+// Categories / subcategories off (account settings)
+var catsOff = ProductFormLayout.Sections(Choices(false, MockupFields(), categoriesOn: false));
+Check("categories off: no categories box  (got " + Boxes(Find(catsOff, "details")) + ")",
+    Boxes(Find(catsOff, "details")) == "name, sku, price, stock, discontinued, subcategory");
+var subsOff = ProductFormLayout.Sections(Choices(false, MockupFields(), subcategoriesOn: false));
+Check("subcategories off: no subcategory box  (got " + Boxes(Find(subsOff, "details")) + ")",
+    Boxes(Find(subsOff, "details")) == "name, sku, price, stock, discontinued, categories");
+
+// Photo off, description on: the section stays with only the description
+var photoOff = MockupFields();
+photoOff[2].Enabled = false;
+Check("photo off: photo section has description only  (got " + Boxes(Find(ProductFormLayout.Sections(Choices(false, photoOff)), "photo")) + ")",
+    Boxes(Find(ProductFormLayout.Sections(Choices(false, photoOff)), "photo")) == "description");
+
+// Photo AND description off: no photo section at all
+var bothOff = MockupFields();
+bothOff[1].Enabled = false;
+bothOff[2].Enabled = false;
+Check("photo + description off: no photo section", Find(ProductFormLayout.Sections(Choices(false, bothOff)), "photo") is null);
+
+// Patterns off: no patterns section
+var patternsOff = MockupFields();
+patternsOff[4].Enabled = false;
+Check("patterns off: no patterns section", Find(ProductFormLayout.Sections(Choices(true, patternsOff)), "patterns") is null);
+
+// Nothing for More fields: no section
+var onlyBlocks = new List<FieldDefinitionModel>
+{
+    Field(1, "sku", "SKU", "text", true, 0),
+    Field(9, "created_at", "Created at", "date", true, 1),
+};
+Check("Add with only SKU + Created at: no More fields section (created_at is Edit only)",
+    Find(ProductFormLayout.Sections(Choices(false, onlyBlocks)), "more") is null);
+Check("Edit with only SKU + Created at: More fields = created_at",
+    Boxes(Find(ProductFormLayout.Sections(Choices(true, onlyBlocks)), "more")) == "created_at");
+
+// No fields downloaded yet (first start offline): like FieldService.IsOn, SKU / description / photo / patterns show
+var noFields = ProductFormLayout.Sections(Choices(false, new List<FieldDefinitionModel>()));
+Check("no fields yet: details has sku  (got " + Boxes(Find(noFields, "details")) + ")",
+    Boxes(Find(noFields, "details")) == "name, sku, price, stock, discontinued, categories, subcategory");
+Check("no fields yet: details, photo, patterns (no More fields)  (got " + Order(noFields) + ")", Order(noFields) == "details, photo, patterns");
+
+// A kind only a newer app knows still gets its box (FieldEditor shows it read-only)
+var newer = MockupFields();
+newer.Add(Field(19, "", "Barcode", "barcode", true, 11));
+Check("unknown kind still gets its box", Boxes(Find(ProductFormLayout.Sections(Choices(false, newer)), "more")) == "17, 18, cost, 19");
+
+// ===== 1c · SubcategoryPrices (DATA-5) =====
+
+ProductDetailResponse Product(int id, string name, decimal price, int? subId)
+{
+    return new ProductDetailResponse
+    {
+        Id = id, Name = name, Price = price, StockQuantity = 5, SubCategoryId = subId, SubCategoryName = subId is null ? null : "Keychains",
+    };
+}
+
+var mini = Product(10, "Mini keychain", 6m, 9);
+var star = Product(11, "Star keychain", 6m, 9);
+var heart = Product(12, "Heart keychain", 6.5m, 9);
+var waiting = Product(-3, "Moon keychain", 5.5m, 9);     // made offline, still has its phone-only id
+var bunny = Product(13, "Bunny", 18m, 4);                // another subcategory
+var loose = Product(14, "Coaster", 14m, null);           // no subcategory
+var cache = new List<ProductDetailResponse> { mini, star, heart, waiting, bunny, loose };
+
+var others = SubcategoryPrices.OthersInSubcategory(10, 9, cache);
+var otherIds = new List<int>();
+foreach (var p in others) otherIds.Add(p.Id);
+Check("others in Keychains: 11, 12, -3 (not itself, not other / no subcategory; phone-only id kept)  (got " + string.Join(", ", otherIds) + ")",
+    string.Join(", ", otherIds) == "11, 12, -3");
+Check("no subcategory: no others", SubcategoryPrices.OthersInSubcategory(14, null, cache).Count == 0);
+
+Check("ShouldAsk: price changed + others = yes", SubcategoryPrices.ShouldAsk(6m, 7m, 9, 9, 3));
+Check("ShouldAsk: same price = no", !SubcategoryPrices.ShouldAsk(6m, 6m, 9, 9, 3));
+Check("ShouldAsk: moved to another subcategory = no", !SubcategoryPrices.ShouldAsk(6m, 7m, 9, 4, 3));
+Check("ShouldAsk: moved INTO a subcategory = no", !SubcategoryPrices.ShouldAsk(6m, 7m, null, 9, 3));
+Check("ShouldAsk: no subcategory = no", !SubcategoryPrices.ShouldAsk(6m, 7m, null, null, 0));
+Check("ShouldAsk: alone in its subcategory = no", !SubcategoryPrices.ShouldAsk(6m, 7m, 9, 9, 0));
+
+var need = SubcategoryPrices.NeedChanging(others, 6.5m);
+var needIds = new List<int>();
+foreach (var p in need) needIds.Add(p.Id);
+Check("NeedChanging to $6.50: 11 and -3 (Heart is already $6.50)  (got " + string.Join(", ", needIds) + ")",
+    string.Join(", ", needIds) == "11, -3");
+
+// PriceOnlyRequest: everything copied from the cached product, only the price new; stock / own values / created_at left out
+var full = new ProductDetailResponse
+{
+    Id = 11, Name = "Star keychain", Sku = "KEY-02", Price = 6m, StockQuantity = 8, Discontinued = true,
+    Description = "Yellow star", PatternDescription = "4 mm hook",
+    Categories = new List<CategoryModel> { new CategoryModel { Id = 5, Name = "Keychains" }, new CategoryModel { Id = 6, Name = "Gifts" } },
+    SubCategoryId = 9, SubCategoryName = "Keychains",
+    LowStockLevel = 2, Cost = 1.2m, Colour = "Yellow", Size = "Small", CreatedAt = new DateTime(2026, 11, 2, 0, 0, 0, DateTimeKind.Utc),
+    CustomValues = new Dictionary<string, string> { { "17", "DK" } },
+};
+var request = SubcategoryPrices.PriceOnlyRequest(full, 7m);
+Check("request: new price 7", request.Price == 7m);
+Check("request: name / SKU copied", request.Name == "Star keychain" && request.Sku == "KEY-02");
+Check("request: discontinued / description / pattern notes copied",
+    request.Discontinued && request.Description == "Yellow star" && request.PatternDescription == "4 mm hook");
+Check("request: categories 5, 6 copied", string.Join(", ", request.Categories) == "5, 6");
+Check("request: subcategory 9 copied", request.SubCategory == 9);
+Check("request: low stock / cost / colour / size copied",
+    request.LowStockLevel == 2 && request.Cost == 1.2m && request.Colour == "Yellow" && request.Size == "Small");
+Check("request: stock left out (null), so sales on another phone aren't undone", request.StockQuantity is null);
+Check("request: own values left out (null = unchanged)", request.CustomValues is null);
+Check("request: created_at left out", request.CreatedAt is null);
+
+// Nulls in the cache don't turn into a crash or "null" text
+var bare = Product(15, "Plain", 3m, 9);
+bare.Description = null;
+bare.PatternDescription = null;
+var bareRequest = SubcategoryPrices.PriceOnlyRequest(bare, 4m);
+Check("request from a product with no description: both texts \"\" (what Edit Product sends too)",
+    bareRequest.Description == "" && bareRequest.PatternDescription == "");
+
+Console.WriteLine();
+Console.WriteLine($"{passed}/{total} passed");
+return passed == total ? 0 : 1;
