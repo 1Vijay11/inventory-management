@@ -50,3 +50,51 @@ own because `ProductListBuilder` leans on the app's project-wide `using` lines.
 Failed first (no `StockLevels`), now **35/35**: every new field copied (on its own and inside a group), an empty product stays
 empty, the group row stays empty, the dictionary is a copy, and every low / out rule above.
 Run: `cd claude-notes/app-v2/minitests/p3-3/homecheck` then `dotnet run`.
+
+## Step 2 (2026-12-15): Home's filters and sort moved out of the page
+
+Still nothing new to see. Home's search, filters and sort used to be methods inside `Home.razor` (`IsVisible`,
+`MatchesSearch`, `VisibleProducts`, `SortProducts`). They now live in three small classes in `Services/Home/`, so the console
+check can test every rule, and the page shrank by ~55 lines.
+
+### How a filter pass works now
+
+```
+Home.razor  CurrentChoices()  ──►  HomeFilterChoices  (one plain object with every choice)
+               │ reads from:
+               │  TemporaryFilters.Current  search, categories, only out / low / discontinued, min / max price (memory only)
+               │  _showOutOfStock / _showDiscontinued   (this device's layout, saved)
+               │  _skuOn, _lowStockDefault              (the account's fields and settings)
+               ▼
+HomeFilter.VisibleRows(rows, choices)        the rows to draw (a group stays if any of its products is visible)
+HomeFilter.VisibleChildren(group, choices)   a group's visible products
+HomeFilter.IsVisible(product, groupName, choices)   the rule for one product
+```
+
+`IsVisible` checks, in order: the "only out / only low" chips, "only discontinued", the two Show switches, categories (every
+picked one), price, search. Any "no" hides the product.
+
+- **Only low + only out together = low OR out** ("needs restocking"). A product can't be both, so "both at once" would always
+  show nothing. (Claude's call, 2026-12-15.)
+- **Price:** both ends included; either can be empty; Min more than Max shows nothing (the filter sheet in Step 4 will say why).
+- **Out of stock now uses `StockLevels.IsOut`**, the one rule from Step 1 (same answer as the old `stock == 0`).
+
+### Sorting: `HomeSort.Sort(rows, sortKey, skuOn)`
+
+Same rules as before (`name`, `price`, `stock_quantity`, `sku` natural order with no-SKU last both ways; `-` in front = the
+other way; SKUs off or an unknown key = by name). It returns a **new** list; the page keeps it (`SortRows()`).
+**One change on purpose:** equal values (two products at the same price) now always go in name order, so the list can't
+reshuffle on its own between two sorts.
+
+### Where the low stock level comes from
+
+Home now also reads the account settings (`IAccountSettingsService`, a cache read) for the low stock level, and listens to its
+`Changed` event, so a change in Settings or on another device is used straight away. Nothing shows it yet (Step 4).
+
+### Checks
+
+- `homecheck` **85/85** (50 new rows: every old rule written against how the page behaved, then only-low and price). Failed
+  first: the three classes didn't exist.
+- **New `t_home_same.mjs`** (in `p2/uicheck`): records what Home shows (card numbers + every row, in order) for 4 views (no
+  search, "a", "e s", only out of stock) on the old app, then compares them on the rebuilt app: **4/4 the same**.
+- Windows + Android 0 errors.

@@ -1821,3 +1821,12 @@ adds, real 404s block until resolved, discarding warns that the product's market
   every rule; inside the page only a live test could.
 - **A subcategory group row is never low or out.** *Why:* its stock is a sum, so a colour on it would point at no product.
 
+## 2026-12-15: P3-3 Step 2
+- **"Only low stock" + "Only out of stock" together = low OR out** ("needs restocking"). *Why:* a product is never both, so
+  AND would always show an empty list.
+- **Price range: Min more than Max shows nothing** (not swapped). *Why:* the filter sheet (Step 4) tells you; quietly swapping
+  hides a typo.
+- **Sort ties go in name order** (A to Z whichever way the column goes). *Why:* the old sort kept whatever order the rows
+  happened to be in, so a refresh could reshuffle equal prices.
+- **Products inside a subcategory group are still not sorted** (same as before); revisit with the new table in Step 4.
+

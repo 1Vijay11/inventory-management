@@ -7,6 +7,7 @@
 @inject ILayoutProfileService LayoutProfiles
 @inject ITemporaryFilterService TemporaryFilters
 @inject IFieldService Fields
+@inject IAccountSettingsService AccountSettings
 @implements IDisposable
 
 @using NLog
@@ -237,7 +238,7 @@ else if (_data is not null)
                 </thead>
                 @* ───────────────────── T A B L E     B O D Y ─────────────── *@
                 <tbody>
-                    @foreach (var item in VisibleProducts())
+                    @foreach (var item in HomeFilter.VisibleRows(_data.Products, CurrentChoices()))
                     {
                         @* ══════ normal product ── not a subcategory ══════  *@
                         @if (item.Type == "product")
@@ -300,7 +301,7 @@ else if (_data is not null)
                                 <td class="d-none d-lg-table-cell"></td>
                             </tr>
                             @* ════════════ sub category child row ════════════ *@
-                            @foreach (var child in item.Children.Where(c => IsVisible(c, item.Name)))
+                            @foreach (var child in HomeFilter.VisibleChildren(item, CurrentChoices()))
                             {
                                 <tr class="collapse collapse-sub-@item.Id subcategory-child @(child.Discontinued ? "discontinued-row" : "")" @key="@("child-" + child.Id)">
                                     <td>
@@ -373,6 +374,7 @@ else if (_data is not null)
         CategoryService.CategoriesRefreshed += OnCategoriesRefreshed;
         SubCategoryService.SubCategoriesRefreshed += OnSubCategoriesRefreshed;
         LayoutProfiles.ProfilesChanged += OnLayoutChanged;   // DATA-4: a linked device (or the settings screen) changed the layout
+        AccountSettings.Changed += OnAccountSettingsChanged; // 3.3: the low stock level was changed (here or on another device)
 
         _log = LogService.GetLogger(nameof(Home));
 
@@ -389,6 +391,7 @@ else if (_data is not null)
             var layoutTask = LayoutProfiles.GetCurrentAsync();   // DATA-4: sort + show/hide come from this device's layout profile
             await Fields.GetFieldsAsync();                        // DATA-2: a cache read, so IsOn below knows the switches
             _skuOn = Fields.IsOn("sku");
+            _lowStockDefault = (await AccountSettings.GetSettingsAsync()).LowStockDefault;   // 3.3: a cache read
 
             _data = await ProductService.GetProductsAsync();
 
@@ -404,7 +407,7 @@ else if (_data is not null)
             }
             else
             {
-                SortProducts(_sortKey);
+                SortRows();
                 _log.Info("Home page loaded: {0} rows, {1} categories, {2} subcategories, sorted by {3}.",
                     _data.Products.Count, _categories.Count, _subCategories.Count, _sortKey);
             }
@@ -424,7 +427,7 @@ else if (_data is not null)
     {
         _data = fresh;
         _error = null;   // a good fetch means any earlier "couldn't load" is no longer true
-        SortProducts(_sortKey);
+        SortRows();
         InvokeAsync(StateHasChanged);
     }
 
@@ -468,7 +471,7 @@ else if (_data is not null)
         try
         {
             UseLayout(await LayoutProfiles.GetCurrentAsync());
-            if (_data is not null) SortProducts(_sortKey);
+            if (_data is not null) SortRows();
             await InvokeAsync(StateHasChanged);
         }
         catch (Exception ex)
@@ -483,6 +486,24 @@ else if (_data is not null)
         CategoryService.CategoriesRefreshed -= OnCategoriesRefreshed;
         SubCategoryService.SubCategoriesRefreshed -= OnSubCategoriesRefreshed;
         LayoutProfiles.ProfilesChanged -= OnLayoutChanged;
+        AccountSettings.Changed -= OnAccountSettingsChanged;
+    }
+
+    // 3.3: the account's low stock level, for "only low stock" (and later the table colours and the Low stock card)
+    private int? _lowStockDefault;
+
+    // "async void" is only OK for event handlers like this one, so everything inside is wrapped in try/catch.
+    private async void OnAccountSettingsChanged()
+    {
+        try
+        {
+            _lowStockDefault = (await AccountSettings.GetSettingsAsync()).LowStockDefault;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            _log?.Warn(ex, "Couldn't redraw Home after the account settings changed.");
+        }
     }
     // function rename to make it easier to call - jsut adds the "add" / "minus"
     private Task Increase(ProductListItem item) => ChangeStock(item, "add");
@@ -575,51 +596,17 @@ else if (_data is not null)
 
     private string _sortKey = "";
 
-    private void SortProducts(string sortKey)
+    // 3.3: the sort rules live in HomeSort (checked by homecheck); the page only keeps the sorted list
+    private void SortRows()
     {
-        if (_data is null || string.IsNullOrEmpty(sortKey)) return;
-
-        var reverse = sortKey.StartsWith("-");
-        var field = reverse ? sortKey[1..] : sortKey;
-
-        // DATA-2: SKUs switched off, but this layout still says "sort by SKU": sort by name, so the order isn't a mystery
-        if (field == "sku" && !_skuOn) field = "name";
-
-        // DATA-1: SKUs are text, so they get "natural" order (2 before 10, sku2 before sku10) from SkuRules.Compare instead of
-        // the plain text order. Products with no SKU stay at the bottom in BOTH directions (only the real SKUs flip).
-        if (field == "sku")
-        {
-            var sorted = new List<ProductListItem>(_data.Products);
-            sorted.Sort((a, b) =>
-            {
-                var result = SkuRules.Compare(a.Sku, b.Sku);
-                if (reverse && a.Sku != "" && b.Sku != "") result = -result;
-                // Review fix: equal SKUs (e.g. all the products with none) are put in name order, so the list doesn't reshuffle
-                // every time it's sorted (List.Sort doesn't keep the old order of equal items).
-                if (result == 0) result = string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
-                return result;
-            });
-            _data.Products = sorted;
-            return;
-        }
-
-        Func<ProductListItem, IComparable> selector = field switch
-        {
-            "name" => item => item.Name,
-            "price" => item => item.Price,
-            "stock_quantity" => item => item.StockQuantity,
-            _ => item => item.Name,
-        };
-
-        _data.Products = reverse
-            ? _data.Products.OrderByDescending(selector).ToList()
-            : _data.Products.OrderBy(selector).ToList();
+        if (_data is null) return;
+        _data.Products = HomeSort.Sort(_data.Products, _sortKey, _skuOn);
     }
 
     private void ApplySort(string sortKey)
     {
         _sortKey = sortKey;
-        SortProducts(sortKey);
+        SortRows();
 
         SaveLayout();
     }
@@ -628,62 +615,25 @@ else if (_data is not null)
     private bool _showOutOfStock = true;
     private bool _showDiscontinued = false;
 
-    private bool IsVisible(ProductListItem item, string? subCategoryName = null)
+    // 3.3: the filter rules live in HomeFilter (checked by homecheck). This gathers what they need from the three places
+    // the choices are kept: TemporaryFilters (memory only), this device's layout (the Show switches), the account (SKU, low stock).
+    private HomeFilterChoices CurrentChoices()
     {
         var filters = TemporaryFilters.Current;
-
-        if (filters.OnlyOutOfStock && item.StockQuantity != 0) return false;
-        if (filters.OnlyDiscontinued && !item.Discontinued) return false;
-
-        if (!filters.OnlyOutOfStock && !_showOutOfStock && item.StockQuantity == 0) return false;
-        if (!filters.OnlyDiscontinued && !_showDiscontinued && item.Discontinued) return false;
-
-        if (filters.SelectedCategories.Count > 0 &&
-            !filters.SelectedCategories.All(sc => item.Categories.Contains(sc)))
-            return false;
-
-        if (!MatchesSearch(item, subCategoryName)) return false;
-
-        return true;
-    }
-
-    private bool MatchesSearch(ProductListItem item, string? subCategoryName)
-    {
-        var search = TemporaryFilters.Current.CurrentSearch.Trim();
-        if (search.Length == 0) return true;
-
-        var terms = search.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-
-        foreach (var term in terms)
+        return new HomeFilterChoices
         {
-            var lowerTerm = term.ToLowerInvariant();
-
-            var nameMatch = item.Name.ToLowerInvariant().Contains(lowerTerm);
-            var skuMatch = _skuOn && SkuRules.Matches(item.Sku, lowerTerm);   // DATA-1: contains, capitals ignored ("hat-3" finds "HAT-3")
-            var subCategoryMatch = subCategoryName is not null &&
-                                    subCategoryName.ToLowerInvariant().Contains(lowerTerm);
-
-            if (!(nameMatch || skuMatch || subCategoryMatch))
-                return false; // every term has to be found somewhere — same AND-across-words as Django
-        }
-
-        return true;
-    }
-    private IEnumerable<ProductListItem> VisibleProducts()
-    {
-        if (_data is null) yield break;
-
-        foreach (var item in _data.Products)
-        {
-            if (item.Type == "product")
-            {
-                if (IsVisible(item)) yield return item;
-            }
-            else if (item.Children.Any(c => IsVisible(c, item.Name)))
-            {
-                yield return item;
-            }
-        }
+            Search = filters.CurrentSearch,
+            ShowOutOfStock = _showOutOfStock,
+            ShowDiscontinued = _showDiscontinued,
+            OnlyOutOfStock = filters.OnlyOutOfStock,
+            OnlyLowStock = filters.OnlyLowStock,
+            OnlyDiscontinued = filters.OnlyDiscontinued,
+            Categories = filters.SelectedCategories,
+            MinPrice = filters.MinPrice,
+            MaxPrice = filters.MaxPrice,
+            SkuOn = _skuOn,
+            LowStockDefault = _lowStockDefault,
+        };
     }
 
     // computed the same way ActiveFilterCount is below — a plain property the markup reads
@@ -698,29 +648,24 @@ else if (_data is not null)
 
             if (_data is null) return (totalValue, totalStock, totalItems);
 
-            foreach (var item in _data.Products)
+            var choices = CurrentChoices();
+            foreach (var item in HomeFilter.VisibleRows(_data.Products, choices))
             {
                 if (item.Type == "product")
                 {
-                    if (IsVisible(item))
-                    {
-                        totalValue += item.TotalValue;
-                        totalStock += item.StockQuantity;
-                        totalItems++;
-                    }
+                    totalValue += item.TotalValue;
+                    totalStock += item.StockQuantity;
+                    totalItems++;
                 }
                 else
                 {
-                    // Subcategory: re-sum from only the currently-visible children, same as
-                    // Django's build_combined_products aggregating from the filtered queryset —
-                    // not from the group's full (pre-filter) aggregate.
-                    var visibleChildren = item.Children.Where(c => IsVisible(c, item.Name)).ToList();
-                    if (visibleChildren.Count > 0)
+                    // Subcategory: re-sum from only its visible products, not the group's full total
+                    foreach (var child in HomeFilter.VisibleChildren(item, choices))
                     {
-                        totalValue += visibleChildren.Sum(c => c.TotalValue);
-                        totalStock += visibleChildren.Sum(c => c.StockQuantity);
-                        totalItems++; // one "unique item" per subcategory group, same as Django
+                        totalValue += child.TotalValue;
+                        totalStock += child.StockQuantity;
                     }
+                    totalItems++; // one "unique item" per subcategory group, same as before
                 }
             }
 

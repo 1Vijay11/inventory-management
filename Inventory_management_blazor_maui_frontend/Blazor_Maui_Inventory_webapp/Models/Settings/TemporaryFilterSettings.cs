@@ -18,4 +18,9 @@ public class TemporaryFilterSettings
 	//as well the the cateogry active filter count gets updated - small little number when category filter 
 	public bool OnlyOutOfStock { get; set; } = false;
 	public bool OnlyDiscontinued { get; set; } = false;
+
+	// Phase 3.3: the new Home filters, memory only like the ones above (plan Q5: search + filters reset when the app closes)
+	public bool OnlyLowStock { get; set; } = false;
+	public decimal? MinPrice { get; set; }   // null = no lowest price
+	public decimal? MaxPrice { get; set; }   // null = no highest price
 }

@@ -1,5 +1,6 @@
 // Phase 3.3: checks the Home page's logic without opening the app.
 // Step 1: the list builder carries every product field to the Home list, and the low / out of stock rule (StockLevels).
+// Step 2: HomeFilter (search + filters) and HomeSort, moved out of Home.razor, plus only-low-stock and the price range.
 // Run: dotnet run      Exit code: 0 all passed, 1 a check failed.
 using Blazor_Maui_Inventory_webapp.Models.Categories;
 using Blazor_Maui_Inventory_webapp.Models.Products;
@@ -134,6 +135,155 @@ var groupRow = new ProductListItem { Type = "subcategory", Name = "Keychains", S
 Check("group row with 0 stock -> not out", !StockLevels.IsOut(groupRow));
 groupRow.StockQuantity = 2;
 Check("group row with 2 stock and a default of 3 -> not low", !StockLevels.IsLow(groupRow, 3));
+
+// ===== Step 2a: HomeFilter, today's rules (moved out of Home.razor, must give the same answers) =====
+
+ProductListItem Item(string name, int stock, decimal price = 10m, bool discontinued = false, string sku = "",
+    List<string>? categories = null, int? lowLevel = null)
+{
+    return new ProductListItem
+    {
+        Type = "product", Name = name, StockQuantity = stock, Price = price, Discontinued = discontinued, Sku = sku,
+        Categories = categories ?? new List<string>(), LowStockLevel = lowLevel,
+    };
+}
+
+HomeFilterChoices Choices()
+{
+    return new HomeFilterChoices();   // the defaults: show out of stock, hide discontinued, nothing else on
+}
+
+var inStock = Item("Bunny", 4);
+var outOfStock = Item("Bear", 0);
+var stopped = Item("Old hat", 2, discontinued: true);
+
+Check("defaults: in-stock product shows", HomeFilter.IsVisible(inStock, null, Choices()));
+Check("defaults: out-of-stock product shows (Show out of stock is on by default)", HomeFilter.IsVisible(outOfStock, null, Choices()));
+Check("defaults: discontinued product hidden (Show discontinued is off by default)", !HomeFilter.IsVisible(stopped, null, Choices()));
+
+var hideOut = Choices();
+hideOut.ShowOutOfStock = false;
+Check("Show out of stock off: out-of-stock hidden", !HomeFilter.IsVisible(outOfStock, null, hideOut));
+Check("Show out of stock off: in-stock still shows", HomeFilter.IsVisible(inStock, null, hideOut));
+
+var showStopped = Choices();
+showStopped.ShowDiscontinued = true;
+Check("Show discontinued on: discontinued shows", HomeFilter.IsVisible(stopped, null, showStopped));
+
+var onlyOut = Choices();
+onlyOut.OnlyOutOfStock = true;
+Check("Only out of stock: out-of-stock shows", HomeFilter.IsVisible(outOfStock, null, onlyOut));
+Check("Only out of stock: in-stock hidden", !HomeFilter.IsVisible(inStock, null, onlyOut));
+onlyOut.ShowOutOfStock = false;
+Check("Only out of stock wins over Show out of stock off", HomeFilter.IsVisible(outOfStock, null, onlyOut));
+
+var onlyStopped = Choices();
+onlyStopped.OnlyDiscontinued = true;
+Check("Only discontinued: discontinued shows even with Show discontinued off", HomeFilter.IsVisible(stopped, null, onlyStopped));
+Check("Only discontinued: a normal product hidden", !HomeFilter.IsVisible(inStock, null, onlyStopped));
+
+var both = Item("Both", 3, categories: new List<string> { "Plushies", "Gifts" });
+var oneCat = Item("One", 3, categories: new List<string> { "Plushies" });
+var catChoices = Choices();
+catChoices.Categories.Add("Plushies");
+catChoices.Categories.Add("Gifts");
+Check("categories: a product with every picked category shows", HomeFilter.IsVisible(both, null, catChoices));
+Check("categories: a product missing one picked category is hidden", !HomeFilter.IsVisible(oneCat, null, catChoices));
+
+ProductListItem withSku = Item("Strawberry coaster", 3, sku: "STR-04");
+HomeFilterChoices Search(string text, bool skuOn = true)
+{
+    var choices = Choices();
+    choices.Search = text;
+    choices.SkuOn = skuOn;
+    return choices;
+}
+Check("search: part of the name, any capitals", HomeFilter.IsVisible(withSku, null, Search("STRAW")));
+Check("search: the SKU", HomeFilter.IsVisible(withSku, null, Search("str-04")));
+Check("search: the SKU is not searched when SKUs are off", !HomeFilter.IsVisible(withSku, null, Search("str-04", false)));
+Check("search: every word must be found (coaster + str-04)", HomeFilter.IsVisible(withSku, null, Search("coaster str-04")));
+Check("search: one word not found -> hidden", !HomeFilter.IsVisible(withSku, null, Search("coaster bunny")));
+Check("search: the subcategory name counts", HomeFilter.IsVisible(withSku, "Kitchen", Search("kitchen")));
+Check("search: only spaces = no search", HomeFilter.IsVisible(withSku, null, Search("   ")));
+
+// VisibleRows: a group row stays when at least one of its products is visible (searched with the group's name)
+var child1 = Item("Keychain A", 5);
+var child2 = Item("Keychain B", 0);
+var keyGroup = new ProductListItem { Type = "subcategory", Name = "Keychains", Children = new List<ProductListItem> { child1, child2 } };
+var rows = new List<ProductListItem> { inStock, outOfStock, stopped, keyGroup };
+
+string Names(List<ProductListItem> items)
+{
+    var names = new List<string>();
+    foreach (var item in items) names.Add(item.Name);
+    return string.Join(", ", names);
+}
+
+var visible = HomeFilter.VisibleRows(rows, Choices());
+Check($"VisibleRows defaults -> {Names(visible)}", Names(visible) == "Bunny, Bear, Keychains");
+var searchGroup = HomeFilter.VisibleRows(rows, Search("keychains"));
+Check($"VisibleRows: searching the group's name keeps the group -> {Names(searchGroup)}", Names(searchGroup) == "Keychains");
+var hideAllInGroup = Search("zzz");
+Check("VisibleRows: a group with no visible product is dropped", HomeFilter.VisibleRows(rows, hideAllInGroup).Count == 0);
+var groupOut = Choices();
+groupOut.ShowOutOfStock = false;
+var children = HomeFilter.VisibleChildren(keyGroup, groupOut);
+Check($"VisibleChildren: only the visible products of a group -> {Names(children)}", Names(children) == "Keychain A");
+
+// ===== Step 2b: the new filters =====
+
+var low = Item("Low one", 2, lowLevel: 3);
+var fine = Item("Fine one", 9, lowLevel: 3);
+var onlyLow = Choices();
+onlyLow.OnlyLowStock = true;
+Check("Only low stock: a low product shows", HomeFilter.IsVisible(low, null, onlyLow));
+Check("Only low stock: a product above its level is hidden", !HomeFilter.IsVisible(fine, null, onlyLow));
+Check("Only low stock: out of stock is not low -> hidden", !HomeFilter.IsVisible(Item("Out", 0, lowLevel: 3), null, onlyLow));
+onlyLow.LowStockDefault = 10;
+Check("Only low stock: uses the account default when the product has no level", HomeFilter.IsVisible(Item("No level", 4), null, onlyLow));
+
+var lowOrOut = Choices();
+lowOrOut.OnlyLowStock = true;
+lowOrOut.OnlyOutOfStock = true;
+Check("Only low + only out: low shows (low OR out, 'needs restocking')", HomeFilter.IsVisible(low, null, lowOrOut));
+Check("Only low + only out: out shows", HomeFilter.IsVisible(outOfStock, null, lowOrOut));
+Check("Only low + only out: a fine product is hidden", !HomeFilter.IsVisible(fine, null, lowOrOut));
+
+HomeFilterChoices Price(decimal? min, decimal? max)
+{
+    var choices = Choices();
+    choices.MinPrice = min;
+    choices.MaxPrice = max;
+    return choices;
+}
+var ten = Item("Ten", 3, price: 10m);
+Check("price: inside the range shows", HomeFilter.IsVisible(ten, null, Price(5m, 15m)));
+Check("price: both ends are included (10 to 10)", HomeFilter.IsVisible(ten, null, Price(10m, 10m)));
+Check("price: below Min hidden", !HomeFilter.IsVisible(ten, null, Price(10.01m, null)));
+Check("price: above Max hidden", !HomeFilter.IsVisible(ten, null, Price(null, 9.99m)));
+Check("price: only Min set", HomeFilter.IsVisible(ten, null, Price(5m, null)));
+Check("price: only Max set", HomeFilter.IsVisible(ten, null, Price(null, 50m)));
+Check("price: Min more than Max -> nothing matches (the sheet says why)", !HomeFilter.IsVisible(ten, null, Price(15m, 5m)));
+
+// ===== Step 2c: HomeSort, today's sort + ties broken by name =====
+
+var a = Item("apple", 5, price: 3m, sku: "sku10");
+var b = Item("Banana", 1, price: 3m, sku: "sku2");
+var c = Item("cherry", 9, price: 1m);
+var sortRows = new List<ProductListItem> { c, b, a };
+
+Check($"sort name -> {Names(HomeSort.Sort(sortRows, "name", true))}", Names(HomeSort.Sort(sortRows, "name", true)) == "apple, Banana, cherry");
+Check($"sort -name -> {Names(HomeSort.Sort(sortRows, "-name", true))}", Names(HomeSort.Sort(sortRows, "-name", true)) == "cherry, Banana, apple");
+Check($"sort price, equal prices by name -> {Names(HomeSort.Sort(sortRows, "price", true))}", Names(HomeSort.Sort(sortRows, "price", true)) == "cherry, apple, Banana");
+Check($"sort -price, equal prices still by name -> {Names(HomeSort.Sort(sortRows, "-price", true))}", Names(HomeSort.Sort(sortRows, "-price", true)) == "apple, Banana, cherry");
+Check($"sort stock -> {Names(HomeSort.Sort(sortRows, "stock_quantity", true))}", Names(HomeSort.Sort(sortRows, "stock_quantity", true)) == "Banana, apple, cherry");
+Check($"sort -stock -> {Names(HomeSort.Sort(sortRows, "-stock_quantity", true))}", Names(HomeSort.Sort(sortRows, "-stock_quantity", true)) == "cherry, apple, Banana");
+Check($"sort sku: natural order, no SKU last -> {Names(HomeSort.Sort(sortRows, "sku", true))}", Names(HomeSort.Sort(sortRows, "sku", true)) == "Banana, apple, cherry");
+Check($"sort -sku: SKUs flip, no SKU still last -> {Names(HomeSort.Sort(sortRows, "-sku", true))}", Names(HomeSort.Sort(sortRows, "-sku", true)) == "apple, Banana, cherry");
+Check($"sort sku with SKUs off -> by name -> {Names(HomeSort.Sort(sortRows, "sku", false))}", Names(HomeSort.Sort(sortRows, "sku", false)) == "apple, Banana, cherry");
+Check($"sort by an unknown key -> by name -> {Names(HomeSort.Sort(sortRows, "nonsense", true))}", Names(HomeSort.Sort(sortRows, "nonsense", true)) == "apple, Banana, cherry");
+Check($"empty sort key -> order unchanged -> {Names(HomeSort.Sort(sortRows, "", true))}", Names(HomeSort.Sort(sortRows, "", true)) == "cherry, Banana, apple");
+Check("Sort returns a new list (the one passed in is left alone)", Names(sortRows) == "cherry, Banana, apple");
 
 Console.WriteLine();
 Console.WriteLine($"{passed}/{total} passed");
