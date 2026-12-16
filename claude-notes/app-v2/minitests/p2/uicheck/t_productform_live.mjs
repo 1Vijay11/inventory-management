@@ -5,11 +5,22 @@
 //     "Show errors" is on and they follow your typing, File / Link / Notes, a bad link refused, a good one added,
 //     a pattern file picked + added, the photo box (pick, "Change photo" on keyboard focus, X removes), Edit's read-only
 //     boxes and the old pick-list value. Screenshots of the section in shots/.
-//   Later parts (Steps 3-6) test the real pages: "add", "names", "edit", "price-all".
+//   Step 3 (the real /add-product, against the LOCAL dev server, test data only, account "Jayden"):
+//     "add"          makes throwaway "P34 ..." fields (own pick list / yes-no / date / whole number; Cost + Colour switched
+//                    on), then: new title + tabs (no CSV), no errors before Save and the sentences after, SKU taken, "Use",
+//                    Enter = Save, photo pick / remove / pick, 2 patterns queued (a 3rd removed), every kind typed, Save ->
+//                    Home toast, and on the server: every value, the photo and both patterns. Puts the fields back.
+//     "add-offline"  dev server STOPPED: adds "P34 Offline" with a photo + a link; Home says it was added.
+//     "add-back"     server running again: that product, its photo and link reached the server. Deletes the P34 data.
+//     "tabs"         categories / subcategories switched off on the server: their tabs and boxes go; both off = no strip.
+//   Later parts (Steps 4-6): "names", "edit", "price-all".
 // Run from this folder (the Debug app must be running, signed in):   node t_productform_live.mjs design
 // Exit code: 0 all passed, 1 a check failed, 2 it couldn't check.
 
 import { chromium } from "playwright-core";
+import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
 
 const APP_ORIGIN = "https://0.0.0.1";
 const part = process.argv[2] ?? "design";
@@ -20,7 +31,8 @@ async function stop(reason, browser) {
   process.exit(2);
 }
 
-if (part !== "design") await stop(`unknown part "${part}" (only "design" so far).`);
+const PARTS = ["design", "add", "add-offline", "add-back", "tabs"];
+if (!PARTS.includes(part)) await stop(`unknown part "${part}" (say one of: ${PARTS.join(", ")}).`);
 
 let browser;
 try {
@@ -97,6 +109,12 @@ async function startFresh(width) {
   await page.click('[data-test="mode-light"]');
   await page.waitForTimeout(400);
 }
+
+// Step 3 parts test the real page: their code is at the end of this file
+if (part === "add") await checkAdd();
+if (part === "add-offline") await checkAddOffline();
+if (part === "add-back") await checkAddBack();
+if (part === "tabs") await checkTabs();
 
 // ════════════ 1280 px (Windows) ════════════
 await startFresh(1280);
@@ -266,3 +284,10 @@ check(`no Blazor errors${blazorErrors.length ? ": " + blazorErrors.join(" / ") :
 console.log(`\n${passed}/${total} passed`);
 await browser.close();
 process.exit(passed === total ? 0 : 1);
+
+// ════════════ Step 3 parts (the real /add-product) ════════════
+// Not written yet (the chat ran out of usage 2026-12-16): each stops with "CANNOT CHECK" until it is.
+async function checkAdd() { await stop('part "add" is not written yet (Step 3, see the plan).', browser); }
+async function checkAddOffline() { await stop('part "add-offline" is not written yet (Step 3).', browser); }
+async function checkAddBack() { await stop('part "add-back" is not written yet (Step 3).', browser); }
+async function checkTabs() { await stop('part "tabs" is not written yet (Step 3).', browser); }

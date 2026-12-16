@@ -2,6 +2,14 @@
 
 *Last updated: 2026-12-16 (3.4 Step 2)*
 
+## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 3 started (design OK'd, no app code yet)
+Your "START" = OK with Q-S3 (tab strip now) + Q-S4 (failure = toast). "Step 3 in detail" is in the plan. Started:
+`t_productform_live.mjs` knows the parts add / add-offline / add-back / tabs, but they are stubs ("CANNOT CHECK").
+Found while reading: `CreateProductAsync` ALWAYS goes through the outbox, so a server refusal never reaches the page; the
+"failure toast" only covers the service's own checks (drop the "refused save" row from part "add").
+**Next (Claude):** write part "add" (fails on the old page), then rebuild `AddProduct.razor` (3a–3d), run the checks, notes.
+The Debug app was NOT running at the start; the dev server was.
+
 ## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 2 ✅ (shared form pieces) on `v2/p3-4-add-edit-product`
 On `/design` ("Product form"), not yet on the real pages: `ProductForm`, `CategoryPicker`, `PhotoPicker`, `PatternEditor`,
 `PatternRow` (`Components/Products/`), `FieldEditor` restyled (the old pages' More fields already show the new boxes).

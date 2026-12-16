@@ -324,3 +324,44 @@ and switches above it: Add / Edit, SKU on, Categories on, Subcategories on, Show
   system's date picker, not a browser dropdown, and it always gives the date in the form the server wants) / a box where you
   type the date yourself (2026-12-31).
 - **Q-S2 Checks move now** (2a, pick) / leave them in the pages and only pass errors in (the form can't show errors on `/design`).
+
+## Step 3 in detail (written 2026-12-16, before any code; your "START" = OK with both picks)
+
+**Goal:** `/add-product`'s Product tab is drawn by `ProductForm` and the Step 2 pieces. Every Add item of the flow doc's list
+(1–13) still works. The Categories / Subcategories tabs keep their old insides until Step 4. Edit Product is not touched.
+
+**3a · The page keeps only its own jobs**
+- Load (item 1), the same as today: categories, subcategories, suggested SKU, taken SKUs, fields, plus the account settings
+  (categories / subcategories on). It builds `ProductFormLayout.Sections(...)` (Add, fields in Settings order).
+- Id swaps (item 2): the same two listeners, now updating `Values.CategoryIds` / `Values.SubCategoryId` (matched by name).
+- One `ProductFormValues` replaces the ~20 loose fields (`_name`, `_sku`, `_price`...); `ProductFormChecks.Problems(...)`
+  replaces the 5 `Compute...Error` methods and `AnyFieldError`.
+- `<ProductForm>` gets `Problems` only after the first Save press (item 9). `OnEnter` = Save.
+- Photo slot = `<PhotoPicker>`: `OnPhotoReady` keeps the photo until Save, `OnRemove` clears it (item 10).
+- Patterns slot = `<PatternEditor OnAdd>` + one `<PatternRow>` per queued pattern; its ✕ takes it out of the queue (item 11).
+
+**3b · Save (items 12–13), same order as today:** checks → `ReadPrice` / `ReadStock` (empty quantity = 0) →
+`CreateProductRequest` + `FillRequest` → `CreateProductAsync` → photo → queued patterns → Home with the same "Added ..."
+message (or the warning). **Q-S4 (pick):** a failure is a toast (Problem tone), you stay on the page with what you typed; the
+old red / green alert boxes go. The Save button is the one coral `Button` ("Add product", plus icon); while it saves it uses the
+Button's own `Loading` shimmer (taps ignored, no spinner; this replaces the plan's "Adding…" words: the Button already has it).
+On phones it sticks to the bottom of the screen (Q-P3); on Windows it sits under the card.
+
+**3c · Tab strip (FIX-6, Q-P1; Q-S3 pick: now):** the Phase 2 `Tabs`, full width, labels centred. CSV Import tab + panel gone.
+Categories off = no Categories tab; Subcategories off = no Subcategories tab; both off = no strip. The old category /
+subcategory panels sit under it unchanged (Step 4 rebuilds them). Page title in the new look ("Add product", theme text colour,
+like Settings), the card about 720 px wide on Windows (round 2).
+
+**3d · Old code:** the old form markup and its methods leave `AddProduct.razor` (about 1,256 lines → roughly 600; the old
+tabs' code stays until Step 4). `ProductFormFields.MoreFields` stays until Edit stops using it (Step 5). Old CSS waits for Step 7.
+
+**3e · Checks** (in `t_productform_live.mjs`, which already says its later parts test the real pages; not a new
+`t_product_live.mjs`):
+- Part **"add"** (written first, fails on the old page): makes throwaway P34 fields on the dev account (Cost, Colour on; own
+  choice / yes-no / date / whole-number fields), then: no errors before Save, the sentences after, SKU taken + "Use", Enter
+  saves, photo picked / removed / picked again, 2 patterns queued and ✕ one, every kind saved on the server, photo + pattern
+  reached the server, Home's "Added ..." toast; a refused save (server-side) toasts and keeps the typing. Puts the fields back.
+- Part **"add-offline"** (dev server stopped) + **"add-back"** (started again): the product, photo and pattern reach the server.
+- Part **"tabs"**: no CSV tab, strip as wide as the card, categories / subcategories off hide their tabs (and boxes).
+- uicheck `add-product` 390 + 1280, light + dark; productformcheck still 64/64; cssrules, iconcheck, Windows + Android 0 errors.
+- Then: flow doc "Step 3" (items 1–13 ticked), project-status, decisions-log.
