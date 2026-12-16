@@ -643,34 +643,34 @@ HomeFilterChoices Plain()
 }
 
 var noneOpen = new HashSet<int>();
-var built = HomeRows.Build(tableRows, Plain(), noneOpen, 100);
+var built = HomeRows.Build(tableRows, Plain(), noneOpen, 100, "", offeredAll);
 Check($"Rows: a shut group shows only its group row -> {RowNames(built)}", RowNames(built) == "Apple, Keyrings, Bear, Cat");
 var openOne = new HashSet<int> { 50 };
-built = HomeRows.Build(tableRows, Plain(), openOne, 100);
+built = HomeRows.Build(tableRows, Plain(), openOne, 100, "", offeredAll);
 Check($"Rows: an open group shows its products under it -> {RowNames(built)}", RowNames(built) == "Apple, Keyrings, >Red ring, >Blue ring, Bear, Cat");
 Check("Rows: a product under its group knows the group's name", built[2].GroupName == "Keyrings" && built[0].GroupName is null);
 
 var searchRing = Plain();
 searchRing.Search = "ring";
-built = HomeRows.Build(tableRows, searchRing, noneOpen, 100);
+built = HomeRows.Build(tableRows, searchRing, noneOpen, 100, "", offeredAll);
 Check($"Rows: searching shows matches flat, no group row, even when shut -> {RowNames(built)}", RowNames(built) == "Red ring, Blue ring");
 Check("Rows: a flat match still knows its group (Subcategory column)", built[0].GroupName == "Keyrings" && !built[0].IsChild);
 var searchSpaces = Plain();
 searchSpaces.Search = "   ";
-Check("Rows: only spaces typed = not searching (groups stay)", RowNames(HomeRows.Build(tableRows, searchSpaces, noneOpen, 100)) == "Apple, Keyrings, Bear, Cat");
+Check("Rows: only spaces typed = not searching (groups stay)", RowNames(HomeRows.Build(tableRows, searchSpaces, noneOpen, 100, "", offeredAll)) == "Apple, Keyrings, Bear, Cat");
 
-built = HomeRows.Build(tableRows, Plain(), openOne, 2);
+built = HomeRows.Build(tableRows, Plain(), openOne, 2, "", offeredAll);
 Check($"Rows: page size counts a group as 1, its open products don't count -> {RowNames(built)}", RowNames(built) == "Apple, Keyrings, >Red ring, >Blue ring");
 Check($"Rows: CountAll = rows the page size counts -> {HomeRows.CountAll(tableRows, Plain())}", HomeRows.CountAll(tableRows, Plain()) == 4);
 Check("Rows: CountAll while searching counts each match", HomeRows.CountAll(tableRows, searchRing) == 2);
-built = HomeRows.Build(tableRows, searchRing, noneOpen, 1);
+built = HomeRows.Build(tableRows, searchRing, noneOpen, 1, "", offeredAll);
 Check($"Rows: page size while searching counts each match -> {RowNames(built)}", RowNames(built) == "Red ring");
-Check("Rows: page size 0 or less = shows nothing, never crashes", HomeRows.Build(tableRows, Plain(), noneOpen, 0).Count == 0);
+Check("Rows: page size 0 or less = shows nothing, never crashes", HomeRows.Build(tableRows, Plain(), noneOpen, 0, "", offeredAll).Count == 0);
 
 var hideOutRows = Plain();
 hideOutRows.ShowOutOfStock = false;
 var withOut = new List<ProductListItem> { P(1, "Apple"), P(9, "Gone", 0) };
-Check("Rows: uses the filters (out of stock hidden)", RowNames(HomeRows.Build(withOut, hideOutRows, noneOpen, 100)) == "Apple");
+Check("Rows: uses the filters (out of stock hidden)", RowNames(HomeRows.Build(withOut, hideOutRows, noneOpen, 100, "", offeredAll)) == "Apple");
 
 // Step 4b: the price slider and the Windows filter buttons' words
 var priced = new List<ProductListItem> { P(1, "Cheap"), ringGroup };
@@ -800,6 +800,37 @@ Check("CardRows: labels come from the cards", RowFor(cardRows, "low_stock")!.Tit
 var cardKeysAll = new List<string>();
 foreach (var card in cardsOffered) cardKeysAll.Add(card.Key);
 Check("Move works for cards (no locked key)", JoinKeys(HomePicker.Move(cardSaved, "total_value", true, cardKeysAll)) == "total_value low_stock");
+
+// ===== Review fixes (before merge) =====
+
+// Fix 1 (review #2): a group's own products follow the chosen sort too, and so does the flat list while searching
+var sortGroup = new ProductListItem { Id = 60, Type = "subcategory", Name = "Rings" };
+sortGroup.Children.Add(Item("Dear ring", 1, price: 9m));
+sortGroup.Children.Add(Item("Cheap ring", 1, price: 2m));
+var withGroup = new List<ProductListItem> { Item("Mid apple", 1, price: 5m), sortGroup };
+var sortedWithGroup = HomeSort.Sort(withGroup, "price", offeredAll);
+ProductListItem? sortedGroup = null;
+foreach (var row in sortedWithGroup) if (row.Type == "subcategory") sortedGroup = row;
+Check($"Sort: a group's products follow the sort -> {Names(sortedGroup!.Children)}", Names(sortedGroup!.Children) == "Cheap ring, Dear ring");
+var reversedWithGroup = HomeSort.Sort(withGroup, "-price", offeredAll);
+foreach (var row in reversedWithGroup) if (row.Type == "subcategory") sortedGroup = row;
+Check($"Sort: -price flips them too -> {Names(sortedGroup!.Children)}", Names(sortedGroup!.Children) == "Dear ring, Cheap ring");
+var searchFlat = Plain();
+searchFlat.Search = "i";   // matches "Mid apple", "Dear ring" and "Cheap ring"
+var flat = HomeRows.Build(withGroup, searchFlat, noneOpen, 100, "price", offeredAll);
+Check($"Rows: flat search follows the sort across groups -> {RowNames(flat)}", RowNames(flat) == "Cheap ring, Mid apple, Dear ring");
+flat = HomeRows.Build(withGroup, searchFlat, noneOpen, 2, "-price", offeredAll);
+Check($"Rows: flat search sorts BEFORE the page size cuts -> {RowNames(flat)}", RowNames(flat) == "Dear ring, Mid apple");
+Check("Rows: a flat match keeps its group's name after sorting", flat[0].GroupName == "Rings" && flat[1].GroupName is null);
+
+// Fix 2 (review #1): columns of fields that no longer exist are dropped before saving (the server keeps at most 60 per list)
+var existing = new List<FieldDefinitionModel> { OwnField(17, "Yarn", FieldValueRules.KindText), OwnField(19, "Off one", FieldValueRules.KindText, enabled: false) };
+var withGone = new List<string> { "name", "field_17", "field_18", "price", "field_19", "field_x" };
+Check($"DropMissingFields: deleted field 18 goes, off field 19 stays -> {JoinKeys(HomePicker.DropMissingFields(withGone, existing))}",
+    JoinKeys(HomePicker.DropMissingFields(withGone, existing)) == "name field_17 price field_19 field_x");
+Check("DropMissingFields: the list given isn't changed", withGone.Count == 6);
+Check("DropMissingFields: no fields read (empty list) -> nothing dropped",
+    JoinKeys(HomePicker.DropMissingFields(withGone, new List<FieldDefinitionModel>())) == JoinKeys(withGone));
 
 Console.WriteLine();
 Console.WriteLine($"{passed}/{total} passed");

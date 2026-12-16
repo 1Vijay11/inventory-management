@@ -22,7 +22,7 @@ public static class HomeColumns
 	private const int DateWidth = 120;
 
 	// Own fields are saved in the layout as "field_" + their id ("field_17")
-	private const string OwnFieldPrefix = "field_";
+	public const string OwnFieldPrefix = "field_";
 
 	// ═══════════════════════════════════════════════════════════════
 	//  Which columns

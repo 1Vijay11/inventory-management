@@ -117,6 +117,15 @@ try:
     reply = client.put(f"/api/layout-profiles/{phone_id}/update/", {"settings": {"home": {"mark_stock": True}}}, format="json")
     check("home.mark_stock true -> saved", reply.status_code == 200
           and LayoutProfile.objects.get(id=phone_id).settings["home"].get("mark_stock") is True)
+
+    # P3-3 review: home.columns can hold 14 built-ins + 30 own fields (44), so a list holds up to 60 items now (was 30)
+    columns_44 = ["name"] + [f"field_{n}" for n in range(1, 44)]
+    reply = client.put(f"/api/layout-profiles/{phone_id}/update/", {"settings": {"home": {"columns": columns_44}}}, format="json")
+    check(f"home.columns with 44 items -> saved [{reply.status_code} {error_of(reply)}]", reply.status_code == 200
+          and len(LayoutProfile.objects.get(id=phone_id).settings["home"].get("columns", [])) == 44)
+    columns_61 = [f"field_{n}" for n in range(1, 62)]
+    reply = client.put(f"/api/layout-profiles/{phone_id}/update/", {"settings": {"home": {"columns": columns_61}}}, format="json")
+    check(f"home.columns with 61 items -> 400 [{error_of(reply)}]", reply.status_code == 400)
     reply = client.put(f"/api/layout-profiles/{phone_id}/update/", {"name": "Profile 2"}, format="json")
     check(f"rename to another profile's name -> 400 [{error_of(reply)}]", reply.status_code == 400)
     reply = client.put(f"/api/layout-profiles/{phone_id}/update/", {"name": "phone"}, format="json")

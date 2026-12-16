@@ -15,7 +15,7 @@ import re
 from . import limits
 
 TEXT_MAX = 40          # a sort key, a column name, a stat card name
-LIST_MAX_ITEMS = 30
+LIST_MAX_ITEMS = 60     # home.columns: 14 built-in columns + up to 30 own fields, with room to spare (Phase 3.3 review)
 PAGE_SIZE_MIN = 10
 PAGE_SIZE_MAX = 500
 THEME_MODES = ["system", "light", "dark"]

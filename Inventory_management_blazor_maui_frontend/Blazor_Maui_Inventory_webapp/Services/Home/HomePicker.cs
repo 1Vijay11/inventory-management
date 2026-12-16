@@ -1,9 +1,12 @@
+using Blazor_Maui_Inventory_webapp.Models.Products;
+
 namespace Blazor_Maui_Inventory_webapp.Services.Home;
 
 // Phase 3.3 Step 5 (HOME-2, HOME-3): the rules behind the two picker sheets on Home.
 //   ColumnRows / CardRows -> the rows a sheet lists: the shown ones first (saved order), then the rest (fixed order)
 //   TurnOn / TurnOff      -> a new saved list with one key added at the end / taken out
 //   Move                  -> a new saved list with one key swapped with its neighbour
+//   DropMissingFields     -> a new saved list without the columns of deleted fields (done on every save)
 // Plain C#, no MAUI, so homecheck can test it. Every method returns a NEW list and never changes the one it was given,
 // so the page's list only changes once the new one is ready.
 //
@@ -124,6 +127,34 @@ public static class HomePicker
 		result[from] = result[to];
 		result[to] = key;
 		return result;
+	}
+
+	// A new list without the columns of own fields that no longer exist (deleted here or on another device). A field that's
+	// only switched off still exists, so its column stays (see the top of this file). Other keys are left alone.
+	// allFields = every field FieldService read, on or off. Empty = nothing was read, so nothing is dropped (better to keep
+	// a few extra keys than to lose every own column because the read failed).
+	public static List<string> DropMissingFields(List<string> savedKeys, List<FieldDefinitionModel> allFields)
+	{
+		var result = new List<string>();
+		foreach (var key in savedKeys)
+		{
+			if (allFields.Count > 0 && IsMissingField(key, allFields)) continue;
+			result.Add(key);
+		}
+		return result;
+	}
+
+	// "field_18" with no field 18 any more = missing. Anything else (a built-in, a key a newer app saved) = not missing.
+	private static bool IsMissingField(string key, List<FieldDefinitionModel> allFields)
+	{
+		if (!key.StartsWith(HomeColumns.OwnFieldPrefix)) return false;
+		if (!int.TryParse(key.Substring(HomeColumns.OwnFieldPrefix.Length), out var id)) return false;
+
+		foreach (var field in allFields)
+		{
+			if (field.Id == id) return false;
+		}
+		return true;
 	}
 
 	private static HomePickerRow? FindRow(List<HomePickerRow> rows, string key)

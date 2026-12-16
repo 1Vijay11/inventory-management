@@ -18,15 +18,45 @@ public static class HomeSort
 		if (string.IsNullOrEmpty(sortKey)) return sorted;   // nothing picked yet: keep the order they came in
 
 		var reverse = sortKey.StartsWith("-");
-		var key = reverse ? sortKey.Substring(1) : sortKey;
-
-		// A column that isn't offered (SKUs or its field switched off, a key a newer app saved): sort by name, so the order
-		// isn't a mystery. Same rule the old page had for "sort by SKU" with SKUs off.
-		var column = HomeColumns.Find(offered, key);
-		if (column is null || !column.Sortable) column = HomeColumns.Find(offered, "name");
+		var column = SortColumn(sortKey, offered);
 
 		sorted.Sort((a, b) => CompareRows(a, b, column, reverse));
+
+		// The products inside each group follow the same sort (review, before merge: an open group sorted by price wasn't in
+		// price order). The group gets a NEW sorted list; its old list is left as it was.
+		foreach (var row in sorted)
+		{
+			if (row.Type != "subcategory") continue;
+			var children = new List<ProductListItem>(row.Children);
+			children.Sort((a, b) => CompareRows(a, b, column, reverse));
+			row.Children = children;
+		}
+
 		return sorted;
+	}
+
+	// While searching, the table is one flat list of products from all groups (HomeRows), so it's sorted again as one list:
+	// otherwise each group's matches would sit together at the group's place. Returns a NEW list.
+	public static List<HomeRow> SortFlat(List<HomeRow> rows, string sortKey, List<HomeColumn> offered)
+	{
+		var sorted = new List<HomeRow>(rows);
+		if (string.IsNullOrEmpty(sortKey)) return sorted;
+
+		var reverse = sortKey.StartsWith("-");
+		var column = SortColumn(sortKey, offered);
+
+		sorted.Sort((a, b) => CompareRows(a.Item, b.Item, column, reverse));
+		return sorted;
+	}
+
+	// The column a sort key means. A column that isn't offered (SKUs or its field switched off, a key a newer app saved): sort
+	// by name, so the order isn't a mystery. Same rule the old page had for "sort by SKU" with SKUs off.
+	private static HomeColumn? SortColumn(string sortKey, List<HomeColumn> offered)
+	{
+		var key = sortKey.StartsWith("-") ? sortKey.Substring(1) : sortKey;
+		var column = HomeColumns.Find(offered, key);
+		if (column is null || !column.Sortable) column = HomeColumns.Find(offered, "name");
+		return column;
 	}
 
 	private static int CompareRows(ProductListItem a, ProductListItem b, HomeColumn? column, bool reverse)

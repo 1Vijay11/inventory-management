@@ -5,6 +5,13 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-16 — P3-3 branch review fixes (Claude's calls; all can change)
+- Server list limit 30 → 60 (not a per-key limit): simplest, one number, covers 14 built-ins + 30 own fields with room.
+- Columns of DELETED fields are dropped on every Home save; columns of fields that are only OFF stay (plan §3 C). No fields read
+  (empty list) = drop nothing, so a failed read can't wipe every own column.
+- A group's products follow the sort; the flat search list is sorted as one list before the page size cuts.
+- The 9 Minor findings wait (listed in the flow doc "Branch review"); none breaks data.
+
 ## 2026-12-16 — P3-3 Step 6: clean-up (Claude's calls; all can change)
 - An old `app.css` rule is deleted only when **every** class in its selector is used nowhere (whole-name search over
   `.razor` / `.cs` / `.js` / `.html`). Rules still used by Add / Edit Product + Market Detail stay until those pages move.

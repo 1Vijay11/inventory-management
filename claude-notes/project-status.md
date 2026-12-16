@@ -1,6 +1,15 @@
 # Project Status
 
-*Last updated: 2026-12-16 (3.3 Home: Step 6 ✅ on `v2/p3-3-home`)*
+*Last updated: 2026-12-16 (3.3 Home merged into main ✅)*
+
+## ▶ Now (2026-12-16): 3.3 Home page merged into main ✅ (not pushed)
+You said go ahead after Step 7. One reviewer read the branch diff: no Critical, 2 Important fixed (**B-55**: the server's
+30-item list limit could refuse every layout save once the columns list grew; now 60, and columns of deleted fields are dropped
+on save. **B-56**: products inside a group, and the flat search list, ignored the sort). 9 Minor written down (flow doc
+"Branch review"). Checks: homecheck 270/270 (new rows failed first), `t_api.py` 36/36, `t_home_live page` 66/66, `pickers`
+36/36; Windows + Android 0 errors.
+**Next:** the next phase in `app-v2/README.md` (plan first). Pushing to GitHub waits for your OK.
+
 
 ## ▶ Now (2026-12-16): 3.3 Home, Step 6 ✅ (clean-up + looks), on `v2/p3-3-home`
 **Clean-up:** old Home styles out of `app.css`: 51 rules from each of its two copies (768 lines, deletions only), only rules

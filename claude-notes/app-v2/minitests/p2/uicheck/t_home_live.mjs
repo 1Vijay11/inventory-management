@@ -395,11 +395,11 @@ async function checkPage() {
   await sortHeader("Price");
   check(`Price header: cheapest first [${await rowText()}]`, (await rowText()) === "Delta, Echo, Alpha, Beta");
   await sortHeader("Price");
-  check(`same header again flips it [${await rowText()}]`, (await rowText()) === "Beta, Alpha, Delta, Echo");
+  check(`same header again flips it (the group's products too: Echo $6 before Delta $4) [${await rowText()}]`, (await rowText()) === "Beta, Alpha, Echo, Delta");
   await openHome();
   await search("P33");
   check(`after a reload: still price, dearest first [${await ariaSort("Price")}; ${await rowText()}]`,
-    (await ariaSort("Price")) === "descending" && (await rowText()) === "Beta, Alpha, Delta, Echo");
+    (await ariaSort("Price")) === "descending" && (await rowText()) === "Beta, Alpha, Echo, Delta");
   await sortHeader("Name");
   check("sorted by name again (put back)", (await ariaSort("Name")) === "ascending");
 

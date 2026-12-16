@@ -420,3 +420,33 @@ the real controls (writing down what it was), opens the page, checks it, then go
 Checks: uicheck `home` at 390 + 1280 in light (4/4), dark (5/5, including "the screen behind the page is the theme's page
 colour"), reduce motion (4/4) and dark + reduce motion (5/5), plus my own look at the dark + light screenshots;
 `t_home_live page` 66/66, `pickers` 36/36; cssrules; iconcheck (78 uses); Windows + Android build 0 errors.
+
+## Branch review (2026-12-16): one reviewer on the branch diff, before the merge
+
+**Fixed (Important):**
+- **B-55, the server's list limit.** The server allowed 30 items per settings list; the columns list can now be 14 built-ins +
+  30 own fields. Over 30, the server refused the whole layout save, so every later layout change stayed on this device.
+  Now: the limit is 60 (`layout_settings.py`), and every Home save first drops the columns of fields that no longer exist
+  (`HomePicker.DropMissingFields`). A field that's only switched OFF keeps its column (so it comes back in its place); if the
+  field list couldn't be read (empty), nothing is dropped.
+- **B-56, sort inside groups.** `HomeSort.Sort` now also sorts each group's own products with the same rule (into a new list).
+  While searching, `HomeRows.Build` collects every match (standalone + inside groups), sorts them as ONE list
+  (`HomeSort.SortFlat`), and only then cuts to the page size, so the cheapest match is on the first page wherever it sits.
+  That's why `Build` now takes the sort key and the offered columns.
+
+**Known and left (Minor, written down for later):**
+1. While searching, the "Products" card counts a group as 1 though the table shows its matches one by one.
+2. Out / Low cards skip discontinued products (Q-H1), but the "only out / low" filter doesn't: with Show discontinued on, the
+   card can say 3 and the tap list 4.
+3. A group row's stock / value / cheapest price are over ALL its products, while "N items" counts only the shown ones.
+4. A category picked in the filter that was renamed / deleted on another device stays picked (hides everything; Clear
+   filters fixes it).
+5. ↓ on Name does nothing if an old profile's list has no "name" in it.
+6. The stuck (sticky) column is whichever column is first, not always Name (the CSS comment still says Name).
+7. The 96 px sort pill makes 90 px columns ("Low at", own number fields) a bit wider than planned.
+8. Two quick picker taps can briefly show the older list (a reload after the first save); the next reload fixes it.
+9. With no stat cards at all, an empty gap is left where they were.
+
+Checks after the fixes: homecheck 270/270, `t_api.py` 36/36, `t_home_live page` 66/66, `pickers` 36/36; Windows build 0
+errors; Android 0 errors (built into a scratch folder: Visual Studio held a file in the normal one).
+

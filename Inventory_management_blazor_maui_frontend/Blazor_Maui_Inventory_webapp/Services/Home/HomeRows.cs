@@ -12,16 +12,20 @@ public class HomeRow
 
 // Phase 3.3 Step 4: which lines Home's table draws, in order. Kept out of Home.razor so homecheck can test it.
 //   - a shut group = only its group row; an open group = the group row, then its shown products under it
-//   - while searching, matches show flat (design rule): no group rows, and products inside a shut group still show
+//   - while searching, matches show flat (design rule): no group rows, and products inside a shut group still show;
+//     the flat list is sorted as one list (review fix, before merge)
 //   - page size: only the first `limit` rows, then the page shows a "Show more" button. A group counts as 1 row, and the
 //     products under an open group don't count (opening a group shouldn't push other rows off the page).
 public static class HomeRows
 {
-	public static List<HomeRow> Build(List<ProductListItem> rows, HomeFilterChoices choices, HashSet<int> openGroupIds, int limit)
+	// sortKey + offered = the page's sort (HomeSort), needed only while searching: the flat list is sorted again as one list.
+	public static List<HomeRow> Build(List<ProductListItem> rows, HomeFilterChoices choices, HashSet<int> openGroupIds, int limit,
+		string sortKey, List<HomeColumn> offered)
 	{
+		if (IsSearching(choices)) return BuildFlat(rows, choices, limit, sortKey, offered);
+
 		var result = new List<HomeRow>();
 		var counted = 0;   // rows the page size counts so far
-		var searching = IsSearching(choices);
 
 		foreach (var row in HomeFilter.VisibleRows(rows, choices))
 		{
@@ -31,16 +35,6 @@ public static class HomeRows
 			{
 				result.Add(new HomeRow { Item = row });
 				counted++;
-			}
-			else if (searching)
-			{
-				// Flat: each matching product is its own row (and counts on its own)
-				foreach (var child in HomeFilter.VisibleChildren(row, choices))
-				{
-					if (counted >= limit) break;
-					result.Add(new HomeRow { Item = child, GroupName = row.Name });
-					counted++;
-				}
 			}
 			else
 			{
@@ -57,6 +51,35 @@ public static class HomeRows
 			}
 		}
 
+		return result;
+	}
+
+	// While searching: each matching product is its own row (and counts on its own), no group rows. All matches are sorted
+	// as one list FIRST, then the page size cuts, so the cheapest match is on the first page even if it sits in a group.
+	private static List<HomeRow> BuildFlat(List<ProductListItem> rows, HomeFilterChoices choices, int limit, string sortKey, List<HomeColumn> offered)
+	{
+		var matches = new List<HomeRow>();
+		foreach (var row in HomeFilter.VisibleRows(rows, choices))
+		{
+			if (row.Type == "product")
+			{
+				matches.Add(new HomeRow { Item = row });
+				continue;
+			}
+			foreach (var child in HomeFilter.VisibleChildren(row, choices))
+			{
+				matches.Add(new HomeRow { Item = child, GroupName = row.Name });
+			}
+		}
+
+		var sorted = HomeSort.SortFlat(matches, sortKey, offered);
+
+		var result = new List<HomeRow>();
+		foreach (var match in sorted)
+		{
+			if (result.Count >= limit) break;
+			result.Add(match);
+		}
 		return result;
 	}
 

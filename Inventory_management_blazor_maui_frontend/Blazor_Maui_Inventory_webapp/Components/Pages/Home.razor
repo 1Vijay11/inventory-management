@@ -155,7 +155,7 @@
                              CategoriesOn="_categoriesOn" CategoryNames="CategoryNames" HighestPrice="HomeFilterText.HighestPrice(_data.Products)"
                              OnChanged="FiltersChanged" OnClearAll="ClearFilters" />
 
-            var rows = HomeRows.Build(_data.Products, choices, _openGroupIds, _shownLimit);
+            var rows = HomeRows.Build(_data.Products, choices, _openGroupIds, _shownLimit, _sortKey, _offeredColumns);
             var allCount = HomeRows.CountAll(_data.Products, choices);
 
             @if (rows.Count == 0)
@@ -490,6 +490,9 @@
         _layout.Settings.Home.Sort = _sortKey;
         _layout.Settings.Home.ShowOutOfStock = _showOutOfStock;
         _layout.Settings.Home.ShowDiscontinued = _showDiscontinued;
+        // Columns of fields that were deleted would otherwise stay in the list for good (kept on purpose for fields that are only
+        // switched off), and the server refuses a list over 60 items (review fix, before merge)
+        _columnKeys = HomePicker.DropMissingFields(_columnKeys, _fields);
         _layout.Settings.Home.Columns = _columnKeys;
         _layout.Settings.Home.StatCards = _statCardKeys;
         _layout.Settings.Home.MarkStock = _markStock;
