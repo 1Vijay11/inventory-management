@@ -451,3 +451,61 @@ that colour with `<body>`'s. Only with `--dark`, because old pages in light mode
 - `t_settings_live account` 27/27 (one run before that: 26/27, B9 = B-41's logo seen a 2nd time), `fields` 33/33.
   The dev server's request counts were reset first (B-44).
 - `cssrules`, `iconcheck` (65 uses); Windows + Android 0 errors.
+
+## Step 7a (2026-12-15): your app test, round 1
+
+You found three things. All three are changed; nothing about how data is saved changed.
+
+### 1 · Select lists cut off inside a sheet (B-46)
+
+**What happened:** a sheet (`Modal`) has three parts: title, a middle that scrolls, and the Cancel / Save bar. In "Add a
+field" the middle was only 213 px tall on a phone. A dropdown panel normally **floats** under its box (`position: absolute`),
+and a Select's list has its **own** scroll (up to 320 px). So the Kind list hung out of the small middle, its last options
+sat under the bar, and a finger scrolling the list only scrolled the list (it keeps the scroll to itself on purpose, so the
+page behind doesn't move). The sheet never moved, so "Pick list" couldn't be reached.
+
+**The fix (CSS only, 3 files):**
+- `Dropdown.razor.css`: `.ui-modal .ui-dropdown__panel { position: relative; top: auto; margin-top: 6px; }`. Inside a sheet
+  the panel is part of the page flow: it pushes the boxes under it down. `relative` (not `static`) so it keeps its
+  `z-index` above the invisible "tap outside to close" layer; with `static` a tap on an option would close the list instead.
+- `Select.razor.css` / `MultiSelect.razor.css`: inside `.ui-modal` the list has no height limit and no scroll (MultiSelect's
+  "there's more" fade goes too, as nothing is hidden). Now the sheet's middle is the **only** scroll box, and the code that
+  already scrolls an opening list into view (`appUi.showWhole` in `ui.js`) scrolls the sheet to show all of it.
+- Outside sheets nothing changed: on a page, the page is the only scroll box anyway.
+- Scoped CSS note: Blazor adds its "only this component" mark to the **last** part of a selector, so
+  `.ui-modal .ui-select__list` inside `Select.razor.css` still works although `.ui-modal` belongs to another component.
+
+### 2 · Home's own choices left Settings
+
+Home already changes **Sort** (its column menus), **Show out-of-stock** and **Show discontinued** (its filter bar), and
+saves them in the same layout profile (`Home.razor` → `SaveLayout()`). So Settings no longer shows them: gone are the three
+rows, `SetSortAsync` / `SetShowOutOfStockAsync` / `SetShowDiscontinuedAsync`, `SortOptions`, and
+`SettingsText.SortChoices` (nothing else used it). The saved values are untouched. **Page size stays** (Q-R1): Home has no
+way to change it.
+
+### 3 · One "Layout" group, with the theme inside
+
+The theme (brand colour, Appearance, Reduce motion) was **already** saved in the layout profile (`LayoutSettings.Theme`),
+so devices that match a layout already share its theme, and moving a device to another layout already changes its
+theme. The page hid that by showing "Look · This device" as its own group. Now there is one group, **"Layout"** ·
+"This device, and any device that matches it · works offline":
+
+1. **Matches ▸** (first: you see which layout you're about to change)
+2. Brand colour · Appearance · Reduce motion
+3. Page size
+4. Rename this layout ▸ · Make a new layout from this one ▸ · Delete this layout
+
+The saving code is the same as Step 4 (`SaveThemeAsync`, `SaveLayoutAsync`), only the markup moved.
+
+### Checks
+
+- `t_settings_live fields` gained the B-46 rows (at 390 and 1280: the Kind list has no scroll of its own; after scrolling
+  the sheet to its end the last option is fully above Cancel / Add; a tap picks it). **Failed first** (4 rows), now
+  **39/39**.
+- `t_settings_live device` gained 3 rows (one "Layout" group with the theme inside and no Look group; Matches is its first
+  row; sort / out of stock / discontinued are not on Settings) and lost the Home-choice rows: **26/26 twice** (after B-47,
+  a test-only fix).
+- `offline` 9/9 (dev server stopped, then started again), `account` 27/27, `design` 42/42, `t_selects_live` 27/27,
+  `settingstextcheck` 52/52, uicheck `settings` 390 + 1280 light 4/4 and dark 5/5, `cssrules`; screenshots looked at
+  (Layout group, the open Kind list); Windows + Android 0 errors.
+

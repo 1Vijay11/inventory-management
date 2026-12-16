@@ -1786,3 +1786,13 @@ adds, real 404s block until resolved, discarding warns that the product's market
   mode `/settings` is now on the theme's soft cream instead of pure white, like the sign-in pages.
 - **uicheck gained a 5th check, only with `--dark`**: the screen behind the page must be the theme's page colour.
 - **B-41 (logo not shown within 20 s) seen a 2nd time**; still open, look again in your app test.
+
+## 2026-12-15: P3-2 Step 7a (your app test, round 1)
+- **You OK'd all picks** (plan section "Step 7a"): Q-R1 page size stays in Settings (Home can't change it); Q-R2 one
+  "Layout" group with the theme inside, Matches first; Q-R3 select lists open in place inside sheets (CSS only).
+- **Home's sort / show out of stock / show discontinued are changed on Home only.** *Why (you):* Home already has them;
+  two places for one choice is confusing. Same saved values, nothing migrates.
+- **The theme stays saved in the layout profile** (it already was); only the page now shows it as part of the layout.
+  *Why (you):* the theme should follow the layout across the account's devices.
+- **Inside a sheet, a dropdown is part of the sheet's scroll, never a second scroll box** (B-46). Applies to every
+  `Select` / `MultiSelect` / `Dropdown` inside a `Modal` from now on.

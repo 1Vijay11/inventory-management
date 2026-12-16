@@ -80,3 +80,10 @@
     font-size: var(--text-sm);
     font-weight: var(--weight-mid);
 }
+
+/* Inside a sheet (Step 7a, B-46): no scroll of its own. The panel opens in place there (Dropdown.razor.css), so the sheet
+   scrolls the whole list; a second scroll box inside the sheet's own is what cut the last choices off on a phone. */
+.ui-modal .ui-select__list {
+    max-height: none;
+    overflow-y: visible;
+}

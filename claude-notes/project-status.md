@@ -1,6 +1,16 @@
 # Project Status
 
-*Last updated: 2026-12-15 (3.2 Settings page: Steps 1–6 done on `v2/p3-2-settings`, Step 7 = your app test next)*
+*Last updated: 2026-12-15 (3.2 Settings page: Steps 1–6 + 7a done on `v2/p3-2-settings`; your look at 7a, then review + merge)*
+
+## ▶ Now (2026-12-15): 3.2 Settings page, Step 7a ✅ (your app test, round 1) on `v2/p3-2-settings`
+From your test: **B-46 fixed** (a select list inside a sheet, e.g. the new field's Kind, couldn't scroll to its end: it now
+opens in place and the sheet is the only scroll box; CSS only, all selects in sheets). **Home sort / show out of stock /
+show discontinued left Settings** (Home has them). **One "Layout" group**: Matches ▸, brand colour, Appearance, Reduce
+motion, page size, rename / new / delete (the theme was already saved per layout; now the page shows it).
+Checks: `t_settings_live fields` 39/39 (the new B-46 rows failed first), `device` 26/26 twice (B-47, a test-only fix),
+`offline` 9/9 (server stopped and started again), `account` 27/27, `design` 42/42, `t_selects_live` 27/27,
+`settingstextcheck` 52/52, uicheck `settings` light + dark at 390 + 1280; Windows + Android 0 errors.
+**Next (you):** look at `/settings` again (anything else from your test?). Then one reviewer on the branch diff, fixes, merge.
 
 ## ▶ Now (2026-12-15): 3.2 Settings page, Step 6 ✅ on `v2/p3-2-settings`
 Clean-up: `SettingsTemp.razor` deleted (`/settings-temp` = "nothing at this address"); `/design` has no link now. No

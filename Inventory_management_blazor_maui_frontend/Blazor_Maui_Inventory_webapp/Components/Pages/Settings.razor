@@ -11,7 +11,8 @@
 
 @* Phase 3.2: the real Settings page (plan app-v2/features/P3-2-settings-page-plan.md, flow doc flows/P3-2-settings-explained.md).
    Step 3 = the two "All your devices" groups: Business and Inventory.
-   Step 4 = the two "This device" groups: Look and This device's layout (saved in this device's layout profile).
+   Step 4 = the theme and this device's layout (saved in this device's layout profile). Step 7a merged them into one
+   "Layout" group, because the theme IS part of the layout: every device that matches a layout shares its theme.
    Step 5 = Product fields, in its own component (Components/Settings/ProductFieldsGroup.razor): it has its own sheets and
    its own saving, and only talks to the field service.
 
@@ -20,7 +21,7 @@
    - a text box saves when you leave it or press Enter, then a small "Saved" tick shows for 2 seconds;
    - these settings change every device, so they need the internet (AD-2). Offline, the change goes back to how it was
      and a toast says why. A value the server won't take (too long, bad number) stays in its box with the reason under it.
-   - Look + layout settings belong to this device's layout profile: they save on the phone at once and are sent later
+   - the Layout group's settings belong to this device's layout profile: they save on the phone at once and are sent later
      (works offline). Making, renaming and deleting a layout need the internet (they happen in a sheet). *@
 
 <div class="settings-page ui-screen">
@@ -105,8 +106,13 @@
             </SettingsRow>
         </SettingsGroup>
 
-        @* ── Look (DS-1, DS-19, DS-20): saved in this device's layout profile, works offline ── *@
-        <SettingsGroup Title="Look" Where="This device · works offline" Note="@NotKeptNote" data-test="group-look">
+        @* ── Layout (DATA-4, Q27; Step 7a): everything saved in this device's layout profile, so every device that matches the
+           layout shares it, the theme too. "Matches" comes first, so you see which layout you are changing.
+           Home's own choices (sort, show out of stock, show discontinued) are not here: Home changes them itself (Step 7a). ── *@
+        <SettingsGroup Title="Layout" Where="This device, and any device that matches it · works offline" Note="@NotKeptNote"
+                       data-test="group-layout">
+            <SettingsRow Label="Matches" Value="@(_current?.Name ?? "")" OnClick="OpenPickSheet" Disabled="@NoProfileYet"
+                         data-test="layout-matches" />
             <SettingsRow Label="Brand colour" Stacked="true">
                 <SwatchPicker Value="@_brand" ValueChanged="SetBrandAsync" data-test="look-brand" />
             </SettingsRow>
@@ -115,20 +121,6 @@
             </SettingsRow>
             <Switch Checked="@_reduceMotion" CheckedChanged="SetReduceMotionAsync" Hint="Fewer moving parts. Your device's own setting counts too."
                     data-test="look-reduce-motion">Reduce motion</Switch>
-        </SettingsGroup>
-
-        @* ── This device's layout (DATA-4, Q27: devices that match one layout stay matched) ── *@
-        <SettingsGroup Title="This device's layout" Where="This device, and any device that matches it" Note="@NotKeptNote"
-                       data-test="group-layout">
-            <SettingsRow Label="Matches" Value="@(_current?.Name ?? "")" OnClick="OpenPickSheet" Disabled="@NoProfileYet"
-                         data-test="layout-matches" />
-            <SettingsRow Label="Rename this layout" OnClick="OpenRenameSheet" Disabled="@NoProfileYet" data-test="layout-rename" />
-            <SettingsRow Label="Make a new layout from this one" OnClick="OpenNewSheet" Disabled="@NoProfileYet" data-test="layout-new" />
-            <SettingsRow>
-                <Select Label="Home sort" Options="SortOptions" Value="@_sort" ValueChanged="SetSortAsync" data-test="layout-sort" />
-            </SettingsRow>
-            <Switch Checked="@_showOutOfStock" CheckedChanged="SetShowOutOfStockAsync" data-test="layout-out-of-stock">Show out of stock</Switch>
-            <Switch Checked="@_showDiscontinued" CheckedChanged="SetShowDiscontinuedAsync" data-test="layout-discontinued">Show discontinued</Switch>
             <SettingsRow>
                 <div class="settings-box">
                     <TextField Label="Page size" Type="TextFieldType.Number" @bind-Value="_pageSizeText" Error="@_pageSizeError"
@@ -142,6 +134,8 @@
                     </span>
                 </div>
             </SettingsRow>
+            <SettingsRow Label="Rename this layout" OnClick="OpenRenameSheet" Disabled="@NoProfileYet" data-test="layout-rename" />
+            <SettingsRow Label="Make a new layout from this one" OnClick="OpenNewSheet" Disabled="@NoProfileYet" data-test="layout-new" />
             <SettingsRow>
                 @* Q-S7: asks first in a sheet. Off when it's the only layout (you always need one). *@
                 <Button Variant="ButtonVariant.Danger" Size="ButtonSize.Small" Disabled="@(NoProfileYet || _profiles.Count <= 1)"
@@ -274,13 +268,10 @@
     private List<LayoutProfileModel> _profiles = new();
     private LayoutSettings _savedLayout = new();
 
-    // What the Look and layout groups show
+    // What the Layout group shows
     private string _brand = ThemeLayout.DefaultBrand;
     private string _mode = "system";
     private bool _reduceMotion;
-    private string _sort = "name";
-    private bool _showOutOfStock = true;
-    private bool _showDiscontinued;
     private string _pageSizeText = "";
     private string? _pageSizeError;
 
@@ -312,19 +303,6 @@
     {
         ("system", "Automatic"), ("light", "Light"), ("dark", "Dark"),
     };
-
-    private List<(string Value, string Label)> SortOptions
-    {
-        get
-        {
-            var options = new List<(string Value, string Label)>();
-            foreach (var choice in SettingsText.SortChoices)
-            {
-                options.Add(choice);
-            }
-            return options;
-        }
-    }
 
     private List<(string Value, string Label)> BusinessTypeOptions
     {
@@ -404,9 +382,6 @@
         _brand = settings.Theme.Brand;
         _mode = settings.Theme.Mode;
         _reduceMotion = settings.Theme.ReduceMotion;
-        _sort = settings.Home.Sort;
-        _showOutOfStock = settings.Home.ShowOutOfStock;
-        _showDiscontinued = settings.Home.ShowDiscontinued;
     }
 
     // A background refresh (or another page's save) brought something new. "async void" is only OK for event handlers,
@@ -771,41 +746,9 @@
     }
 
     // ═══════════════════════════════════════════════════════════════
-    //  This device's layout (Step 4): Home's items. Each change copies what's saved, changes one thing, saves the whole.
+    //  Layout (Step 4): page size. It copies what's saved, changes one thing, saves the whole. (Home's sort and its show
+    //  out of stock / discontinued choices are changed on Home itself since Step 7a.)
     // ═══════════════════════════════════════════════════════════════
-
-    private async Task SetSortAsync(string sort)
-    {
-        _sort = sort;
-        await RunOneAtATimeAsync(async () =>
-        {
-            var wanted = _savedLayout.Copy();
-            wanted.Home.Sort = sort;
-            if (!await SaveLayoutAsync(wanted)) _sort = _savedLayout.Home.Sort;
-        });
-    }
-
-    private async Task SetShowOutOfStockAsync(bool on)
-    {
-        _showOutOfStock = on;
-        await RunOneAtATimeAsync(async () =>
-        {
-            var wanted = _savedLayout.Copy();
-            wanted.Home.ShowOutOfStock = on;
-            if (!await SaveLayoutAsync(wanted)) _showOutOfStock = _savedLayout.Home.ShowOutOfStock;
-        });
-    }
-
-    private async Task SetShowDiscontinuedAsync(bool on)
-    {
-        _showDiscontinued = on;
-        await RunOneAtATimeAsync(async () =>
-        {
-            var wanted = _savedLayout.Copy();
-            wanted.Home.ShowDiscontinued = on;
-            if (!await SaveLayoutAsync(wanted)) _showDiscontinued = _savedLayout.Home.ShowDiscontinued;
-        });
-    }
 
     private async Task SavePageSizeAsync()
     {

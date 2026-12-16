@@ -7,8 +7,9 @@
 //   node t_settings_live.mjs offline  Steps 3-4: the same page with the dev server STOPPED: a switch flips back, a typed name goes
 //                                     back, a toast says "Connect to the internet..."; Look still changes (works offline), rename
 //                                     says it needs the internet. Puts reduce motion back.
-//   node t_settings_live.mjs device   Step 4: Look + This device's layout on /settings, against the LOCAL dev server: the
-//                                     theme shows at once and is still there after the app reloads, Home's items, rename,
+//   node t_settings_live.mjs device   Step 4 (+ 7a): the Layout group on /settings, against the LOCAL dev server: one group
+//                                     with the theme inside and none of Home's own choices (7a), the theme shows at once and is
+//                                     still there after the app reloads, page size, rename,
 //                                     a change made on the server (like a matched device), new layout, pick, delete.
 //                                     Puts everything back. (C11, "no layout yet", needs a brand-new offline device: by hand.)
 //   node t_settings_live.mjs fields   Step 5: the Product fields group on /settings, against the LOCAL dev server: switch on /
@@ -105,7 +106,6 @@ const DJANGO_DIR = fileURLToPath(new URL("../../../../../Inventory_management_dj
 // What the page shows right now for each Look / layout item
 const chosenSwatch = () => page.$eval(`${sel("look-brand")} [aria-checked="true"]`, (b) => b.getAttribute("data-swatch") || "own");
 const chosenMode = () => page.$eval(`${sel("look-mode")} [aria-checked="true"]`, (b) => b.getAttribute("data-value"));
-const sortText = async () => (await page.textContent(sel("layout-sort"))).trim();
 const matchesName = async () => (await page.textContent(`${sel("layout-matches")} .ui-srow__value`)).trim();
 // What theme.js put on the page (the theme actually in use, not just what the page says)
 const pageTheme = () => page.evaluate(() => ({
@@ -575,13 +575,7 @@ async function checkOffline() {
   await page.waitForTimeout(500);
 }
 
-// ── Part "device" (Step 4): Look + This device's layout on the real /settings, against the local dev server ──
-async function pickSort(label) {
-  await page.click(sel("layout-sort"));
-  await page.waitForTimeout(400);
-  await page.click(`.ui-dropdown:has(${sel("layout-sort")}) [role="option"]:has-text("${label}")`);
-  await page.waitForTimeout(800);
-}
+// ── Part "device" (Step 4, Step 7a): the Layout group on the real /settings, against the local dev server ──
 async function layoutNames() {
   await page.click(sel("layout-matches"));
   await page.waitForTimeout(500);
@@ -612,11 +606,28 @@ function serverSetMode(profileName, mode) {
 
 async function checkDevice() {
   await openSettings();
-  check("the page has the Look and This device's layout groups",
-    (await page.$(sel("group-look"))) !== null && (await page.$(sel("group-layout"))) !== null);
+  // Step 7a: ONE "Layout" group holds the theme (it is saved in the layout), "Matches" is its first row, and Home's own
+  // choices (sort, show out of stock, show discontinued) are gone: Home changes them itself.
+  const group = await page.evaluate(() => {
+    const layout = document.querySelector('[data-test="group-layout"]');
+    if (layout === null) return null;
+    const firstRow = layout.querySelector('[data-test="layout-matches"]');
+    const firstTarget = layout.querySelector("button, input");
+    return {
+      title: layout.querySelector("h2, h3") ? layout.querySelector("h2, h3").textContent.trim() : "",
+      themeInside: ["look-brand", "look-mode", "look-reduce-motion"].every((t) => layout.querySelector(`[data-test="${t}"]`) !== null),
+      matchesFirst: firstRow !== null && firstTarget !== null && (firstRow === firstTarget || firstRow.contains(firstTarget)),
+      lookGroupGone: document.querySelector('[data-test="group-look"]') === null,
+      homeChoicesGone: ["layout-sort", "layout-out-of-stock", "layout-discontinued"].every((t) => document.querySelector(`[data-test="${t}"]`) === null),
+    };
+  });
+  check(`7a one "Layout" group [${group && group.title}] with the theme inside [${group && group.themeInside}], no separate Look group [${group && group.lookGroupGone}]`,
+    group !== null && group.title === "Layout" && group.themeInside && group.lookGroupGone);
+  check(`7a "Matches" is the group's first row [${group && group.matchesFirst}]`, group !== null && group.matchesFirst);
+  check(`7a Home's own choices (sort, show out of stock, show discontinued) are not on Settings [${group && group.homeChoicesGone}]`,
+    group !== null && group.homeChoicesGone);
   const start = {
     brand: await chosenSwatch(), mode: await chosenMode(), reduceMotion: await isOn("look-reduce-motion"),
-    sort: await sortText(), outOfStock: await isOn("layout-out-of-stock"), discontinued: await isOn("layout-discontinued"),
     pageSize: await boxValue("layout-page-size"), matches: await matchesName(),
   };
   const startLayouts = await layoutNames();
@@ -639,20 +650,18 @@ async function checkDevice() {
   check(`reduce motion: the page follows at once [${(await pageTheme()).reduceMotion}]`,
     (await pageTheme()).reduceMotion === String(!start.reduceMotion));
   await page.waitForTimeout(800);
+  // The page's accent colour is worked out for the CURRENT mode (dark mode gets its own shade of some brands, like coral),
+  // so compare the page after the reload with the page just before it, both in the new mode (B-47: comparing with the
+  // light-mode shade failed whenever the run switched to coral).
+  const beforeReload = await pageTheme();
   await openSettings();   // page.goto restarts the app's page: MainLayout reads the theme from the cache again
   await page.waitForTimeout(1000);
   const reloaded = await pageTheme();
   check(`after the app reloads: swatch ${await chosenSwatch()}, ${await chosenMode()}, reduce motion ${await isOn("look-reduce-motion")}, page ${reloaded.mode} / ${reloaded.reduceMotion}`,
     (await chosenSwatch()) === newBrand && (await chosenMode()) === newMode && (await isOn("look-reduce-motion")) === !start.reduceMotion
-    && reloaded.mode === newMode && reloaded.accent === afterBrand.accent);
+    && reloaded.mode === newMode && reloaded.accent === beforeReload.accent);
 
-  // ── C12-C15: Home's items ──
-  const newSort = start.sort === "Price (low-high)" ? "Name (A-Z)" : "Price (low-high)";
-  await pickSort(newSort);
-  await page.click(`${switchLabel("layout-out-of-stock")} .ui-switch__text`);
-  await page.waitForTimeout(500);
-  await page.click(`${switchLabel("layout-discontinued")} .ui-switch__text`);
-  await page.waitForTimeout(500);
+  // ── C15: page size (Home's sort / show out of stock / discontinued moved to Home itself in Step 7a) ──
   for (const bad of ["9", "501", "", "abc"]) {
     await typeThen("layout-page-size", bad, "Tab");
     check(`page size "${bad}" is refused under the box [${await errorUnder("layout-page-size")}]`,
@@ -663,9 +672,7 @@ async function checkDevice() {
   check(`page size ${newSize}: Enter saves it, the "Saved" tick shows [${(await page.textContent(sel("saved-page-size"))).trim()}]`,
     (await page.textContent(sel("saved-page-size"))).trim() === "Saved" && (await errorUnder("layout-page-size")) === "");
   await openSettings();
-  check(`C12-C15 still there after a reload: ${await sortText()}, out of stock ${await isOn("layout-out-of-stock")}, discontinued ${await isOn("layout-discontinued")}, page size ${await boxValue("layout-page-size")}`,
-    (await sortText()) === newSort && (await isOn("layout-out-of-stock")) === !start.outOfStock
-    && (await isOn("layout-discontinued")) === !start.discontinued && (await boxValue("layout-page-size")) === newSize);
+  check(`C15 still there after a reload: page size ${await boxValue("layout-page-size")}`, (await boxValue("layout-page-size")) === newSize);
 
   // ── C19: rename ──
   const devName = `P32 Dev ${Date.now() % 100000}`;
@@ -685,8 +692,8 @@ async function checkDevice() {
   await page.waitForTimeout(3000);
   check(`a change made on the server (${serverMode}, "${said}") shows here after a refresh [${await chosenMode()} / page ${(await pageTheme()).mode}]`,
     (await chosenMode()) === serverMode && (await pageTheme()).mode === serverMode);
-  check("   and it didn't undo this device's other changes (B-29 area: name kept too)",
-    (await sortText()) === newSort && (await matchesName()) === devName);
+  check("   and it didn't undo this device's other changes (B-29 area: page size and name kept too)",
+    (await boxValue("layout-page-size")) === newSize && (await matchesName()) === devName);
 
   // ── C20: a new layout from this one; this device moves to it ──
   const copyName = `P32 Copy ${Date.now() % 100000}`;
@@ -696,8 +703,8 @@ async function checkDevice() {
   check(`C20 a name already used is refused under the box [${await errorUnder("layout-new-box")}]`,
     (await errorUnder("layout-new-box")).includes("already exists"));
   await sheetSave("layout-new-box", copyName, "layout-new-save");
-  check(`C20 made: Matches shows "${await matchesName()}", same sort as the one it copied [${await sortText()}]`,
-    (await matchesName()) === copyName && (await sortText()) === newSort);
+  check(`C20 made: Matches shows "${await matchesName()}", same page size as the one it copied [${await boxValue("layout-page-size")}]`,
+    (await matchesName()) === copyName && (await boxValue("layout-page-size")) === newSize);
 
   // ── C10: pick another layout = link this device to it ──
   await pickLayout(devName);
@@ -737,16 +744,10 @@ async function checkDevice() {
   await page.waitForTimeout(500);
   if ((await isOn("look-reduce-motion")) !== start.reduceMotion) await page.click(`${switchLabel("look-reduce-motion")} .ui-switch__text`);
   await page.waitForTimeout(500);
-  if ((await sortText()) !== start.sort) await pickSort(start.sort);
-  if ((await isOn("layout-out-of-stock")) !== start.outOfStock) await page.click(`${switchLabel("layout-out-of-stock")} .ui-switch__text`);
-  await page.waitForTimeout(500);
-  if ((await isOn("layout-discontinued")) !== start.discontinued) await page.click(`${switchLabel("layout-discontinued")} .ui-switch__text`);
-  await page.waitForTimeout(500);
   await typeThen("layout-page-size", start.pageSize, "Tab");
   await openSettings();
   const end = {
     brand: await chosenSwatch(), mode: await chosenMode(), reduceMotion: await isOn("look-reduce-motion"),
-    sort: await sortText(), outOfStock: await isOn("layout-out-of-stock"), discontinued: await isOn("layout-discontinued"),
     pageSize: await boxValue("layout-page-size"), matches: await matchesName(),
   };
   const endLayouts = await layoutNames();
@@ -799,6 +800,47 @@ async function deleteTestFields() {
   }
 }
 
+// ── Step 7a (B-46): a select list inside a sheet must be reachable to its last option ──
+// Before the fix, the Kind list opened inside the sheet's small scrolling middle with a scroll of its own, so on a phone its
+// last options sat under Cancel / Add and scrolling the list never moved the sheet. Now the list must have NO scroll of its
+// own (the sheet is the only scroll box), and once the sheet's middle is scrolled to its end, the last option must be fully
+// inside it (so above the Cancel / Add bar), and a tap must pick it.
+async function checkSelectInSheet(width) {
+  await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+  await openSettings();
+  await page.click(sel("field-add"));
+  await page.waitForTimeout(700);
+  await page.click(sel("field-add-kind"));
+  await page.waitForTimeout(700);
+  const seen = await page.evaluate(() => {
+    const list = document.querySelector(".ui-modal .ui-select__list");
+    const middle = document.querySelector(".ui-modal__body");
+    if (list === null || middle === null) return { found: false };
+    middle.scrollTop = middle.scrollHeight;   // what a person does: scroll the sheet to its end
+    const options = list.querySelectorAll('[role="option"]');
+    const last = options[options.length - 1].getBoundingClientRect();
+    const box = middle.getBoundingClientRect();
+    return {
+      found: true,
+      listScrolls: list.scrollHeight > list.clientHeight + 1,
+      lastInside: last.top >= box.top - 1 && last.bottom <= box.bottom + 1,
+      lastText: options[options.length - 1].textContent.trim(),
+    };
+  });
+  if (!seen.found) {
+    check(`B-46 at ${width} px: the Kind list opens inside the Add a field sheet`, false);
+  } else {
+    check(`B-46 at ${width} px: the Kind list has no scroll of its own [${seen.listScrolls ? "it scrolls" : "none"}]`, !seen.listScrolls);
+    check(`   after scrolling the sheet to its end, the last option "${seen.lastText}" is fully above Cancel / Add [${seen.lastInside}]`, seen.lastInside);
+    await page.click(`.ui-modal [role="option"]:has-text("${seen.lastText}")`);
+    await page.waitForTimeout(500);
+    const boxText = (await page.textContent(`${sel("field-add-kind")} .ui-dropdown__value`)).trim();
+    check(`   a tap picks it [${boxText}]`, boxText === seen.lastText);
+  }
+  await closeSheet();
+  await page.setViewportSize({ width: 390, height: 844 });
+}
+
 async function checkFields() {
   await openSettings();
   await page.waitForSelector(sel("group-fields"), { timeout: 10000 });
@@ -808,6 +850,8 @@ async function checkFields() {
   console.log(`     starting fields: ${JSON.stringify(startNames)}`);
   check(`the Product fields group lists the fields [${startNames.length}] and ends with "Add a field"`,
     startNames.length > 0 && (await page.$(sel("field-add"))) !== null);
+  await checkSelectInSheet(390);
+  await checkSelectInSheet(1280);
 
   // ── D22: a built-in field: switch, Built-in badge, no Delete ──
   const builtin = startNames.includes("Cost") ? "Cost" : startNames[0];
