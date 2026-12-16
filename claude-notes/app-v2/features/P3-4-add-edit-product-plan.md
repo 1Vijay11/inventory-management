@@ -261,3 +261,63 @@ no `ProductFormLayout`, no `SubcategoryPrices`). Rows:
 
 Then `MoreFields` callers (both pages) are switched to `ProductFormLayout` in Steps 3 + 5, not now (the old pages keep working
 untouched until they're rebuilt).
+
+## Step 2 in detail (written 2026-12-16, before any code; waiting for your OK)
+
+**Goal:** the form's pieces exist, look like the round 4 mockup and work on `/design`. The two real pages are **not touched**
+(they change in Steps 3 + 5), so nothing you use today moves yet.
+
+**2a · Two small plain C# classes (logic, so the check fails first).** Today both pages hold their own copy of the typed values
+and of five checks (`ComputeNameError`, `...Sku...`, `...Price...`, `...Stock...`, `...TextBoxes...`). The shared form needs them
+in one place, so they move into `Services/Products/` (no MAUI, console-testable). *This is one more piece than §5 listed for
+Step 2: without it the form can't show its errors on `/design`.*
+
+```
+class ProductFormValues          everything typed or picked in the form, kept by the page, handed to ProductForm
+    string Name, Sku, PriceText, StockText, Description, PatternNotes
+    bool Discontinued
+    List<int> CategoryIds;  string SubCategoryId ("" = none)
+    Dictionary<string, string> FieldValues      (More fields, keyed by ProductFormFields.ValueKey, as today)
+
+static class ProductFormChecks
+    Dictionary<string, string> Problems(ProductFormValues values, ProductFormChecksInput input)
+        box key -> the sentence to show under it ("name", "sku", "price", "stock", "description", a field's ValueKey).
+        Only boxes that are shown are checked (SKU off = no SKU check). Same sentences as today / the server.
+    input = the shown fields, the SKUs already taken, the suggested SKU, the loaded custom values ({} on Add)
+```
+Price and Quantity become text boxes (the Phase 2 `TextField` holds text; the old `type="number"` boxes were browser controls),
+so the check reads the number: price with the same rule as a money field (`FieldValueRules`, "6", "6.5", "6.00"), quantity a
+whole number; empty quantity still counts as 0, like today.
+
+**2b · The pieces, in `Components/Products/`** (each `.razor` + `.razor.css`, tokens only):
+
+| Piece | What it draws | What it hands back |
+|---|---|---|
+| `ProductForm` | The card: one section per `ProductFormLayout` section, coral capital heading with a line after it, at most 2 boxes a row (Windows); phones 1 a row except Price + Quantity side by side. Name / SKU (+ "Use KEY-05" link under SKU), Price (`$` inside) / Quantity, Discontinued (`Switch` row), Categories, Subcategory (`Select`, "No subcategory" first), then More fields, Photo & description, Patterns | `Values` changed in place; `OnEnter` (Enter in a box = Save, as today). Errors come in as `Problems` (shown only when the page passes them, i.e. after the first Save) |
+| `CategoryPicker` | The old tick pills, made from the existing `Chip` (round tick, whole pill is the target, 44 px) | the ticked ids |
+| `FieldEditor` (restyled) | Text / whole / decimal / money (`$`) / long text = `TextField`; pick list and Yes / No = `Select` (Yes / No keeps a "Not set" option, so "not filled in" stays different from "no"); an option taken out of the list still shows "(not in the list any more)"; Created at and unknown kinds = read-only text, as today | the text, as today |
+| `PhotoPicker` | The photo box IS the button (no Add / Change button). Empty: "Click to add image". Windows: "Change photo" + ✕ on hover / keyboard focus. Phones: camera badge, ✕ always shown. Reads, shrinks and checks the picked photo (the code both pages repeat today, word for word) | `OnPhotoReady(photo)` and `OnRemove`; the **page** decides: Add keeps it until Save, Edit uploads at once (as today) |
+| `PatternEditor` | File / Link / Notes (`Segmented`), the name + file / URL boxes, "Choose file" (a styled button over the hidden file input), Add file / Add link, the error line; Notes = the pattern notes box | `OnAdd(PatternQueueItem)` after the same checks as today; the page queues it (Add) or sends it (Edit) |
+| `PatternRow` | One saved / queued pattern: file or link icon, the name (a link to open when it can be opened, "(uploads when you're back online)", "not a web link" text, as today), ✕ remove | `OnOpen`, `OnRemove`. The page lists its rows inside `PatternEditor` |
+
+Why the photo / pattern pieces don't save anything themselves: Add and Edit save at different times (Add after the product
+exists, Edit at once). Keeping that in the page means each piece has one job and works the same on both pages.
+
+**2c · `/design`, new section "Product form"**: the whole `ProductForm` with made-up categories and one field of every kind,
+and switches above it: Add / Edit, SKU on, Categories on, Subcategories on, Show errors. Nothing is saved.
+
+**2d · Checks**
+- `productformcheck` new rows (fail first): empty name / too long; SKU taken says "Next available: KEY-05"; SKU off = no SKU
+  problem; price empty / "abc" / too big / "6.5" fine; quantity empty = fine (0), "2.5" / negative refused; a More field
+  with a bad value; an unchanged custom value on Edit is never a problem (today's review fix).
+- `uicheck design` at 390 + 1280, light + dark (44 px targets, no sideways scroll), screenshots looked at.
+- New `t_productform_live.mjs` part "design": switches hide the right boxes, a pill ticks / unticks, File / Link / Notes swap,
+  Add link with a bad URL shows the error, Show errors puts the sentences under the right boxes, Tab reaches the photo box and
+  its "Change photo" shows.
+- `cssrules`, `iconcheck`, Windows + Android build 0 errors.
+
+**Questions (my pick first):**
+- **Q-S1 Date fields** (your own "date" kind): a `TextField` box that opens the phone's / Windows' own calendar (pick: it's the
+  system's date picker, not a browser dropdown, and it always gives the date in the form the server wants) / a box where you
+  type the date yourself (2026-12-31).
+- **Q-S2 Checks move now** (2a, pick) / leave them in the pages and only pass errors in (the form can't show errors on `/design`).

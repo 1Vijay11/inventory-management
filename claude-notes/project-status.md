@@ -9,8 +9,10 @@ switched-off fields gone; same "never downloaded" fallback as `FieldService.IsOn
 same subcategory, when to ask, who needs changing, the price-only update. Today's behaviour of both pages (24 items) written into
 the new flow doc `app-v2/flows/P3-4-add-edit-product-explained.md`. Check `minitests/p3-4/productformcheck` failed first, now
 42/42. Windows + Android 0 errors.
-**Next (Claude):** Step 2, the shared form pieces (`ProductForm`, `PhotoPicker`, `PatternEditor`, `CategoryPicker`,
-`FieldEditor` restyled) on `/design`.
+**Step 2's design** is written in the plan ("Step 2 in detail"): `ProductFormValues` + `ProductFormChecks` (the 5 checks both
+pages repeat, moved to one place), `ProductForm`, `CategoryPicker`, `FieldEditor` restyled, `PhotoPicker`, `PatternEditor`,
+`PatternRow`, a `/design` section; 2 questions (Q-S1 date box, Q-S2 checks move now).
+**Next (you):** OK Step 2's design (or change it). Then I build it, `productformcheck` rows failing first.
 Also done: Home + Settings titles now use the theme's text colour (`--color-accent-text`), your call; uicheck home + settings pass.
 
 ## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 0 (mockups) ✅, on `v2/p3-4-add-edit-product`
