@@ -1,6 +1,19 @@
 # Project Status
 
-*Last updated: 2026-12-16 (3.4 Step 5)*
+*Last updated: 2026-12-16 (3.4 Step 6)*
+
+## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 6 ✅ (DATA-5 price sheet) on `v2/p3-4-add-edit-product`
+On Edit Product, a new price on a product that shares its subcategory with others opens "Change the other prices too?":
+the list of products that would change (old price crossed out), "Only this one" / coral "Change all 4". ✕ / Escape =
+Cancel. "Change all" saves this product, then each other one's price as a normal update (outbox, works offline), then a
+Home toast "Saved 4 products at $6.00." New `Components/Products/PriceForAllSheet.razor`; `SubcategoryPrices` got the
+sheet's words + toast; `EditProduct.razor` Save split into ask / save this / save others. uicheck got `--fill`.
+**B-62** written down (one timing miss in the `edit` check; passed on the next run).
+Checks: productformcheck 89/89 (failed first), `t_productform_live price-all` 30/30 (failed first), `price-all-offline`
+3/3 + `price-all-back` 2/2, `edit` 52/52, `add` 35/35, `design` 58/58; uicheck sheet 390 / 1280 light + dark; cssrules;
+iconcheck; Windows + Android 0 errors.
+**Next (Claude):** Step 7, clean-up + looks (old rules out of `app.css`, light / dark / reduce motion): design into the
+plan first, for your OK.
 
 ## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 5 ✅ (Edit Product rebuilt) on `v2/p3-4-add-edit-product`
 `/edit-product/{id}` is on the shared `ProductForm`: the product's name as the title, Photo & description → Add pattern →

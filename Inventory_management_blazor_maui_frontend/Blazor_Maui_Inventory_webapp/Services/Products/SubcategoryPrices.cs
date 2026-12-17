@@ -1,3 +1,4 @@
+using System.Globalization;
 using Blazor_Maui_Inventory_webapp.Models.Products;
 
 namespace Blazor_Maui_Inventory_webapp.Services.Products;
@@ -84,5 +85,42 @@ public static class SubcategoryPrices
 			CustomValues = null,
 			CreatedAt = null,
 		};
+	}
+
+	// ── Step 6: the sheet's words and the toast after "Change all" ──
+
+	// A price the way this phone / computer shows money ("$6.00"), like Home's table.
+	public static string MoneyText(decimal amount)
+	{
+		return amount.ToString("C", CultureInfo.CurrentCulture);
+	}
+
+	// The sentence under the sheet's title. othersCount = how many OTHER products would change (NeedChanging).
+	public static string SheetText(string subCategoryName, int othersCount, decimal newPrice)
+	{
+		if (othersCount == 1)
+		{
+			return $"{subCategoryName} has 1 other product. Set it to {MoneyText(newPrice)} too?";
+		}
+		return $"{subCategoryName} has {othersCount} other products. Set them all to {MoneyText(newPrice)}?";
+	}
+
+	// The coral button. It counts the product you are editing too, so 3 others = "Change all 4".
+	public static string ChangeAllLabel(int othersCount)
+	{
+		if (othersCount == 1) return "Change both";
+		return $"Change all {othersCount + 1}";
+	}
+
+	// The Home toast after "Change all". This product was already saved; failedCount = how many of the others couldn't be.
+	public static string DoneMessage(string productName, decimal newPrice, int othersCount, int failedCount)
+	{
+		if (failedCount == 0)
+		{
+			return $"Saved {othersCount + 1} products at {MoneyText(newPrice)}.";
+		}
+
+		var priceWord = othersCount == 1 ? "price" : "prices";
+		return $"Saved {productName}. {failedCount} of {othersCount} other {priceWord} couldn't be changed.";
 	}
 }

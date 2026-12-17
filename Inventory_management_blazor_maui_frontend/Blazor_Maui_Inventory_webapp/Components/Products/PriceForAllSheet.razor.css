@@ -1,0 +1,44 @@
+/* P3-4 Step 6: the DATA-5 price sheet (mockup "price sheet"). Only tokens.css values. The Modal draws the sheet itself. */
+.pfa-text {
+    margin: 0 0 var(--space-4);
+    color: var(--color-text-muted);
+}
+
+/* The list of products that would change. A long list scrolls with the sheet's middle (the buttons stay in sight). */
+.pfa-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--color-border-soft);
+}
+
+.pfa-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--color-border-soft);
+    font-size: var(--text-sm);
+}
+
+.pfa-name {
+    min-width: 0;
+    overflow-wrap: anywhere;   /* a long name wraps instead of pushing the prices off the sheet */
+}
+
+.pfa-prices {
+    display: flex;
+    gap: var(--space-2);
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.pfa-old {
+    color: var(--color-text-muted);
+}
+
+.pfa-new {
+    font-weight: var(--weight-strong);
+    color: var(--color-text);
+}

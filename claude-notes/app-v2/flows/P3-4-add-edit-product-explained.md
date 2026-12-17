@@ -290,3 +290,58 @@ photo) + `edit-back` 3/3 (both reached the server). `design` 58/58, `add` 35/35,
 productformcheck 80/80, data-2 formcheck 23/23 (its 2 `MoreFields` rows moved to productformcheck), uicheck
 `edit-product/1096` 390 + 1280 light + dark, cssrules, iconcheck; Windows + Android 0 errors.
 **B-61** written down (rate-limited changes also freeze background refreshes, like B-60).
+
+## Step 6 (2026-12-16): DATA-5, "Change the other prices too?"
+
+**What you see:** on Edit Product you change the price and press Save. If the product sits in a subcategory with other
+products whose price is different, a sheet asks "Change the other prices too?", with "Keychains has 3 other products. Set
+them all to $6.00?" and one row per product (name, old price crossed out, new price). Buttons: "Only this one" and the coral
+"Change all 4" ("Change both" with 1 other). ✕ / Escape / tapping outside = Cancel: nothing saved, your typing stays.
+
+**The flow (EditProduct.razor):**
+```
+Save pressed -> SaveAsync
+   1. ProductFormChecks.Problems (as before): a problem -> shows under its box, stop
+   2. read price + stock into _newPrice / _newStock
+   3. GetCachedProductsAsync()                       the phone's saved products (works offline)
+      SubcategoryPrices.OthersInSubcategory          same subcategory, not this product
+      SubcategoryPrices.NeedChanging                 only those whose price is different
+      SubcategoryPrices.ShouldAsk(price when loaded, new price, sub when loaded, new sub, how many need changing)
+        yes -> _priceOthers = that list, open PriceForAllSheet, stop (the buttons carry on)
+        no  -> SaveAndLeaveAsync(empty list)         = today's Save
+"Only this one" -> SaveAndLeaveAsync(empty list)
+"Change all"    -> SaveAndLeaveAsync(_priceOthers)
+
+SaveAndLeaveAsync(others)
+   SaveThisProductAsync      this product, exactly as before (stock only if changed, own values only if changed)
+                             fails -> Problem toast, you stay, the others are NOT touched
+   SaveOtherPricesAsync      foreach other: SubcategoryPrices.PriceOnlyRequest -> UpdateProductAsync (outbox)
+                             counts the failures; one failure doesn't stop the rest
+   Home toast                no others: "Saved changes to "Bunny"."   all worked: "Saved 4 products at $6.00."
+                             some failed (problem toast): "Saved Mini keychain. 2 of 3 other prices couldn't be changed."
+```
+
+**Why the page remembers the price and subcategory from when it loaded** (`_priceWhenLoaded`, `_subCategoryWhenLoaded`,
+next to `_stockWhenLoaded`): "did the price change?" means "did YOU change it on this page", like the stock rule.
+
+**Why it reads the cache at Save time:** the list is then the newest the phone has (a product added a minute ago counts),
+and it works offline because nothing asks the server.
+
+**Why each other product is a normal update:** the outbox, offline, retries and the phone-only id swap already work for
+updates, so "Change all" is the same as editing each product's price by hand. Only the price is new; the stock and your own
+fields are left out (`PriceOnlyRequest`), so a sale on another phone isn't undone (checked: Star's stock 20 kept).
+
+**PriceForAllSheet.razor** only draws: it gets the subcategory name, the new price and the list, and calls back
+`OnOnlyThis` / `OnChangeAll`. The words come from `SubcategoryPrices` (`SheetText`, `ChangeAllLabel`, `MoneyText`,
+`DoneMessage`), so the console check tests them. Money uses the device's format, like Home's table.
+
+**Known limit (from Step 1, unchanged):** each other product is sent with this phone's saved name / categories; a change
+made on another device a moment ago to one of those is overwritten. Same as editing them one by one.
+
+**Checks:** productformcheck 89/89 (9 new rows failed first: no such functions). `t_productform_live price-all` 30/30
+(failed first on Step 5's page: no sheet): no sheet when the price stays or the product is alone, the list leaves out a
+product already at the new price, Escape saves nothing, "Only this one" changes one, "Change all" changes all four on the
+server and nothing else, P34 Loose (no subcategory) untouched, 390 px fits. `price-all-offline` 3/3 (server stopped) +
+`price-all-back` 2/2 (all four reached the server). `edit` 52/52 (one run had a timing miss on "Delete on the same line",
+the next run passed; B-62), `add` 35/35, `design` 58/58. uicheck `edit-product` + `--fill` price + `--click` Save, 390 /
+1280 light + dark (screenshots looked at). cssrules, iconcheck; Windows + Android 0 errors.

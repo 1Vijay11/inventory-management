@@ -10,6 +10,8 @@
 //                                        node uicheck.mjs home --dark --reduce-motion   (any new-look page, via /settings)
 //                                        node uicheck.mjs add-product --click ".ui-tabs__tab:text-is('Categories')"
 //                                          (P3-4 Step 4: press something first, e.g. a tab; the screenshot gets "-clicked")
+//                                        node uicheck.mjs edit-product/12 --fill '[data-test="pf-price"]' 8 --click '[data-test="edit-save"]'
+//                                          (P3-4 Step 6: type into a box first, then press; e.g. a new price + Save = the price sheet)
 // Prints one PASS / FAIL line per check, then "N/M passed", and saves a screenshot in this folder's shots/.
 // Exit code: 0 all passed, 1 a check failed, 2 it couldn't check (app not running, wrong program, page redirected).
 
@@ -44,6 +46,14 @@ const height = width <= 500 ? 844 : 900;   // a phone screen, or a laptop window
 let clickFirst = null;
 const clickAt = process.argv.indexOf("--click");
 if (clickAt > 0) clickFirst = process.argv[clickAt + 1];
+// --fill "<selector>" "<text>": type that into a box first (before --click)
+let fillBox = null;
+let fillText = "";
+const fillAt = process.argv.indexOf("--fill");
+if (fillAt > 0) {
+  fillBox = process.argv[fillAt + 1];
+  fillText = process.argv[fillAt + 2] ?? "";
+}
 const dark = process.argv.includes("--dark");
 const reduceMotion = process.argv.includes("--reduce-motion");
 
@@ -146,6 +156,12 @@ if (useSettingsLook) {
     if ((await page.getAttribute('[data-test="reduce-motion"]', "aria-pressed")) !== "true") await press("reduce-motion");
     mode += ", reduce motion";
   }
+}
+
+if (fillBox !== null) {
+  if ((await page.$(fillBox)) === null) await stop(`nothing on ${path} matches --fill ${fillBox}.`, browser);
+  await page.fill(fillBox, fillText);
+  await page.waitForTimeout(300);
 }
 
 if (clickFirst !== null) {

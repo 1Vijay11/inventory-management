@@ -2,7 +2,11 @@
 // Step 1: ProductFormLayout (which sections and boxes, in what order) and SubcategoryPrices (the DATA-5 question).
 // Step 2: ProductFormChecks (the problem under each box, the same sentences as before).
 // Step 4: NameListRows (the Categories / Subcategories tabs: rows, counts, the delete sheet's words).
+// Step 6: SubcategoryPrices' words (the DATA-5 sheet and its toast).
 // Run: dotnet run      Exit code: 0 all passed, 1 a check failed.
+
+// Money shows the way this computer shows it in the app; fixed to en-US here so "$6.00" is the same on every machine.
+System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("en-US");
 
 var passed = 0;
 var total = 0;
@@ -401,6 +405,26 @@ Check("button: server subcategory with products names them  (got " + NameListRow
 Check("button: server subcategory with 1 product", NameListRows.DeleteButtonLabel(true, 9, "Keychains", 1) == "Delete Keychains and 1 product");
 Check("button: empty subcategory = Delete", NameListRows.DeleteButtonLabel(true, 9, "Keychains", 0) == "Delete");
 Check("button: phone-only subcategory = Delete", NameListRows.DeleteButtonLabel(true, -7, "Coasters", 4) == "Delete");
+
+// ===== 6 · The DATA-5 sheet's words and the toast after "Change all" =====
+// Everyone else already at the new price: NeedChanging is empty, so the page doesn't ask
+var allSame = SubcategoryPrices.NeedChanging(new List<ProductDetailResponse> { star }, 6m);
+Check("everyone already at $6.00: nothing to change, so no sheet", !SubcategoryPrices.ShouldAsk(5m, 6m, 9, 9, allSame.Count));
+
+Check("sheet text, 3 others  (got " + SubcategoryPrices.SheetText("Keychains", 3, 6m) + ")",
+    SubcategoryPrices.SheetText("Keychains", 3, 6m) == "Keychains has 3 other products. Set them all to $6.00?");
+Check("sheet text, 1 other  (got " + SubcategoryPrices.SheetText("Keychains", 1, 6.5m) + ")",
+    SubcategoryPrices.SheetText("Keychains", 1, 6.5m) == "Keychains has 1 other product. Set it to $6.50 too?");
+Check("button counts this one too: 3 others = Change all 4", SubcategoryPrices.ChangeAllLabel(3) == "Change all 4");
+Check("button with 1 other = Change both", SubcategoryPrices.ChangeAllLabel(1) == "Change both");
+Check("money text $1,234.50", SubcategoryPrices.MoneyText(1234.5m) == "$1,234.50");
+
+Check("toast, all worked  (got " + SubcategoryPrices.DoneMessage("Mini keychain", 6m, 3, 0) + ")",
+    SubcategoryPrices.DoneMessage("Mini keychain", 6m, 3, 0) == "Saved 4 products at $6.00.");
+Check("toast, some failed  (got " + SubcategoryPrices.DoneMessage("Mini keychain", 6m, 3, 2) + ")",
+    SubcategoryPrices.DoneMessage("Mini keychain", 6m, 3, 2) == "Saved Mini keychain. 2 of 3 other prices couldn't be changed.");
+Check("toast, the only other one failed  (got " + SubcategoryPrices.DoneMessage("Mini keychain", 6m, 1, 1) + ")",
+    SubcategoryPrices.DoneMessage("Mini keychain", 6m, 1, 1) == "Saved Mini keychain. 1 of 1 other price couldn't be changed.");
 
 Console.WriteLine();
 Console.WriteLine($"{passed}/{total} passed");

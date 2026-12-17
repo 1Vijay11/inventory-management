@@ -87,6 +87,10 @@
     </Footer>
 </Modal>
 
+@* DATA-5 (Step 6): a new price on a product that shares its subcategory: change the others too? *@
+<PriceForAllSheet @bind-Open="_priceSheetOpen" SubCategoryName="@PriceSheetSubCategoryName" NewPrice="_newPrice" Others="_priceOthers"
+                  OnOnlyThis="OnlyThisOneAsync" OnChangeAll="ChangeAllAsync" />
+
 @* One sheet for "remove the photo" and "remove a pattern" (Q-S8: they ask first, like the old confirm box) *@
 <Modal @bind-Open="_removeOpen" Title="@RemoveTitle">
     <ChildContent>
@@ -120,6 +124,8 @@
     // ── What's typed, and what was loaded (to send only what changed) ──
     private ProductFormValues _values = new();
     private int _stockWhenLoaded;                                               // F3a-2
+    private decimal _priceWhenLoaded;                                           // DATA-5: to tell on Save whether the price changed
+    private int? _subCategoryWhenLoaded;                                        // DATA-5: ... and whether it stayed in its subcategory
     private Dictionary<string, string> _loadedCustomValues = new();             // D6
     private bool _hasAttemptedSubmit;                                           // errors only show after the first Save press
     private bool _saving;
@@ -216,6 +222,8 @@
         }
 
         _stockWhenLoaded = product.StockQuantity;                                       // F3a-2: to tell on Save whether you changed it
+        _priceWhenLoaded = product.Price;                                               // DATA-5
+        _subCategoryWhenLoaded = product.SubCategoryId;                                 // DATA-5
         _loadedCustomValues = new Dictionary<string, string>(product.CustomValues);    // D6: to send only the changed ones
     }
 
@@ -314,6 +322,7 @@
     private string SkuForMessage(string? sku) => Fields.IsOn("sku") ? SkuRules.ForMessage(sku) : "";
 
     // ── Save ──
+    // Save, step 1: check what you typed, then either ask about the other prices (DATA-5) or save straight away.
     private async Task SaveAsync()
     {
         if (_saving || _product is null) return;   // Enter pressed while a save is still running
@@ -326,54 +335,70 @@
         var price = ProductFormChecks.ReadPrice(_values.PriceText);
         var stock = ProductFormChecks.ReadStock(_values.StockText);   // empty = 0, like before
         if (price is null || stock is null) return;   // can't happen: the checks above refuse both
+        _newPrice = price.Value;
+        _newStock = stock.Value;
 
-        _saving = true;
-        _log?.Info("Save Changes clicked for product {0}.", ProductId);
+        // 2. DATA-5: a new price on a product that shares its subcategory with others? Then ask first (the sheet's buttons
+        //    carry on below). The others come from the phone's cache, read now so it's the newest list; works offline too.
+        int? newSubCategoryId = int.TryParse(_values.SubCategoryId, out var subId) ? subId : null;
+        var cached = await ProductService.GetCachedProductsAsync();
+        var others = SubcategoryPrices.OthersInSubcategory(ProductId, newSubCategoryId, cached);
+        var needChanging = SubcategoryPrices.NeedChanging(others, _newPrice);
+
+        if (SubcategoryPrices.ShouldAsk(_priceWhenLoaded, _newPrice, _subCategoryWhenLoaded, newSubCategoryId, needChanging.Count))
+        {
+            _priceOthers = needChanging;
+            _priceSheetOpen = true;
+            return;
+        }
+
+        await SaveAndLeaveAsync(new List<ProductDetailResponse>());   // no question: today's Save
+    }
+
+    // ── The DATA-5 sheet's two buttons (closing it any other way saves nothing: Q-S12) ──
+    private bool _priceSheetOpen;
+    private List<ProductDetailResponse> _priceOthers = new();   // the other products whose price would change
+    private decimal _newPrice;                                  // what Save read from the boxes
+    private int _newStock;
+
+    private async Task OnlyThisOneAsync()
+    {
+        _priceSheetOpen = false;
+        await SaveAndLeaveAsync(new List<ProductDetailResponse>());
+    }
+
+    private async Task ChangeAllAsync()
+    {
+        _priceSheetOpen = false;
+        await SaveAndLeaveAsync(_priceOthers);
+    }
+
+    // Save, step 2: this product first, then (after "Change all") each other product's price. Then back to Home with a toast.
+    private async Task SaveAndLeaveAsync(List<ProductDetailResponse> others)
+    {
+        if (_saving) return;
+        _saving = true;   // Save's spinner stays on for the whole run
+        _log?.Info("Save Changes clicked for product {0} ({1} other prices to change).", ProductId, others.Count);
 
         try
         {
-            // 2. F3a-2: only send the stock if you typed a different number. Otherwise this edit would put back the stock
-            //    from when the page opened, and undo sales made since then (on another phone, or still waiting on this one).
-            int? stockToSend = null;
-            if (stock.Value != _stockWhenLoaded)
+            var updated = await SaveThisProductAsync();
+            if (updated is null) return;   // it said why in a toast; you stay here with what you typed, the others untouched
+
+            var message = $"Saved changes to \"{updated.Name}\"{SkuForMessage(updated.Sku)}.";
+            var tag = "success";
+            if (others.Count > 0)
             {
-                stockToSend = stock.Value;
+                var failed = await SaveOtherPricesAsync(others);
+                message = SubcategoryPrices.DoneMessage(updated.Name, _newPrice, others.Count, failed);
+                if (failed > 0) tag = "danger";   // Home shows it as a problem toast
             }
 
-            var request = new CreateProductRequest
-            {
-                Name = _values.Name.Trim(),
-                Sku = _values.Sku.Trim(),
-                Price = price.Value,
-                StockQuantity = stockToSend,
-                Discontinued = _values.Discontinued,
-                Description = _values.Description,
-                PatternDescription = _values.PatternNotes,
-                Categories = new List<int>(_values.CategoryIds),
-                SubCategory = int.TryParse(_values.SubCategoryId, out var subId) ? subId : null,
-            };
-
-            // DATA-2: the built-in values (hidden ones too, unchanged) and ONLY the custom values that changed (D6)
-            var fillProblem = ProductFormFields.FillRequest(request, _values.FieldValues, _allFields, _loadedCustomValues);
-            if (fillProblem is not null)
-            {
-                Toasts.Show(fillProblem, ToastTone.Problem);
-                return;
-            }
-
-            // 3. Save it (on this device + the outbox, so it works offline too)
-            var (success, updated, error) = await ProductService.UpdateProductAsync(ProductId, request);
-            if (!success || updated is null)
-            {
-                Toasts.Show(error ?? "Something went wrong.", ToastTone.Problem);   // you stay here with what you typed
-                return;
-            }
-
-            // 4. Back to Home, which shows this as a toast
+            // Back to Home, which shows this as a toast
             PendingMessage.Message = new PageMessage
             {
-                Text = $"Saved changes to \"{updated.Name}\"{SkuForMessage(updated.Sku)}.",
-                CssTag = "success",
+                Text = message,
+                CssTag = tag,
             };
             Nav.NavigateTo("/home");
         }
@@ -385,6 +410,79 @@
         finally
         {
             _saving = false;
+        }
+    }
+
+    // Sends this product's update (on this device + the outbox, so it works offline too).
+    // Gives back the saved product, or null after showing a Problem toast.
+    private async Task<ProductDetailResponse?> SaveThisProductAsync()
+    {
+        // F3a-2: only send the stock if you typed a different number. Otherwise this edit would put back the stock
+        // from when the page opened, and undo sales made since then (on another phone, or still waiting on this one).
+        int? stockToSend = null;
+        if (_newStock != _stockWhenLoaded)
+        {
+            stockToSend = _newStock;
+        }
+
+        var request = new CreateProductRequest
+        {
+            Name = _values.Name.Trim(),
+            Sku = _values.Sku.Trim(),
+            Price = _newPrice,
+            StockQuantity = stockToSend,
+            Discontinued = _values.Discontinued,
+            Description = _values.Description,
+            PatternDescription = _values.PatternNotes,
+            Categories = new List<int>(_values.CategoryIds),
+            SubCategory = int.TryParse(_values.SubCategoryId, out var subId) ? subId : null,
+        };
+
+        // DATA-2: the built-in values (hidden ones too, unchanged) and ONLY the custom values that changed (D6)
+        var fillProblem = ProductFormFields.FillRequest(request, _values.FieldValues, _allFields, _loadedCustomValues);
+        if (fillProblem is not null)
+        {
+            Toasts.Show(fillProblem, ToastTone.Problem);
+            return null;
+        }
+
+        var (success, updated, error) = await ProductService.UpdateProductAsync(ProductId, request);
+        if (!success || updated is null)
+        {
+            Toasts.Show(error ?? "Something went wrong.", ToastTone.Problem);
+            return null;
+        }
+        return updated;
+    }
+
+    // "Change all": one normal update per other product, ONLY the price new (SubcategoryPrices.PriceOnlyRequest), through the
+    // outbox like any edit. One that fails doesn't stop the rest. Gives back how many failed.
+    private async Task<int> SaveOtherPricesAsync(List<ProductDetailResponse> others)
+    {
+        var failed = 0;
+        foreach (var other in others)
+        {
+            var request = SubcategoryPrices.PriceOnlyRequest(other, _newPrice);
+            var (success, _, error) = await ProductService.UpdateProductAsync(other.Id, request);
+            if (!success)
+            {
+                failed++;
+                _log?.Warn("Change all: product {0}'s price wasn't saved: {1}", other.Id, error ?? "no reason given");
+            }
+        }
+        return failed;
+    }
+
+    // The subcategory's name for the sheet's sentence ("Keychains has 3 other products...")
+    private string PriceSheetSubCategoryName
+    {
+        get
+        {
+            foreach (var sub in _subCategories)
+            {
+                if (sub.Id == _subCategoryWhenLoaded) return sub.Name;
+            }
+            return _product?.SubCategoryName ?? "This subcategory";
         }
     }
 

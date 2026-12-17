@@ -31,6 +31,13 @@
 //                     Home toast, gone from the server). An unknown id says so. Leaves "P34 Offedit" for the next part.
 //     "edit-offline"  dev server STOPPED: edits "P34 Offedit" (new price) and picks a photo; Home says it was saved.
 //     "edit-back"     server running again: the new price and the photo reached the server. Deletes the P34 data.
+//     "price-all"     (Step 6, DATA-5) makes subcategory "P34 Keys" with P34 Mini $6, Star $6, Heart $6.50, Moon $5 (+ P34 Loose,
+//                     no subcategory, and P34 Solo alone in "P34 Solo"). No sheet when the price stays or the product is alone;
+//                     the sheet lists only the ones that change; closing it saves nothing; "Only this one" changes one;
+//                     "Change all" changes every price on the server and nothing else (stock from another phone kept).
+//                     Leaves the P34 Keys products for the next part.
+//     "price-all-offline" dev server STOPPED: Mini to $9 with "Change all"; Home says 4 products saved.
+//     "price-all-back"    server running again: all four are $9.00 on the server. Deletes the P34 data.
 //   Later part (Step 6): "price-all".
 // Run from this folder (the Debug app must be running, signed in):   node t_productform_live.mjs design
 // Exit code: 0 all passed, 1 a check failed, 2 it couldn't check.
@@ -50,7 +57,7 @@ async function stop(reason, browser) {
 }
 
 const PARTS = ["design", "add", "add-offline", "add-back", "tabs", "names", "names-offline", "names-back",
-  "edit", "edit-offline", "edit-back"];
+  "edit", "edit-offline", "edit-back", "price-all", "price-all-offline", "price-all-back"];
 if (!PARTS.includes(part)) await stop(`unknown part "${part}" (say one of: ${PARTS.join(", ")}).`);
 
 let browser;
@@ -134,6 +141,8 @@ async function startFresh(width) {
 const USERNAME = "Jayden";   // the dev account the Debug app is signed in as
 const DJANGO_DIR = fileURLToPath(new URL("../../../../../Inventory_management_django_backend/", import.meta.url));
 const FIELDS_FILE = new URL("./p34-fields.json", import.meta.url);
+const PRICES_FILE = new URL("./p34-prices.json", import.meta.url);
+const KEYS = ["P34 Mini", "P34 Star", "P34 Heart", "P34 Moon"];
 const PY_USER = `from django.contrib.auth.models import User\nu = User.objects.get(username=${JSON.stringify(USERNAME)})\n`;
 const P = (name) => `[data-test="${name}"]`;
 const pbox = (key) => `[data-test="product-form"] [data-box="${key}"]`;
@@ -148,6 +157,9 @@ if (part === "names-back") await checkNamesBack();
 if (part === "edit") await checkEdit();
 if (part === "edit-offline") await checkEditOffline();
 if (part === "edit-back") await checkEditBack();
+if (part === "price-all") await checkPriceAll();
+if (part === "price-all-offline") await checkPriceAllOffline();
+if (part === "price-all-back") await checkPriceAllBack();
 
 // ════════════ 1280 px (Windows) ════════════
 await startFresh(1280);
@@ -1128,5 +1140,190 @@ async function checkEditBack() {
   check(`the offline price reached the server (got ${saved?.price})`, saved !== null && saved.price === "8.00");
   check("the offline photo reached the server", saved !== null && saved.image);
   cleanUp();
+  await finish();
+}
+
+
+// ════════════ Step 6 parts (DATA-5: "change the other prices too?") ════════════
+
+
+// Subcategory "P34 Keys" with 4 products, one more without a subcategory, and "P34 Solo" alone in its own subcategory
+function makePriceProducts() {
+  const code = PY_USER + `import json
+from inventory.models import Product, SubCategory
+Product.objects.filter(user=u, name__startswith="P34 ").delete()
+SubCategory.objects.filter(user=u, name__startswith="P34 ").delete()
+keys = SubCategory.objects.create(user=u, name="P34 Keys")
+solo = SubCategory.objects.create(user=u, name="P34 Solo")
+mini = Product.objects.create(user=u, name="P34 Mini", price="6.00", stock_quantity=4, subCategory=keys)
+Product.objects.create(user=u, name="P34 Star", price="6.00", stock_quantity=8, description="Star desc", subCategory=keys)
+Product.objects.create(user=u, name="P34 Heart", price="6.50", stock_quantity=2, subCategory=keys)
+Product.objects.create(user=u, name="P34 Moon", price="5.00", stock_quantity=1, subCategory=keys)
+Product.objects.create(user=u, name="P34 Loose", price="6.00", stock_quantity=3)
+s = Product.objects.create(user=u, name="P34 Solo", price="3.00", stock_quantity=3, subCategory=solo)
+print(json.dumps({"mini": mini.id, "solo": s.id}))`;
+  const made = JSON.parse(django(code));
+  fs.writeFileSync(PRICES_FILE, JSON.stringify(made));
+  return made;
+}
+
+function cleanPrices() {
+  django(PY_USER + `from inventory.models import Product, SubCategory
+Product.objects.filter(user=u, name__startswith="P34 ").delete()
+SubCategory.objects.filter(user=u, name__startswith="P34 ").delete()
+print("ok")`);
+  if (fs.existsSync(PRICES_FILE)) fs.unlinkSync(PRICES_FILE);
+}
+
+// The prices the server has for the P34 Keys products, as "6.00, 6.00, 6.50, 5.00" (Mini, Star, Heart, Moon)
+function keyPrices() {
+  const prices = [];
+  for (const name of KEYS) {
+    const product = serverProduct(name);
+    prices.push(product === null ? "gone" : product.price);
+  }
+  return prices.join(", ");
+}
+
+async function waitForPrices(wanted) {
+  for (let attempt = 0; attempt < 45; attempt++) {
+    if (keyPrices() === wanted) return wanted;
+    await page.waitForTimeout(2000);
+  }
+  return keyPrices();
+}
+
+// Press Save and wait a moment: true if the price sheet opened
+async function saveAndSeeSheet() {
+  await page.click(P("edit-save"));
+  try {
+    await page.waitForSelector(P("price-sheet-text"), { timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function sheetRows() {
+  return page.$$eval(P("price-sheet-row"), (rows) => rows.map((row) => row.textContent.replace(/\s+/g, " ").trim()));
+}
+
+// ── part "price-all" ──
+async function checkPriceAll() {
+  const made = makePriceProducts();
+  try {
+    // 1. Price not changed: no sheet, saved like before
+    const ready = await openEdit(made.mini, "P34 Mini");
+    check("/edit-product shows P34 Mini", ready);
+    if (!ready) return await finish();
+    await page.fill(P("pf-description"), "Mini desc");
+    check("price not changed: no sheet", !(await saveAndSeeSheet()));
+    const plain = await homeToast();
+    check(`   saved as before (got "${plain}")`, plain === `Saved changes to "P34 Mini".`);
+
+    // 2. Alone in its subcategory: no sheet
+    await openEdit(made.solo, "P34 Solo");
+    await page.fill(P("pf-price"), "4");
+    check("alone in its subcategory: no sheet", !(await saveAndSeeSheet()));
+    const solo = await homeToast();
+    check(`   saved as before (got "${solo}")`, solo.startsWith(`Saved changes to "P34 Solo"`));
+
+    // 3. New price $6.50: the sheet lists only Star and Moon (Heart is already $6.50)
+    await openEdit(made.mini, "P34 Mini");
+    await page.fill(P("pf-price"), "6.50");
+    const asked = await saveAndSeeSheet();
+    check("new price + others in P34 Keys: the sheet opens", asked);
+    if (!asked) return await finish();
+    const title = (await textOr(".ui-modal__title")).trim();
+    check(`   title "Change the other prices too?" (got "${title}")`, title === "Change the other prices too?");
+    const text = (await textOr(P("price-sheet-text"))).trim();
+    check(`   text (got "${text}")`, text === "P34 Keys has 2 other products. Set them all to $6.50?");
+    const rows = await sheetRows();
+    check(`   rows: Star and Moon, old price then new (got ${rows.join(" | ")})`,
+      rows.length === 2 && rows[0].includes("P34 Star") && rows[0].includes("$6.00") && rows[0].includes("$6.50")
+      && rows[1].includes("P34 Moon") && rows[1].includes("$5.00"));
+    const allLabel = (await textOr(P("price-sheet-all"))).trim();
+    check(`   coral button "Change all 3" (got "${allLabel}")`, allLabel === "Change all 3");
+    check("   it's the primary button", (await page.$(`${P("price-sheet-all")}.ui-button--primary, ${P("price-sheet-all")} .ui-button--primary`)) !== null
+      || (await page.$eval(P("price-sheet-all"), (el) => el.className)).includes("primary"));
+
+    // 4. Escape = cancel: still here, nothing saved
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(800);
+    check("Escape closes the sheet", (await page.$(P("price-sheet-text"))) === null);
+    check("   still on the edit page, price still typed", new URL(page.url()).pathname === `/edit-product/${made.mini}`
+      && Number(await page.inputValue(P("pf-price"))) === 6.5);
+    await page.waitForTimeout(3000);
+    check(`   nothing saved (got ${keyPrices()})`, keyPrices() === "6.00, 6.00, 6.50, 5.00");
+
+    // 5. "Only this one": Mini alone
+    await saveAndSeeSheet();
+    await page.click(P("price-sheet-only"));
+    const only = await homeToast();
+    check(`"Only this one": the normal toast (got "${only}")`, only === `Saved changes to "P34 Mini".`);
+    const afterOnly = await waitForPrices("6.50, 6.00, 6.50, 5.00");
+    check(`   only Mini changed (got ${afterOnly})`, afterOnly === "6.50, 6.00, 6.50, 5.00");
+
+    // 6. "Change all" to $7: all four, nothing else on the others (a sale on another phone isn't undone)
+    const loaded = await openEdit(made.mini, "P34 Mini", 1280, async () => Number(await page.inputValue(P("pf-price"))) === 6.5);
+    check("P34 Mini opens again with $6.50", loaded);
+    await page.fill(P("pf-price"), "7");
+    await saveAndSeeSheet();
+    const allLabel2 = (await textOr(P("price-sheet-all"))).trim();
+    check(`   now 3 others: "Change all 4" (got "${allLabel2}")`, allLabel2 === "Change all 4");
+    setServerStock("P34 Star", 20);
+    await page.click(P("price-sheet-all"));
+    const all = await homeToast();
+    check(`"Change all": Home says "Saved 4 products at $7.00." (got "${all}")`, all === "Saved 4 products at $7.00.");
+    const afterAll = await waitForPrices("7.00, 7.00, 7.00, 7.00");
+    check(`   every P34 Keys price is $7.00 on the server (got ${afterAll})`, afterAll === "7.00, 7.00, 7.00, 7.00");
+    const star = serverProduct("P34 Star");
+    check(`   Star's stock 20 kept (got ${star?.stock})`, star !== null && star.stock === 20);
+    check(`   Star's description kept (got "${star?.desc}")`, star !== null && star.desc === "Star desc");
+    check(`   Star still in P34 Keys (got ${star?.sub})`, star !== null && star.sub === "P34 Keys");
+    const loose = serverProduct("P34 Loose");
+    check(`   P34 Loose (no subcategory) untouched (got ${loose?.price})`, loose !== null && loose.price === "6.00");
+
+    // 7. Phones: the sheet fits, no sideways scroll; Escape again
+    const phone = await openEdit(made.mini, "P34 Mini", 390, async () => Number(await page.inputValue(P("pf-price"))) === 7);
+    check("390: P34 Mini opens with $7.00", phone);
+    await page.fill(P("pf-price"), "8");
+    check("390: the sheet opens", await saveAndSeeSheet());
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+    check(`390: no sideways scroll (${wide} px)`, wide <= 390);
+    const buttonsHigh = await page.$eval(P("price-sheet-all"), (el) => el.getBoundingClientRect().height);
+    check(`390: "Change all 4" on one line (${Math.round(buttonsHigh)} px high)`, buttonsHigh < 56);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(800);
+
+    // ready for the offline part: Mini open in the cache with $7
+    check("P34 Mini is ready for price-all-offline", await openEdit(made.mini, "P34 Mini"));
+  } catch (error) {
+    cleanPrices();
+    throw error;
+  }
+  await finish();
+}
+
+// ── part "price-all-offline": the dev server must be STOPPED ──
+async function checkPriceAllOffline() {
+  const made = JSON.parse(fs.readFileSync(PRICES_FILE, "utf-8"));
+  const ready = await openEdit(made.mini, "P34 Mini");
+  if (!ready) await stop("P34 Mini doesn't open (run part \"price-all\" first).", browser);
+  await page.fill(P("pf-price"), "9");
+  const asked = await saveAndSeeSheet();
+  check("offline: the sheet opens (the others come from the phone's cache)", asked);
+  if (asked) await page.click(P("price-sheet-all"));
+  const toast = await homeToast();
+  check(`offline: Home says "Saved 4 products at $9.00." (got "${toast}")`, toast === "Saved 4 products at $9.00.");
+  await finish();
+}
+
+// ── part "price-all-back": the server is running again ──
+async function checkPriceAllBack() {
+  await page.goto(`${APP_ORIGIN}/home`);   // any page: the app notices it's back online and sends its outbox
+  const prices = await waitForPrices("9.00, 9.00, 9.00, 9.00");
+  check(`all four offline prices reached the server (got ${prices})`, prices === "9.00, 9.00, 9.00, 9.00");
+  cleanPrices();
   await finish();
 }

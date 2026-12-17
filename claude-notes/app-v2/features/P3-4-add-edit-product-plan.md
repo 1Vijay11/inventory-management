@@ -447,3 +447,54 @@ the bar wrapped onto two lines). Flow doc "Step 5".*
 - **"edit-offline"** + **"edit-back"**: an edit and a photo made offline reach the server.
 - productformcheck still green; uicheck `edit-product` 390 + 1280 light + dark; cssrules, iconcheck, Windows + Android 0 errors.
 - Then: plan "Step 5 in detail" copied into `claude-notes`, flow doc "Step 5" (16–24 ticked), project-status, decisions-log.
+
+## Step 6 in detail (written 2026-12-16, before any code; your "ok" = OK with Q-S11, Q-S12, Q-S13 picks)
+
+*✅ Built 2026-12-16: productformcheck 89/89 (failed first), `t_productform_live price-all` 30/30 (failed first: no sheet),
+price-all-offline 3/3 + price-all-back 2/2, Windows + Android 0 errors. Two small changes while building: the others are
+read from the cache at the moment you press Save (not the list from when the page opened, so it's the newest), and with
+only 1 other product the button says "Change both" (not "Change all 2"). Flow doc "Step 6".*
+
+**Goal:** you change a product's price on Edit Product and press Save. If other products are in the same subcategory, a sheet asks whether their prices should change too. Add Product is not touched. No server change and no new endpoint: the app finds the other products in its own saved copy (working rules §4).
+
+**6a · When the sheet shows (uses Step 1's `SubcategoryPrices`, already tested)**
+- Save runs the 5 checks first, as today. A problem shows under its box, and no sheet opens.
+- Then `ShouldAsk(old price, new price, old sub, new sub, others)`. The old price and old subcategory are what the page loaded.
+- It asks only when the price changed, the product stays in the same subcategory, and at least one other product would change (`NeedChanging`). If they all already have the new price, it doesn't ask.
+- The other products come from the list the page already loads (`GetProductsAsync`), so this works offline.
+- If it doesn't ask, Save works exactly like today.
+
+**6b · The sheet (`Components/Products/PriceForAllSheet.razor`, a `Modal`, looks like the mockup)**
+- Title: "Change the other prices too?"
+- Text: "Keychains has 3 other products. Set them all to $6.00?"
+- A list with one row per product that would change: its name, the old price crossed out, then the new price. A long list scrolls inside the sheet.
+- Buttons: "Only this one" (Secondary) and "Change all 4" (Primary, coral). Closing the sheet (✕ / outside / Esc) = Cancel: nothing is saved and your typing stays.
+- The sheet only draws and reports which button you pressed. The page does the saving, like the other sheets in Step 5.
+
+**6c · What each button does**
+- **Only this one:** today's Save, unchanged.
+- **Change all:** 1) save this product (today's code). If that fails: a Problem toast, you stay on the page, and the others aren't touched.
+- 2) Then go through each other product with a plain `foreach`. `PriceOnlyRequest` + `UpdateProductAsync` send one update per product through the outbox, so it works offline and new (negative-id) products are swapped later, as for any edit.
+- 3) Count the ones that worked. One that fails doesn't stop the rest.
+- 4) Back to Home with a toast. All worked: "Saved 4 products at $6.00." Some failed: "Saved Mini keychain. 2 of 3 other prices couldn't be changed."
+- Only the price changes on the others. Stock, own fields and Created at are left out (the F3a-2 / D6 rules, already in `PriceOnlyRequest`).
+- Save's spinner stays on through the whole run, and pressing Save twice is still ignored.
+
+**6d · Page changes (`EditProduct.razor`)**
+- Save is split in two: `SaveAsync` (checks, then ask or save) and `SaveThisProductAsync` (today's steps 2–3, returns success). A new `SaveOthersAsync` saves the other products.
+- New fields: the remembered old price, the other products' list, and `_priceSheetOpen`.
+
+**Known limit (already written in Step 1, unchanged)**
+Each other product is sent with this phone's saved name and categories. If another device changed one of those a moment ago, that change is lost. Editing the products one by one has the same risk.
+
+**Questions (my pick first)**
+- Q-S11 Which button is coral: "Change all" (my pick, like the mockup) / "Only this one" (the safer choice gets the colour).
+- Q-S12 Close the sheet without picking: Cancel, nothing saved (my pick) / counts as "Only this one".
+- Q-S13 Toast when all worked: one line with the count (my pick) / name every product.
+
+**Checks (failing first)**
+- `productformcheck`: new rows for the toast text (all / some failed) and "everyone already at the new price = no sheet". They fail before the code exists.
+- `t_productform_live` new part "price-all", written first so it fails on today's page. The sheet shows only when it should, and the list and button text are right. "Only this one" changes 1 product; "Change all" changes every product on the server, and stock and the other fields stay the same. Closing the sheet saves nothing.
+- "price-all-offline" + "price-all-back": "Change all" with the server stopped, then every price reaches the server once it is back.
+- Edit, design and add parts still pass. uicheck sheet 390 / 1280, light + dark. cssrules, iconcheck, Windows + Android 0 errors.
+- Then the notes: plan copied into claude-notes, flow doc "Step 6", project-status, decisions-log.

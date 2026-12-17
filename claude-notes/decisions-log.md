@@ -5,6 +5,17 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-16 — P3-4 Step 6 (DATA-5 price sheet) (user: "ok" = Q-S11, Q-S12, Q-S13 picks)
+- **Q-S11: "Change all" is the coral button**, like the mockup.
+- **Q-S12: closing the sheet (✕, Escape, outside) = Cancel**: nothing saved, typing kept.
+- **Q-S13: the toast after "Change all" is one line with the count** ("Saved 4 products at $6.00.").
+- *Claude's calls while building (all can change):*
+- **The other products are read from the cache when you press Save**, not from the list loaded with the page. *Why:* newest
+  list, still offline.
+- **1 other product = "Change both"** instead of "Change all 2". *Why:* reads naturally.
+- **Some failed = a Problem toast** on Home naming how many. *Why:* this product was saved, but you should know some weren't.
+- **uicheck got `--fill "<box>" "<text>"`** (types before `--click`). *Why:* the sheet only opens after a typed new price.
+
 ## 2026-12-16 — P3-4 Step 5 (Edit Product) (user: "ok" = Q-S8, Q-S9, Q-S10 picks)
 - **Q-S8: removing the photo or one pattern asks first in a sheet** (like the old confirm box), no Undo toast.
 - **Q-S9: the delete sheet just says "This can't be undone."** (no pattern count).
