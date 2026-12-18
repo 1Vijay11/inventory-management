@@ -48,7 +48,6 @@ html {
 }
 
 /* Prevent Bootstrap card/table from clipping dropdowns */
-.table-responsive,
 .card {
     overflow: visible !important;
 }
@@ -384,42 +383,6 @@ a {
    Adding more links never breaks layout — the drawer scrolls, the bar wraps.
    ============================================================================= */
 
-/* =============================================================================
-   §  PAGE HEADER  (title + meta + actions, fully responsive)
-   ============================================================================= */
-.page-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
-    margin-bottom: 1.5rem;
-}
-
-.page-head__titles {
-    min-width: 0;
-}
-
-.page-head__title {
-    font-size: 1.7rem;
-    font-weight: 700;
-    color: var(--text-dark);
-    margin: 0 0 0.25rem;
-    line-height: 1.15;
-}
-
-.page-head__meta {
-    font-size: 0.85rem;
-    color: var(--text-subtle);
-    margin: 0;
-}
-
-.page-head__actions {
-    display: flex;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-}
-
 /* Status pill (Active / Ended) */
 .status-pill {
     display: inline-flex;
@@ -525,79 +488,6 @@ a {
 }
 
 /* =============================================================================
-   §  METRIC / KPI GRID
-   auto-fit so any number of stats lay out cleanly on every screen
-   ============================================================================= */
-.metric-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: var(--mm-gap);
-    margin-bottom: 1.75rem;
-}
-
-.metric {
-    background: var(--surface-page);
-    border: 1px solid var(--border-table);
-    border-radius: var(--mm-radius);
-    padding: 1.1rem 1.2rem;
-    box-shadow: var(--mm-shadow);
-    transition: transform .18s ease, box-shadow .18s ease;
-}
-
-    .metric:hover {
-        transform: translateY(-2px);
-        box-shadow: var(--mm-shadow-hi);
-    }
-
-.metric__label {
-    font-size: 0.68rem;
-    font-weight: 600;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: var(--text-subtle);
-    margin-bottom: 0.45rem;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-}
-
-.metric__value {
-    font-size: 1.6rem;
-    font-weight: 700;
-    color: var(--text-dark);
-    line-height: 1;
-}
-
-.metric__sub {
-    font-size: 0.74rem;
-    color: var(--text-subtle);
-    margin-top: 0.4rem;
-}
-
-/* Featured variants */
-.metric--accent {
-    background: var(--card-rose);
-    border-color: var(--card-rose-border);
-}
-
-    .metric--accent .metric__value {
-        color: var(--accent-dark);
-    }
-
-.metric--profit {
-    background: var(--pos-surface);
-    border-color: #cfe6da;
-}
-
-    .metric--profit .metric__value {
-        color: var(--pos);
-    }
-
-.metric--loss .metric__value {
-    color: var(--neg);
-}
-
-/* =============================================================================
    §  PANEL  (card wrapper for charts, tables, forms)
    ============================================================================= */
 .panel {
@@ -661,20 +551,6 @@ a {
         flex: 1;
         height: 1px;
         background: var(--border-row);
-    }
-
-/* =============================================================================
-   §  CHART GRID + responsive canvas boxes
-   ============================================================================= */
-.chart-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: var(--mm-gap);
-    margin-bottom: var(--mm-gap);
-}
-
-    .chart-grid .panel {
-        margin-bottom: 0;
     }
 
 /* full-width chart */
@@ -871,32 +747,6 @@ a {
     padding: 0.22rem;
 }
 
-.segmented__btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 0.3rem 0.8rem;
-    border: none;
-    border-radius: 7px;
-    background: transparent;
-    color: var(--text-subtle);
-    font-size: 0.8rem;
-    font-weight: 600;
-    cursor: pointer;
-    text-decoration: none;
-    transition: background-color .15s ease, color .15s ease;
-}
-
-    .segmented__btn:hover {
-        color: var(--text-dark);
-    }
-
-    .segmented__btn.is-active {
-        background: var(--surface-white);
-        color: var(--accent-dark);
-        box-shadow: 0 1px 3px rgba(0,0,0,.08);
-    }
-
 /* =============================================================================
    §  INLINE FORM FIELDS inside panels
    Styles Django-rendered widgets (no widget attrs needed in forms.py)
@@ -1009,21 +859,11 @@ a {
    §  RESPONSIVE TUNING
    ============================================================================= */
 @media (max-width: 575.98px) {
-    .page-head__title {
-        font-size: 1.4rem;
-    }
-
-    .metric__value {
-        font-size: 1.35rem;
-    }
 
     .panel__body {
         padding: 1rem;
     }
 
-    .metric-grid {
-        gap: 0.7rem;
-    }
 }
 
 /* =============================================================================
@@ -1037,112 +877,18 @@ a {
     margin-bottom: var(--mm-gap);
 }
 
-.gc-4 {
-    grid-column: span 4;
-}
-
 .gc-6 {
     grid-column: span 6;
 }
 
-.gc-8 {
-    grid-column: span 8;
-}
-
-.gc-12 {
-    grid-column: 1 / -1;
-}
-
 @media (max-width: 991.98px) {
-    .gc-4, .gc-6, .gc-8 {
+    .gc-6 {
         grid-column: 1 / -1;
     }
 }
 
 .dash-grid .panel {
     margin-bottom: 0;
-}
-
-/* ── Analytic card: headline number + chart + footer mini-stats in one panel ── */
-.acard {
-    display: flex;
-    flex-direction: column;
-}
-
-.acard__head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
-    padding: 1.2rem 1.35rem 0.4rem;
-}
-
-.acard__eyebrow {
-    font-size: 0.68rem;
-    font-weight: 600;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: var(--text-subtle);
-    margin-bottom: 0.35rem;
-}
-
-.acard__figure {
-    font-size: 2rem;
-    font-weight: 700;
-    color: var(--text-dark);
-    line-height: 1;
-}
-
-.acard__sub {
-    font-size: 0.82rem;
-    color: var(--text-mid);
-    margin-top: 0.55rem;
-}
-
-.acard__sub-dim {
-    color: var(--text-faint);
-}
-
-.acard__chart {
-    padding: 0.4rem 1rem 1rem;
-    flex: 1;
-}
-
-.acard__foot {
-    display: flex;
-    border-top: 1px solid var(--border-row);
-}
-
-.acard__foot-item {
-    flex: 1;
-    text-align: center;
-    padding: 0.85rem 0.5rem;
-    border-right: 1px solid var(--border-row);
-}
-
-    .acard__foot-item:last-child {
-        border-right: none;
-    }
-
-.mini-stat__value {
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: var(--text-dark);
-}
-
-.mini-stat__label {
-    font-size: 0.68rem;
-    text-transform: uppercase;
-    letter-spacing: .05em;
-    color: var(--text-subtle);
-    margin-top: 2px;
-}
-
-.acard__note {
-    font-size: 0.72rem;
-    color: var(--text-faint);
-    margin: 0.85rem 0 0;
 }
 
 /* Inline chart legend (sits top-right of a card head) */
@@ -1184,73 +930,12 @@ a {
     margin: 0 auto;
 }
 
-.split-stat__legend {
-    flex: 1;
-    min-width: 170px;
-}
-
-.legend-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.legend-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.5rem 0;
-    font-size: 0.85rem;
-}
-
-    .legend-row + .legend-row {
-        border-top: 1px solid var(--border-row);
-    }
-
-.legend-row--sep {
-    border-top: 1px solid var(--border-table) !important;
-}
-
-.legend-row__label {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--text-mid);
-}
-
-.legend-row__value {
-    font-weight: 600;
-    color: var(--text-dark);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
-    .legend-row__value small {
-        color: var(--text-faint);
-        font-weight: 500;
-        margin-left: 4px;
-    }
-
-.legend-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    flex-shrink: 0;
-}
-
 @media (max-width: 575.98px) {
-    .acard__figure {
-        font-size: 1.6rem;
-    }
 
     .split-stat {
         justify-content: center;
     }
 
-    .split-stat__legend {
-        width: 100%;
-    }
 }
 
 /* =============================================================================
@@ -1482,40 +1167,6 @@ a {
     font-weight: 500;
 }
 
-/* ── PERFORMANCE GRID (left stack + tall right) ── */
-.perf-grid {
-    display: grid;
-    grid-template-columns: 1fr 1.85fr;
-    gap: var(--mm-gap);
-    margin-bottom: var(--mm-gap);
-    align-items: start; /* ← add this */
-}
-
-    .perf-grid .panel {
-        margin-bottom: 0;
-    }
-
-    .perf-grid .whats-selling-main {
-        grid-column: 2;
-        max-height: 450px;
-    }
-
-    .perf-grid .whats-selling {
-        grid-column: 2;
-    }
-
-@media (max-width: 991.98px) {
-    .perf-grid {
-        grid-template-columns: 1fr;
-    }
-
-        .perf-grid .whats-selling,
-        .perf-grid .whats-selling-main {
-            grid-column: 1;
-            grid-row: auto;
-            max-height: none;
-        }
-}
 /* ── What's Selling: tab toggle (separate from .rtab so it doesn't share its JS) ── */
 .stabs-nav {
     display: flex;
@@ -2050,11 +1701,6 @@ a {
         grid-template-columns: 1fr;
     }
     /* On mobile the checkout panel moves below the cart — keep it readable */
-}
-
-/* ── Search form toolbar override ── */
-.sn-search-form .toolbar {
-    gap: 0.6rem;
 }
 
 /* ── Search result rows ── */
@@ -2606,37 +2252,7 @@ a {
     margin: 0;
     max-width: 38ch;
 }
-/* ── Best sellers expand button ── */
-.bs-expand-btn__icon {
-    transition: transform .25s ease;
-}
 
-.bs-expand-btn[aria-expanded="true"] .bs-expand-btn__icon {
-    transform: rotate(180deg);
-}
-
-.bs-expand-btn[aria-expanded="true"] .bs-expand-btn__label::before {
-    content: "Show less";
-}
-
-.bs-expand-btn[aria-expanded="false"] .bs-expand-btn__label {
-    /* label text comes from the template */
-}
-
-.bs-expand-btn[aria-expanded="true"] .bs-expand-btn__label {
-    font-size: 0; /* hide the "Show all N" text when expanded */
-}
-
-    .bs-expand-btn[aria-expanded="true"] .bs-expand-btn__label::before {
-        font-size: 0.78rem; /* restore size for the "Show less" pseudo-content */
-    }
-
-/* Extra rows animate in gently when collapse opens */
-@media (prefers-reduced-motion: no-preference) {
-    .bs-extra-row {
-        animation: mmFadeUp 0.3s ease both;
-    }
-}
 /* ── Scrollable best sellers list ── */
 .bs-scroll-list-dashboard {
     max-height: 330px;
@@ -2647,19 +2263,6 @@ a {
 
     .bs-scroll-list-dashboard::-webkit-scrollbar {
         width: 4px;
-    }
-
-.bs-scroll-list::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.bs-scroll-list::-webkit-scrollbar-thumb {
-    background: var(--border-mid);
-    border-radius: 4px;
-}
-
-    .bs-scroll-list::-webkit-scrollbar-thumb:hover {
-        background: var(--accent);
     }
 
 /* NOTE (Phase 2, 2026-12-13): from here to the end is an OLDER, slightly different copy of the top of this file. Because it
@@ -2716,7 +2319,6 @@ html {
 }
 
 /* Prevent Bootstrap card/table from clipping dropdowns */
-.table-responsive,
 .card {
     overflow: visible !important;
 }
