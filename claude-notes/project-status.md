@@ -1,6 +1,15 @@
 # Project Status
 
-*Last updated: 2026-12-16 (3.4 Step 6)*
+*Last updated: 2026-12-18 (3.4 Step 7)*
+
+## ▶ Now (2026-12-18): 3.4 Add / Edit Product, Step 7 ✅ (clean-up + looks) on `v2/p3-4-add-edit-product`
+`app.css` 5,269 → 2,589 lines: every class nothing uses is gone, in 3 commits (old product pages, old bar / menu / footer, old
+stats bits). New check `uicheck/cssdiff.mjs` (computed styles of 14 pages, 390 / 1280, light / dark, before vs after): 56/56
+the same after all three. It caught one real mistake (B-64, fixed). Top bar + phone menu upright (no italics). Your title
+change kept. Accent idea 1 tried and reverted (in the history). B-63 written down (market live dot ignores reduce motion).
+Checks: cssdiff 56/56; uicheck add-product, edit-product, Categories tab at 390 / 1280 in light, dark and reduce motion all
+pass; cssrules; iconcheck 97/0; Windows + Android 0 errors.
+**Next:** Step 8, your app test (phone + Windows), then one reviewer on the branch diff, fixes, merge.
 
 ## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 6 ✅ (DATA-5 price sheet) on `v2/p3-4-add-edit-product`
 On Edit Product, a new price on a product that shares its subcategory with others opens "Change the other prices too?":

@@ -345,3 +345,27 @@ server and nothing else, P34 Loose (no subcategory) untouched, 390 px fits. `pri
 `price-all-back` 2/2 (all four reached the server). `edit` 52/52 (one run had a timing miss on "Delete on the same line",
 the next run passed; B-62), `add` 35/35, `design` 58/58. uicheck `edit-product` + `--fill` price + `--click` Save, 390 /
 1280 light + dark (screenshots looked at). cssrules, iconcheck; Windows + Android 0 errors.
+
+## Step 7 · clean-up + looks (2026-12-18) ✅
+**What changed:** `wwwroot/app.css` went from 5,269 to 2,589 lines. Only CSS that **nothing in the app uses** was deleted; the
+market pages keep all of theirs until the market redo.
+- **How "unused" was found:** a script took every class name in app.css and searched every `.razor`, `.cs`, `.js` and `.html`
+  file for it. 162 names were found nowhere. Careful: some class names are **built in code** (`tag--@s`, `showing-@_recordsTab`),
+  so the search doesn't see the whole name. Those must stay (see B-64: one slipped through and the check caught it).
+- **Three groups, three commits** (so each can be undone alone with `git revert`):
+  A. the old Add / Edit Product pages (1,560 lines), B. the old top bar / side menu / footer (722 lines),
+  C. old stats / dashboard bits (399 lines).
+- **A rule shared with a used class** (`.gc-4, .gc-6, .gc-8 { ... }`) only lost the unused names; the rule stays.
+- **The check: `uicheck/cssdiff.mjs`.** `node cssdiff.mjs before`, change the CSS, rebuild, `node cssdiff.mjs after`.
+  For every page (14 of them, Edit product and a market / sale included) at 390 and 1280, light and dark, it reads the
+  **computed style** of every element: the final colour, size, margin... the browser worked out. Deleting CSS nothing uses
+  must leave every one of them the same. Pixels are compared too, but only as a hint: a clock, a refreshed list or a new
+  device session changes pixels without any CSS changing. To stop false alarms it moves the mouse away, clears the focus,
+  waits until two pictures in a row are the same, and opens a page that differs up to 3 more times.
+- **Also: the top bar and phone menu are upright now.** app.css still makes the whole app italic (the old look); every new
+  page switches that off for itself, but the bar never did. `NavBar.razor.css` now says `font-style: normal` too.
+  Account and Sync issues are still italic: they're old pages, redone later.
+- **Found, not done:** app.css holds many sections **twice** (an old copy and a newer one; the later one wins). Mostly the
+  market's. Best cleaned in the market redo, with `cssdiff`.
+- **Your title change kept** (Q-S15): Add / Edit Product titles in the normal text colour.
+

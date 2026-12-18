@@ -5,6 +5,18 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-18 — P3-4 Step 7 (clean-up + looks) (user: "keep the try title", "go for everything you can", "polish in maui, only maui")
+- **Accent idea 1 was tried and reverted** (user: "i want to revert"): commits `ed2bbe5` + revert `32411a8`. It's in the history
+  if wanted later; idea 2 (a different contrast colour) too.
+- **Commit after every small step from now on** (user). Undo = `git revert` of the right commit.
+- **Q-S14: all three groups of unused app.css went** (A old product pages, B old bar / menu / footer, C old stats bits), one
+  commit each. Market CSS that IS used stays until the market redo (user: "we havent redone market yet").
+- **Q-S15: the TRY kept**: Add / Edit Product titles in the normal text colour.
+- **New check `cssdiff.mjs`** compares computed styles of every page before / after a CSS change. *Why:* pixels alone gave
+  false alarms (clocks, a new device session, pills in a different order); styles don't.
+- **Top bar + phone menu upright** (`font-style: normal`). *Why:* design rule "no italics"; they took the old global italic.
+- *Left for later:* app.css's duplicated sections (mostly market) and its global italic: both go with the market / old pages' redo.
+
 ## 2026-12-16 — P3-4 Step 6 (DATA-5 price sheet) (user: "ok" = Q-S11, Q-S12, Q-S13 picks)
 - **Q-S11: "Change all" is the coral button**, like the mockup.
 - **Q-S12: closing the sheet (✕, Escape, outside) = Cancel**: nothing saved, typing kept.

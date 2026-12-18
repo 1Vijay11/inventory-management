@@ -519,7 +519,7 @@ Your list, and how each is done (all CSS / small component options, nothing abou
 8. **Categories / Subcategories tabs:** the mockup's: white card, "New category" as a plain label, Add without the +,
    "Your categories" as a small soft heading, each row = box, "12 products" beside it, then the trash (soft until hovered).
 
-## Step 7 · Clean-up + looks: the detailed plan (2026-12-18, waiting for the user's OK)
+## Step 7 · Clean-up + looks: the detailed plan (2026-12-18; user: all groups, keep the TRY, "polish in maui, only maui") ✅ done
 
 **What we found.** `wwwroot/app.css` is 5,269 lines. A script listed every class name in it and searched every `.razor`,
 `.cs`, `.js` and `.html` file for it: **162 class names are used nowhere** (`tag--card` / `tag--cash` look unused but are
