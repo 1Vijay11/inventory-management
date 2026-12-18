@@ -4,7 +4,7 @@
 .nle {
     padding: var(--space-5) var(--space-4);
     border-radius: var(--radius-lg);
-    background: var(--color-card-1);
+    background: var(--color-surface);   /* design round 5: the mockup's plain white card */
     box-shadow: var(--shadow-1);
     font-family: var(--font-body);
     font-style: normal;
@@ -16,16 +16,19 @@
     }
 }
 
-/* Labels like the product form's: small coral capitals. The line height is fixed (16 px) so the Add button can line up
-   with the box under the label (see .nle-add ::deep .ui-button). */
+/* "New category": a plain label like the mockup's (not the form's coral capitals). The line height is fixed (24 px) so the
+   Add button can line up with the box under the label (see .nle-add ::deep .ui-button). */
 .nle ::deep .ui-field__label {
     display: block;
-    font-size: var(--text-xs);
-    line-height: var(--space-4);
-    font-weight: var(--weight-strong);
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: var(--color-accent-text);
+    font-size: var(--text-sm);
+    line-height: var(--space-5);
+    font-weight: var(--weight-head);
+    color: var(--color-text);
+}
+
+/* what you type: 500, like the product form (design round 5) */
+.nle ::deep .ui-field__input {
+    font-weight: var(--weight-mid);
 }
 
 .nle ::deep .ui-field {
@@ -47,40 +50,29 @@
 /* down by the label's line + the gap under it, so the button sits level with the box (48 px, like the box) */
 .nle-add ::deep .ui-button {
     flex-shrink: 0;
-    margin-top: calc(var(--space-4) + var(--space-1));
+    margin-top: calc(var(--space-5) + var(--space-1));
 }
 
-/* "YOUR CATEGORIES ———": the form's section title */
+/* "Your categories": a small soft heading (the mockup's) */
 .nle-title {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    margin: var(--space-6) 0 var(--space-4);
-    font-family: var(--font-head);
+    margin: var(--space-5) 0 var(--space-4);
+    font-family: var(--font-body);
     font-weight: var(--weight-head);
     font-size: var(--text-sm);
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: var(--color-accent-text);
-}
-
-.nle-title::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: var(--color-border);
+    color: var(--color-text-muted);
 }
 
 /* ── the rows: 1 per line on phones, 2 on Windows (FIX-7) ── */
 .nle-list {
     display: grid;
     grid-template-columns: 1fr;
-    gap: var(--space-4);
+    gap: var(--space-3);
 }
 
 @media (min-width: 768px) {
     .nle-list {
         grid-template-columns: 1fr 1fr;
+        column-gap: var(--space-5);
     }
 }
 
@@ -105,6 +97,37 @@
     overflow: hidden;
     clip: rect(0 0 0 0);
     white-space: nowrap;
+}
+
+/* "12 products" beside the box, centred on its 48 px */
+.nle-row__count {
+    display: flex;
+    align-items: center;
+    height: 48px;
+    flex-shrink: 0;
+    min-width: 80px;            /* "36 products" and "1 product" take the same room, so the boxes line up */
+    justify-content: flex-end;
+    padding: 0 var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    white-space: nowrap;
+}
+
+/* the trash stays soft until the mouse is over it (the mockup's), then turns red */
+.nle-row ::deep .ui-icon-button--danger {
+    background: transparent;
+    color: var(--color-text-muted);
+}
+
+.nle-row ::deep .ui-icon-button--danger:hover:not(:disabled) {
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+}
+
+/* the ✓ (only there once the name changed): soft coral */
+.nle-row ::deep .ui-icon-button:not(.ui-icon-button--danger) {
+    background: var(--color-accent-soft);
+    color: var(--color-accent-text);
 }
 
 /* ✓ and trash, centred on the 48 px box */

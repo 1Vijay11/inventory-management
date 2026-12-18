@@ -65,6 +65,32 @@
     font-weight: var(--weight-strong);
 }
 
+/* RoundTicks: the round circle at the start of each option; filled with a ✓ on the chosen one */
+.ui-select__tick {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    flex: none;
+    border-radius: var(--radius-full);
+    border: 1.5px solid var(--color-border);
+    color: var(--color-on-accent);
+    transition: background-color var(--dur-small) var(--ease-out), border-color var(--dur-small) var(--ease-out);
+}
+
+.ui-select__tick ::deep .ui-icon {
+    opacity: 0;
+}
+
+.is-chosen .ui-select__tick {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+}
+
+.is-chosen .ui-select__tick ::deep .ui-icon {
+    opacity: 1;
+}
+
 .ui-select__text {
     flex: 1;
     min-width: 0;
@@ -86,4 +112,14 @@
 .ui-modal .ui-select__list {
     max-height: none;
     overflow-y: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ui-select__tick {
+        transition: none;
+    }
+}
+
+:root[data-reduce-motion="true"] .ui-select__tick {
+    transition: none;
 }

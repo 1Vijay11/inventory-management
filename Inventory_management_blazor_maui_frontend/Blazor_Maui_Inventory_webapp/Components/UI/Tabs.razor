@@ -1,7 +1,8 @@
 @* Phase 2 (Task 11): a row of tabs that spans the full width of its card (never-again 9), like the iPhone's segmented control:
    the chosen tab is a raised white pill on the soft bar.
    Keyboard: Tab reaches the chosen tab only; the Left / Right arrows (and Home / End) pick the one beside it.
-   Items: (Key, Label) pairs. Anything else written on <Tabs ...> (data-test) goes onto the tab row. *@
+   Items: (Key, Label) pairs. Icons (optional, P3-4 design round 5): an icon name per tab, in the same order, shown before
+   its words. Anything else written on <Tabs ...> (data-test) goes onto the tab row. *@
 
 <div @attributes="AdditionalAttributes" class="ui-tabs" role="tablist" aria-label="@Label" @onkeydown="HandleKeyDownAsync">
     @for (var index = 0; index < Items.Count; index++)
@@ -11,7 +12,11 @@
         var chosen = item.Key == Active;
         <button @ref="_tabs[number]" type="button" role="tab" class="ui-tabs__tab @(chosen ? "is-active" : "")"
                 aria-selected="@(chosen ? "true" : "false")" tabindex="@(chosen ? "0" : "-1")" @onclick="() => PickAsync(item.Key)">
-            @item.Label
+            @if (Icons != null && number < Icons.Count)
+            {
+                <Icon Name="@Icons[number]" Size="14" />
+            }
+            <span class="ui-tabs__text">@item.Label</span>
         </button>
     }
 </div>
@@ -20,6 +25,7 @@
     [Parameter] public List<(string Key, string Label)> Items { get; set; } = new();
     [Parameter] public string? Active { get; set; }
     [Parameter] public EventCallback<string> ActiveChanged { get; set; }
+    [Parameter] public List<string>? Icons { get; set; } // optional: one icon name per tab ("plus", "layout-grid")
     [Parameter] public string? Label { get; set; }       // what the tabs choose between, for screen readers
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
 

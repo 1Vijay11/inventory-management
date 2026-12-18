@@ -15,7 +15,7 @@
             @foreach (var category in Categories)
             {
                 var id = category.Id;   // a copy for the click below (the loop's own variable changes)
-                <Chip Pressed="@Values.Contains(id)" PressedChanged="(on) => SetAsync(id, on)" title="@category.Name"
+                <Chip Tick="true" Pressed="@Values.Contains(id)" PressedChanged="(on) => SetAsync(id, on)" title="@category.Name"
                       data-test="cat-chip">@category.Name</Chip>
             }
         </div>

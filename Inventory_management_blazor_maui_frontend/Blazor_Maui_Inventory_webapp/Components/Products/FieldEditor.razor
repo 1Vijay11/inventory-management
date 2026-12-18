@@ -34,7 +34,7 @@ else if (Field.Kind == FieldValueRules.KindMoney)
 else if (Field.Kind == FieldValueRules.KindYesNo)
 {
     @* A list instead of a switch, so "not filled in" stays different from "no" *@
-    <Select Label="@Field.Label" Options="YesNoOptions" Placeholder="Not set"
+    <Select Label="@Field.Label" RoundTicks="true" Options="YesNoOptions" Placeholder="Not set"
             Value="@Value" ValueChanged="ChangedAsync" Error="@Error" />
 }
 else if (Field.Kind == FieldValueRules.KindDate)
@@ -45,7 +45,7 @@ else if (Field.Kind == FieldValueRules.KindDate)
 }
 else if (Field.Kind == FieldValueRules.KindChoice)
 {
-    <Select Label="@Field.Label" Options="ChoiceOptions" Placeholder="Not set"
+    <Select Label="@Field.Label" RoundTicks="true" Options="ChoiceOptions" Placeholder="Not set"
             Value="@Value" ValueChanged="ChangedAsync" Error="@Error" />
     @if (IsOldChoice)
     {

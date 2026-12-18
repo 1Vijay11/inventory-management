@@ -56,15 +56,21 @@
                             }
                             else if (box == "sku")
                             {
+                                @* DATA-1: optional. "Use KEY-05" inside the box fills in the next free SKU (an empty box = no SKU,
+                                   that's fine). Design round 5: it sits inside the box on the right, not on a row of its own. *@
                                 <TextField Label="SKU" @bind-Value="Values.Sku" @bind-Value:after="ChangedAsync" Error="@ProblemFor("sku")"
-                                           Placeholder="@(SuggestedSku == "" ? "Optional" : $"e.g. {SuggestedSku}")"
-                                           MaxLength="@FieldLimits.SkuMaxLength" autocomplete="off" @onkeydown="OnKeyDown" data-test="pf-sku" />
-                                @* DATA-1: optional. The button fills in the next free SKU (an empty box = no SKU, that's fine). *@
-                                @if (SuggestedSku != "" && Values.Sku.Trim() == "")
-                                {
-                                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="UseSuggestedSkuAsync"
-                                            data-test="pf-use-sku">Use @SuggestedSku</Button>
-                                }
+                                           Placeholder="Optional"
+                                           MaxLength="@FieldLimits.SkuMaxLength" autocomplete="off" @onkeydown="OnKeyDown" data-test="pf-sku">
+                                    <Trailing>
+                                        @if (SuggestedSku != "" && Values.Sku.Trim() == "")
+                                        {
+                                            <button type="button" class="pf-use-sku" title="Use the next free SKU, @SuggestedSku"
+                                                    @onclick="UseSuggestedSkuAsync" data-test="pf-use-sku">
+                                                <span class="pf-use-sku__pill">Use @SuggestedSku</span>
+                                            </button>
+                                        }
+                                    </Trailing>
+                                </TextField>
                             }
                             else if (box == "price")
                             {
@@ -88,7 +94,7 @@
                             }
                             else if (box == "subcategory")
                             {
-                                <Select Label="Subcategory" Options="SubCategoryOptions" Placeholder="No subcategory"
+                                <Select Label="Subcategory" Options="SubCategoryOptions" Placeholder="No subcategory" RoundTicks="true"
                                         @bind-Value="Values.SubCategoryId" @bind-Value:after="ChangedAsync" data-test="pf-subcategory" />
                             }
                             else

@@ -3,7 +3,8 @@
 @* P3-4 Step 4: the Categories tab and the Subcategories tab on Add Product (they're the same shape, so one component, two
    uses; IsSubcategory picks the words). Mockup: app-v2/design/product-form-mockups.html, "Categories tab".
    - Top: "New category" box + the Add button (the one coral button on this tab). Enter in the box adds too.
-   - Below: one row per name (1 per line on phones, 2 on Windows: FIX-7). The name box, "12 products" under it,
+   - Below: one row per name (1 per line on phones, 2 on Windows: FIX-7). The name box, "12 products" beside it (design
+     round 5, like the mockup),
      a ✓ that only shows once the name changed (Enter saves too), and the trash button.
    - Trash opens a sheet that says what deleting will do (NameListRows.DeleteWarning) before anything happens (Q-P4).
    This component only draws and remembers what you typed. The PAGE does the checks and the service calls (OnAdd, OnRename,
@@ -14,7 +15,7 @@
         <TextField Label="@(IsSubcategory ? "New subcategory" : "New category")" @bind-Value="_newName"
                    Placeholder="@(IsSubcategory ? "e.g. Keychains" : "e.g. Plushies")" MaxLength="@FieldLimits.CategoryNameMax"
                    Error="@_newNameProblem" @onkeydown="OnNewNameKeyDown" data-test="names-new" />
-        <Button Variant="ButtonVariant.Primary" Icon="plus" Loading="_adding" OnClick="AddAsync" data-test="names-add">Add</Button>
+        <Button Variant="ButtonVariant.Primary" Loading="_adding" OnClick="AddAsync" data-test="names-add">Add</Button>
     </div>
 
     @if (Rows.Count > 0)
@@ -26,8 +27,9 @@
                 var rowId = row.Id;   // a copy for the clicks below
                 <div class="nle-row" data-test="names-row" data-name="@row.Name">
                     <TextField Label="@($"Rename {row.Name}")" Value="@TypedName(row)" ValueChanged="text => _edits[rowId] = text"
-                               Hint="@ProductCountText(row.ProductCount)" Error="@RowProblem(rowId)"
+                               Error="@RowProblem(rowId)"
                                MaxLength="@FieldLimits.CategoryNameMax" @onkeydown="e => OnRowKeyDown(rowId, e)" data-test="names-box" />
+                    <span class="nle-row__count" data-test="names-count">@ProductCountText(row.ProductCount)</span>
                     <div class="nle-row__buttons">
                         @if (IsChanged(row))
                         {

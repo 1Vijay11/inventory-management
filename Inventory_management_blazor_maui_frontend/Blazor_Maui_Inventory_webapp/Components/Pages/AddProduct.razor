@@ -18,12 +18,15 @@
    their checks and service calls. *@
 
 <div class="addp-page ui-screen">
-    <h1 class="addp-title" tabindex="-1">Add product</h1>
+    <div class="addp-head">
+        <h1 class="addp-title" tabindex="-1">Add product</h1>
+        <p class="addp-sub">@(TabItems.Count > 1 ? "Add a new product, or manage your categories" : "Add a new product")</p>
+    </div>
 
     @* Categories / Subcategories tabs only when they're switched on (DATA-3). Only the Product tab left = no strip. *@
     @if (TabItems.Count > 1)
     {
-        <Tabs Items="TabItems" @bind-Active="_activeTab" @bind-Active:after="RebuildNameRowsAsync" Label="What to add" data-test="add-tabs" />
+        <Tabs Items="TabItems" Icons="TabIcons" @bind-Active="_activeTab" @bind-Active:after="RebuildNameRowsAsync" Label="What to add" data-test="add-tabs" />
     }
 
     @if (_activeTab == "product")
@@ -80,6 +83,18 @@
 
     // The tabs: Product always, Categories / Subcategories only when they're switched on (DATA-3).
     // The CSV Import tab is gone (it was never wired; Excel import is IO-2, its own phase later).
+    // The tabs' icons, in the same order as TabItems (Product = plus, Categories = a grid, Subcategories = a list)
+    private List<string> TabIcons
+    {
+        get
+        {
+            var icons = new List<string> { "plus" };
+            if (_categoriesOn) icons.Add("layout-grid");
+            if (_subcategoriesOn) icons.Add("list");
+            return icons;
+        }
+    }
+
     private List<(string Key, string Label)> TabItems
     {
         get

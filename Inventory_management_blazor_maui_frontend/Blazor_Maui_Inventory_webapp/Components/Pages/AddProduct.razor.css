@@ -12,8 +12,20 @@
 }
 
 /* Page titles follow the theme's text colour (design skill rule; only Home's "Inventory" stays the normal text colour) */
+/* the title and its short line, a little closer to the tabs (mockup round 4) */
+.addp-head {
+    margin: 0 0 var(--space-4);
+}
+
+.addp-sub {
+    margin: var(--space-1) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+}
+
 .addp-title {
-    margin: 0 0 var(--space-5);
+    margin: 0;
+    letter-spacing: -.01em;
     font-family: var(--font-head);
     font-weight: var(--weight-head);
     font-size: var(--text-2xl);
@@ -28,7 +40,7 @@
 
 /* the tab strip, then a gap before the card */
 .addp-page ::deep .ui-tabs {
-    margin-bottom: var(--space-5);
+    margin-bottom: var(--space-4);
 }
 
 /* Phones: Save sticks to the bottom of the screen while the form scrolls under it (Q-P3), full width */

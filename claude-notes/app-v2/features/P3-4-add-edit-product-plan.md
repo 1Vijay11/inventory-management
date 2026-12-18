@@ -498,3 +498,23 @@ Each other product is sent with this phone's saved name and categories. If anoth
 - "price-all-offline" + "price-all-back": "Change all" with the server stopped, then every price reaches the server once it is back.
 - Edit, design and add parts still pass. uicheck sheet 390 / 1280, light + dark. cssrules, iconcheck, Windows + Android 0 errors.
 - Then the notes: plan copied into claude-notes, flow doc "Step 6", project-status, decisions-log.
+
+## Design round 5 (user, 2026-12-17: "match the mockup", before Step 7; no full re-test per change, one pass at the end)
+Your list, and how each is done (all CSS / small component options, nothing about saving changes):
+1. **Tab strip (Product / Categories / Subcategories):** icons (plus, layout-grid, list) like the mockup; the round 3 look
+   (bar colour with a thin outline, coral-brown words, raised white pill). `Tabs` gets an optional `Icons` list (like `Segmented`).
+2. **Category pills:** a round tick circle on every pill, filled coral with a ✓ when on, a small "pop" when ticked
+   (none with reduce motion). `Chip` gets `Tick="true"`; Home's chips stay as they are.
+3. **Subcategory dropdown (and the form's other pick lists):** the same round circles in the list. `Select` gets `RoundTicks`.
+4. **Slightly bolder:** inside the form, labels 600 → 700, typed text 400 → 500, pills 500 → 600, section titles a size up.
+   Nothing above 700 (the design rule's heaviest weight).
+5. **"Use 344444445":** no longer on its own row: a small soft button INSIDE the SKU box on the right (`TextField` gets a
+   `Trailing` slot). Still optional (an empty SKU stays empty); filling it in automatically would give products a SKU you
+   didn't ask for, so not that.
+6. **Pattern File / Link / Notes switch:** the mockup's: hugs its words (not full width), bar colour with a thin outline,
+   coral-brown words, white raised pill. "Add file" in the soft coral look.
+7. **Colours / layout:** the card on the near-white tint (`--color-row-group-child`) instead of the pinker card colour,
+   Discontinued's switch right beside its label, the page's short line under "Add product".
+   *Note:* the mockup is drawn in the coral theme; this account uses the blush (pink) brand colour, so the app is pinker.
+8. **Categories / Subcategories tabs:** the mockup's: white card, "New category" as a plain label, Add without the +,
+   "Your categories" as a small soft heading, each row = box, "12 products" beside it, then the trash (soft until hovered).
