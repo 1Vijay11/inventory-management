@@ -19,7 +19,7 @@ brand colour it works them out with the colour maths and the same contrast rules
 | `--color-border` | `#F0D6CC` | `#45352E` | Text box / button outlines, the top bar's bottom line | Row dividers (use `border-soft`) |
 | `--color-text` | `#2C1A0E` | `#F7EBE5` | All normal text | |
 | `--color-text-muted` | `#7F5646` | `#CDB2A6` | Hints, labels, secondary text, header buttons | Anything you must read to act |
-| `--color-accent` | `#E8927C` | `#EE9C86` | The one primary button, the current nav item, ticks, switches | Text (too light: use `accent-text`) |
+| `--color-accent` | `#E8927C` | `#EE9C86` | The one primary button, the current nav item, ticks, switches. Other brands: the brand's hue with coral's OKLCH lightness + strength (`ThemePalette.AddAccent`, 2026-12-18) | Text (too light: use `accent-text`) |
 | `--color-accent-hover` | `#E2836B` | `#F2AA96` | Primary button on hover | |
 | `--color-on-accent` | `#2C1A0E` | `#2C1A0E` | Text and icons on coral | |
 | `--color-accent-soft` | `#FDF1EE` | `#33271F` | Hover and pressed backgrounds (rows, menu items, icon buttons) | Big areas |

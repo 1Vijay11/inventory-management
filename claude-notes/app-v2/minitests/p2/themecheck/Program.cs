@@ -293,6 +293,69 @@ foreach (var broken in new string?[] { "blue", "", null, "#GGGGGG" })
 var blue = ThemePalette.Build("#7FB2E5", false);   // a clear sky blue (any blue would do)
 Check($"a blue brand gives a blue-ish accent, not coral [got {blue["color-accent"]}]", blue["color-accent"] != defaultLight["color-accent"] && IsBlueish(blue["color-accent"]));
 
+// ── 5. accent idea 1 (2026-12-18): every theme's button is as light and as strong as coral's ──
+// OKLCH = lightness (0 black - 1 white), strength / chroma (0 grey - about 0.3 vivid), hue (0-360). Unlike HSL, the same
+// lightness LOOKS equally light for every hue, so "coral's lightness + coral's strength" gives buttons that look equally strong.
+var oklchRoundTripOk = true;
+foreach (var hex in new[] { "#E8927C", "#000000", "#FFFFFF", "#0000FF", "#FFFF00", "#808080", "#2C1A0E" })
+{
+	ColorMath.TryParseHex(hex, out var rgb);
+	var back = ColorMath.ToHex(ColorMath.FromOklch(ColorMath.ToOklch(rgb)));
+	if (back != hex)
+	{
+		oklchRoundTripOk = false;
+		Console.WriteLine($"     {hex} -> OKLCH -> {back}");
+	}
+}
+Check("OKLCH there and back gives the same colour (7 colours)", oklchRoundTripOk);
+var coralOklch = ColorMath.ToOklch(coral);
+Check($"coral in OKLCH is about L 0.743, C 0.110, H 35 [got {coralOklch.L:0.000}, {coralOklch.C:0.000}, {coralOklch.H:0}]",
+	Math.Abs(coralOklch.L - 0.743) < 0.002 && Math.Abs(coralOklch.C - 0.110) < 0.002 && Math.Abs(coralOklch.H - 35.1) < 0.5);
+Check("pure blue is on screen, L 0.5 C 0.3 green isn't", ColorMath.IsOnScreen(ColorMath.ToOklch((0, 0, 1))) && !ColorMath.IsOnScreen((0.5, 0.3, 140)));
+
+foreach (var dark in new[] { false, true })
+{
+	var mode = dark ? "dark" : "light";
+	// coral's own button: light #E8927C, dark #EE9C86
+	var targetLightness = dark ? 0.769 : 0.743;
+	var buttonProblems = new List<string>();
+	foreach (var swatch in swatches)
+	{
+		if (swatch == ThemePalette.DefaultBrand) continue;   // coral keeps its hand-picked colours
+		var palette = ThemePalette.Build(swatch, dark);
+		ColorMath.TryParseHex(palette["color-accent"], out var accentRgb);
+		ColorMath.TryParseHex(swatch, out var swatchRgb);
+		var accent = ColorMath.ToOklch(accentRgb);
+		var swatchHue = ColorMath.ToOklch(swatchRgb).H;
+		var hueGap = Math.Abs(accent.H - swatchHue);
+		if (hueGap > 180) hueGap = 360 - hueGap;
+		if (Math.Abs(accent.L - targetLightness) > 0.02 || accent.C < 0.10 || hueGap > 5)
+		{
+			buttonProblems.Add($"{swatch} -> {palette["color-accent"]} (L {accent.L:0.000}, C {accent.C:0.000}, hue {hueGap:0}° off)");
+		}
+	}
+	Check($"{mode}: every swatch's button has coral's lightness + strength, its own hue [{(buttonProblems.Count == 0 ? "all" : string.Join(", ", buttonProblems))}]",
+		buttonProblems.Count == 0);
+}
+
+// the point of it: in light mode the button stands out from the top bar about as much as coral's (2.1:1), not 1.5-1.7:1
+var weakButtons = new List<string>();
+foreach (var swatch in swatches)
+{
+	var palette = ThemePalette.Build(swatch, false);
+	var standsOut = ColorMath.ContrastRatio(palette["color-accent"], palette["color-bar"]);
+	if (standsOut < 1.9) weakButtons.Add($"{swatch} {standsOut:0.00}:1");
+}
+Check($"light: every swatch's button stands out from the bar at least 1.9:1 [{(weakButtons.Count == 0 ? "all" : string.Join(", ", weakButtons))}]", weakButtons.Count == 0);
+
+// a grey theme keeps a grey button (a grey has no real hue, so making it "as strong as coral" would invent a colour)
+foreach (var dark in new[] { false, true })
+{
+	ColorMath.TryParseHex(ThemePalette.Build("#808080", dark)["color-accent"], out var greyAccent);
+	var greyStrength = ColorMath.ToOklch(greyAccent).C;
+	Check($"grey brand {(dark ? "dark" : "light")}: the button stays grey [strength {greyStrength:0.000}]", greyStrength < 0.02);
+}
+
 // changing the returned dictionary must not change the next answer (each call gets its own copy)
 var first = ThemePalette.Build(ThemePalette.DefaultBrand, false);
 first["color-bg"] = "#000000";

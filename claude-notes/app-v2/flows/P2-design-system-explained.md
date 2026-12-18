@@ -71,6 +71,17 @@ tools, and that's what this uses.
     coral-style text start near-black (near-white in dark) and step darker (lighter) 0.01 at a time until they read at 4.5:1 on
     **every** background they can sit on. The button colour moves away from its text colour the same way until both the button
     and its hover colour read at 4.5:1. That's why even pure yellow or near-white still gives a usable theme.
+  - **The button colour (changed 2026-12-18, "accent idea 1"):** it no longer starts from the swatch itself. `AddAccent` takes
+    the brand's **hue** and gives it **coral's lightness and strength**, measured in **OKLCH** (`ColorMath.ToOklch` /
+    `FromOklch`). OKLCH is a way of writing a colour as lightness / strength / hue where the same lightness *looks* equally
+    light for every hue (HSL doesn't: an HSL yellow looks far lighter than an HSL blue). So every theme's button looks as
+    strong as coral's and stands out from the bar about 2:1 instead of 1.5-1.7:1. Step by step:
+    1. Build reads the brand in OKLCH and passes it to `WorkOutLight` / `WorkOutDark`, which pass it to `AddAccent`.
+    2. `AddAccent` picks lightness 0.743 + strength 0.110 (dark mode 0.769 + 0.104: coral's and dark coral's own numbers).
+       A grey brand keeps its own tiny strength, so the button stays grey.
+    3. `ButtonColour` turns that into `#RRGGBB`. If a screen can't show the hue that strong (`ColorMath.IsOnScreen` says
+       no), the strength comes down 0.002 at a time until it can, so the hue stays the same.
+    4. The old safety net still runs: the button steps lighter until the dark text on it (and on its hover colour) reads 4.5:1.
   - **Status colours never change** (green / amber / red mean the same whatever the brand), and a broken saved colour
     ("blue", "") quietly gives coral.
   - **8 one-tap brand colours** (soft pastels, changed 2026-12-13 after you found the first set too vibrant): coral, blush

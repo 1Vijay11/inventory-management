@@ -71,7 +71,9 @@ public static class ThemePalette
 		if (ColorMath.ToHex(rgb) == DefaultBrand) return dark ? CoralDark() : CoralLight();
 
 		var hsl = ColorMath.ToHsl(rgb);
-		var palette = dark ? WorkOutDark(hsl.H, hsl.S, hsl.L) : WorkOutLight(hsl.H, hsl.S, hsl.L);
+		// the button colour is worked out in OKLCH (accent idea 1): see AddAccent
+		var brandOklch = ColorMath.ToOklch(rgb);
+		var palette = dark ? WorkOutDark(hsl.H, hsl.S, brandOklch) : WorkOutLight(hsl.H, hsl.S, brandOklch);
 
 		// status colours are the same for every brand (Q8): copy them from the default palette
 		var defaults = dark ? CoralDark() : CoralLight();
@@ -123,7 +125,7 @@ public static class ThemePalette
 
 	// ── working out a palette for any other brand ──
 
-	private static Dictionary<string, string> WorkOutLight(double hue, double saturation, double lightness)
+	private static Dictionary<string, string> WorkOutLight(double hue, double saturation, (double L, double C, double H) brandOklch)
 	{
 		var palette = new Dictionary<string, string>();
 
@@ -154,7 +156,7 @@ public static class ThemePalette
 		palette["color-accent-text"] = MakeReadable(hue, Math.Min(saturation, 0.65), 0.45, -0.01, backgrounds, 4.5);
 		palette["color-focus"] = palette["color-accent-text"];
 
-		AddAccent(palette, hue, saturation, ClampBetween(lightness, 0.35, 0.80));
+		AddAccent(palette, hue, saturation, brandOklch, false);
 
 		// toast: dark bar with light text, and a light brand-coloured Undo
 		palette["color-toast"] = palette["color-text"];
@@ -165,7 +167,7 @@ public static class ThemePalette
 		return palette;
 	}
 
-	private static Dictionary<string, string> WorkOutDark(double hue, double saturation, double lightness)
+	private static Dictionary<string, string> WorkOutDark(double hue, double saturation, (double L, double C, double H) brandOklch)
 	{
 		var palette = new Dictionary<string, string>();
 
@@ -195,8 +197,8 @@ public static class ThemePalette
 		palette["color-accent-text"] = MakeReadable(hue, Math.Min(saturation, 0.8), 0.74, 0.01, backgrounds, 4.5);
 		palette["color-focus"] = palette["color-accent-text"];
 
-		// in dark mode the accent is lighter than the brand, so it glows instead of sinking into the dark
-		AddAccent(palette, hue, saturation, ClampBetween(lightness, 0.60, 0.85));
+		// in dark mode the button is a little lighter (dark coral's lightness), so it glows instead of sinking into the dark
+		AddAccent(palette, hue, saturation, brandOklch, true);
 
 		// toast: light bar with dark text (the opposite of the page), and a dark brand-coloured Undo
 		palette["color-toast"] = palette["color-text"];
@@ -207,37 +209,68 @@ public static class ThemePalette
 		return palette;
 	}
 
+	// Coral's own button, measured in OKLCH (accent idea 1, 2026-12-18): light #E8927C, dark #EE9C86.
+	// Every other brand's button gets this lightness and strength, in its own hue, so it stands out as much as coral's.
+	private const double LightButtonLightness = 0.743;
+	private const double LightButtonStrength = 0.110;
+	private const double DarkButtonLightness = 0.769;
+	private const double DarkButtonStrength = 0.104;
+
 	/// <summary>
-	/// The coral button colour, its hover colour, and the text on them. The text is near-black or white, whichever reads better
-	/// on the brand. Then the button colour moves away from the text (lighter under dark text, darker under white text) one small
-	/// step at a time until BOTH the button and its hover colour are readable (4.5:1).
+	/// The coral button colour, its hover colour, and the text on them.
+	/// Accent idea 1 (2026-12-18): the picked swatches are soft pastels, lighter and weaker than coral, so using the swatch
+	/// itself made buttons that hardly stood out from the tinted backgrounds. Now the button keeps the brand's hue but gets
+	/// coral's lightness and strength (in OKLCH, where the same lightness looks equally light for every hue).
+	/// The text is near-black or white, whichever reads better. Then, as a safety net, the button moves away from the text
+	/// (lighter under dark text, darker under white text) one small step at a time until BOTH the button and its hover
+	/// colour are readable (4.5:1). With coral's lightness the dark text already reads, so that rarely moves anything.
 	/// </summary>
-	private static void AddAccent(Dictionary<string, string> palette, double hue, double saturation, double startLightness)
+	private static void AddAccent(Dictionary<string, string> palette, double hue, double saturation, (double L, double C, double H) brandOklch, bool dark)
 	{
+		var lightness = dark ? DarkButtonLightness : LightButtonLightness;
+		var strength = dark ? DarkButtonStrength : LightButtonStrength;
+		// a grey (or nearly grey) brand has no real hue: keep its own small strength, so the button stays grey
+		// instead of the maths inventing a colour nobody picked
+		if (brandOklch.C < 0.02) strength = brandOklch.C;
+
 		var darkInk = Shade(hue, Math.Min(saturation, 0.5), 0.11);
 		var whiteInk = "#FFFFFF";
-		var startColour = Shade(hue, saturation, startLightness);
+		var startColour = ButtonColour(lightness, strength, brandOklch.H);
 		var inkIsDark = ColorMath.ContrastRatio(darkInk, startColour) >= ColorMath.ContrastRatio(whiteInk, startColour);
 		var ink = inkIsDark ? darkInk : whiteInk;
 
 		// hover goes a little towards the ink (a touch darker under dark text, lighter under white), like coral's hover
-		var hoverShift = inkIsDark ? -0.04 : 0.04;
+		var hoverShift = inkIsDark ? -0.03 : 0.03;
 		var step = inkIsDark ? 0.01 : -0.01;
 
-		var lightness = startLightness;
-		var accent = Shade(hue, saturation, lightness);
-		var hover = Shade(hue, saturation, lightness + hoverShift);
+		var accent = startColour;
+		var hover = ButtonColour(lightness + hoverShift, strength, brandOklch.H);
 		// at most 100 steps: lightness runs out (pure white or black) long before that, and those always read
 		for (var tries = 0; tries < 100; tries++)
 		{
-			accent = Shade(hue, saturation, lightness);
-			hover = Shade(hue, saturation, lightness + hoverShift);
+			accent = ButtonColour(lightness, strength, brandOklch.H);
+			hover = ButtonColour(lightness + hoverShift, strength, brandOklch.H);
 			if (ColorMath.ContrastRatio(ink, accent) >= 4.5 && ColorMath.ContrastRatio(ink, hover) >= 4.5) break;
 			lightness = ClampBetween(lightness + step, 0, 1);
 		}
 		palette["color-accent"] = accent;
 		palette["color-accent-hover"] = hover;
 		palette["color-on-accent"] = ink;
+	}
+
+	/// <summary>
+	/// One OKLCH colour as "#RRGGBB". If a screen can't show the hue that strong at this lightness (some light blues and
+	/// greens), the strength comes down in small steps to the strongest it can show, so the hue never shifts.
+	/// </summary>
+	private static string ButtonColour(double lightness, double strength, double hue)
+	{
+		lightness = ClampBetween(lightness, 0, 1);
+		while (strength > 0 && !ColorMath.IsOnScreen((lightness, strength, hue)))
+		{
+			strength -= 0.002;
+		}
+		if (strength < 0) strength = 0;
+		return ColorMath.ToHex(ColorMath.FromOklch((lightness, strength, hue)));
 	}
 
 	/// <summary>
