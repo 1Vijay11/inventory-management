@@ -518,3 +518,34 @@ Your list, and how each is done (all CSS / small component options, nothing abou
    *Note:* the mockup is drawn in the coral theme; this account uses the blush (pink) brand colour, so the app is pinker.
 8. **Categories / Subcategories tabs:** the mockup's: white card, "New category" as a plain label, Add without the +,
    "Your categories" as a small soft heading, each row = box, "12 products" beside it, then the trash (soft until hovered).
+
+## Step 7 · Clean-up + looks: the detailed plan (2026-12-18, waiting for the user's OK)
+
+**What we found.** `wwwroot/app.css` is 5,269 lines. A script listed every class name in it and searched every `.razor`,
+`.cs`, `.js` and `.html` file for it: **162 class names are used nowhere** (`tag--card` / `tag--cash` look unused but are
+built in code as `tag--@...`, so they stay). They fall into three groups:
+- **A. The old Add / Edit Product pages (66):** `add-tab`, `category-checkbox*`, `csv-dropzone*`, `edit-*`, `existing-*`,
+  `form-card*`, `form-*`, `pattern-*`, `filter-bar__toggle*`, `dashboard-title / -subtitle`, `tab-panel`, `span-2`.
+  This is what Step 7 was planned for.
+- **B. The old top bar, side menu and footer (47):** `nav-*`, `nav-drawer*`, `nav-user-*`, `site-footer*`,
+  `inventory-navbar`, `offcanvas-header`, `mm-back`. Replaced in Phase 2; nothing uses them now.
+- **C. Old stats / dashboard bits (49):** `acard*`, `metric*`, `legend-*`, `chart-grid`, `perf-grid`, `gc-*`, `mini-stat*`,
+  `page-head*`, `bs-*`, `showing-*`, `split-stat__legend`, `table-responsive`, `segmented__btn`, `sn-search-form`, `org`, `w3`.
+
+**How (one commit per group, so any group can be put back on its own):**
+1. Before anything: screenshots of every page (Home, Add product + its 2 tabs, Edit product, Market, Market detail,
+   Settings, Sign in) at 390 and 1280, light and dark. Saved as "before".
+2. Delete group A's rules. A rule shared with a class that IS used (`.form-input, .ui-field__input {...}`) only loses the
+   unused name, the rule stays. `@media` blocks that end up empty go too. → commit.
+3. Same for group B → commit. Then group C → commit (if you OK B and C).
+4. "After" screenshots, compared pixel by pixel with "before": **nothing may look different**. Any page that changed =
+   a rule was still needed: put it back.
+5. The looks pass the plan asked for: uicheck add-product + edit-product (+ the 2 tabs and the sheets) at 390 / 1280,
+   light, dark and reduce motion; cssrules; iconcheck; Windows + Android build 0 errors. → commit.
+6. Notes: flow doc "Step 7", project-status, decisions-log → commit.
+
+**Questions (my pick first)**
+- Q-S14 Which groups go: A + B + C, everything nothing uses (pick: the old web app's look isn't coming back, and each group
+  is its own commit to undo) / only A (the Step 7 plan as written).
+- Q-S15 Your uncommitted "TRY" in `AddProduct.razor.css` + `EditProduct.razor.css` (page titles in the normal text colour,
+  like Home's "Inventory"): keep it, I commit it as yours (pick) / drop it (titles back to the theme colour).
