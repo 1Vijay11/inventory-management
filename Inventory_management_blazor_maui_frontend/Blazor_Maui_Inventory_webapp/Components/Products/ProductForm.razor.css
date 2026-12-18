@@ -3,7 +3,7 @@
 .pf-card {
     padding: var(--space-5) var(--space-4);
     border-radius: var(--radius-lg);
-    background: var(--color-row-group-child);   /* design round 5: the mockup's near-white tint, not the pinker card colour */
+    background: var(--color-surface);   /* design round 5: plain white, like the Categories tab and the other pages cards */
     box-shadow: var(--shadow-1);
     font-family: var(--font-body);
     font-style: normal;

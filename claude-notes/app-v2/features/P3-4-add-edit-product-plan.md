@@ -513,7 +513,7 @@ Your list, and how each is done (all CSS / small component options, nothing abou
    didn't ask for, so not that.
 6. **Pattern File / Link / Notes switch:** the mockup's: hugs its words (not full width), bar colour with a thin outline,
    coral-brown words, white raised pill. "Add file" in the soft coral look.
-7. **Colours / layout:** the card on the near-white tint (`--color-row-group-child`) instead of the pinker card colour,
+7. **Colours / layout:** the card plain white (`--color-surface`, user: match the Categories tab and the other pages),
    Discontinued's switch right beside its label, the page's short line under "Add product".
    *Note:* the mockup is drawn in the coral theme; this account uses the blush (pink) brand colour, so the app is pinker.
 8. **Categories / Subcategories tabs:** the mockup's: white card, "New category" as a plain label, Add without the +,
