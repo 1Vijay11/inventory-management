@@ -30,7 +30,7 @@
     font-weight: var(--weight-head);
     font-size: var(--text-2xl);
     line-height: 1.2;
-    color: var(--color-accent-text);
+    color: var(--color-text);   /* TRY (user, 2026-12-17): the normal text colour, like Home's "Inventory" */
 }
 
 /* Blazor moves the focus to the h1 after a page change (for screen readers); that's not the user's doing, so no ring */
