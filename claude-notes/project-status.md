@@ -1,15 +1,6 @@
 # Project Status
 
-*Last updated: 2026-12-18 (accent idea 1)*
-
-## ▶ Now (2026-12-18): Accent idea 1 ✅ (every theme's button as strong as coral's) on `v2/p3-4-add-edit-product`
-Outside the 3.4 plan, asked by the user: `ThemePalette.AddAccent` now gives the button the brand's hue with coral's lightness +
-strength in OKLCH (new `ColorMath.ToOklch` / `FromOklch` / `IsOnScreen`). Light-mode buttons now stand out from the bar
-2.0-2.1:1 (were 1.5-1.7:1). Plan + mockup: `app-v2/design/accent-idea-1-same-hue.md`. Idea 2 (a different contrast colour)
-is an experiment page: `app-v2/design/accent-idea-2-contrast-lab.html`.
-Checks: themecheck 93/93 (3 new button checks failed first, 3,000 random colours still readable); Windows build 0 errors;
-looked at the running app with the user's own colour (#D9B79B gives button #DE9B60).
-**Next (Claude):** back to 3.4 Step 7 (clean-up + looks).
+*Last updated: 2026-12-16 (3.4 Step 6)*
 
 ## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 6 ✅ (DATA-5 price sheet) on `v2/p3-4-add-edit-product`
 On Edit Product, a new price on a product that shares its subcategory with others opens "Change the other prices too?":

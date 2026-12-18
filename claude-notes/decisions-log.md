@@ -5,19 +5,6 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
-## 2026-12-18 — Accent idea 1: every theme's button as strong as coral's (user: "lets apply idea 1")
-- **The button colour (`--color-accent`) keeps the brand's hue but gets coral's lightness and strength, measured in OKLCH**
-  (light L 0.743 / C 0.110, dark L 0.769 / C 0.104). *Why:* the swatches are soft pastels, lighter and weaker than coral, and the
-  old maths used the swatch itself, so buttons stood out from the bar only 1.5-1.7:1 (coral 2.1:1). Now all are 2.0-2.1:1.
-  OKLCH, not HSL, because in OKLCH the same lightness looks equally light for every hue.
-- **A hue that can't be that strong on screen** gets the strongest it can show (the hue never shifts).
-- **A grey brand (strength under 0.02) keeps a grey button.** *Why:* a grey has no real hue; the maths would invent a colour.
-- **Hover = 0.03 OKLCH lightness towards the ink** (was 0.04 HSL): about the same step.
-- **Only the button colours changed**: backgrounds, text, status colours and the 8 swatches themselves didn't. Coral keeps its
-  hand-picked palette.
-- **Done on `v2/p3-4-add-edit-product`** (one branch at a time; it's a small theme change).
-- Idea 2 (a totally different contrast colour, `design/accent-idea-2-contrast-lab.html`) stays an experiment for later.
-
 ## 2026-12-16 — P3-4 Step 6 (DATA-5 price sheet) (user: "ok" = Q-S11, Q-S12, Q-S13 picks)
 - **Q-S11: "Change all" is the coral button**, like the mockup.
 - **Q-S12: closing the sheet (✕, Escape, outside) = Cancel**: nothing saved, typing kept.
