@@ -24,6 +24,7 @@
     font-weight: var(--weight-head);
     font-size: var(--text-2xl);
     line-height: 1.2;
+    /* Home's title stays the normal text colour (user, 2026-12-16: "liked it more before"); other pages use --color-accent-text */
 }
 
 /* Blazor moves the focus to the h1 after a page change (for screen readers); that's not the user's doing, so no ring */

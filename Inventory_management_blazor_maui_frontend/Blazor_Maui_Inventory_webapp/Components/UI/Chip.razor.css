@@ -45,3 +45,69 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+/* ── Tick="true" (P3-4 design round 5): the round circle on the left ── */
+.ui-chip--tick {
+    gap: var(--space-2);
+    padding-left: var(--space-2);
+}
+
+.ui-chip__tick {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    flex: none;
+    border-radius: var(--radius-full);
+    border: 1.5px solid var(--color-accent-line);
+    background: var(--color-surface);
+    color: var(--color-on-accent);
+    transition: background-color var(--dur-small) var(--ease-out), border-color var(--dur-small) var(--ease-out);
+}
+
+/* the ✓ is hidden until the chip is on */
+.ui-chip__tick ::deep .ui-icon {
+    opacity: 0;
+    transform: scale(.4);
+    transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring);
+}
+
+.ui-chip.is-on .ui-chip__tick {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    animation: ui-chip-pop var(--dur-small) var(--ease-spring);
+}
+
+.ui-chip.is-on .ui-chip__tick ::deep .ui-icon {
+    opacity: 1;
+    transform: scale(1);
+}
+
+/* ticking it: the circle grows a touch past its size and settles (a small answer to the tap) */
+@keyframes ui-chip-pop {
+    0% { transform: scale(.8); }
+    60% { transform: scale(1.12); }
+    100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ui-chip,
+    .ui-chip__tick,
+    .ui-chip__tick ::deep .ui-icon {
+        transition: none;
+    }
+
+    .ui-chip.is-on .ui-chip__tick {
+        animation: none;
+    }
+}
+
+:root[data-reduce-motion="true"] .ui-chip,
+:root[data-reduce-motion="true"] .ui-chip__tick,
+:root[data-reduce-motion="true"] .ui-chip__tick ::deep .ui-icon {
+    transition: none;
+}
+
+:root[data-reduce-motion="true"] .ui-chip.is-on .ui-chip__tick {
+    animation: none;
+}

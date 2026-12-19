@@ -1,0 +1,43 @@
+@* P3-4: the Categories box of the product form: the old page's tick pills, made from the shared Chip (round tick, the whole
+   pill is the target, 44 px tall, a long name ends in "..." with the full name on hover). A product can be in several
+   categories, so each pill turns on / off by itself.
+   Use: <CategoryPicker Categories="_categories" Values="_values.CategoryIds" ValuesChanged="..." /> *@
+
+<div class="pf-cats" role="group" aria-labelledby="@_id">
+    <span class="pf-label" id="@_id">Categories</span>
+    @if (Categories.Count == 0)
+    {
+        <p class="pf-cats__empty">No categories yet. Add them in the Categories tab.</p>
+    }
+    else
+    {
+        <div class="pf-cats__list">
+            @foreach (var category in Categories)
+            {
+                var id = category.Id;   // a copy for the click below (the loop's own variable changes)
+                <Chip Tick="true" Pressed="@Values.Contains(id)" PressedChanged="(on) => SetAsync(id, on)" title="@category.Name"
+                      data-test="cat-chip">@category.Name</Chip>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public List<CategoryModel> Categories { get; set; } = new();
+    [Parameter] public List<int> Values { get; set; } = new();            // the ticked category ids
+    [Parameter] public EventCallback<List<int>> ValuesChanged { get; set; }
+
+    // The "Categories" words name the group of pills for screen readers
+    private readonly string _id = "cats-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+
+    // A new list each time (not the same one changed), so the page always sees that something changed
+    private async Task SetAsync(int id, bool on)
+    {
+        var ticked = new List<int>(Values);
+        if (on && !ticked.Contains(id)) ticked.Add(id);
+        if (!on) ticked.Remove(id);
+
+        Values = ticked;
+        await ValuesChanged.InvokeAsync(ticked);
+    }
+}

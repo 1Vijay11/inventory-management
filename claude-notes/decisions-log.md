@@ -5,6 +5,136 @@ Newest at the top. Each entry: what was decided, and why.
 ## Open — waiting on the user
 - Unanswered questions in `app-v2/02` get raised when a feature needs them.
 
+## 2026-12-18 — P3-4 Step 7 (clean-up + looks) (user: "keep the try title", "go for everything you can", "polish in maui, only maui")
+- **Accent idea 1 was tried and reverted** (user: "i want to revert"): commits `ed2bbe5` + revert `32411a8`. It's in the history
+  if wanted later; idea 2 (a different contrast colour) too.
+- **Commit after every small step from now on** (user). Undo = `git revert` of the right commit.
+- **Q-S14: all three groups of unused app.css went** (A old product pages, B old bar / menu / footer, C old stats bits), one
+  commit each. Market CSS that IS used stays until the market redo (user: "we havent redone market yet").
+- **Q-S15: the TRY kept**: Add / Edit Product titles in the normal text colour.
+- **New check `cssdiff.mjs`** compares computed styles of every page before / after a CSS change. *Why:* pixels alone gave
+  false alarms (clocks, a new device session, pills in a different order); styles don't.
+- **Top bar + phone menu upright** (`font-style: normal`). *Why:* design rule "no italics"; they took the old global italic.
+- *Left for later:* app.css's duplicated sections (mostly market) and its global italic: both go with the market / old pages' redo.
+
+## 2026-12-16 — P3-4 Step 6 (DATA-5 price sheet) (user: "ok" = Q-S11, Q-S12, Q-S13 picks)
+- **Q-S11: "Change all" is the coral button**, like the mockup.
+- **Q-S12: closing the sheet (✕, Escape, outside) = Cancel**: nothing saved, typing kept.
+- **Q-S13: the toast after "Change all" is one line with the count** ("Saved 4 products at $6.00.").
+- *Claude's calls while building (all can change):*
+- **The other products are read from the cache when you press Save**, not from the list loaded with the page. *Why:* newest
+  list, still offline.
+- **1 other product = "Change both"** instead of "Change all 2". *Why:* reads naturally.
+- **Some failed = a Problem toast** on Home naming how many. *Why:* this product was saved, but you should know some weren't.
+- **uicheck got `--fill "<box>" "<text>"`** (types before `--click`). *Why:* the sheet only opens after a typed new price.
+
+## 2026-12-16 — P3-4 Step 5 (Edit Product) (user: "ok" = Q-S8, Q-S9, Q-S10 picks)
+- **Q-S8: removing the photo or one pattern asks first in a sheet** (like the old confirm box), no Undo toast.
+- **Q-S9: the delete sheet just says "This can't be undone."** (no pattern count).
+- **Q-S10: leaving with unsaved typing doesn't ask** (like today).
+- *Claude's calls while building (all can change):*
+- **Phones: only Save sticks to the bottom; Delete product sits at the end of the page.** *Why:* with both in the bar each
+  label broke onto two lines, and Delete was right under the thumb. Windows keeps both on one line (Save left, Delete right).
+- **One sheet for "remove photo" and "remove pattern"** (which one = `_removePattern`, null = photo). *Why:* same words and
+  buttons, one Modal instead of two.
+- **A Home toast after Delete** ("Deleted "Bunny"."). *Why:* the page goes away, so something should say it worked.
+- **A small "Back to Inventory" link above the title** (the old page had one; there's no back arrow on Windows).
+- **`ProductFormFields.MoreFields` deleted**, and data-2 formcheck's 2 rows for it dropped (productformcheck covers the same
+  rules through `ProductFormLayout`). *Why:* the plan said it goes once Edit stops using it; nothing else did.
+
+## 2026-12-16 — P3-4 Step 4 design (user: "ok" = Q-S5, Q-S6, Q-S7 picks)
+- **Q-S5: each row shows how many products use it** (like the mockup).
+- **Q-S6: deleting a subcategory that's on the server names the cost on the button** ("Delete Keychains and 4 products"),
+  because the server deletes those products too. Categories and phone-only subcategories get a plain "Delete".
+- **Q-S7: after Add, a toast "Added Plushies"** and the box empties (no green line).
+- *Claude's calls while building (all can change):*
+- **Counts come from `GetCachedProductsAsync()`**, not the grouped product list the page loads for SKUs (the plan said that
+  one). *Why:* the cached products carry category ids and the subcategory id; the grouped list only has category names.
+- **The editor gets the page's methods as `Func`s that return null or a sentence** (like `PatternEditor.OnAdd`). *Why:* the
+  page knows the rules and services, the editor knows which box the sentence goes under. Cost: the page must redraw itself
+  (B-59).
+- **Delete also gives a toast** ("Deleted "Plushies"."), and a deleted category / subcategory is taken off the Product tab's
+  ticks. *Why:* the sheet closes, so something should say it happened; a deleted id can't be sent with the new product.
+- **Each row's label is for screen readers only** ("Rename Plushies"). *Why:* the box shows the name; a visible label on
+  every row would double the list's height.
+- **uicheck `--click "<selector>"`** presses something (a tab) before checking. *Why:* the Categories tab has no address of
+  its own; the app shouldn't get a test-only one.
+- **B-60 not fixed here** (one refused change stops every background refresh). *Why:* outside 3.4, and it needs your call.
+
+## 2026-12-16 — P3-4 Step 2 (user: "continue with both picks" = Q-S1, Q-S2; the rest are Claude's calls, all can change)
+- **Q-S1: date fields open the system's own calendar** (`TextFieldType.Date`). *Why:* not a browser dropdown, and it always
+  gives "2026-12-31", the form the server wants.
+- **Q-S2: the checks moved now** into `ProductFormChecks` (+ `ProductFormValues`, `ProductFormCheckInput`). *Why:* the form
+  shows its errors on `/design`, and the two pages stop having two copies.
+- **Price / Quantity are text boxes**; "abc" in Price gets the range sentence ("Price must be from 0.00 to 9,999.99."), not a
+  new one. *Why:* one sentence that says what IS allowed; `FieldLimits.FormatMoney` / `FormatWholeNumber` made public for it.
+- **Description / pattern notes problems show under their own box** (before: the red message at the top). *Why:* the form
+  now has an error line under every box; the sentence is the same.
+- **Only boxes on the form are checked.** *Why:* a hidden box can't be fixed by the user; its value came from the server.
+- **Photo / pattern pieces never save**; they hand the photo / pattern to the page. *Why:* Add and Edit save at different
+  times. `PatternEditor.OnAdd` is a `Func` returning null or a sentence (an EventCallback can't answer).
+- **Hover vs finger is chosen with `@media (hover: ...)`**, not screen width. *Why:* that's what the user asked ("phones have
+  no hover"); a touch laptop gets the always-visible X.
+- **`Segmented` can show icons** (optional `Icons` list). *Why:* the user wanted the old File / Link / Notes icons back (round 3).
+- **cssrules now also checks `Components/Products`.**
+- **Yes / No keeps "Not set"** as its first option (as before), so empty stays different from "no".
+
+## 2026-12-16 — P3-4 Step 3 (user: "START" = Q-S3 tab strip now, Q-S4 failure = toast; the rest are Claude's calls)
+- **Q-S3: the new tab strip now** (CSV Import gone, Categories / Subcategories tabs only when on, no strip when both off),
+  with the old category / subcategory panels under it until Step 4. *Why:* the strip belongs to the whole page.
+- **Q-S4: a failed save is a toast** and you stay on the page with what you typed. *Why:* no alert boxes (design rules).
+  *Found:* `CreateProductAsync` always goes through the outbox, so a server refusal never reaches this page; the toast only
+  covers the app's own checks (the server's answer shows later in Sync Issues, as before).
+- **Save waits with the Button's own `Loading` shimmer**, not "Adding…" words. *Why:* the Button already does that (and
+  ignores a second tap).
+- **The live checks went into `t_productform_live.mjs`** (parts add / add-offline / add-back / tabs), not a new
+  `t_product_live.mjs`. *Why:* that file already says its later parts test the real pages.
+- **Page title in the theme colour** (`--color-accent-text`), like Settings; only Home's stays the normal colour.
+
+## 2026-12-16 — Home's title back to its old colour (user)
+- "Change the inventory title back to the original colour, I liked it more before": Home's "Inventory" is the normal text
+  colour again (the one line taken out of `Home.razor.css`). Settings and the coming Add / Edit titles keep the theme colour.
+
+## 2026-12-16 — Page titles follow the theme (user)
+- "Yes, however should match the overall theme": every page title uses `--color-accent-text` (worked out from the brand
+  colour; themecheck already proves it is >= 4.5:1 on every background for any brand, light + dark). Done now for Home and
+  Settings (one line each); Add / Edit get it in Steps 3 + 5; the design skill says so for every later page.
+  Checked: uicheck home 4/4 light, 5/5 dark, settings 4/4 (blush brand: the titles came out blush, not coral).
+
+## 2026-12-16 — P3-4 Step 1 (Claude's calls; all can change)
+- `ProductFormLayout` uses the SAME "is this built-in on?" rule as `FieldService.IsOn` (never downloaded = SKU / description /
+  photo / patterns on), so a first start offline shows the form as today.
+- DATA-5 doesn't ask when the product moves into / out of / between subcategories: only a new price inside the same one.
+- `PriceOnlyRequest` sends empty description / pattern notes as "" (what Edit Product sends), never null.
+- Edit keeps picking / removing a photo at once (today's behaviour), not on Save.
+
+## 2026-12-16 — P3-4 mockups round 4: page title (user: "seems off")
+- "Add product" title in coral-brown (`--color-accent-text`, same as the headings and tabs) with the old page's short muted line
+  under it ("Add a new product, or manage your categories"). Size unchanged (28 px). Other pages' titles (Home "Inventory",
+  Settings) are still dark: ask the user if they should match.
+
+## 2026-12-16 — P3-4 mockups round 3 polish (user)
+- The mockup IS the design the pages copy, so polish is done now, not later. Category pills: soft brown text off, coral when
+  ticked (no plain black). Tab strip + File / Link / Notes: the old pink strip, coral text, the old icons back (plus, grid, list,
+  file, link, notes; upload on Choose file). Saved pattern rows get their coloured icon.
+
+## 2026-12-16 — P3-4 mockups round 2 (user)
+- Categories / Subcategories tabs: perfect as they are.
+- Add / Edit go back to the old page's look (tinted card, coral capital headings, capital labels, max 2 boxes a row; SKU next
+  to Name). Add order: details → more fields → photo & description → patterns. Edit: like the old page, photo + description on
+  top. No photo buttons: click the photo; Windows shows Change / remove on hover, phones a camera badge. Categories / subcategories
+  switched off = their tab and box disappear. Plan "Round 2" section.
+- Claude's calls: categories = the old tick pills (the user liked the old look) rather than a dropdown; phones keep the sticky Save.
+
+## 2026-12-16 — P3-4 plan + Step 0 mockups
+- Plan `app-v2/features/P3-4-add-edit-product-plan.md` written. You said "continue", taken as OK with **all my picks
+  Q-P1…Q-P7** (CSV tab out; fixed top block then Settings order; Save sticks to the bottom on phones; category delete asks
+  first; DATA-5 = a prompt when a product's new price is saved inside a subcategory; two pages sharing one form; 3.3 Minor items
+  stay for later). Any of these can still change at the mockup review.
+- DATA-5 reading: a subcategory has no price of its own (the server works it out as the cheapest product), so "editing a
+  subcategory's price" = saving a new price on a product in one. "Change all" = normal product updates through the outbox.
+- Step 0 mockup: `app-v2/design/product-form-mockups.html` (button "Q-P2 option B" shows the photo-at-top choice).
+
 ## 2026-12-16 — P3-3 branch review fixes (Claude's calls; all can change)
 - Server list limit 30 → 60 (not a per-key limit): simplest, one number, covers 14 built-ins + 30 own fields with room.
 - Columns of DELETED fields are dropped on every Home save; columns of fields that are only OFF stay (plan §3 C). No fields read

@@ -33,11 +33,8 @@ var fields = new List<FieldDefinitionModel>
 };
 
 // ── which boxes go in "More fields" ──
-var more = ProductFormFields.MoreFields(fields, isEdit: true);
-var keys = string.Join(",", more.Select(ProductFormFields.ValueKey));
-Check($"Edit: enabled new built-ins + custom, in order, no old blocks [{keys}]", keys == "low_stock_level,colour,created_at,17,18");
-var moreOnAdd = string.Join(",", ProductFormFields.MoreFields(fields, isEdit: false).Select(ProductFormFields.ValueKey));
-Check($"Add: no 'Created at' (it's set by itself) [{moreOnAdd}]", moreOnAdd == "low_stock_level,colour,17,18");
+// P3-4 Step 5: ProductFormFields.MoreFields is gone; ProductFormLayout does this now, checked in p3-4/productformcheck
+// (Settings order, no old blocks, Created at only on Edit, switched-off fields left out).
 
 // ── loading a product: EVERY value, also for switched-off fields ──
 var product = new ProductDetailResponse

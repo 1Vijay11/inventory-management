@@ -16,6 +16,7 @@
     background: var(--color-bar);
     box-shadow: var(--shadow-2);
     font-family: var(--font-body);
+    font-style: normal;   /* app.css still makes the whole app italic (old look); the new look has no italics */
 }
 
 .app-brand {
@@ -310,6 +311,7 @@ a.app-brand:focus-visible {
     background: var(--color-surface-raised);
     box-shadow: var(--shadow-3);
     font-family: var(--font-body);
+    font-style: normal;   /* same: the phone menu is upright too */
     transform: translateX(102%);
     visibility: hidden;
     transition: transform var(--dur-page) var(--ease-in-out), visibility 0s linear var(--dur-page);

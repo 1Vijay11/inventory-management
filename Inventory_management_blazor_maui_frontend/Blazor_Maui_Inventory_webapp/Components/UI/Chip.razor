@@ -3,11 +3,17 @@
    and screen readers know it's a toggle ("Low stock, toggle button, pressed"). At least 44 px tall (a finger).
    A word too long for its box ends in "…": give the chip title="the full words" so it shows on hover.
    Use: <Chip Pressed="_onlyLow" PressedChanged="SetOnlyLow">Low stock</Chip>
+   Tick (P3-4 design round 5, the category pills): a round circle on the left that is always there, and fills with a ✓
+   (a small "pop") when the chip is on, like the product mockup. Without Tick: the ✓ only shows when on (Home's chips).
    Anything else written on <Chip ...> (data-test) goes onto the <button>. *@
 
-<button @attributes="AdditionalAttributes" type="button" class="ui-chip @(Pressed ? "is-on" : "")"
+<button @attributes="AdditionalAttributes" type="button" class="ui-chip @(Tick ? "ui-chip--tick" : "") @(Pressed ? "is-on" : "")"
         aria-pressed="@(Pressed ? "true" : "false")" @onclick="ToggleAsync">
-    @if (Pressed)
+    @if (Tick)
+    {
+        <span class="ui-chip__tick" aria-hidden="true"><Icon Name="check" Size="14" /></span>
+    }
+    else if (Pressed)
     {
         <Icon Name="check" Size="16" />
     }
@@ -18,6 +24,7 @@
     [Parameter] public bool Pressed { get; set; }
     [Parameter] public EventCallback<bool> PressedChanged { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public bool Tick { get; set; }   // the round tick circle (category pills)
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
 
     private async Task ToggleAsync()

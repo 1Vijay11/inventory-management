@@ -14,6 +14,10 @@
         <button @ref="_buttons[number]" type="button" role="radio" class="ui-seg__option @(chosen ? "is-chosen" : "")"
                 aria-checked="@(chosen ? "true" : "false")" tabindex="@(TabIndexFor(number))" disabled="@Disabled"
                 data-value="@item.Value" @onclick="() => PickAsync(item.Value)">
+            @if (Icons != null && number < Icons.Count)
+            {
+                <Icon Name="@Icons[number]" Size="16" />
+            }
             @item.Label
         </button>
     }
@@ -25,6 +29,8 @@
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter] public string? Label { get; set; }       // what is being chosen, for screen readers ("Appearance")
     [Parameter] public bool Disabled { get; set; }
+    // P3-4 (optional): an icon before each option's words, in the same order as Items (the patterns panel's File / Link / Notes)
+    [Parameter] public List<string>? Icons { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
 
     private ElementReference[] _buttons = Array.Empty<ElementReference>();

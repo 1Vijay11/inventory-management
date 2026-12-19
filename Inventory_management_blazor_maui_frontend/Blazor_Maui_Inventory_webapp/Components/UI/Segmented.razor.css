@@ -16,6 +16,10 @@
 }
 
 .ui-seg__option {
+    display: inline-flex;          /* P3-4: an optional icon sits beside the words */
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
     flex: 1 1 auto;
     min-width: 44px;
     min-height: 44px;

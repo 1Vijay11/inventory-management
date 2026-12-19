@@ -5,8 +5,10 @@
    - Password: the eye button shows / hides the letters (DS-15). LiveRules: each rule turns green as it's met (DS-14).
    - Prefix: a "$" (or anything short) inside the box on the left, for money.
    - LongText: a several-line box (a <textarea>), for things typed one per line.
+   - Date (P3-4): the system's own calendar (not a browser dropdown); the value is "2026-12-31", or "" when it's cleared.
    - Number / Decimal are plain text boxes with the number keyboard: a real number box changes its value when the mouse
      wheel scrolls over it, and lets "e" in. The page checks the number.
+   - Trailing (P3-4 design round 5): something small drawn INSIDE the box at its right end (the SKU box's "Use KEY-05").
    - FocusAndShakeAsync(): "you pressed Save but this box is wrong" = one small shake, and the focus goes to the box.
    Typing uses @bind:get / @bind:set (see HandleInputAsync for why).
    Anything else written on <TextField ...> (data-test, autocomplete="new-password") goes onto the <input>. *@
@@ -41,6 +43,7 @@
                 <Icon Name="@(_showPassword ? "eye-off" : "eye")" />
             </button>
         }
+        @Trailing
     </div>
     @if (!string.IsNullOrEmpty(Hint))
     {
@@ -85,6 +88,7 @@
     [Parameter] public int? MaxLength { get; set; }
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public string? Prefix { get; set; }           // "$" for money
+    [Parameter] public RenderFragment? Trailing { get; set; } // inside the box, on the right (e.g. a small button)
     [Parameter] public EventCallback OnBlur { get; set; }     // the user left the box (pages start checking it as you type then)
     // DS-14: e.g. ("At least 8 characters", HasEightCharacters): each turns green when its check says yes
     [Parameter] public List<(string Text, Func<string, bool> Met)>? LiveRules { get; set; }
@@ -116,6 +120,9 @@
         {
             if (Type == TextFieldType.Password) return _showPassword ? "text" : "password";
             if (Type == TextFieldType.Email) return "email";
+            // P3-4 (Q-S1): the system's own calendar opens from the box, and it always hands back "2026-12-31" (the form the
+            // server wants), whatever language the phone is set to. Give it min= / max= on <TextField ...> for the years.
+            if (Type == TextFieldType.Date) return "date";
             return "text";   // Text, Number and Decimal (see the note at the top)
         }
     }

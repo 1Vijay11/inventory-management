@@ -1,0 +1,50 @@
+@* P3-4: one pattern in the list under the patterns panel: a file or link icon, its name, and an X to remove it.
+   What the name does depends on the pattern (the same rules as Edit Product before P3-4):
+   - Waiting = a file still on this phone (not sent yet): nothing to open, "(uploads when you're back online)".
+   - A saved file (HasFile + OnOpen): the name is a button; the page downloads it with the login token and opens it (K3).
+   - A link with a real web address: opens in the browser.
+   - A link whose address isn't http(s) (saved before the F5e checks): plain text, never something you can click.
+   - Otherwise (a pattern queued on Add Product, not saved yet): just the name.
+   Use: <PatternRow Name="..." IsLink="..." Url="..." HasFile="..." OnOpen="..." OnRemove="..." /> *@
+
+<div class="pr" data-test="pattern-row">
+    <Icon Name="@(IsLink ? "external-link" : "file")" Size="18" />
+
+    <span class="pr-name">
+        @if (Waiting)
+        {
+            <span>@Name</span> <span class="pr-note">(uploads when you're back online)</span>
+        }
+        else if (HasFile && OnOpen.HasDelegate)
+        {
+            <button type="button" class="pr-link" disabled="@Opening" @onclick="OnOpen">@(Opening ? $"{Name} (opening...)" : Name)</button>
+        }
+        else if (IsLink && FieldLimits.IsWebLink(Url))
+        {
+            <a class="pr-link" href="@Url" target="_blank" rel="noopener">@Name</a>
+        }
+        else if (IsLink && !string.IsNullOrEmpty(Url))
+        {
+            <span>@Name</span> <span class="pr-note">(@Url is not a web link, so it can't be opened)</span>
+        }
+        else
+        {
+            <span>@Name</span>
+        }
+    </span>
+
+    <IconButton Icon="x" Label="@($"Remove {Name}")" Variant="ButtonVariant.Danger" Disabled="@Removing" OnClick="OnRemove"
+                data-test="pattern-remove" />
+</div>
+
+@code {
+    [Parameter] public string Name { get; set; } = "";
+    [Parameter] public bool IsLink { get; set; }
+    [Parameter] public string? Url { get; set; }
+    [Parameter] public bool HasFile { get; set; }       // a file the server already has
+    [Parameter] public bool Waiting { get; set; }       // a file still waiting on this phone
+    [Parameter] public bool Opening { get; set; }       // the page is downloading it right now
+    [Parameter] public bool Removing { get; set; }      // the page is removing it right now
+    [Parameter] public EventCallback OnOpen { get; set; }
+    [Parameter] public EventCallback OnRemove { get; set; }
+}

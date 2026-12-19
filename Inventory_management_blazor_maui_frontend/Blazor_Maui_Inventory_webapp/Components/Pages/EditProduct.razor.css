@@ -1,0 +1,106 @@
+/* P3-4 Step 5: the Edit Product page around the shared form (ProductForm brings its own card). Only tokens.css values.
+   The same column as Add Product: full width with 16 px sides on phones, one centred column of 720 px at most on Windows. */
+.editp-page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: var(--space-4) var(--space-4) 0;
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-style: normal;   /* today's app.css makes the whole app italic; the new look has no italics */
+    font-size: var(--text-base);
+}
+
+/* "Back to Inventory": a small text link above the title, 44 px tall to tap */
+.editp-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--color-accent-text);
+    font-weight: var(--weight-mid);
+    font-size: var(--text-sm);
+    text-decoration: none;
+}
+
+.editp-back:hover {
+    text-decoration: underline;
+}
+
+.editp-back:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+}
+
+/* Page titles follow the theme's text colour, like Add product and Settings */
+.editp-title {
+    margin: 0 0 var(--space-5);
+    font-family: var(--font-head);
+    font-weight: var(--weight-head);
+    font-size: var(--text-2xl);
+    line-height: 1.2;
+    color: var(--color-text);   /* TRY (user, 2026-12-17): the normal text colour, like Home's "Inventory" */
+    overflow-wrap: anywhere;   /* a long product name wraps instead of pushing the page sideways */
+}
+
+/* Blazor moves the focus to the h1 after a page change (for screen readers); that's not the user's doing, so no ring */
+.editp-title:focus {
+    outline: none;
+}
+
+.editp-missing,
+.editp-sheet-text {
+    margin: 0;
+    color: var(--color-text-muted);
+}
+
+/* Phones: the row box steps aside (display: contents), so Save can stick to the bottom of the PAGE while the form scrolls
+   under it (a sticky box only sticks inside its parent). Delete comes after it, at the end of the page. */
+.editp-actions {
+    display: contents;
+}
+
+.editp-save {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin: var(--space-5) calc(-1 * var(--space-4)) 0;
+    padding: var(--space-3) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+    background: var(--color-bg);
+    border-top: 1px solid var(--color-border-soft);
+}
+
+.editp-delete {
+    padding: var(--space-5) 0 var(--space-7);
+}
+
+.editp-save ::deep .ui-button,
+.editp-delete ::deep .ui-button {
+    width: 100%;
+}
+
+/* Windows: Save on the left under the card, Delete on the right (round 2: "like before") */
+@media (min-width: 768px) {
+    .editp-actions {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-3);
+        margin: var(--space-5) 0 var(--space-7);
+    }
+
+    .editp-save {
+        position: static;
+        margin: 0;
+        padding: 0;
+        background: none;
+        border-top: none;
+    }
+
+    .editp-delete {
+        padding: 0;
+    }
+
+    .editp-save ::deep .ui-button,
+    .editp-delete ::deep .ui-button {
+        width: auto;
+    }
+}

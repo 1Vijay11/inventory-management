@@ -1,0 +1,140 @@
+/* P3-4: the patterns panel (mockup round 2). Only tokens.css values. */
+.pe {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+/* File / Link / Notes (design round 5 = the mockup's round 3): hugs its words instead of filling the card, the bar colour
+   with a thin outline, soft coral-brown words, the chosen one a raised white pill. Settings' Segmented keeps its own look. */
+.pe ::deep .ui-seg {
+    align-self: flex-start;
+    background: var(--color-bar);
+    box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.pe ::deep .ui-seg__option {
+    flex: none;
+    padding: 0 var(--space-4);
+    color: var(--color-accent-text);
+    font-weight: var(--weight-strong);
+}
+
+.pe ::deep .ui-seg__option:hover {
+    background: var(--color-accent-soft);
+}
+
+.pe ::deep .ui-seg__option.is-chosen {
+    background: var(--color-surface-raised);
+    color: var(--color-accent-text);
+    font-weight: var(--weight-head);
+}
+
+/* dark mode: Segmented darkens its track to show the pill; keep that, with the thin outline */
+:root[data-mode="dark"] .pe ::deep .ui-seg {
+    background: var(--color-bg);
+}
+
+/* "Add file" / "Add link": the mockup's soft coral button (Add Product's one coral button is "Add product") */
+.pe-actions ::deep .ui-button {
+    background: var(--color-accent-soft);
+    border-color: var(--color-accent-line);
+    color: var(--color-accent-text);
+}
+
+.pe-actions ::deep .ui-button:hover:not(:disabled) {
+    background: var(--color-bar);
+}
+
+/* the soft tinted panel round the boxes */
+.pe-panel {
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--color-tag);
+}
+
+.pe-panel ::deep .ui-field {
+    margin-bottom: 0;
+}
+
+/* two boxes side by side on Windows, one under the other on phones */
+.pe-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+}
+
+@media (min-width: 768px) {
+    .pe-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.pe-file {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+/* "Choose file": looks like an outlined button, with the real file input invisibly on top of it */
+.pe-choose {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    height: 48px;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-md);
+    border: 1.5px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-accent-text);
+    font-weight: var(--weight-strong);
+    font-size: var(--text-sm);
+    transition: border-color var(--dur-small) var(--ease-out);
+}
+
+.pe-choose:hover {
+    border-color: var(--color-accent-line);
+}
+
+.pe-choose:focus-within {
+    border-color: var(--color-focus);
+    box-shadow: 0 0 0 1px var(--color-focus), 0 0 0 5px var(--glow-accent);
+}
+
+/* a long file name ends in "..." */
+.pe-choose__text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pe-choose ::deep .pe-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.pe-error {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-1);
+    margin: 0;
+    color: var(--color-danger);
+    font-size: var(--text-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pe-choose {
+        transition: none;
+    }
+}
+
+:root[data-reduce-motion="true"] .pe-choose {
+    transition: none;
+}

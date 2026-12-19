@@ -1,0 +1,45 @@
+@using Blazor_Maui_Inventory_webapp.Models.Products
+@using Blazor_Maui_Inventory_webapp.Services.Products
+@* P3-4 Step 6, DATA-5: "Change the other prices too?" (the mockup's price sheet).
+   Edit Product opens it when you save a NEW price on a product that shares its subcategory with other products.
+   It only shows the question and tells the page which button you pressed; the page does the saving (like Step 5's sheets).
+   Closing it (✕, Escape, a tap outside) is Cancel: the page saves nothing and keeps your typing (Q-S12). *@
+
+<Modal Open="Open" OpenChanged="OpenChanged" Title="Change the other prices too?">
+    <ChildContent>
+        <p class="pfa-text" data-test="price-sheet-text">@SubcategoryPrices.SheetText(SubCategoryName, Others.Count, NewPrice)</p>
+
+        @* One row per product that would change: its name, the old price crossed out, then the new price *@
+        <ul class="pfa-list">
+            @foreach (var product in Others)
+            {
+                <li class="pfa-row" data-test="price-sheet-row">
+                    <span class="pfa-name">@product.Name</span>
+                    <span class="pfa-prices">
+                        <s class="pfa-old">@SubcategoryPrices.MoneyText(product.Price)</s>
+                        <span class="pfa-new">@SubcategoryPrices.MoneyText(NewPrice)</span>
+                    </span>
+                </li>
+            }
+        </ul>
+    </ChildContent>
+    <Footer>
+        <Button Variant="ButtonVariant.Secondary" OnClick="OnOnlyThis" data-test="price-sheet-only">Only this one</Button>
+        @* Q-S11: "Change all" is the coral one, like the mockup *@
+        <Button Variant="ButtonVariant.Primary" OnClick="OnChangeAll" data-test="price-sheet-all">@SubcategoryPrices.ChangeAllLabel(Others.Count)</Button>
+    </Footer>
+</Modal>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    [Parameter] public string SubCategoryName { get; set; } = "";
+    [Parameter] public decimal NewPrice { get; set; }
+
+    // Only the other products whose price would really change (SubcategoryPrices.NeedChanging)
+    [Parameter] public List<ProductDetailResponse> Others { get; set; } = new();
+
+    [Parameter] public EventCallback OnOnlyThis { get; set; }
+    [Parameter] public EventCallback OnChangeAll { get; set; }
+}

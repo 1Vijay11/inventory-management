@@ -1,5 +1,5 @@
 // Phase 2: rules every shared component's CSS must keep. No app needed:   node cssrules.mjs
-//   1. never-again 2: no raw colours in Components/UI/*.razor.css or wwwroot/css/ui.css (#hex, rgb(, rgba(, hsl(, hsla().
+//   1. never-again 2: no raw colours in Components/UI/*.razor.css, Components/Products/*.razor.css or wwwroot/css/ui.css (#hex, rgb(, rgba(, hsl(, hsla().
 //      Colours come from tokens.css, so they follow the brand and dark mode.
 //   2. No entrance animation that "fills both" ways (or forwards): a finished animation that keeps holding its last frame
 //      beats every later rule (a toast's leave fade, a card's press) and turns its element into a box that traps menus and
@@ -11,8 +11,11 @@ import { join } from "node:path";
 
 const APP = "../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp";
 const files = [];
-for (const name of readdirSync(join(APP, "Components/UI"))) {
-  if (name.endsWith(".razor.css")) files.push(join(APP, "Components/UI", name));
+// P3-4: the product form's pieces (Components/Products) follow the same rules
+for (const folder of ["Components/UI", "Components/Products"]) {
+  for (const name of readdirSync(join(APP, folder))) {
+    if (name.endsWith(".razor.css")) files.push(join(APP, folder, name));
+  }
 }
 files.push(join(APP, "wwwroot/css/ui.css"));
 

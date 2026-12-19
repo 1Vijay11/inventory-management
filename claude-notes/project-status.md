@@ -1,6 +1,99 @@
 # Project Status
 
-*Last updated: 2026-12-16 (3.3 Home merged into main ✅)*
+*Last updated: 2026-12-18 (3.4 Step 7)*
+
+## ▶ Now (2026-12-18): 3.4 Add / Edit Product, Step 7 ✅ (clean-up + looks) on `v2/p3-4-add-edit-product`
+`app.css` 5,269 → 2,589 lines: every class nothing uses is gone, in 3 commits (old product pages, old bar / menu / footer, old
+stats bits). New check `uicheck/cssdiff.mjs` (computed styles of 14 pages, 390 / 1280, light / dark, before vs after): 56/56
+the same after all three. It caught one real mistake (B-64, fixed). Top bar + phone menu upright (no italics). Your title
+change kept. Accent idea 1 tried and reverted (in the history). B-63 written down (market live dot ignores reduce motion).
+Checks: cssdiff 56/56; uicheck add-product, edit-product, Categories tab at 390 / 1280 in light, dark and reduce motion all
+pass; cssrules; iconcheck 97/0; Windows + Android 0 errors.
+**Next:** Step 8, your app test (phone + Windows), then one reviewer on the branch diff, fixes, merge.
+
+## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 6 ✅ (DATA-5 price sheet) on `v2/p3-4-add-edit-product`
+On Edit Product, a new price on a product that shares its subcategory with others opens "Change the other prices too?":
+the list of products that would change (old price crossed out), "Only this one" / coral "Change all 4". ✕ / Escape =
+Cancel. "Change all" saves this product, then each other one's price as a normal update (outbox, works offline), then a
+Home toast "Saved 4 products at $6.00." New `Components/Products/PriceForAllSheet.razor`; `SubcategoryPrices` got the
+sheet's words + toast; `EditProduct.razor` Save split into ask / save this / save others. uicheck got `--fill`.
+**B-62** written down (one timing miss in the `edit` check; passed on the next run).
+Checks: productformcheck 89/89 (failed first), `t_productform_live price-all` 30/30 (failed first), `price-all-offline`
+3/3 + `price-all-back` 2/2, `edit` 52/52, `add` 35/35, `design` 58/58; uicheck sheet 390 / 1280 light + dark; cssrules;
+iconcheck; Windows + Android 0 errors.
+**Next (Claude):** Step 7, clean-up + looks (old rules out of `app.css`, light / dark / reduce motion): design into the
+plan first, for your OK.
+
+## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 5 ✅ (Edit Product rebuilt) on `v2/p3-4-add-edit-product`
+`/edit-product/{id}` is on the shared `ProductForm`: the product's name as the title, Photo & description → Add pattern →
+Product details → More fields, "Save changes" (coral) + "Delete product". The photo and patterns are still sent at once;
+removing either, and deleting the product, ask in a sheet (Q-S8, Q-S9). Toasts instead of the red / green lines, a Home
+toast after Delete. Phones: only Save sticks to the bottom, Delete is at the end of the page (both in the bar wrapped).
+`EditProduct.razor` 1,004 → 607 lines + new `EditProduct.razor.css`; `ProductFormFields.MoreFields` deleted.
+Bug **B-61** written down (a rate-limited change freezes background refreshes, like B-60; hit after a day of live tests).
+Checks: `t_productform_live edit` 52/52 (failed first), `edit-offline` 3/3 + `edit-back` 3/3, `design` 58/58, `add` 35/35,
+`tabs` 8/8, `names` 32/32; productformcheck 80/80, data-2 formcheck 23/23; uicheck edit-product 390 / 1280 light + dark;
+cssrules; iconcheck; Windows + Android 0 errors.
+**Next (Claude):** Step 6, the DATA-5 "change the other prices too?" sheet: design into the plan first, for your OK.
+
+## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 4 ✅ (Categories / Subcategories tabs) on `v2/p3-4-add-edit-product`
+Both tabs are one new component, `Components/Products/NameListEditor.razor`: "New category" + Add (Enter too), then one row
+per name (1 per line on phones, 2 on Windows: FIX-7) with "12 products" under the box, a ✓ only once the name changed, and
+a trash button that asks in a sheet first (Q-P4). Deleting a subcategory the server has says it deletes its products, on
+the button too (Q-S6). Add = toast + the box empties (Q-S7). Rules in `Services/Products/NameListRows.cs`. The page keeps its
+checks and service calls; `AddProduct.razor` 768 → 565 lines (no more JS confirm box). uicheck got a `--click` option.
+Bugs: **B-59** (new rows only showed after a refresh) found + fixed; **B-60** written down (one refused change in Sync
+Issues stops every background refresh).
+Checks: productformcheck 80/80 (16 new rows failed first), `t_productform_live names` 32/32 (failed first), `names-offline`
+3/3 + `names-back` 4/4, `tabs` 8/8, `design` 58/58, `add` 35/35; uicheck Categories tab 390 / 1280 light + dark; cssrules;
+iconcheck; Windows + Android 0 errors.
+**Next (Claude):** Step 5, Edit Product rebuilt (+ delete sheet, toasts): design into the plan first, for your OK.
+
+## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 3 ✅ (Add Product's Product tab) on `v2/p3-4-add-edit-product`
+`/add-product` is in the new look: title "Add product", the Phase 2 tab strip (no CSV tab; Categories / Subcategories only
+when on), the shared `ProductForm` (+ `PhotoPicker`, `PatternEditor`, `PatternRow`), one coral "Add product" button (sticks
+to the bottom on phones), toasts instead of alert boxes. `AddProduct.razor` 1,256 → 768 lines (the old Categories /
+Subcategories tabs are still inside: Step 4). New `AddProduct.razor.css`. Edit Product untouched.
+Also: Home's "Inventory" title is the normal text colour again (your ask).
+Checks: `t_productform_live add` 35/35 (failed first on the old page: 1/2), `tabs` 8/8, `add-offline` 2/2 (server stopped)
++ `add-back` 5/5 (product, photo, link reached the server), `design` 58/58; uicheck add-product 390 / 1280 light + dark;
+productformcheck 64/64; cssrules; iconcheck; Windows + Android 0 errors. Bug **B-58** written down (a damaged PNG passes
+the app's check, the server refuses it later).
+**Next (Claude):** Step 4, the Categories / Subcategories tabs (FIX-6, FIX-7, delete sheet): design into the plan first.
+
+## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 2 ✅ (shared form pieces) on `v2/p3-4-add-edit-product`
+On `/design` ("Product form"), not yet on the real pages: `ProductForm`, `CategoryPicker`, `PhotoPicker`, `PatternEditor`,
+`PatternRow` (`Components/Products/`), `FieldEditor` restyled (the old pages' More fields already show the new boxes).
+`ProductFormValues` + `ProductFormChecks` (the 5 checks both pages repeated). Q-S1: date = the system's calendar
+(`TextFieldType.Date`); Q-S2: checks moved now. `Segmented` can show icons. 6 Lucide icons added. Bug **B-57** (dark date icon)
+found + fixed.
+Checks: productformcheck 64/64 (new rows failed first), `t_productform_live design` 58/58, uicheck design 390 / 1280 light +
+dark, `t_settings_live design` 42/42 + `device` 26/26, cssrules (+ Components/Products), iconcheck, Windows + Android 0 errors
+(Android built into a scratch folder: Visual Studio holds `obj/.../android`).
+**Next (Claude):** Step 3, Add Product's Product tab rebuilt with these pieces (design written into the plan first, then your OK).
+
+## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 1 ✅ on `v2/p3-4-add-edit-product`
+Nothing visible yet. New in `Services/Products/`: `ProductFormLayout` (+ `ProductFormChoices`, `ProductFormSection`): which
+sections / boxes the form shows and in what order (Add: details, more, photo, patterns; Edit: photo, patterns, details, more;
+switched-off fields gone; same "never downloaded" fallback as `FieldService.IsOn`). `SubcategoryPrices` (DATA-5): who's in the
+same subcategory, when to ask, who needs changing, the price-only update. Today's behaviour of both pages (24 items) written into
+the new flow doc `app-v2/flows/P3-4-add-edit-product-explained.md`. Check `minitests/p3-4/productformcheck` failed first, now
+42/42. Windows + Android 0 errors.
+**Step 2's design** is written in the plan ("Step 2 in detail"): `ProductFormValues` + `ProductFormChecks` (the 5 checks both
+pages repeat, moved to one place), `ProductForm`, `CategoryPicker`, `FieldEditor` restyled, `PhotoPicker`, `PatternEditor`,
+`PatternRow`, a `/design` section; 2 questions (Q-S1 date box, Q-S2 checks move now).
+**Next (you):** OK Step 2's design (or change it). Then I build it, `productformcheck` rows failing first.
+Also done: Home + Settings titles now use the theme's text colour (`--color-accent-text`), your call; uicheck home + settings pass.
+
+## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 0 (mockups) ✅, on `v2/p3-4-add-edit-product`
+Plan `app-v2/features/P3-4-add-edit-product-plan.md` (your "continue" = all picks Q-P1…Q-P7). Mockups:
+`app-v2/design/product-form-mockups.html` (Add form, Categories tab, Edit + the DATA-5 price sheet, delete sheets; phone +
+Windows, light + dark). Check `minitests/p2/uicheck/check-product-mockups.mjs` 17/17 (2 failed first: a real mockup bug, the ✓
+always showing, and a wrong selector in the check). No app code yet.
+**Round 2 (your changes, same day):** old page look, new Add order, Edit like before, photo hover, fields off = gone.
+Rounds 3 + 4 (pill / tab colours, old icons, coral title): you said "looks much better". Step 1 design written into
+the plan ("Step 1 in detail"). **Next (you):** OK Step 1's design. Then Step 1 (today's behaviour listed + `ProductFormLayout` +
+`SubcategoryPrices`, `productformcheck` failing first).
 
 ## ▶ Now (2026-12-16): 3.3 Home page merged into main ✅ (not pushed)
 You said go ahead after Step 7. One reviewer read the branch diff: no Critical, 2 Important fixed (**B-55**: the server's

@@ -1,0 +1,261 @@
+@inject IAppStateService AppState
+@inject LogService LogService
+@using NLog
+
+@* P3-4: the patterns panel (the old page's File / Link / Notes, mockup round 2).
+   - File: a name + "Choose file" (a box with the real file input lying invisibly over it, like PhotoPicker), then "Add file".
+   - Link: a name + the web address, then "Add link".
+   - Notes: the product's pattern notes (one text for the whole product, saved with the product like the description).
+   - Add file / Add link run the same checks as before P3-4 (name 1-255 characters, a file chosen and allowed, a real
+     http(s) link) and then hand the pattern to the page (OnAdd). The page queues it (Add Product: sent after the product is
+     saved) or sends it at once (Edit Product), and says back whether that worked: null = fine (the boxes empty), or the
+     sentence to show. A plain Func, not an EventCallback, because an EventCallback can't hand an answer back.
+   - The list of patterns (PatternRow, one each) is given by the page as ChildContent and shown under the panel.
+   Use: <PatternEditor Notes="..." NotesChanged="..." NotesError="..." OnAdd="AddPatternAsync"> rows </PatternEditor> *@
+
+<div class="pe" data-test="pattern-editor">
+    <Segmented Items="Modes" Icons="ModeIcons" Label="Kind of pattern" Value="@_mode" ValueChanged="SetMode" data-test="pattern-mode" />
+
+    <div class="pe-panel">
+        @if (_mode == "file")
+        {
+            <div class="pe-grid">
+                <TextField Label="File name" @bind-Value="_fileName" Placeholder="e.g. Main pattern, Size chart..."
+                           MaxLength="@FieldLimits.PatternNameMax" data-test="pattern-file-name" />
+                <div class="pe-file">
+                    <span class="pf-label" aria-hidden="true">File</span>
+                    <div class="pe-choose">
+                        <Icon Name="upload" Size="18" />
+                        <span class="pe-choose__text">@(_pickedFileName ?? "Choose file")</span>
+                        <InputFile class="pe-input" accept="@UploadRules.PatternFileAccept" OnChange="OnFilePickedAsync"
+                                   aria-label="@(_pickedFileName is null ? "Choose file" : $"File: {_pickedFileName}. Choose another")"
+                                   data-test="pattern-file-input" />
+                    </div>
+                </div>
+            </div>
+        }
+        else if (_mode == "link")
+        {
+            <div class="pe-grid">
+                <TextField Label="Link name" @bind-Value="_linkName" Placeholder="e.g. Ravelry pattern, YouTube tutorial..."
+                           MaxLength="@FieldLimits.PatternNameMax" data-test="pattern-link-name" />
+                <TextField Label="URL" @bind-Value="_linkUrl" Placeholder="https://..." MaxLength="@FieldLimits.WebLinkMax"
+                           autocapitalize="none" autocorrect="off" spellcheck="false" data-test="pattern-link-url" />
+            </div>
+        }
+        else
+        {
+            <TextField Label="Notes" Type="TextFieldType.LongText" Value="@Notes" ValueChanged="NotesChangedAsync" Error="@NotesError"
+                       Placeholder="Hook size, yarn weight, stitch count..." MaxLength="@FieldLimits.DescriptionMax"
+                       data-test="pattern-notes" />
+        }
+    </div>
+
+    @if (_mode != "notes" && OnAdd != null)
+    {
+        <div class="pe-actions">
+            <Button Variant="ButtonVariant.Secondary" Icon="plus" Loading="@_adding" OnClick="AddAsync" data-test="pattern-add">
+                @(_mode == "file" ? "Add file" : "Add link")
+            </Button>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(ShownError))
+    {
+        <p class="pe-error" role="alert" data-test="pattern-error"><Icon Name="circle-alert" Size="16" /><span>@ShownError</span></p>
+    }
+
+    @if (ChildContent != null)
+    {
+        <div class="pe-list">@ChildContent</div>
+    }
+</div>
+
+@code {
+    [Parameter] public string Notes { get; set; } = "";
+    [Parameter] public EventCallback<string> NotesChanged { get; set; }
+    [Parameter] public string? NotesError { get; set; }       // from ProductFormChecks ("patterns"), after Save was pressed
+    [Parameter] public Func<PatternQueueItem, Task<string?>>? OnAdd { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private static readonly List<(string Value, string Label)> Modes = new()
+    {
+        ("file", "File"),
+        ("link", "Link"),
+        ("notes", "Notes"),
+    };
+    private static readonly List<string> ModeIcons = new() { "file", "external-link", "file-text" };   // the old page's icons
+
+    private Logger? _log;
+    private string _mode = "file";
+    private bool _adding;
+    private string? _error;
+
+    // File
+    private string _fileName = "";
+    private byte[]? _pickedFileBytes;
+    private string? _pickedFileName;
+    private string? _pickedContentType;
+
+    // Link
+    private string _linkName = "";
+    private string _linkUrl = "";
+
+    // Our own problem first (the last Add press); otherwise the notes' problem, shown here when the Notes box is hidden
+    private string? ShownError
+    {
+        get
+        {
+            if (_error is not null) return _error;
+            if (_mode != "notes") return NotesError;
+            return null;
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        _log = LogService.GetLogger(nameof(PatternEditor));
+    }
+
+    private void SetMode(string mode)
+    {
+        _mode = mode;
+        _error = null;   // a File problem means nothing on the Link panel
+    }
+
+    private async Task NotesChangedAsync(string text)
+    {
+        Notes = text;
+        await NotesChanged.InvokeAsync(text);
+    }
+
+    private async Task OnFilePickedAsync(InputFileChangeEventArgs e)
+    {
+        _error = null;
+        _pickedFileBytes = null;   // forget any earlier pick, so a refused file can never be added
+        _pickedFileName = null;
+        try
+        {
+            var file = e.File;
+            if (file.Size > UploadRules.MaxPatternFileBytes)
+            {
+                _error = "That file is too big. The limit is 25 MB.";
+                return;
+            }
+            using var stream = file.OpenReadStream(UploadRules.MaxPatternFileBytes);
+            using var memory = new MemoryStream();
+            await stream.CopyToAsync(memory);
+            var bytes = memory.ToArray();
+
+            // Same checks as the server, BEFORE it can be added: a refused file shows its message here, never as a Sync Issue
+            var problem = UploadRules.CheckPatternFile(bytes, file.Name)
+                          ?? UploadRules.CheckStorage(bytes.Length, AppState.StorageUsedBytes, AppState.StorageLimitBytes);
+            if (problem is not null)
+            {
+                _error = problem;
+                _log?.Info("Pattern file \"{0}\" refused before upload: {1}", file.Name, problem);
+                return;
+            }
+
+            _pickedFileBytes = bytes;
+            _pickedFileName = file.Name;
+            _pickedContentType = file.ContentType;
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Reading the picked pattern file failed.");
+            _error = "Couldn't read that file. Try a different one.";
+        }
+    }
+
+    // Add file / Add link: check the boxes, make the pattern, hand it to the page
+    private async Task AddAsync()
+    {
+        _error = null;
+
+        PatternQueueItem? item;
+        if (_mode == "file")
+        {
+            item = MakeFilePattern();
+        }
+        else
+        {
+            item = MakeLinkPattern();
+        }
+        if (item is null || OnAdd is null) return;   // _error says what's wrong
+
+        _adding = true;
+        try
+        {
+            _error = await OnAdd(item);
+            if (_error is null) ClearBoxes();   // added: ready for the next one
+        }
+        finally
+        {
+            _adding = false;
+        }
+    }
+
+    // The same checks and sentences as before P3-4. null = something's wrong (_error says what).
+    private PatternQueueItem? MakeFilePattern()
+    {
+        if (string.IsNullOrWhiteSpace(_fileName))
+        {
+            _error = "Please enter a file name.";
+            return null;
+        }
+        // F5e: the name's size limit
+        _error = FieldLimits.CheckText(_fileName, "Pattern name", FieldLimits.PatternNameMin, FieldLimits.PatternNameMax);
+        if (_error is not null) return null;
+        if (_pickedFileBytes is null)
+        {
+            _error = "Please choose a file.";
+            return null;
+        }
+
+        return new PatternQueueItem
+        {
+            Name = _fileName.Trim(),
+            Type = "file",
+            FileBytes = _pickedFileBytes,
+            FileName = _pickedFileName,
+            ContentType = _pickedContentType,
+        };
+    }
+
+    private PatternQueueItem? MakeLinkPattern()
+    {
+        if (string.IsNullOrWhiteSpace(_linkName))
+        {
+            _error = "Please enter a link name.";
+            return null;
+        }
+        if (string.IsNullOrWhiteSpace(_linkUrl))
+        {
+            _error = "Please enter a URL.";
+            return null;
+        }
+        // F5e: the name's size limit, and the link must be http(s) and at most 500 characters
+        _error = FieldLimits.CheckText(_linkName, "Pattern name", FieldLimits.PatternNameMin, FieldLimits.PatternNameMax);
+        if (_error is not null) return null;
+        _error = FieldLimits.CheckWebLink(_linkUrl);
+        if (_error is not null) return null;
+
+        return new PatternQueueItem
+        {
+            Name = _linkName.Trim(),
+            Type = "link",
+            Url = _linkUrl.Trim(),
+        };
+    }
+
+    private void ClearBoxes()
+    {
+        _fileName = "";
+        _pickedFileBytes = null;
+        _pickedFileName = null;
+        _pickedContentType = null;
+        _linkName = "";
+        _linkUrl = "";
+    }
+}

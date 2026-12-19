@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Phase 3.4: links the app's own Add / Edit Product logic (no copies) and checks it: which sections and boxes the form
+       shows and in what order (ProductFormLayout), and the DATA-5 subcategory price question (SubcategoryPrices).
+       Step 2: the problem under each box (ProductFormChecks).
+       Step 4: the Categories / Subcategories tab rows and delete words (NameListRows).
+       Run: dotnet run -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Products/ProductFormLayout.cs" Link="ProductFormLayout.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Products/ProductFormChoices.cs" Link="ProductFormChoices.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Products/ProductFormSection.cs" Link="ProductFormSection.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Products/SubcategoryPrices.cs" Link="SubcategoryPrices.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Products/ProductFormValues.cs" Link="ProductFormValues.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Products/ProductFormChecks.cs" Link="ProductFormChecks.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Products/ProductFormCheckInput.cs" Link="ProductFormCheckInput.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Products/ProductFormFields.cs" Link="ProductFormFields.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Products/FieldValueRules.cs" Link="FieldValueRules.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/offline/FieldLimits.cs" Link="FieldLimits.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Products/FieldDefinitionModel.cs" Link="FieldDefinitionModel.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Products/ProductDetailResponse.cs" Link="ProductDetailResponse.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Products/CreateProductRequest.cs" Link="CreateProductRequest.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Products/PatternFileResponse.cs" Link="PatternFileResponse.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/Categories/CategoryModel.cs" Link="CategoryModel.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Models/SubCategories/SubCategoryModel.cs" Link="SubCategoryModel.cs" />
+    <Compile Include="../../../../../Inventory_management_blazor_maui_frontend/Blazor_Maui_Inventory_webapp/Services/Products/NameListRows.cs" Link="NameListRows.cs" />
+  </ItemGroup>
+</Project>

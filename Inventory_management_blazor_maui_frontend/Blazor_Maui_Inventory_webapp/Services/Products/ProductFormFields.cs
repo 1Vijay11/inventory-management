@@ -13,24 +13,6 @@ namespace Blazor_Maui_Inventory_webapp.Services.Products;
 // On Save, FillRequest turns that text back into the request: real numbers for the built-ins, and only the CHANGED custom values (D6).
 public static class ProductFormFields
 {
-	// The four built-ins that already have their own place on the form (D11): they're shown or hidden there, never in "More fields"
-	private static readonly string[] OwnBlockKeys = { "sku", "description", "photo", "patterns" };
-
-	// The boxes for the "More fields" section: switched-on fields that aren't one of the four above, in form order (the list
-	// already comes sorted from FieldService). "Created at" only on Edit: on Add it's filled in by itself when saving.
-	public static List<FieldDefinitionModel> MoreFields(List<FieldDefinitionModel> allFields, bool isEdit)
-	{
-		var result = new List<FieldDefinitionModel>();
-		foreach (var field in allFields)
-		{
-			if (!field.Enabled) continue;
-			if (field.IsBuiltin && OwnBlockKeys.Contains(field.Key)) continue;
-			if (field.IsBuiltin && field.Key == "created_at" && !isEdit) continue;
-			result.Add(field);
-		}
-		return result;
-	}
-
 	// Where a field's text lives in the Dictionary
 	public static string ValueKey(FieldDefinitionModel field)
 	{

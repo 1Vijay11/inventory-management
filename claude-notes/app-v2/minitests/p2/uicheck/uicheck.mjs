@@ -8,6 +8,10 @@
 //                                        node uicheck.mjs design --dark --reduce-motion   (/design and /settings only)
 //                                        node uicheck.mjs settings --dark --reduce-motion
 //                                        node uicheck.mjs home --dark --reduce-motion   (any new-look page, via /settings)
+//                                        node uicheck.mjs add-product --click ".ui-tabs__tab:text-is('Categories')"
+//                                          (P3-4 Step 4: press something first, e.g. a tab; the screenshot gets "-clicked")
+//                                        node uicheck.mjs edit-product/12 --fill '[data-test="pf-price"]' 8 --click '[data-test="edit-save"]'
+//                                          (P3-4 Step 6: type into a box first, then press; e.g. a new price + Save = the price sheet)
 // Prints one PASS / FAIL line per check, then "N/M passed", and saves a screenshot in this folder's shots/.
 // Exit code: 0 all passed, 1 a check failed, 2 it couldn't check (app not running, wrong program, page redirected).
 
@@ -38,6 +42,18 @@ const height = width <= 500 ? 844 : 900;   // a phone screen, or a laptop window
 //    the script writes down what they were first and puts both back afterwards, even if a check crashes.
 //  - any other page (P3-3 Step 6, e.g. /home): the script opens /settings first, sets the Look there exactly as above, then
 //    opens the page to check it, and at the end goes back to /settings to put the Look back.
+// --click "<selector>": press it once the page is open (and the Look is set), then check what it shows (a tab, a sheet)
+let clickFirst = null;
+const clickAt = process.argv.indexOf("--click");
+if (clickAt > 0) clickFirst = process.argv[clickAt + 1];
+// --fill "<selector>" "<text>": type that into a box first (before --click)
+let fillBox = null;
+let fillText = "";
+const fillAt = process.argv.indexOf("--fill");
+if (fillAt > 0) {
+  fillBox = process.argv[fillAt + 1];
+  fillText = process.argv[fillAt + 2] ?? "";
+}
 const dark = process.argv.includes("--dark");
 const reduceMotion = process.argv.includes("--reduce-motion");
 
@@ -142,6 +158,18 @@ if (useSettingsLook) {
   }
 }
 
+if (fillBox !== null) {
+  if ((await page.$(fillBox)) === null) await stop(`nothing on ${path} matches --fill ${fillBox}.`, browser);
+  await page.fill(fillBox, fillText);
+  await page.waitForTimeout(300);
+}
+
+if (clickFirst !== null) {
+  if ((await page.$(clickFirst)) === null) await stop(`nothing on ${path} matches --click ${clickFirst}.`, browser);
+  await page.click(clickFirst);
+  await page.waitForTimeout(600);
+}
+
 let passed = 0;
 let total = 0;
 function report(name, problems) {
@@ -161,6 +189,7 @@ function report(name, problems) {
 let name = path.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "root";
 if (dark) name += "-dark";
 if (reduceMotion) name += "-still";
+if (clickFirst !== null) name += "-clicked";
 
 try {
   report(within ? `tap targets inside ${within} are at least 44 × 44` : "tap targets are at least 44 × 44", await page.evaluate(findSmallTargets, within));
