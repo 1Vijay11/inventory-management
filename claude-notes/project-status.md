@@ -9,7 +9,8 @@ the same after all three. It caught one real mistake (B-64, fixed). Top bar + ph
 change kept. Accent idea 1 tried and reverted (in the history). B-63 written down (market live dot ignores reduce motion).
 Checks: cssdiff 56/56; uicheck add-product, edit-product, Categories tab at 390 / 1280 in light, dark and reduce motion all
 pass; cssrules; iconcheck 97/0; Windows + Android 0 errors.
-**Next:** Step 8, your app test (phone + Windows), then one reviewer on the branch diff, fixes, merge.
+**Merged into main 2026-12-18** (`3f0ec22`): one reviewer on the branch diff found nothing serious (B-65, B-66 written down). Your phone + Windows app test (Step 8) can still happen on main.
+**Next:** the next step of the master plan (`app-v2/06-master-plan.md`), in a new chat.
 
 ## ▶ Now (2026-12-16): 3.4 Add / Edit Product, Step 6 ✅ (DATA-5 price sheet) on `v2/p3-4-add-edit-product`
 On Edit Product, a new price on a product that shares its subcategory with others opens "Change the other prices too?":
